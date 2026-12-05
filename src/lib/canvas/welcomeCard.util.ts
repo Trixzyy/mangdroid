@@ -1,10 +1,10 @@
 import { loadImage } from "@napi-rs/canvas";
 import { type AttachmentBuilder } from "discord.js";
+import { loadInstanceConfig } from "@config/instance";
+import { resolvedTheme } from "@core/theme";
 import { createCanvas, drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { formatNumber } from "@lib/format/format.util";
-import { loadInstanceConfig } from "@config/instance";
-import { resolvedTheme } from "@core/theme";
 
 /** The join card: avatar, name, and which member they are. */
 

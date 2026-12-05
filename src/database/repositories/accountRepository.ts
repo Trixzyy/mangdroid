@@ -93,6 +93,7 @@ export const ERASURE = {
 	Profile: { userId: "delete" },
 	raidsettings: { updatedBy: "anonymise" },
 	reminders: { userId: "delete" },
+	servertheme: { updatedBy: "anonymise" },
 	servertuning: { updatedBy: "anonymise" },
 	shoproles: { updatedBy: "anonymise" },
 	rolemenus: { updatedBy: "anonymise" },

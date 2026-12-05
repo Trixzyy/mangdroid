@@ -1,12 +1,12 @@
 import { randomInt } from "node:crypto";
 import { type EmbedBuilder } from "discord.js";
+import { type HeistState } from "./economy.types";
 import { ECONOMY } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { adjustWallet, debitWallet, incrementCounters, setCooldown } from "@database/repositories/economyRepository";
 import { embed } from "@lib/discord/embeds.util";
 import { activeHeists } from "@lib/economy/heistState.util";
 import { formatNumber } from "@lib/format/format.util";
-import { type HeistState } from "./economy.types";
 
 type HeistPost = (payload: { embeds: EmbedBuilder[] }) => Promise<unknown>;
 

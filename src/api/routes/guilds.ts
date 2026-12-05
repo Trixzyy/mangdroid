@@ -22,6 +22,7 @@ import { guildBackup } from "@api/routes/guildBackup";
 import { guildInvites } from "@api/routes/guildInvites";
 import { guildModmail } from "@api/routes/guildModmail";
 import { guildShopRoles } from "@api/routes/guildShopRoles";
+import { guildTheme } from "@api/routes/guildTheme";
 import { guildTuning } from "@api/routes/guildTuning";
 import { ideas } from "@api/routes/ideas";
 import { levelling } from "@api/routes/levelling";
@@ -76,7 +77,6 @@ import {
 	type RoleSummary,
 	routeIsOff,
 } from "@testify/shared";
-import { guildTheme } from "@api/routes/guildTheme";
 
 export const guilds = new Hono<ApiBindings>();
 

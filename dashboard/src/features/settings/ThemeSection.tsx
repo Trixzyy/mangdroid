@@ -61,10 +61,10 @@ export function ThemeSection({ guildId }: { guildId: string }): React.JSX.Elemen
 				}}
 			>
 				<div className="text-sm" style={{ color: current.muted }}>
-					Preview
+					{t("settings.themePreview")}
 				</div>
 				<div className="mt-2 border-l-4 pl-3" style={{ borderColor: current.brand }}>
-					Theme preview
+					{t("settings.themePreviewSample")}
 				</div>
 			</div>
 			{issues.length > 0 && <Warning>{t("settings.themeContrastWarning")}</Warning>}

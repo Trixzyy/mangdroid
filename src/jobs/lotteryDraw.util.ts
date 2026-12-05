@@ -1,11 +1,11 @@
 import { randomInt } from "node:crypto";
 import { type TestifyClient } from "@core/client";
+import { withGuildTheme } from "@core/theme";
 import { type LotteryWinner } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { embed } from "@lib/discord";
 import { formatNumber } from "@lib/format";
-import { withGuildTheme } from "@core/theme";
 
 export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 	for (let processed = 0; processed < 10; processed += 1) {

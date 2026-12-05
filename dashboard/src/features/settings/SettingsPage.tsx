@@ -12,9 +12,9 @@ import { NicknameSection } from "@/features/settings/sections/NicknameSection";
 import { PrefixSection } from "@/features/settings/sections/PrefixSection";
 import { VerificationSection } from "@/features/settings/sections/VerificationSection";
 import { VoiceStatsSection } from "@/features/settings/sections/VoiceStatsSection";
+import { ThemeSection } from "@/features/settings/ThemeSection";
 import { useSettings } from "@/features/settings/useSettings";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { ThemeSection } from "@/features/settings/ThemeSection";
 
 export function SettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();

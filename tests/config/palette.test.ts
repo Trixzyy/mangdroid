@@ -36,10 +36,11 @@ describe("the category palette", () => {
 });
 
 describe("the semantic palette", () => {
-	it("names a colour discord.js knows", () => {
-		for (const colour of Object.values(theme.colours)) {
-			expect(Object.keys(Colors)).toContain(colour);
-		}
+	it("names a colour discord.js knows, or gives one as a hex code", () => {
+		const unreadable = Object.values(theme.colours).filter(
+			(colour) => !Object.keys(Colors).includes(colour) && !/^#[0-9a-f]{6}$/i.test(colour),
+		);
+		expect(unreadable).toEqual([]);
 	});
 
 	/** `theme.colours` is the only place a colour name is written. */
