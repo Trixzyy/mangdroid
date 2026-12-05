@@ -5,6 +5,7 @@ import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { embed } from "@lib/discord";
 import { formatNumber } from "@lib/format";
+import { withGuildTheme } from "@core/theme";
 
 export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 	for (let processed = 0; processed < 10; processed += 1) {
@@ -22,14 +23,16 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 			);
 
 			if (channel?.isTextBased() && channel.isSendable()) {
-				await channel.send({
-					embeds: [
-						embed({
-							category: "economy",
-							title: "Lottery draw",
-							description: "Nobody entered this round, so the prize pool rolls over.",
-						}),
-					],
+				await withGuildTheme(lottery.guildId, async () => {
+					await channel.send({
+						embeds: [
+							embed({
+								category: "economy",
+								title: "Lottery draw",
+								description: "Nobody entered this round, so the prize pool rolls over.",
+							}),
+						],
+					});
 				});
 			}
 			continue;
@@ -60,23 +63,25 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		);
 
 		if (channel?.isTextBased() && channel.isSendable()) {
-			await channel.send({
-				embeds: [
-					embed({
-						category: "economy",
-						title: "\u{1f39f}\ufe0f Lottery draw",
-						description: `**${formatNumber(lottery.prizePool)}** was shared between ${winners.length} winner(s).`,
-						fields: [
-							{
-								name: "Winners",
-								value: winners
-									.map((winner) => `<@${winner.userId}> \u2014 **${formatNumber(winner.prizeAmount)}**`)
-									.join("\n"),
-							},
-							{ name: "Tickets sold", value: formatNumber(tickets.length), inline: true },
-						],
-					}),
-				],
+			await withGuildTheme(lottery.guildId, async () => {
+				await channel.send({
+					embeds: [
+						embed({
+							category: "economy",
+							title: "\u{1f39f}\ufe0f Lottery draw",
+							description: `**${formatNumber(lottery.prizePool)}** was shared between ${winners.length} winner(s).`,
+							fields: [
+								{
+									name: "Winners",
+									value: winners
+										.map((winner) => `<@${winner.userId}> \u2014 **${formatNumber(winner.prizeAmount)}**`)
+										.join("\n"),
+								},
+								{ name: "Tickets sold", value: formatNumber(tickets.length), inline: true },
+							],
+						}),
+					],
+				});
 			});
 		}
 	}

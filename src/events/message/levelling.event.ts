@@ -1,18 +1,10 @@
 import { randomInt } from "node:crypto";
 import { LEVELLING } from "@config/constants";
-import { theme } from "@config/theme";
 import { defineMessageHandler } from "@core/message";
 import { awardXp, getLevelSettings } from "@database/repositories/levelRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { applyLevelRewards, earnsXp, multiplierFor, normaliseSettings } from "@lib/levelling";
+import { applyLevelRewards, earnsXp, levelUpMessage, multiplierFor, normaliseSettings } from "@lib/levelling";
 import { atRate } from "@testify/shared";
-
-const CONGRATULATIONS = [
-	"Congratulations {user}, you reached level **{level}**!",
-	"{user} just hit level **{level}**. Nice work!",
-	"Well done {user} — level **{level}**!",
-	"{user} levelled up to **{level}**!",
-];
 
 export default defineMessageHandler({
 	name: "levelling",
@@ -42,11 +34,8 @@ export default defineMessageHandler({
 
 		if (!target?.isTextBased() || !target.isSendable()) return;
 
-		const template = CONGRATULATIONS[randomInt(CONGRATULATIONS.length)]!;
 		await target.send({
-			content: `${theme.emoji.confetti} ${template
-				.replace("{user}", `<@${message.author.id}>`)
-				.replace("{level}", String(level))}`,
+			content: levelUpMessage(message.author.id, level),
 			allowedMentions: { users: [message.author.id] },
 		});
 	},

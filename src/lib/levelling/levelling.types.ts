@@ -9,6 +9,7 @@ export interface LevelConfig {
 	/** `null` means "reply wherever the message was sent". */
 	levelUpChannelId: string | null;
 	announce: boolean;
+	voiceXp: boolean;
 	ignoredChannelIds: string[];
 	ignoredRoleIds: string[];
 }

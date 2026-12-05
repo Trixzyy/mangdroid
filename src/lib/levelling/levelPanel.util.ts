@@ -50,7 +50,7 @@ function overview(state: LevelPanelState, ownerId: string): ContainerPart[] {
 	return [
 		text(
 			config.enabled
-				? `Members earn XP for talking.\nLevel-ups are announced **${config.announce ? `in ${where}` : "nowhere — announcements are off"}**.`
+				? `Members earn XP for talking and, if enabled, time in voice.\nVoice XP is **${config.voiceXp ? "on" : "off"}**. Level-ups are announced **${config.announce ? `in ${where}` : "nowhere — announcements are off"}**.`
 				: "Levelling is off. Nobody is earning XP.\n-# Turn it on below; everything else can be set up afterwards.",
 		),
 		divider(),
@@ -84,6 +84,12 @@ function overview(state: LevelPanelState, ownerId: string): ContainerPart[] {
 				label: "Reset everything",
 				style: ButtonStyle.Danger,
 				disabled: !config.enabled && config.boosts.length === 0 && config.rewards.length === 0,
+			}),
+			button({
+				id: control("voice-xp", state, ownerId),
+				label: config.voiceXp ? "Turn voice XP off" : "Turn voice XP on",
+				disabled: !config.enabled,
+				style: config.voiceXp ? ButtonStyle.Danger : ButtonStyle.Success,
 			}),
 		),
 	];

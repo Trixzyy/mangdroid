@@ -9,6 +9,7 @@ related: levelling, level-rewards
 ---
 1. **Is levelling switched on?** Check **Levelling** on the dashboard, or run `/levelling setup`.
 2. **Is the channel or role ignored?** Ignored channels and roles earn nothing.
-3. **Is it the cooldown?** After earning XP, a member waits {fact:levelling.xpCooldown} before their messages count again, however fast they type.
+3. **Is voice XP off or blocked?** Voice XP is off by default. The member must be in a qualifying voice channel with at least one other qualifying person, not deafened or timed out, and not in the AFK or ignored channel or an ignored role. Muted members earn half rate.
+4. **Is it the cooldown?** After earning XP, a member waits {fact:levelling.xpCooldown} before their messages count again, however fast they type.
 
 > **Tip:** `/rank` shows exactly how much XP someone has, and how much the next level needs.

@@ -93,6 +93,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"levelling.maxRewardLevel": formatNumber(LEVEL_LIMITS.maxRewardLevel),
 	"levelling.maxIgnoredChannels": formatNumber(LEVEL_LIMITS.maxIgnoredChannels),
 	"levelling.maxIgnoredRoles": formatNumber(LEVEL_LIMITS.maxIgnoredRoles),
+	"levelling.voiceXpPerMinute": formatNumber(LEVELLING.voiceXpPerMinute),
 
 	"welcome.maxMessage": formatNumber(WELCOME_LIMITS.maxMessage),
 	"welcome.maxBackgroundMb": `${String(WELCOME_LIMITS.maxBackgroundBytes / (1024 * 1024))} MB`,

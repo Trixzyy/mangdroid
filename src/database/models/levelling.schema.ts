@@ -50,6 +50,7 @@ export interface LevelSettings {
 	stackRewards: boolean;
 	levelUpChannelId: string | null;
 	announce: boolean;
+	voiceXp: boolean;
 	ignoredChannelIds: string[];
 	ignoredRoleIds: string[];
 	createdAt: Date;
@@ -83,6 +84,7 @@ const levelSettingsSchema = new Schema<LevelSettings>(
 		stackRewards: { type: Boolean, required: true, default: true },
 		levelUpChannelId: { type: String, default: null },
 		announce: { type: Boolean, required: true, default: true },
+		voiceXp: { type: Boolean, required: true, default: false },
 		ignoredChannelIds: { type: [String], required: true, default: [] },
 		ignoredRoleIds: { type: [String], required: true, default: [] },
 	},

@@ -1,6 +1,7 @@
 import { type Message } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { withGuildTheme } from "@core/theme";
 
 export interface MessageHandler {
 	name: string;
@@ -25,7 +26,8 @@ export async function runMessageHandlers(message: Message, client: TestifyClient
 		if (message.author.bot && !handler.allowBots) continue;
 
 		try {
-			if ((await handler.run(message, client)) === true) return;
+			const guildId = message.guild?.id ?? null;
+			if ((await withGuildTheme(guildId, () => handler.run(message, client))) === true) return;
 		} catch (error) {
 			client.logger.error(
 				{ err: toError(error), handler: handler.name },

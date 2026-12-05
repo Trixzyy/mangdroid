@@ -3,7 +3,7 @@ import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { findAccount } from "@database/repositories/economyRepository";
 import { embed } from "@lib/discord";
-import { activeHeists } from "@lib/economy";
+import { activeHeists, finishHeist } from "@lib/economy";
 import { formatNumber } from "@lib/format";
 
 export default defineButton({
@@ -24,8 +24,8 @@ export default defineButton({
 			if (leaderId !== interaction.user.id) {
 				throw new UserFacingError("Only the person who started the heist can begin it early.");
 			}
-			context.client.timers.stop(`heist:${guildId}`);
 			await interaction.deferUpdate();
+			await finishHeist(context.client, guildId, (payload) => interaction.followUp(payload));
 			return;
 		}
 

@@ -1,18 +1,11 @@
-import { randomInt } from "node:crypto";
 import { ButtonStyle } from "discord.js";
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
 import { customId } from "@core/button";
-import { defineCommand, inGuild, type CommandInput } from "@core/command";
+import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import {
-	adjustWallet,
-	debitWallet,
-	getOrCreateAccount,
-	incrementCounters,
-	setCooldown,
-} from "@database/repositories/economyRepository";
+import { getOrCreateAccount } from "@database/repositories/economyRepository";
 import { button, embed, reply, row } from "@lib/discord";
-import { activeHeists, type HeistState } from "@lib/economy";
+import { activeHeists, finishHeist, type HeistState } from "@lib/economy";
 import { formatDuration, formatNumber } from "@lib/format";
 
 export default defineCommand({
@@ -23,7 +16,7 @@ export default defineCommand({
 	options: [
 		{
 			name: "stake",
-			description: `How much each member puts in (min ${ECONOMY.heistMinPlayers * 100}).`,
+			description: "How much each member puts in (min 100).",
 			type: "integer",
 			min: 100,
 			max: 100_000,
@@ -94,89 +87,7 @@ export default defineCommand({
 		state.messageId = posted.id;
 
 		client.timers.after(`heist:${guild.id}`, ECONOMY.heistJoinWindowMs, async () => {
-			const pending = heists.get(guild.id);
-			if (!pending) return;
-			heists.delete(guild.id);
-
-			if (pending.participants.size < ECONOMY.heistMinPlayers) {
-				await interaction.followUp({
-					embeds: [
-						embed({
-							category: "economy",
-							title: "Heist called off",
-							description: `Not enough people showed up. You need at least ${ECONOMY.heistMinPlayers}.`,
-						}),
-					],
-				});
-				return;
-			}
-
-			await resolveHeist(interaction, pending);
+			await finishHeist(client, guild.id, (payload) => interaction.followUp(payload));
 		});
 	},
 });
-
-async function resolveHeist(interaction: CommandInput, state: HeistState): Promise<void> {
-	const paid: string[] = [];
-	for (const userId of state.participants) {
-		const debited = await debitWallet(state.guildId, userId, state.stake);
-		if (debited) paid.push(userId);
-	}
-
-	if (paid.length < ECONOMY.heistMinPlayers) {
-		for (const userId of paid) await adjustWallet(state.guildId, userId, state.stake);
-		await interaction.followUp({
-			embeds: [
-				embed({
-					category: "economy",
-					title: "Heist called off",
-					description: "Too many of the crew could not cover the stake. Everyone has been refunded.",
-				}),
-			],
-		});
-		return;
-	}
-
-	// More people means better odds, capped so a full crew is not a guaranteed win.
-	const chance = Math.min(0.75, 0.3 + paid.length * 0.08);
-	const succeeded = Math.random() < chance;
-	const pot = state.stake * paid.length;
-
-	for (const userId of paid) {
-		await setCooldown(state.guildId, userId, "heist", new Date());
-		await incrementCounters(state.guildId, userId, succeeded ? { heistSuccess: 1 } : { heistFailed: 1 });
-	}
-
-	if (!succeeded) {
-		await interaction.followUp({
-			embeds: [
-				embed({
-					category: "economy",
-					title: "\u{1f6a8} The heist failed",
-					description: `Security caught the crew. The whole pot of **${formatNumber(pot)}** is gone.`,
-					fields: [{ name: "Crew", value: paid.map((id) => `<@${id}>`).join(", ") }],
-				}),
-			],
-		});
-		return;
-	}
-
-	const multiplier = 1.5 + randomInt(0, 100) / 100;
-	const payout = Math.floor((pot * multiplier) / paid.length);
-
-	for (const userId of paid) await adjustWallet(state.guildId, userId, payout);
-
-	await interaction.followUp({
-		embeds: [
-			embed({
-				category: "economy",
-				title: "\u{1f4b0} The heist succeeded",
-				description: `The crew got away with **${formatNumber(payout * paid.length)}**.`,
-				fields: [
-					{ name: "Each member receives", value: formatNumber(payout), inline: true },
-					{ name: "Crew", value: paid.map((id) => `<@${id}>`).join(", ") },
-				],
-			}),
-		],
-	});
-}

@@ -1,8 +1,10 @@
 import { type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { type AttachmentBuilder } from "discord.js";
-import { type BoardCard, type BoardRow, type BoardTheme } from "@lib/canvas/canvas.types";
+import { type BoardCard, type BoardRow } from "@lib/canvas/canvas.types";
 import { createCanvas, drawAvatarImage, loadAvatar, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
 import { DISPLAY, drawText, measureText } from "@lib/canvas/text.util";
+import { resolvedTheme } from "@core/theme";
+import { colourAlpha, darkerColour } from "@testify/shared";
 
 /** A leaderboard, drawn rather than listed: the top ten, and the reader's own row under them when they are further down. */
 
@@ -16,20 +18,32 @@ const FOOTER = 60;
 const RADIUS = 28;
 
 const INK = {
-	backdropTop: "#0c0e17",
-	backdropBottom: "#161a2c",
 	row: "rgba(255, 255, 255, 0.045)",
 	rowEdge: "rgba(255, 255, 255, 0.06)",
-	text: "#f8fafc",
-	muted: "#94a3b8",
 	faint: "#64748b",
 	onMedal: "#1c1305",
 } as const;
 
-const THEMES: Record<BoardTheme, { accent: string; deep: string; glow: string }> = {
-	money: { accent: "#fbbf24", deep: "#b45309", glow: "rgba(245, 158, 11, 0.30)" },
-	levels: { accent: "#a78bfa", deep: "#6d28d9", glow: "rgba(139, 92, 246, 0.32)" },
-};
+function boardPalette(): {
+	accent: string;
+	deep: string;
+	glow: string;
+	backdropTop: string;
+	backdropBottom: string;
+	text: string;
+	muted: string;
+} {
+	const theme = resolvedTheme();
+	return {
+		accent: theme.brand,
+		deep: darkerColour(theme.brand, 0.55),
+		glow: colourAlpha(theme.brand, 0.3),
+		backdropTop: theme.backgroundFrom,
+		backdropBottom: theme.backgroundTo,
+		text: theme.text,
+		muted: theme.muted,
+	};
+}
 
 /** Gold, silver and bronze, each light at the top and deep at the bottom. */
 const MEDALS = [
@@ -70,18 +84,19 @@ export function boardLayout(card: Pick<BoardCard, "rows" | "viewer" | "unranked"
 	return { height: bottom - GAP + FOOTER, rows, viewer, footer: bottom - GAP };
 }
 
-function backdrop(draw: SKRSContext2D, height: number, theme: BoardTheme): void {
+function backdrop(draw: SKRSContext2D, height: number): void {
 	roundedRect(draw, 0, 0, WIDTH, height, RADIUS);
 	draw.clip();
 
+	const palette = boardPalette();
 	const base = draw.createLinearGradient(0, 0, 0, height);
-	base.addColorStop(0, INK.backdropTop);
-	base.addColorStop(1, INK.backdropBottom);
+	base.addColorStop(0, palette.backdropTop);
+	base.addColorStop(1, palette.backdropBottom);
 	draw.fillStyle = base;
 	draw.fillRect(0, 0, WIDTH, height);
 
 	const glow = draw.createRadialGradient(PADDING + 60, 40, 0, PADDING + 60, 40, 520);
-	glow.addColorStop(0, THEMES[theme].glow);
+	glow.addColorStop(0, palette.glow);
 	glow.addColorStop(1, "rgba(0, 0, 0, 0)");
 	draw.fillStyle = glow;
 	draw.fillRect(0, 0, WIDTH, height);
@@ -101,13 +116,13 @@ function star(draw: SKRSContext2D, x: number, y: number, radius: number): void {
 }
 
 function header(draw: SKRSContext2D, card: BoardCard): void {
-	const theme = THEMES[card.theme];
+	const palette = boardPalette();
 	const tile = 88;
 	const top = 42;
 
 	const fill = draw.createLinearGradient(PADDING, top, PADDING + tile, top + tile);
-	fill.addColorStop(0, theme.accent);
-	fill.addColorStop(1, theme.deep);
+	fill.addColorStop(0, palette.accent);
+	fill.addColorStop(1, palette.deep);
 	draw.fillStyle = fill;
 	roundedRect(draw, PADDING, top, tile, tile, 24);
 	draw.fill();
@@ -129,23 +144,23 @@ function header(draw: SKRSContext2D, card: BoardCard): void {
 		size: 42,
 		weight: 700,
 		family: DISPLAY,
-		colour: INK.text,
+		colour: palette.text,
 		maxWidth: room,
 		minSize: 30,
 	});
-	drawText(draw, card.subtitle, left, top + 70, { size: 21, colour: INK.muted, maxWidth: room });
+	drawText(draw, card.subtitle, left, top + 70, { size: 21, colour: palette.muted, maxWidth: room });
 
 	const label = "TOP 10";
-	const pillWidth = measureText(draw, label, { size: 16, weight: 700, colour: theme.accent }) + 32;
+	const pillWidth = measureText(draw, label, { size: 16, weight: 700, colour: palette.accent }) + 32;
 	const pillX = WIDTH - PADDING - pillWidth;
-	draw.strokeStyle = theme.accent;
+	draw.strokeStyle = palette.accent;
 	draw.lineWidth = 1.5;
 	roundedRect(draw, pillX, top + 12, pillWidth, 34, 17);
 	draw.stroke();
 	drawText(draw, label, pillX + pillWidth / 2, top + 30, {
 		size: 16,
 		weight: 700,
-		colour: theme.accent,
+		colour: palette.accent,
 		align: "center",
 	});
 }
@@ -166,7 +181,7 @@ function rankBadge(draw: SKRSContext2D, rank: number, x: number, y: number): voi
 	drawText(draw, String(rank), x, y + 1, {
 		size: rank >= 1_000 ? 16 : 21,
 		weight: 700,
-		colour: medal === undefined ? INK.muted : INK.onMedal,
+		colour: medal === undefined ? boardPalette().muted : INK.onMedal,
 		align: "center",
 		maxWidth: 52,
 	});
@@ -180,8 +195,9 @@ function youPill(draw: SKRSContext2D, x: number, y: number, accent: string): voi
 	drawText(draw, "YOU", x + width / 2, y + 1, { size: 13, weight: 700, colour: INK.onMedal, align: "center" });
 }
 
-function row(draw: SKRSContext2D, entry: BoardRow, top: number, avatar: Image | null, theme: BoardTheme): void {
-	const accent = THEMES[theme].accent;
+function row(draw: SKRSContext2D, entry: BoardRow, top: number, avatar: Image | null): void {
+	const palette = boardPalette();
+	const accent = palette.accent;
 	const medal = MEDALS[entry.rank - 1];
 	const middle = top + ROW / 2;
 	const width = WIDTH - PADDING * 2;
@@ -229,12 +245,12 @@ function row(draw: SKRSContext2D, entry: BoardRow, top: number, avatar: Image | 
 	const nameWidth = drawText(draw, entry.displayName, nameX, middle - 11, {
 		size: 25,
 		weight: 600,
-		colour: INK.text,
+		colour: boardPalette().text,
 		maxWidth: nameRoom,
 		minSize: 19,
 	});
 	if (entry.you === true) youPill(draw, nameX + nameWidth + 12, middle - 11, accent);
-	drawText(draw, entry.secondary, nameX, middle + 16, { size: 17, colour: INK.muted, maxWidth: nameRoom });
+	drawText(draw, entry.secondary, nameX, middle + 16, { size: 17, colour: boardPalette().muted, maxWidth: nameRoom });
 
 	drawText(draw, entry.primary, WIDTH - PADDING - 26, middle + 1, {
 		size: 29,
@@ -255,7 +271,7 @@ function notice(draw: SKRSContext2D, text: string, top: number): void {
 	draw.setLineDash([]);
 	drawText(draw, text, WIDTH / 2, top + ROW / 2, {
 		size: 20,
-		colour: INK.muted,
+		colour: boardPalette().muted,
 		align: "center",
 		maxWidth: WIDTH - PADDING * 4,
 	});
@@ -270,25 +286,25 @@ export async function renderBoardImage(card: BoardCard): Promise<AttachmentBuild
 	const people = card.viewer === null ? card.rows : [...card.rows, card.viewer];
 	const avatars = await Promise.all(people.map((person) => loadAvatar(person.avatarUrl)));
 
-	backdrop(draw, layout.height, card.theme);
+	backdrop(draw, layout.height);
 	header(draw, card);
 
 	if (card.rows.length === 0) notice(draw, card.empty, HEADER);
 	for (const [index, entry] of card.rows.entries()) {
-		row(draw, entry, layout.rows[index]!, avatars[index] ?? null, card.theme);
+		row(draw, entry, layout.rows[index]!, avatars[index] ?? null);
 	}
 
 	if (layout.viewer !== null) {
 		drawText(draw, card.viewer === null ? "WHERE YOU STAND" : "YOUR RANK", PADDING + 6, layout.viewer - 20, {
 			size: 14,
 			weight: 700,
-			colour: INK.faint,
+			colour: boardPalette().muted,
 		});
 		if (card.viewer === null) notice(draw, card.unranked ?? "", layout.viewer);
-		else row(draw, card.viewer, layout.viewer, avatars.at(-1) ?? null, card.theme);
+		else row(draw, card.viewer, layout.viewer, avatars.at(-1) ?? null);
 	}
 
-	drawText(draw, card.footer, PADDING + 6, layout.footer + FOOTER / 2, { size: 16, colour: INK.faint });
+	drawText(draw, card.footer, PADDING + 6, layout.footer + FOOTER / 2, { size: 16, colour: boardPalette().text });
 
 	return toAttachment(canvas, "leaderboard.png");
 }

@@ -27,6 +27,7 @@ levelling.patch("/", async (context) => {
 		...(patch.announce === undefined ? {} : { announce: patch.announce }),
 		...(patch.stackRewards === undefined ? {} : { stackRewards: patch.stackRewards }),
 		...(patch.levelUpChannelId === undefined ? {} : { levelUpChannelId: patch.levelUpChannelId }),
+		...(patch.voiceXp === undefined ? {} : { voiceXp: patch.voiceXp }),
 	});
 
 	const after = await readLevelConfig(guildId);
@@ -129,6 +130,7 @@ function summarisePatch(patch: Record<string, unknown>): string {
 			patch.levelUpChannelId === null ? "Announcing where they were talking" : "Changed the announcement channel",
 		);
 	}
+	if (patch.voiceXp !== undefined) parts.push(patch.voiceXp === true ? "Voice XP enabled" : "Voice XP disabled");
 
 	return parts.length === 0 ? "Changed the levelling settings" : parts.join(", ");
 }

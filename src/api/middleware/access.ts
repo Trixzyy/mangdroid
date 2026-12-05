@@ -8,7 +8,7 @@ const AREA_ROUTES: Record<AccessArea, readonly { methods?: readonly string[]; pa
 	members: [{ path: under("members") }],
 	channels: [{ methods: ["GET"], path: under("places") }],
 	roles: [{ methods: ["GET"], path: under("role-uses") }],
-	settings: [{ path: under("settings", "verification") }],
+	settings: [{ path: under("settings", "verification", "theme") }],
 	commands: [{ path: under("commands") }],
 	welcome: [{ path: under("welcome", "goodbye") }],
 	birthdays: [{ path: under("birthdays") }],

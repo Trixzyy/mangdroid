@@ -54,6 +54,7 @@ export function useUpdateLevelling(guildId: string) {
 			...current,
 			enabled: patch.enabled ?? current.enabled,
 			announce: patch.announce ?? current.announce,
+			voiceXp: patch.voiceXp ?? current.voiceXp,
 			stackRewards: patch.stackRewards ?? current.stackRewards,
 			levelUpChannelId: patch.levelUpChannelId === undefined ? current.levelUpChannelId : patch.levelUpChannelId,
 		}),

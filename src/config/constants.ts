@@ -40,6 +40,8 @@ export const LEVELLING = {
 	xpPerMessageMin: 5,
 	xpPerMessageMax: 15,
 	messageCooldownMs: 60 * SECOND_MS,
+	/** Passive XP awarded once per qualifying minute of voice time. */
+	voiceXpPerMinute: 3,
 	/** XP required to reach `level` from zero. */
 	xpForLevel: (level: number): number => level * level * 100,
 } as const;
@@ -53,6 +55,7 @@ export const INTERVALS = {
 	reminderCheckMs: 30 * SECOND_MS,
 	scheduledMessageCheckMs: 30 * SECOND_MS,
 	birthdayCheckMs: HOUR_MS,
+	voiceXpMs: MINUTE_MS,
 	tempVoiceSweepMs: 10 * MINUTE_MS,
 	fixedStatsRefreshMs: 5 * MINUTE_MS,
 	passiveIncomeMs: HOUR_MS,

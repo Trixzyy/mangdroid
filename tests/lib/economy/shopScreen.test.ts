@@ -12,7 +12,7 @@ import {
 	SHOP_PAGE_SIZE,
 	shopScreen,
 } from "@lib/economy/shopScreen.util";
-import { buttonsOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
+import { actionRowSizes, buttonsOf, componentCount, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 
@@ -103,6 +103,70 @@ describe("the catalogue screen", () => {
 	it("carries the page through the custom ID", () => {
 		const second = shopScreen({ section: "pets", page: 1 }, RICH, OWNER);
 		expect(textOf(second)).toContain("Page 2 of");
+	});
+});
+
+describe("Discord's component limits", () => {
+	const RARITIES = [undefined, "common", "uncommon", "rare", "epic", "legendary"] as const;
+
+	function everyCatalogue(): { label: string; screen: ReturnType<typeof shopScreen> }[] {
+		const screens: { label: string; screen: ReturnType<typeof shopScreen> }[] = [];
+
+		for (const section of SHOP_SECTIONS) {
+			for (const rarity of section === "pets" ? RARITIES : [undefined]) {
+				for (const from of [undefined, "balance"] as const) {
+					for (const page of [0, 1, 4]) {
+						for (const note of [undefined, "Bought something."]) {
+							const state: ShopState = {
+								section,
+								page,
+								...(rarity !== undefined ? { rarity } : {}),
+								...(from !== undefined ? { from } : {}),
+							};
+
+							screens.push({
+								label: JSON.stringify({ ...state, note: note !== undefined }),
+								screen: shopScreen(state, RICH, OWNER, note),
+							});
+						}
+					}
+				}
+			}
+		}
+
+		return screens;
+	}
+
+	/** Discord rejects a message containing an action row with more than five buttons. */
+	it("keeps every action row within Discord's button limit", () => {
+		const offenders = everyCatalogue()
+			.map(({ label, screen }) => ({ label, sizes: actionRowSizes(screen).filter((size) => size < 1 || size > 5) }))
+			.filter(({ sizes }) => sizes.length > 0);
+
+		expect(offenders).toEqual([]);
+	});
+
+	it("keeps every section reachable from every catalogue", () => {
+		const stranded = everyCatalogue().filter(({ screen }) => {
+			const reachable = new Set(
+				idsOf(screen)
+					.map((id) => parseCustomId(id))
+					.filter((parsed) => parsed.id === SHOP_ID && parsed.action === "nav")
+					.map((parsed) => decodeShopState(parsed.args).section),
+			);
+
+			return SHOP_SECTIONS.some((section) => !reachable.has(section));
+		});
+
+		expect(stranded.map(({ label }) => label)).toEqual([]);
+	});
+
+	it("keeps every rendered screen within Discord's 40-component limit", () => {
+		const oversized = everyCatalogue()
+			.map(({ label, screen }) => ({ label, count: componentCount(screen) }))
+			.filter(({ count }) => count > 40);
+
+		expect(oversized).toEqual([]);
 	});
 });
 

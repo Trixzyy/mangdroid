@@ -1,4 +1,6 @@
+import { randomInt } from "node:crypto";
 import { LEVELLING } from "@config/constants";
+import { theme } from "@config/theme";
 import { type LevelReward, type LevelSettings, type XpBoost } from "@database/models/levelling.schema";
 import { type LevelConfig } from "@lib/levelling/levelling.types";
 import { LEVEL_LIMITS } from "@testify/shared";
@@ -16,13 +18,14 @@ export const DEFAULT_LEVEL_CONFIG: LevelConfig = {
 	stackRewards: true,
 	levelUpChannelId: null,
 	announce: true,
+	voiceXp: false,
 	ignoredChannelIds: [],
 	ignoredRoleIds: [],
 };
 
 const CURRENT_CHANNEL = "current";
 
-type AddedLater = "boosts" | "rewards" | "stackRewards" | "announce" | "ignoredChannelIds" | "ignoredRoleIds";
+type AddedLater = "boosts" | "rewards" | "stackRewards" | "announce" | "voiceXp" | "ignoredChannelIds" | "ignoredRoleIds";
 
 /** What a stored document can actually look like, as opposed to what the schema declares. */
 export type StoredLevelSettings = Omit<LevelSettings, AddedLater> & Partial<Pick<LevelSettings, AddedLater>>;
@@ -46,6 +49,7 @@ export function normaliseSettings(settings: StoredLevelSettings | null): LevelCo
 		stackRewards: settings.stackRewards ?? true,
 		levelUpChannelId: settings.levelUpChannelId === CURRENT_CHANNEL ? null : settings.levelUpChannelId,
 		announce: settings.announce ?? true,
+		voiceXp: settings.voiceXp ?? false,
 		ignoredChannelIds: settings.ignoredChannelIds ?? [],
 		ignoredRoleIds: settings.ignoredRoleIds ?? [],
 	};
@@ -144,4 +148,37 @@ export function withReward(rewards: LevelReward[], level: number, roleId: string
 	if (without.length >= LEVEL_LIMITS.maxRewards) return rewards;
 
 	return sortRewards([...without, { level, roleId }]);
+}
+
+const CONGRATULATIONS = [
+	"Congratulations {user}, you reached level **{level}**!",
+	"{user} just hit level **{level}**. Pawesome!",
+	"Well done {user} — level **{level}**!",
+	"{user} levelled up to **{level}**!",
+	"Meow {user} you reached level **{level}**!",
+	"Hey {user} :3 you're level **{level}**!",
+];
+
+export function levelUpMessage(userId: string, level: number): string {
+	const template = CONGRATULATIONS[randomInt(CONGRATULATIONS.length)]!;
+	return `${theme.emoji.confetti} ${template.replace("{user}", `<@${userId}>`).replace("{level}", String(level))}`;
+}
+
+/** Muted voice members receive XP on alternate runs, averaging exactly half a 3 XP minute. */
+export function voiceXpAmount(base: number, muted: boolean, run: number): number {
+	if (!muted) return base;
+	return run % 2 === 1 ? 2 : 1;
+}
+
+export interface VoiceQualification {
+	isBot: boolean;
+	selfDeaf: boolean | null;
+	serverDeaf: boolean | null;
+	communicationDisabledUntilTimestamp: number | null;
+}
+
+export function voiceMemberQualifies(state: VoiceQualification, now: number = Date.now()): boolean {
+	if (state.isBot) return false;
+	if (state.selfDeaf === true || state.serverDeaf === true) return false;
+	return state.communicationDisabledUntilTimestamp === null || state.communicationDisabledUntilTimestamp <= now;
 }

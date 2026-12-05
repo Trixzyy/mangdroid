@@ -31,6 +31,7 @@ async function persist(guildId: string, config: LevelConfig): Promise<void> {
 		stackRewards: config.stackRewards,
 		levelUpChannelId: config.levelUpChannelId,
 		announce: config.announce,
+		voiceXp: config.voiceXp,
 		ignoredChannelIds: config.ignoredChannelIds,
 		ignoredRoleIds: config.ignoredRoleIds,
 	});
@@ -200,6 +201,13 @@ export default recordsSettings(
 					await save({ ...config, ignoredRoleIds: interaction.values.slice(0, LEVEL_LIMITS.maxIgnoredRoles) });
 					return;
 				}
+
+				case "voice-xp":
+					await save(
+						{ ...config, voiceXp: !config.voiceXp },
+						config.voiceXp ? "Passive voice XP is off." : "Passive voice XP is on.",
+					);
+					return;
 
 				default:
 					return;

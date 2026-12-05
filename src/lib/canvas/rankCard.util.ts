@@ -2,21 +2,12 @@ import { type AttachmentBuilder } from "discord.js";
 import { createCanvas, drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { formatNumber, ordinal } from "@lib/format/format.util";
+import { resolvedTheme } from "@core/theme";
 
 /** The `/rank` card. */
 
 const WIDTH = 934;
 const HEIGHT = 282;
-const PALETTE = {
-	backdropFrom: "#1e1f22",
-	backdropTo: "#2b2d31",
-	panel: "#111214",
-	track: "#3f4147",
-	fill: "#5865f2",
-	text: "#ffffff",
-	muted: "#b5bac1",
-	accent: "#fee75c",
-} as const;
 
 export interface RankCardData {
 	displayName: string;
@@ -61,13 +52,15 @@ export async function renderRankCard(data: RankCardData): Promise<AttachmentBuil
 	const draw = canvas.getContext("2d");
 	const copy = rankCardText(data);
 
+	const palette = resolvedTheme();
+
 	const backdrop = draw.createLinearGradient(0, 0, WIDTH, HEIGHT);
-	backdrop.addColorStop(0, PALETTE.backdropFrom);
-	backdrop.addColorStop(1, PALETTE.backdropTo);
+	backdrop.addColorStop(0, palette.backgroundFrom);
+	backdrop.addColorStop(1, palette.backgroundTo);
 	draw.fillStyle = backdrop;
 	draw.fillRect(0, 0, WIDTH, HEIGHT);
 
-	draw.fillStyle = PALETTE.panel;
+	draw.fillStyle = palette.surface;
 	roundedRect(draw, 24, 24, WIDTH - 48, HEIGHT - 48, 24);
 	draw.fill();
 
@@ -77,10 +70,10 @@ export async function renderRankCard(data: RankCardData): Promise<AttachmentBuil
 
 	draw.beginPath();
 	draw.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 5, 0, Math.PI * 2);
-	draw.fillStyle = PALETTE.fill;
+	draw.fillStyle = palette.brand;
 	draw.fill();
 
-	await drawAvatarOrInitial(draw, data.avatarUrl, avatarX, avatarY, avatarSize, data.displayName, PALETTE.fill);
+	await drawAvatarOrInitial(draw, data.avatarUrl, avatarX, avatarY, avatarSize, data.displayName, palette.brand);
 
 	const textX = avatarX + avatarSize + 44;
 	const trackX = textX;
@@ -90,40 +83,39 @@ export async function renderRankCard(data: RankCardData): Promise<AttachmentBuil
 		size: 44,
 		weight: 700,
 		family: DISPLAY,
-		colour: PALETTE.text,
+		colour: palette.text,
 		maxWidth: trackWidth - 220,
 		minSize: 26,
 	});
-	drawText(draw, copy.rank, WIDTH - 56, 76, { size: 26, colour: PALETTE.muted, align: "right" });
+	drawText(draw, copy.rank, WIDTH - 56, 76, { size: 26, colour: palette.muted, align: "right" });
 	drawText(draw, copy.level, WIDTH - 56, 112, {
 		size: 30,
 		weight: 700,
 		family: DISPLAY,
-		colour: PALETTE.fill,
+		colour: palette.highlight,
 		align: "right",
 	});
 
-	// The track first, so a zero-progress bar still shows where the level ends.
 	const trackY = 168;
 	const trackHeight = 34;
 
-	draw.fillStyle = PALETTE.track;
+	draw.fillStyle = palette.track;
 	roundedRect(draw, trackX, trackY, trackWidth, trackHeight, trackHeight / 2);
 	draw.fill();
 
 	const filled = barFill(data.progress, data.needed, trackWidth);
 	if (filled > 0) {
-		draw.fillStyle = PALETTE.fill;
+		draw.fillStyle = palette.brand;
 		roundedRect(draw, trackX, trackY, Math.max(filled, trackHeight), trackHeight, trackHeight / 2);
 		draw.fill();
 	}
 
-	drawText(draw, copy.xp, trackX, trackY + trackHeight + 28, { size: 22, colour: PALETTE.muted });
+	drawText(draw, copy.xp, trackX, trackY + trackHeight + 28, { size: 22, colour: palette.muted });
 	if (copy.badge !== null) {
 		drawText(draw, copy.badge, WIDTH - 56, trackY + trackHeight + 28, {
 			size: 22,
 			weight: 700,
-			colour: PALETTE.accent,
+			colour: palette.highlight,
 			align: "right",
 		});
 	}

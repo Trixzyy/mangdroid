@@ -18,6 +18,7 @@ export const levelConfig: LevelConfigResponse = {
 	stackRewards: true,
 	levelUpChannelId: null,
 	announce: true,
+	voiceXp: false,
 	ignoredChannelIds: [],
 	ignoredRoleIds: [],
 };

@@ -3,6 +3,7 @@ import { type Category } from "@config/categories";
 import { LIMITS } from "@config/constants";
 import { categoryColour, theme } from "@config/theme";
 import { botName } from "@core/brand";
+import { resolvedTheme } from "@core/theme";
 import { truncate } from "@lib/format/format.util";
 
 interface EmbedOptions {
@@ -56,7 +57,7 @@ export function embed(options: EmbedOptions): EmbedBuilder {
 function pickColour(options: EmbedOptions): ColorResolvable {
 	if (options.colour !== undefined) return options.colour;
 	if (options.category !== undefined) return categoryColour(options.category);
-	return theme.colours.default;
+	return resolvedTheme().brand as ColorResolvable;
 }
 
 function clampField(field: APIEmbedField): APIEmbedField {

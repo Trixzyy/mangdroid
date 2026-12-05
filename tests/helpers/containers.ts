@@ -75,6 +75,24 @@ export function buttonsOf(rendered: ContainerMessage): Record<string, unknown>[]
 	return found;
 }
 
+/** Number of buttons in each action row, in rendered order. */
+export function actionRowSizes(rendered: ContainerMessage): number[] {
+	const found: number[] = [];
+	walk(rendered, (node) => {
+		if (node.type === 1 && Array.isArray(node.components)) found.push(node.components.length);
+	});
+	return found;
+}
+
+/** Number of nested components in a Components V2 message. */
+export function componentCount(rendered: ContainerMessage): number {
+	let count = 0;
+	walk(rendered, (node) => {
+		if (typeof node.type === "number") count += 1;
+	});
+	return count;
+}
+
 /** All the rendered markdown, joined, so copy can be asserted on. */
 export function textOf(rendered: ContainerMessage): string {
 	const found: string[] = [];

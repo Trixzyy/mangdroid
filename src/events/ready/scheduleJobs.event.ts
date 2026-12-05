@@ -12,6 +12,7 @@ import { postDueSchedules } from "@jobs/scheduledMessages.util";
 import { processExpiredSoftbans } from "@jobs/softbanExpiry.util";
 import { recordHeartbeat } from "@jobs/statusHeartbeat.util";
 import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
+import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
 import { flushCommandLog, startEventLoopMonitor, watchDiscordApi } from "@lib/bot";
 import { CASINO_TIMING, spinOverdueRounds } from "@lib/casino";
 import { giveaways } from "@lib/giveaways";
@@ -58,6 +59,7 @@ export default defineEvent({
 		// The first heartbeat waits a minute so the gateway ping it records is a real one.
 		after("status-first", 60_000, () => recordHeartbeat(client));
 		every("status", STATUS_LIMITS.sampleEveryMs, () => recordHeartbeat(client));
+		every("voice-xp", INTERVALS.voiceXpMs, () => awardPassiveVoiceXp(client));
 
 		client.logger.debug({ jobs: client.timers.names() }, "[JOBS] Scheduled the background jobs.");
 	},

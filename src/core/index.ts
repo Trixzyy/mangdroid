@@ -15,3 +15,4 @@ export * from "./message";
 export * from "./paths";
 export * from "./prefix";
 export * from "./shutdown";
+export * from "./theme";

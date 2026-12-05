@@ -29,6 +29,7 @@ export const levellingPatchSchema = z
 	.object({
 		enabled: z.boolean(),
 		announce: z.boolean(),
+		voiceXp: z.boolean(),
 		stackRewards: z.boolean(),
 		levelUpChannelId: snowflake.nullable(),
 	})
@@ -61,6 +62,7 @@ export interface LevelConfigResponse {
 	stackRewards: boolean;
 	levelUpChannelId: string | null;
 	announce: boolean;
+	voiceXp: boolean;
 	ignoredChannelIds: string[];
 	ignoredRoleIds: string[];
 }

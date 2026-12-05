@@ -20,6 +20,7 @@ export interface TabProps {
 export interface GeneralSettings {
 	enabled: boolean;
 	announce: boolean;
+	voiceXp: boolean;
 	stackRewards: boolean;
 	levelUpChannelId: string | null;
 }

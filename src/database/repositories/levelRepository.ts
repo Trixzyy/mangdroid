@@ -41,6 +41,12 @@ interface XpResult {
 	previousLevel: number;
 }
 
+export interface VoiceXpResult {
+	record: UserLevelRecord;
+	levelledUp: boolean;
+	previousLevel: number;
+}
+
 /** The per-user message cooldown is in the query filter, so spam cannot farm XP. */
 export async function awardXp(
 	guildId: string,
@@ -70,6 +76,31 @@ export async function awardXp(
 	}
 
 	return { record: updated, levelledUp: false, previousLevel: before.level };
+}
+
+export async function awardVoiceXp(guildId: string, userId: string, amount: number): Promise<VoiceXpResult> {
+	const updated = (await UserLevel.findOneAndUpdate(
+		{ guildId, userId },
+		{ $inc: { xp: amount }, $setOnInsert: { guildId, userId } },
+		{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
+	)
+		.lean<UserLevelRecord>()
+		.exec())!;
+
+	const previousLevel = levelFromXp(Math.max(0, updated.xp - amount));
+	const level = levelFromXp(updated.xp);
+	let record = updated;
+	if (level !== updated.level) {
+		record = ((await UserLevel.findOneAndUpdate(
+			{ guildId, userId },
+			{ $set: { level } },
+			LEAN,
+		)
+			.lean<UserLevelRecord>()
+			.exec()) ?? { ...updated, level });
+	}
+
+	return { record, levelledUp: level > previousLevel, previousLevel };
 }
 
 export function levelFromXp(xp: number): number {

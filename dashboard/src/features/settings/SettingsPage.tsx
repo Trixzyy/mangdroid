@@ -14,6 +14,7 @@ import { VerificationSection } from "@/features/settings/sections/VerificationSe
 import { VoiceStatsSection } from "@/features/settings/sections/VoiceStatsSection";
 import { useSettings } from "@/features/settings/useSettings";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { ThemeSection } from "@/features/settings/ThemeSection";
 
 export function SettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -46,6 +47,7 @@ export function SettingsPage(): React.JSX.Element {
 				<Group>
 					<PrefixSection guildId={guildId} value={value.prefix} />
 					<NicknameSection guildId={guildId} />
+					<ThemeSection guildId={guildId} />
 				</Group>
 			</Disclosure>
 

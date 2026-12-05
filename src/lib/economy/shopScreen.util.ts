@@ -74,17 +74,22 @@ export function decodeShopState(args: string[]): ShopState {
 	};
 }
 
-/** One row of tabs, with the section you are already on greyed out. */
-function sectionTabs(state: ShopState, ownerId: string): ReturnType<typeof row> {
-	return row(
-		...SHOP_SECTIONS.map((section) =>
-			button({
-				id: encodeShopState("nav", { section, ...origin(state) }, ownerId),
-				label: SECTION_LABELS[section],
-				disabled: section === state.section,
-			}),
-		),
+const MAX_BUTTONS_PER_ROW = 5;
+
+/** Split section tabs into balanced rows and disable the active section. */
+function sectionTabs(state: ShopState, ownerId: string): ReturnType<typeof row>[] {
+	const tabs = SHOP_SECTIONS.map((section) =>
+		button({
+			id: encodeShopState("nav", { section, ...origin(state) }, ownerId),
+			label: SECTION_LABELS[section],
+			disabled: section === state.section,
+		}),
 	);
+
+	const rows = Math.ceil(tabs.length / MAX_BUTTONS_PER_ROW);
+	const perRow = Math.ceil(tabs.length / rows);
+
+	return Array.from({ length: rows }, (_, index) => row(...tabs.slice(index * perRow, (index + 1) * perRow)));
 }
 
 export interface Entry {
@@ -211,7 +216,8 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 	const parts: ContainerPart[] = [
 		text(
 			`## 🛒 Shop — ${SECTION_LABELS[state.section]}\n` +
-				`Wallet **${formatNumber(balances.wallet)}** · ${entries.length} for sale`,
+				`Wallet **${formatNumber(balances.wallet)}** · ${entries.length} for sale` +
+				(pages > 1 ? ` · Page ${page + 1} of ${pages}` : ""),
 		),
 		divider(),
 	];
@@ -250,7 +256,6 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 
 	if (pages > 1) {
 		parts.push(
-			text(`-# Page ${page + 1} of ${pages}`),
 			// `page` rather than `nav`, so Previous on page 1 cannot share a custom ID with the section's own tab.
 			row(
 				button({
@@ -267,7 +272,7 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 		);
 	}
 
-	parts.push(sectionTabs(state, ownerId));
+	parts.push(...sectionTabs(state, ownerId));
 
 	if (state.section === "pets") {
 		parts.push(

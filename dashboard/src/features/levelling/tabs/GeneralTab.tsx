@@ -46,6 +46,14 @@ export function GeneralTab({
 					update.mutate({ stackRewards });
 				}}
 			/>
+			<Toggle
+				label={t("levelling.voiceXp")}
+				hint={t("levelling.voiceXpHint")}
+				checked={config.voiceXp}
+				onChange={(voiceXp) => {
+					update.mutate({ voiceXp });
+				}}
+			/>
 
 			<Refusal error={update.error} />
 			<XpTuningRows guildId={guildId} />

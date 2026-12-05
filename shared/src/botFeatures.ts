@@ -139,6 +139,7 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		commands: ["give xp", "leaderboard levels", "levelling", "rank", "reset levels"],
 		buttons: ["levelling"],
 		messageHandlers: ["levelling"],
+		jobs: ["voice-xp"],
 		routes: [guild("levelling"), guild("members/:userId/level"), guild("setup/levelling")],
 		screens: [guild("levelling")],
 		articles: ["level-rewards", "levelling", "levels-not-counting"],

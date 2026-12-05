@@ -15,5 +15,6 @@ Open your server, then **Settings**. It holds the switches that do not have a sc
 - **Verification**: make new members pass a check before they get a role.
 - **Counting**: one channel where members count upwards.
 - **Member count channels**: voice channels renamed to show the member and bot counts.
+- **Server theme**: override themed embeds, panels, the welcome card, rank card and leaderboards in this server. **Reset to default** removes the server overrides. A contrast warning appears below 4.5:1 readability; the bot keeps your chosen colours.
 
 Each card saves on its own, and if the bot refuses a change, the reason appears inside that card.

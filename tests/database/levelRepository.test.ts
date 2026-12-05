@@ -2,6 +2,7 @@ import { describeWithMongo } from "../helpers/mongo";
 import { LEVELLING } from "@config/constants";
 import {
 	addXp,
+	awardVoiceXp,
 	awardXp,
 	getLevelLeaderboard,
 	getLevelStanding,
@@ -61,5 +62,14 @@ describeWithMongo("levelRepository", () => {
 		await setLevel(GUILD, ALICE, 5);
 		expect(await resetGuildLevels(GUILD)).toBeGreaterThan(0);
 		expect(await getUserLevel(GUILD, ALICE)).toBeNull();
+	});
+
+	it("awards voice XP without touching lastMessageAt", async () => {
+		await setLevel(GUILD, ALICE, 0);
+		await awardXp(GUILD, ALICE, 10);
+		const before = await getUserLevel(GUILD, ALICE);
+		await awardVoiceXp(GUILD, ALICE, 3);
+		const after = await getUserLevel(GUILD, ALICE);
+		expect(after?.lastMessageAt?.getTime()).toBe(before?.lastMessageAt?.getTime());
 	});
 });

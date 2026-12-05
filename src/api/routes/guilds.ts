@@ -76,6 +76,7 @@ import {
 	type RoleSummary,
 	routeIsOff,
 } from "@testify/shared";
+import { guildTheme } from "@api/routes/guildTheme";
 
 export const guilds = new Hono<ApiBindings>();
 
@@ -123,6 +124,7 @@ guilds.route("/:guildId/temp-voice", tempVoice);
 guilds.route("/:guildId/setup", setup);
 guilds.route("/:guildId/test-post", testPost);
 guilds.route("/:guildId/access", access);
+guilds.route("/:guildId/theme", guildTheme);
 
 guilds.get("/:guildId/overview", async (context) => {
 	const guild = guildOf(context);

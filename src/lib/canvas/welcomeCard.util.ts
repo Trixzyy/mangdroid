@@ -3,19 +3,13 @@ import { type AttachmentBuilder } from "discord.js";
 import { createCanvas, drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { formatNumber } from "@lib/format/format.util";
+import { loadInstanceConfig } from "@config/instance";
+import { resolvedTheme } from "@core/theme";
 
 /** The join card: avatar, name, and which member they are. */
 
 const WIDTH = 1024;
 const HEIGHT = 400;
-const PALETTE = {
-	from: "#1e1f22",
-	to: "#2b2d31",
-	accent: "#5865f2",
-	text: "#ffffff",
-	muted: "#c9ccd1",
-	scrim: "rgba(0, 0, 0, 0.55)",
-} as const;
 
 export interface WelcomeCardData {
 	displayName: string;
@@ -57,6 +51,9 @@ export function coverRect(
 }
 
 export async function renderWelcomeCard(data: WelcomeCardData): Promise<AttachmentBuilder> {
+	const palette = resolvedTheme();
+	const scrimOpacity = loadInstanceConfig().scrimOpacity;
+
 	const canvas = createCanvas(WIDTH, HEIGHT);
 	const draw = canvas.getContext("2d");
 	const copy = welcomeCardText(data);
@@ -69,8 +66,10 @@ export async function renderWelcomeCard(data: WelcomeCardData): Promise<Attachme
 			draw.drawImage(image, rect.x, rect.y, rect.width, rect.height);
 
 			// A scrim over the uploaded image, so white text stays readable on a bright one.
-			draw.fillStyle = PALETTE.scrim;
+			draw.fillStyle = "rgba(0, 0, 0, 1)";
+			draw.globalAlpha = scrimOpacity;
 			draw.fillRect(0, 0, WIDTH, HEIGHT);
+			draw.globalAlpha = 1;
 			painted = true;
 		} catch {
 			painted = false;
@@ -79,13 +78,13 @@ export async function renderWelcomeCard(data: WelcomeCardData): Promise<Attachme
 
 	if (!painted) {
 		const gradient = draw.createLinearGradient(0, 0, WIDTH, HEIGHT);
-		gradient.addColorStop(0, PALETTE.from);
-		gradient.addColorStop(1, PALETTE.to);
+		gradient.addColorStop(0, palette.backgroundFrom);
+		gradient.addColorStop(1, palette.backgroundTo);
 		draw.fillStyle = gradient;
 		draw.fillRect(0, 0, WIDTH, HEIGHT);
 	}
 
-	draw.strokeStyle = PALETTE.accent;
+	draw.strokeStyle = palette.brand;
 	draw.lineWidth = 8;
 	roundedRect(draw, 4, 4, WIDTH - 8, HEIGHT - 8, 28);
 	draw.stroke();
@@ -96,17 +95,17 @@ export async function renderWelcomeCard(data: WelcomeCardData): Promise<Attachme
 
 	draw.beginPath();
 	draw.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 6, 0, Math.PI * 2);
-	draw.fillStyle = PALETTE.accent;
+	draw.fillStyle = palette.highlight;
 	draw.fill();
 
-	await drawAvatarOrInitial(draw, data.avatarUrl, avatarX, avatarY, avatarSize, data.displayName, PALETTE.accent);
+	await drawAvatarOrInitial(draw, data.avatarUrl, avatarX, avatarY, avatarSize, data.displayName, palette.highlight);
 
 	const centre = WIDTH / 2;
 	const room = WIDTH - 120;
 	drawText(draw, copy.heading, centre, avatarY + avatarSize + 42, {
 		size: 30,
 		weight: 600,
-		colour: PALETTE.muted,
+		colour: palette.muted,
 		align: "center",
 		maxWidth: room,
 		minSize: 18,
@@ -115,14 +114,14 @@ export async function renderWelcomeCard(data: WelcomeCardData): Promise<Attachme
 		size: 52,
 		weight: 700,
 		family: DISPLAY,
-		colour: PALETTE.text,
+		colour: palette.text,
 		align: "center",
 		maxWidth: room,
 		minSize: 28,
 	});
 	drawText(draw, copy.position, centre, avatarY + avatarSize + 136, {
 		size: 26,
-		colour: PALETTE.muted,
+		colour: palette.muted,
 		align: "center",
 		maxWidth: room,
 	});

@@ -1,0 +1,56 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"theme": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"brand": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"highlight": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"backgroundFrom": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"backgroundTo": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"surface": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"track": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"text": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"muted": {
+					"type": "string",
+					"pattern": "^#[0-9A-Fa-f]{6}$"
+				},
+				"embedColours": {
+					"type": "string",
+					"enum": ["theme", "category"],
+					"default": "theme"
+				},
+				"scrimOpacity": {
+					"type": "number",
+					"minimum": 0,
+					"maximum": 0.8,
+					"default": 0.55
+				}
+			}
+		}
+	}
+}

@@ -4,6 +4,7 @@ import { renderWelcomeCard } from "@lib/canvas/welcomeCard.util";
 import { embed } from "@lib/discord/embeds.util";
 import { type WelcomeConfig } from "@lib/welcome/welcome.types";
 import { fillTemplate } from "@lib/welcome/welcome.util";
+import { withGuildTheme } from "@core/theme";
 
 /** The greeting, built once for the join event, the Preview button and `/welcome test`. */
 
@@ -46,13 +47,15 @@ export async function greetingFor(
 		};
 	}
 
-	const card = await renderWelcomeCard({
-		displayName: member.displayName,
-		avatarUrl: member.user.displayAvatarURL({ extension: "png", size: 256 }),
-		serverName: member.guild.name,
-		memberCount: member.guild.memberCount,
-		background: settings?.background?.data ?? null,
-	});
+	const card = await withGuildTheme(member.guild.id, () =>
+		renderWelcomeCard({
+			displayName: member.displayName,
+			avatarUrl: member.user.displayAvatarURL({ extension: "png", size: 256 }),
+			serverName: member.guild.name,
+			memberCount: member.guild.memberCount,
+			background: settings?.background?.data ?? null,
+		}),
+	);
 
 	return { content: message, files: [card], allowedMentions };
 }

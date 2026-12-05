@@ -9,6 +9,8 @@ import {
 	normaliseSettings,
 	progressOf,
 	rewardChangeFor,
+	voiceMemberQualifies,
+	voiceXpAmount,
 	type StoredLevelSettings,
 	withBoost,
 	withReward,
@@ -168,5 +170,26 @@ describe("withReward", () => {
 		}));
 
 		expect(withReward(full, 99, VIP)).toBe(full);
+	});
+});
+
+describe("voice XP", () => {
+	it("rejects bots, deafened members, and timed-out members", () => {
+		const now = 1_000;
+		const base = { isBot: false, selfDeaf: false, serverDeaf: false, communicationDisabledUntilTimestamp: null };
+		expect(voiceMemberQualifies({ ...base, isBot: true }, now)).toBe(false);
+		expect(voiceMemberQualifies({ ...base, selfDeaf: true }, now)).toBe(false);
+		expect(voiceMemberQualifies({ ...base, serverDeaf: true }, now)).toBe(false);
+		expect(voiceMemberQualifies({ ...base, communicationDisabledUntilTimestamp: 2_000 }, now)).toBe(false);
+		expect(voiceMemberQualifies(base, now)).toBe(true);
+	});
+
+	it("defaults off and averages muted XP to exactly half", () => {
+		const partial = stored();
+		delete (partial as Partial<LevelSettings>).voiceXp;
+		expect(normaliseSettings(partial).voiceXp).toBe(false);
+		expect(voiceXpAmount(3, true, 1)).toBe(2);
+		expect(voiceXpAmount(3, true, 2)).toBe(1);
+		expect((voiceXpAmount(3, true, 1) + voiceXpAmount(3, true, 2)) / 2).toBe(1.5);
 	});
 });
