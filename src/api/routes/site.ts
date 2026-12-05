@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
-import { type ApiProblem, forbidden, notFound, UpstreamProblem } from "@api/errors";
+import { ApiProblem, forbidden, notFound, UpstreamProblem } from "@api/errors";
 import { parseQuery } from "@api/validate";
-import { theme } from "@config/theme";
+import { instanceConfig } from "@config/instance";
 import { ServiceError } from "@core/errors";
 import { botVersion } from "@lib/bot";
 import { type GitHubReader, SiteProblem, type SiteRefusal } from "@lib/site";
@@ -13,6 +13,8 @@ const REFUSALS: Record<SiteRefusal, () => ApiProblem> = {
 	private_repository: () =>
 		forbidden("private_repository", "The repository is private, so its code is not shown here."),
 	unknown_file: () => notFound("unknown_file", "There is no such file in this release."),
+	busy: () =>
+		new ApiProblem(503, "source_busy", "Enough files have been read from GitHub this hour. Try this one again later."),
 };
 
 /** What the host can change when GitHub refuses; null when waiting is all there is to do. */
@@ -53,7 +55,9 @@ export function siteRoutes(github: GitHubReader): Hono<ApiBindings> {
 		.get("/", (context) => {
 			const body: SiteInfo = {
 				dashboard: context.get("env").DASHBOARD_ENABLED,
-				repository: theme.repository,
+				repository: instanceConfig().repository,
+				defaultPrefix: instanceConfig().defaultPrefix,
+				operator: instanceConfig().operator,
 				version: botVersion(),
 				featuresOff: BOT_FEATURE_KEYS.filter((key) => context.get("client").featuresOff.has(key)),
 			};

@@ -1,12 +1,20 @@
-import { DEFAULT_PREFIX } from "@config/constants";
-import { theme } from "@config/theme";
+import { instanceConfig } from "@config/instance";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getPrefix } from "@database/repositories/prefixRepository";
 import { dashboardUrl } from "@lib/bot";
 import { reply } from "@lib/discord";
-import { choiceName, suggestionName, supportContext, supportDesk, supportScreen } from "@lib/support";
-import { SUPPORT_LIMITS, supportQuestion, type SupportReply } from "@testify/shared";
+import {
+	choiceName,
+	countAnswer,
+	type SupportContext,
+	type SupportDesk,
+	suggestionName,
+	supportContext,
+	supportDesk,
+	supportScreen,
+} from "@lib/support";
+import { SUPPORT_LIMITS, supportQuestion, type SupportReply, type SupportWay } from "@testify/shared";
 
 /** An autocomplete choice's value is capped at 100 characters, so a longer question could not survive being picked. */
 const QUESTION_MAX = 100;
@@ -45,17 +53,15 @@ export default defineCommand({
 		// Matching can call out to a model, which may take longer than Discord waits for a first reply.
 		await interaction.deferReply();
 
-		const prefix = interaction.guild === null ? DEFAULT_PREFIX : await getPrefix(interaction.guild.id);
+		const prefix = interaction.guild === null ? instanceConfig().defaultPrefix : await getPrefix(interaction.guild.id);
 		const help = supportContext(prefix);
 		const desk = supportDesk(client);
 		const { question } = parsed.data;
 
-		const answer: SupportReply = question.startsWith(ARTICLE_CHOICE)
-			? {
-					answer: desk.article(question.slice(ARTICLE_CHOICE.length), help),
-					related: desk.relatedTo(question.slice(ARTICLE_CHOICE.length), help),
-				}
-			: await desk.ask(question, help);
+		const { reply: answer, by } = question.startsWith(ARTICLE_CHOICE)
+			? picked(desk, question.slice(ARTICLE_CHOICE.length), help)
+			: await desk.answer(question, help);
+		countAnswer(client, "discord", answer, by, interaction.guildId);
 
 		await reply(
 			interaction,
@@ -63,14 +69,14 @@ export default defineCommand({
 				bot: help.bot,
 				ownerId: interaction.user.id,
 				dashboard: dashboardUrl(client.env),
-				supportServer: theme.supportServer,
+				supportServer: instanceConfig().supportServer,
 			}),
 		);
 	},
 
 	async autocomplete(interaction, client) {
 		const typed = interaction.options.getFocused().slice(0, QUESTION_MAX);
-		const links = supportDesk(client).suggest(typed, supportContext(DEFAULT_PREFIX), CHOICES_MAX);
+		const links = supportDesk(client).suggest(typed, supportContext(instanceConfig().defaultPrefix), CHOICES_MAX);
 		const choices = links.map((link) => ({ name: suggestionName(link), value: `${ARTICLE_CHOICE}${link.id}` }));
 
 		// First, so pressing Enter asks exactly what was typed rather than opening the top suggestion.
@@ -81,3 +87,8 @@ export default defineCommand({
 		await interaction.respond(choices.slice(0, CHOICES_MAX));
 	},
 });
+
+/** A suggestion picked from the menu opens its article without a search. */
+function picked(desk: SupportDesk, id: string, help: SupportContext): { reply: SupportReply; by: SupportWay } {
+	return { reply: { answer: desk.article(id, help), related: desk.relatedTo(id, help) }, by: "picked" };
+}

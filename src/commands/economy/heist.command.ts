@@ -1,12 +1,13 @@
-import { ButtonStyle } from "discord.js";
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
-import { customId } from "@core/button";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getOrCreateAccount } from "@database/repositories/economyRepository";
-import { button, embed, reply, row } from "@lib/discord";
-import { activeHeists, finishHeist, type HeistState } from "@lib/economy";
+import { reply } from "@lib/discord";
+import { activeHeists, finishHeist, type HeistState, heistForming } from "@lib/economy";
 import { formatDuration, formatNumber } from "@lib/format";
+
+const MIN_STAKE = 100;
+const DEFAULT_STAKE = 500;
 
 export default defineCommand({
 	name: "heist",
@@ -16,9 +17,9 @@ export default defineCommand({
 	options: [
 		{
 			name: "stake",
-			description: "How much each member puts in (min 100).",
+			description: `How much each member puts in, from ${formatNumber(MIN_STAKE)}. ${formatNumber(DEFAULT_STAKE)} unless you say.`,
 			type: "integer",
-			min: 100,
+			min: MIN_STAKE,
 			max: 100_000,
 		},
 	],
@@ -38,9 +39,10 @@ export default defineCommand({
 		const heists = activeHeists();
 		if (heists.has(guild.id)) throw new UserFacingError("A heist is already being organised in this server.");
 
-		const stake = interaction.options.getInteger("stake") ?? 500;
-		if (account.wallet < stake)
+		const stake = interaction.options.getInteger("stake") ?? DEFAULT_STAKE;
+		if (account.wallet < stake) {
 			throw new UserFacingError(`You need **${formatNumber(stake)}** in your wallet to start this.`);
+		}
 
 		const state: HeistState = {
 			guildId: guild.id,
@@ -52,42 +54,15 @@ export default defineCommand({
 		};
 		heists.set(guild.id, state);
 
-		await reply(interaction, {
-			embeds: [
-				embed({
-					category: "economy",
-					title: "\u{1f3ad} Heist forming",
-					description: [
-						`${interaction.user} is putting a crew together.`,
-						"",
-						`**Stake:** ${formatNumber(stake)} each`,
-						`**Crew:** ${state.participants.size} / ${ECONOMY.heistMaxPlayers}`,
-						"",
-						`Joining closes in ${formatDuration(ECONOMY.heistJoinWindowMs)}.`,
-					].join("\n"),
-				}),
-			],
-			components: [
-				row(
-					button({
-						id: customId("heist", "join", guild.id),
-						label: "Join the crew",
-						style: ButtonStyle.Success,
-					}),
-					button({
-						id: customId("heist", "start", guild.id, interaction.user.id),
-						label: "Start now",
-						style: ButtonStyle.Primary,
-					}),
-				),
-			],
-		});
+		await reply(interaction, { ...heistForming(state), allowedMentions: { parse: [] } });
+		state.messageId = (await interaction.fetchReply()).id;
 
-		const posted = await interaction.fetchReply();
-		state.messageId = posted.id;
-
-		client.timers.after(`heist:${guild.id}`, ECONOMY.heistJoinWindowMs, async () => {
-			await finishHeist(client, guild.id, (payload) => interaction.followUp(payload));
-		});
+		client.timers.after(`heist:${guild.id}`, ECONOMY.heistJoinWindowMs, () =>
+			finishHeist(guild.id, async (message) => {
+				// A message somebody deleted has no buttons left to take away.
+				await interaction.editReply({ components: [] }).catch(() => undefined);
+				return interaction.followUp({ ...message, allowedMentions: { parse: [] } });
+			}),
+		);
 	},
 });

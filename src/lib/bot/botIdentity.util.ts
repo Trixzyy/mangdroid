@@ -1,5 +1,6 @@
 import { type APIUser, type ClientUser, Routes } from "discord.js";
-import { theme } from "@config/theme";
+import { HOUR_MS, MINUTE_MS } from "@config/constants";
+import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
@@ -8,7 +9,7 @@ import { type BotIdentity } from "@testify/shared";
 /** The bot's public profile; the banner only arrives over REST, so the fetch is cached. */
 
 /** Long enough that a busy dashboard makes one call an hour; short enough that a rebrand shows up the same day. */
-const TTL_MS = 60 * 60 * 1000;
+const TTL_MS = HOUR_MS;
 
 const SIZE = 256;
 
@@ -16,7 +17,7 @@ let cached: { value: BotIdentity; at: number } | null = null;
 let connecting: { value: BotIdentity; at: number } | null = null;
 
 /** The sign-in screen polls every two seconds while the bot connects, and one REST read a minute answers all of it. */
-const CONNECTING_TTL_MS = 60 * 1000;
+const CONNECTING_TTL_MS = MINUTE_MS;
 
 /** Exported for tests, which must not inherit a previous case's answer. */
 export function forgetBotIdentity(): void {
@@ -36,8 +37,8 @@ export function identityOf(user: ClientUser): BotIdentity {
 		avatarUrl: user.displayAvatarURL({ size: SIZE }),
 		bannerUrl: user.bannerURL({ size: 1024 }) ?? null,
 		accentColour: hexOf(user.accentColor),
-		supportUrl: theme.supportServer,
-		repositoryUrl: theme.repository,
+		supportUrl: instanceConfig().supportServer,
+		repositoryUrl: instanceConfig().repository,
 	};
 }
 
@@ -60,8 +61,8 @@ async function connectingIdentity(client: TestifyClient, now: number): Promise<B
 					: cdn.avatar(user.id, user.avatar, { size: SIZE }),
 			bannerUrl: typeof user.banner === "string" ? cdn.banner(user.id, user.banner, { size: 1024 }) : null,
 			accentColour: hexOf(user.accent_color),
-			supportUrl: theme.supportServer,
-			repositoryUrl: theme.repository,
+			supportUrl: instanceConfig().supportServer,
+			repositoryUrl: instanceConfig().repository,
 		};
 		connecting = { value, at: now };
 		return value;

@@ -17,8 +17,6 @@ import { categoryColour } from "@config/theme";
 import { resolvedTheme } from "@core/theme";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 
-/** Components V2 — layout built from components rather than an embed. */
-
 /** Wraps a container into a payload that is safe to `reply()`, `update()` or `send()`. */
 export function containerMessage(container: ContainerBuilder): ContainerMessage {
 	return { components: [container], flags: MessageFlags.IsComponentsV2 };
@@ -68,8 +66,8 @@ export function container(options: {
 }): ContainerBuilder {
 	const built = new ContainerBuilder();
 
-	if (options.accent !== undefined) built.setAccentColor(resolveNamed(options.accent));
-	else if (options.category !== undefined) built.setAccentColor(resolveAccent(options.category));
+	const accent = options.accent ?? (options.category === undefined ? undefined : categoryColour(options.category));
+	if (accent !== undefined) built.setAccentColor(accentNumber(accent));
 
 	for (const part of options.parts) {
 		if (part instanceof TextDisplayBuilder) built.addTextDisplayComponents(part);
@@ -82,12 +80,8 @@ export function container(options: {
 	return built;
 }
 
-/** `setAccentColor` needs a number, but the theme stores named colours for embeds. */
-function resolveAccent(category: Category): number {
-	return resolveNamed(categoryColour(category));
-}
-
-function resolveNamed(colour: ColorResolvable): number {
+/** `setAccentColor` takes a number while the theme names its colours; one discord.js cannot read is not worth a throw. */
+function accentNumber(colour: ColorResolvable): number {
 	try {
 		return resolveColor(colour);
 	} catch {

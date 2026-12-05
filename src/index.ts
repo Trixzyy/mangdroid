@@ -1,11 +1,12 @@
 import { startApi } from "@api/server";
 import { dashboardBuilt } from "@api/static";
 import { envFile, loadEnv } from "@config/env";
+import { instanceFile, loadInstance } from "@config/instance";
 import { botName } from "@core/brand";
 import { TestifyClient } from "@core/client";
 import { loadEverything, publishCommands, publishScope } from "@core/loader";
 import { createLogger } from "@core/logger";
-import { handleProcessSignals } from "@core/shutdown";
+import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
 import { connectDatabase } from "@database/connection";
 import {
 	BootReport,
@@ -17,19 +18,23 @@ import {
 	MINIMUM_NODE,
 	nodeTooOld,
 	printStartupFailure,
+	shardlensLine,
+	startShardlens,
 	websiteLine,
 } from "@lib/bot";
 import { BOT_FEATURE_KEYS, BOT_FEATURES, switchedOff } from "@testify/shared";
 
 async function main(): Promise<void> {
 	const env = loadEnv();
+	const instance = instanceFile(env);
+	loadInstance(env);
 	// A development bot always prints readable lines, even through `npm run dev:all`'s pipe.
 	const logger = createLogger(env.LOG_LEVEL, process.stdout.isTTY === true || env.NODE_ENV === "development");
 
 	const client = new TestifyClient(env, logger);
 	handleProcessSignals(client);
 
-	const report = new BootReport();
+	const report = new BootReport().stopWhen(isShuttingDown);
 	report.header({
 		name: botName(),
 		version: botVersion(),
@@ -44,7 +49,7 @@ async function main(): Promise<void> {
 			`${process.version} is older than the ${MINIMUM_NODE} this is tested on — update Node`,
 		);
 	}
-	report.note("done", "Settings", `read from ${envFile().name}`);
+	report.note("done", "Settings", `read from ${envFile().name}${instance.exists ? ` and ${instance.name}` : ""}`);
 
 	const { pulled } = switchedOff(env.DISABLED_FEATURES);
 	if (client.featuresOff.size > 0) {
@@ -85,9 +90,13 @@ async function main(): Promise<void> {
 		report.note("warning", "Website", "the API will run, but the pages are not built — run npm run build");
 	}
 
+	// Before login, so it sees the shards connect and every interaction from the first.
+	if ((await startShardlens(client)) !== null) report.note("done", "Analytics", shardlensLine(client.lensTarget));
+
 	exitOnFatalClose(client);
 	report.note("working", "Discord", "logging in…");
 	await client.login(env.DISCORD_TOKEN);
+	if (isShuttingDown()) return;
 
 	// After login, so the cache is filled; a website that fails to start does not stop the bot.
 	if (website) {
@@ -99,6 +108,8 @@ async function main(): Promise<void> {
 
 // Startup is the one place a failure still exits: a bot that never connected has nothing to keep alive.
 main().catch((error: unknown) => {
+	// A reload or Ctrl+C partway through: shutdown() is already exiting, and whatever failed was its doing.
+	if (isShuttingDown()) return;
 	printStartupFailure(error);
 	process.exit(1);
 });
