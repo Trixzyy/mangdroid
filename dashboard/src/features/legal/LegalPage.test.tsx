@@ -188,6 +188,13 @@ describe("the legal pages", () => {
 		expect(text).toMatch(/only the bot’s owners can add or lift a block/);
 		expect(text).toMatch(/Warnings, cases, softbans and blocks against you are kept/);
 		expect(text).toMatch(/stays with your name taken off/);
+		// `ERASURE` keeps hosted transcripts, `mayReadTranscript` has no owner branch, and the choices are the shared list.
+		expect(erasure).toMatch(/tickettranscripts: \{ ownerId: "keep"/);
+		expect(text).toMatch(/Ticket transcripts are kept too, as the server’s record of the ticket/);
+		expect(botSource("src/lib/tickets/transcript.util.ts")).not.toMatch(/isOwner/);
+		expect(text).toMatch(/The bot’s owners cannot open them/);
+		expect(botSource("shared/src/tickets.ts")).toContain("TRANSCRIPT_KEEP_DAYS = [30, 90, 180, 365]");
+		expect(text).toMatch(/Ticket transcripts kept on the dashboard: 30, 90, 180 or 365 days after the ticket closed/);
 		// `directMessageLog` skips a sender with a conversation open, which `modmail.test.ts` proves.
 		expect(botSource("src/events/message/directMessageLog.event.ts")).toContain("openConversationOf");
 		expect(text).toMatch(/is not forwarded to the operator/);

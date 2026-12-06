@@ -11,6 +11,7 @@ import {
 	getTicketSetup,
 	saveTicketSetup,
 } from "@database/repositories/ticketRepository";
+import { deleteTranscript, listTranscripts } from "@database/repositories/ticketTranscriptRepository";
 import { closeTicketFrom } from "@lib/tickets/openTickets.util";
 import { type TicketSettings } from "@testify/shared";
 
@@ -19,6 +20,10 @@ jest.mock("@database/repositories/ticketRepository", () => ({
 	deleteTicketSetup: jest.fn(() => Promise.resolve(true)),
 	getTicketSetup: jest.fn(() => Promise.resolve(null)),
 	saveTicketSetup: jest.fn(() => Promise.resolve({})),
+}));
+jest.mock("@database/repositories/ticketTranscriptRepository", () => ({
+	listTranscripts: jest.fn(() => Promise.resolve({ rows: [], total: 0 })),
+	deleteTranscript: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/tickets/openTickets.util", () => ({
@@ -57,7 +62,9 @@ function app(): Hono<ApiBindings> {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
 		isOwner: (id: string) => id === OWNER,
 		logger: { error: jest.fn() },
+		env: { DASHBOARD_ENABLED: true },
 	} as unknown as TestifyClient;
+	Object.assign(guild, { client });
 
 	const instance = new Hono<ApiBindings>();
 	withSession(instance, client, { userId: OWNER, username: "someone" });
@@ -151,5 +158,32 @@ describe("open tickets", () => {
 	it("refuses a channel id that is not one", async () => {
 		expect((await app().request(`/guilds/${GUILD}/tickets/open/nope/close`, { method: "POST" })).status).toBe(400);
 		expect(closeTicketFrom).not.toHaveBeenCalled();
+	});
+});
+
+describe("transcripts", () => {
+	const ID = "a".repeat(24);
+
+	it("lists this server's transcripts, passing the search on", async () => {
+		const response = await app().request(`/guilds/${GUILD}/tickets/transcripts?q=sam&page=2`);
+
+		expect(response.status).toBe(200);
+		expect(jest.mocked(listTranscripts)).toHaveBeenCalledWith(GUILD, "sam", 2, expect.any(Number));
+	});
+
+	it("deletes one in this server only, writes it down, and says when it had already gone", async () => {
+		const remove = jest.mocked(deleteTranscript);
+		expect((await app().request(`/guilds/${GUILD}/tickets/transcripts/${ID}`, { method: "DELETE" })).status).toBe(404);
+
+		remove.mockResolvedValueOnce({ ticketId: "0007" } as never);
+		expect((await app().request(`/guilds/${GUILD}/tickets/transcripts/${ID}`, { method: "DELETE" })).status).toBe(200);
+		expect(remove).toHaveBeenLastCalledWith(GUILD, ID);
+		expect(audited).toHaveBeenCalledWith(expect.objectContaining({ action: "tickets.transcript.delete" }));
+	});
+
+	it("refuses an id that is not one before asking the database", async () => {
+		const response = await app().request(`/guilds/${GUILD}/tickets/transcripts/%7B%24ne%3A1%7D`, { method: "DELETE" });
+		expect(response.status).toBe(400);
+		expect(jest.mocked(deleteTranscript)).not.toHaveBeenCalled();
 	});
 });

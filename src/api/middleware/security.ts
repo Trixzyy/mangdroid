@@ -22,6 +22,25 @@ const CSP = [
 	"form-action 'self'",
 ].join("; ");
 
+/**
+ * A transcript is other people's words, so its page may run nothing at all. `allow-same-origin` without `allow-scripts`
+ * lets its own images load with the reader's cookie and gives nothing to code, because no code can run.
+ */
+const TRANSCRIPT_CSP = [
+	"sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox",
+	"default-src 'none'",
+	"img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net",
+	"style-src 'unsafe-inline'",
+	"font-src 'self' data:",
+	"frame-ancestors 'none'",
+	"base-uri 'none'",
+	"form-action 'none'",
+].join("; ");
+
+export function isTranscriptPath(path: string): boolean {
+	return path.startsWith("/t/");
+}
+
 /** The website's own pages, which are there to be found; a source file is not, so no crawler walks GitHub through the bot. */
 const INDEXABLE = /^\/(?:docs(?:\/[\w-]+)?|source-code|terms|privacy)?\/?$/;
 
@@ -35,7 +54,8 @@ export function securityHeaders(env: Env): ReturnType<typeof createMiddleware<Ap
 	return createMiddleware<ApiBindings>(async (context, next) => {
 		await next();
 
-		context.header("Content-Security-Policy", CSP);
+		const transcript = isTranscriptPath(context.req.path);
+		context.header("Content-Security-Policy", transcript ? TRANSCRIPT_CSP : CSP);
 		// Belt and braces for browsers that predate frame-ancestors.
 		context.header("X-Frame-Options", "DENY");
 		// Stops a JSON response being sniffed as HTML and executed.
@@ -52,5 +72,9 @@ export function securityHeaders(env: Env): ReturnType<typeof createMiddleware<Ap
 
 		// An authenticated response must never sit in a shared cache.
 		if (context.req.path.startsWith("/api/")) context.header("Cache-Control", "no-store");
+		if (transcript) {
+			context.header("Cache-Control", "private, no-store");
+			context.header("Vary", "Cookie");
+		}
 	});
 }

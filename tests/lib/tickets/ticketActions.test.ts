@@ -1,11 +1,26 @@
 import { type Guild } from "discord.js";
-import { countOpenTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
-import { applyTickets, normaliseTicketSetup, publishTicketPanel } from "@lib/tickets/ticketActions.util";
+import {
+	countOpenTickets,
+	getTicketSetup,
+	saveTicketSetup,
+	saveTranscriptSettings,
+} from "@database/repositories/ticketRepository";
+import {
+	applyTickets,
+	applyTranscriptSettings,
+	normaliseTicketSetup,
+	publishTicketPanel,
+	transcriptDelivery,
+	transcriptSettingsOf,
+	transcriptSettingsText,
+} from "@lib/tickets/ticketActions.util";
+import { TRANSCRIPT_DEFAULTS } from "@testify/shared";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
 	countOpenTickets: jest.fn(() => Promise.resolve(0)),
 	getTicketSetup: jest.fn(() => Promise.resolve(null)),
 	saveTicketSetup: jest.fn(() => Promise.resolve({})),
+	saveTranscriptSettings: jest.fn(() => Promise.resolve()),
 }));
 
 const GUILD = "900000000000000001";
@@ -23,6 +38,7 @@ const edit = jest.fn();
 function guildWith(sendable = true, existing: unknown = null): Guild {
 	return {
 		id: GUILD,
+		client: { env: { DASHBOARD_ENABLED: false } },
 		channels: {
 			fetch: jest.fn().mockResolvedValue({
 				isSendable: () => sendable,
@@ -174,5 +190,45 @@ describe("applyTickets", () => {
 		await applyTickets(guildWith(), { panelChannelId: "400000000000000007" }, EVERYONE, true);
 
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ messageId: null }));
+	});
+});
+
+describe("transcript settings", () => {
+	/** A server set up before hosted transcripts existed has none of the fields, and must read as the defaults. */
+	it("reads a setup with no transcript fields as the defaults, hosted only where the dashboard is on", () => {
+		expect(transcriptSettingsOf(null, true)).toEqual({ mode: "hosted", ...TRANSCRIPT_DEFAULTS });
+		expect(transcriptSettingsOf(null, false).mode).toBe("file");
+		expect(transcriptSettingsOf({ keepDays: 7, transcriptMode: "nonsense" } as never, true)).toMatchObject({
+			mode: "hosted",
+			keepDays: TRANSCRIPT_DEFAULTS.keepDays,
+		});
+	});
+
+	it("delivers a file whenever the dashboard is off, whatever the mode says", () => {
+		const settings = transcriptSettingsOf(null, true);
+		expect(transcriptDelivery({ ...settings, mode: "hosted" }, true)).toEqual({ hosted: true, file: false });
+		expect(transcriptDelivery({ ...settings, mode: "both" }, true)).toEqual({ hosted: true, file: true });
+		expect(transcriptDelivery({ ...settings, mode: "file" }, true)).toEqual({ hosted: false, file: true });
+		expect(transcriptDelivery({ ...settings, mode: "hosted" }, false)).toEqual({ hosted: false, file: true });
+	});
+
+	it("says who can read a hosted one, and when the dashboard being off makes it a file", () => {
+		const settings = { ...transcriptSettingsOf(null, true), membersCanView: true };
+		expect(transcriptSettingsText(settings, true)).toMatch(/staff, the opener, people added/);
+		expect(transcriptSettingsText(settings, false)).toMatch(/dashboard is off/);
+	});
+
+	it("saves only the transcript fields, keeping what the change did not mention, and refuses before setup", async () => {
+		const guild = { id: GUILD, client: { env: { DASHBOARD_ENABLED: true } } } as unknown as Guild;
+		await expect(applyTranscriptSettings(guild, { keepDays: 30 })).rejects.toThrow(/not set up/);
+
+		configured({ copyImages: false });
+		const next = await applyTranscriptSettings(guild, { keepDays: 30 });
+
+		expect(next).toMatchObject({ keepDays: 30, copyImages: false, mode: "hosted" });
+		expect(jest.mocked(saveTranscriptSettings)).toHaveBeenCalledWith(
+			GUILD,
+			expect.objectContaining({ keepDays: 30, copyImages: false, transcriptMode: "hosted" }),
+		);
 	});
 });

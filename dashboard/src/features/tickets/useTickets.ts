@@ -1,11 +1,12 @@
 import {
+	keepPreviousData,
 	useMutation,
 	useQuery,
 	useQueryClient,
 	type UseMutationResult,
 	type UseQueryResult,
 } from "@tanstack/react-query";
-import { type OpenTicketList, type TicketPatch, type TicketSettings } from "@testify/shared";
+import { type OpenTicketList, type TicketPatch, type TicketSettings, type TranscriptList } from "@testify/shared";
 import { useDocumentMutation } from "@/hooks/useDocumentMutation";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
@@ -50,6 +51,28 @@ export function useCloseTicket(guildId: string): UseMutationResult<OpenTicketLis
 		},
 		onSettled: () => {
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).tickets() });
+		},
+	});
+}
+
+export function useTranscripts(guildId: string, search: string, page: number): UseQueryResult<TranscriptList> {
+	return useQuery({
+		queryKey: keys.guild(guildId).transcripts(search, page),
+		queryFn: () =>
+			api.get<TranscriptList>(
+				`/guilds/${guildId}/tickets/transcripts?${new URLSearchParams({ q: search, page: String(page) }).toString()}`,
+			),
+		placeholderData: keepPreviousData,
+	});
+}
+
+export function useDeleteTranscript(guildId: string): UseMutationResult<TranscriptList, Error, string> {
+	const client = useQueryClient();
+
+	return useMutation({
+		mutationFn: (id: string) => api.delete<TranscriptList>(`/guilds/${guildId}/tickets/transcripts/${id}`),
+		onSettled: () => {
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).allTranscripts() });
 		},
 	});
 }

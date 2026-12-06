@@ -19,6 +19,12 @@ export function parseParams<T>(context: Context, schema: ZodType<T>): T {
 	return validated(schema, context.req.param(), "parameters");
 }
 
+/** For a route whose every refusal must look alike: the parameters, or null instead of a 400 naming what was wrong. */
+export function paramsOr<T>(context: Context, schema: ZodType<T>): T | null {
+	const result = schema.safeParse(context.req.param());
+	return result.success ? result.data : null;
+}
+
 export function parseQuery<T>(context: Context, schema: ZodType<T>): T {
 	return validated(schema, context.req.query(), "query parameters");
 }

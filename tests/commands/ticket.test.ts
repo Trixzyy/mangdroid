@@ -1,14 +1,21 @@
 import { PermissionFlagsBits, PermissionsBitField, type Role } from "discord.js";
 import ticket from "@commands/tickets/ticket.command";
 import { dispatch } from "@core/command";
-import { getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
-import { createMockClient, createMockGuild, createMockInteraction, mockCollection } from "@tests/helpers/mocks";
+import { getTicketSetup, saveTicketSetup, saveTranscriptSettings } from "@database/repositories/ticketRepository";
+import {
+	createMockClient,
+	createMockGuild,
+	createMockInteraction,
+	type MockOptions,
+	mockCollection,
+} from "@tests/helpers/mocks";
 
 beforeEach(() => jest.clearAllMocks());
 
 jest.mock("@database/repositories/ticketRepository", () => ({
 	getTicketSetup: jest.fn(() => Promise.resolve(null)),
 	saveTicketSetup: jest.fn(() => Promise.resolve({})),
+	saveTranscriptSettings: jest.fn(() => Promise.resolve()),
 }));
 
 const QUIET = { id: "300000000000000004", name: "Staff", mentionable: false } as Role;
@@ -37,7 +44,7 @@ it("takes a staff role members cannot ping only from somebody with Mention Every
 });
 
 /** Anybody may now see /ticket so staff can run add and remove; the setup itself must still ask for Manage Server. */
-it("asks for Manage Server on setup, status and disable, and leaves add and remove to the staff role", () => {
+it("asks for Manage Server on setup, status, disable and transcripts, and leaves add and remove to the staff role", () => {
 	const asks = Object.fromEntries(
 		(ticket.subcommands ?? []).map((sub) => [
 			sub.name,
@@ -45,7 +52,7 @@ it("asks for Manage Server on setup, status and disable, and leaves add and remo
 		]),
 	);
 
-	expect(asks).toEqual({ setup: true, status: true, disable: true, add: false, remove: false });
+	expect(asks).toEqual({ setup: true, status: true, disable: true, transcripts: true, add: false, remove: false });
 	expect(ticket.permissions).toBeUndefined();
 });
 
@@ -54,4 +61,43 @@ it("refuses /ticket add naming neither a member nor a role, before reading anyth
 
 	await expect(dispatch(interaction, ticket, createMockClient())).rejects.toThrow("Name a member, a role, or both.");
 	expect(getTicketSetup).not.toHaveBeenCalled();
+});
+
+describe("/ticket transcripts", () => {
+	function running(options: MockOptions) {
+		const guild = { ...createMockGuild(), client: { env: { DASHBOARD_ENABLED: true } } };
+		const interaction = createMockInteraction({
+			subcommand: "transcripts",
+			options,
+			overrides: {
+				guild,
+				memberPermissions: new PermissionsBitField([PermissionFlagsBits.ManageGuild]),
+			} as never,
+		});
+		return { interaction, done: dispatch(interaction, ticket, createMockClient()) };
+	}
+
+	it("shows the settings without writing anything when nothing was chosen", async () => {
+		jest.mocked(getTicketSetup).mockResolvedValue({ handlerRoleId: QUIET.id } as never);
+		const { interaction, done } = running({});
+		await done;
+
+		expect(saveTranscriptSettings).not.toHaveBeenCalled();
+		expect(JSON.stringify(jest.mocked(interaction.reply).mock.calls)).toMatch(/Kept for:\*\* 90 days/);
+	});
+
+	it("saves only what was chosen", async () => {
+		jest.mocked(getTicketSetup).mockResolvedValue({ handlerRoleId: QUIET.id, copyImages: false } as never);
+		await running({ "keep-days": 30, "dm-opener": true }).done;
+
+		expect(saveTranscriptSettings).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ keepDays: 30, dmOpener: true, copyImages: false, transcriptMode: "hosted" }),
+		);
+	});
+
+	it("refuses before tickets are set up", async () => {
+		jest.mocked(getTicketSetup).mockResolvedValue(null);
+		await expect(running({}).done).rejects.toThrow(/not set up/);
+	});
 });

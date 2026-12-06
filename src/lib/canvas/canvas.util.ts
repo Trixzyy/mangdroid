@@ -34,7 +34,7 @@ export function safeToDecode(bytes: Uint8Array): boolean {
 }
 
 /** Null as soon as the body passes `limit`, since a server that declares no length can send without end. */
-async function readUpTo(response: Response, limit: number): Promise<Buffer | null> {
+export async function readUpTo(response: Response, limit: number): Promise<Buffer | null> {
 	const reader: ReadableStreamDefaultReader<Uint8Array> | undefined = response.body?.getReader();
 	if (reader === undefined) return null;
 

@@ -7,6 +7,7 @@ import {
 	type StickyList,
 	type TempVoiceSettings,
 	type TicketSettings,
+	type TranscriptList,
 } from "@testify/shared";
 
 export const ticketSettings: TicketSettings = {
@@ -19,6 +20,15 @@ export const ticketSettings: TicketSettings = {
 	buttonLabel: "Create ticket",
 	posted: true,
 	openTickets: 3,
+	transcripts: {
+		mode: "hosted",
+		keepDays: 90,
+		copyImages: true,
+		openerCanView: true,
+		membersCanView: false,
+		dmOpener: false,
+	},
+	canHost: true,
 };
 
 export const openTickets: OpenTicketList = {
@@ -79,4 +89,24 @@ export const scheduledMessageList: ScheduledMessageList = {
 			canSend: true,
 		},
 	],
+};
+
+export const transcriptList: TranscriptList = {
+	transcripts: [
+		{
+			id: "65a000000000000000000001",
+			ticketId: "a1b2c3d4",
+			ownerId: "100000000000000004",
+			ownerName: "sam",
+			closedById: "100000000000000002",
+			closedByName: "kit",
+			closedAt: "2026-11-30T14:00:00.000Z",
+			expiresAt: "2027-02-28T14:00:00.000Z",
+			bytes: 48_000,
+			imagesKept: 2,
+		},
+	],
+	total: 1,
+	page: 1,
+	pages: 1,
 };

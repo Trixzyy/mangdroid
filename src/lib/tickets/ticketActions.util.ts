@@ -1,14 +1,28 @@
 import { ButtonStyle, type Guild } from "discord.js";
 import { customId } from "@core/button";
+import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { type TicketSetupRecord } from "@database/models/tickets.schema";
-import { countOpenTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
+import {
+	countOpenTickets,
+	getTicketSetup,
+	saveTicketSetup,
+	saveTranscriptSettings,
+} from "@database/repositories/ticketRepository";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { problemText } from "@lib/format/problemText.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
-import { type TicketPatch, type TicketSettings, ticketBlocked } from "@testify/shared";
+import {
+	TRANSCRIPT_DEFAULTS,
+	TRANSCRIPT_KEEP_DAYS,
+	TRANSCRIPT_MODES,
+	type TicketPatch,
+	type TicketSettings,
+	type TranscriptSettings,
+	ticketBlocked,
+} from "@testify/shared";
 
 const DEFAULT_DESCRIPTION = "Press the button below and we will be with you shortly.";
 const DEFAULT_LABEL = "Create ticket";
@@ -19,7 +33,37 @@ type StoredTicketSetup = Omit<TicketSetupRecord, "messageId"> & { messageId?: st
 /** Older records store an unset destination as an empty string, which would otherwise count as chosen. */
 const chosen = (id: string | undefined): string | null => (id === undefined || id === "" ? null : id);
 
-export function normaliseTicketSetup(setup: StoredTicketSetup | null, openTickets = 0): TicketSettings {
+/** A stored value no list offers reads as the default, so a hand-edited record cannot keep transcripts for ever. */
+export function transcriptSettingsOf(setup: StoredTicketSetup | null, canHost: boolean): TranscriptSettings {
+	const keepDays = TRANSCRIPT_KEEP_DAYS.find((days) => days === setup?.keepDays);
+	const mode = TRANSCRIPT_MODES.find((choice) => choice === setup?.transcriptMode);
+	return {
+		mode: mode ?? (canHost ? "hosted" : "file"),
+		keepDays: keepDays ?? TRANSCRIPT_DEFAULTS.keepDays,
+		copyImages: setup?.copyImages ?? TRANSCRIPT_DEFAULTS.copyImages,
+		openerCanView: setup?.openerCanView ?? TRANSCRIPT_DEFAULTS.openerCanView,
+		membersCanView: setup?.membersCanView ?? TRANSCRIPT_DEFAULTS.membersCanView,
+		dmOpener: setup?.dmOpener ?? TRANSCRIPT_DEFAULTS.dmOpener,
+	};
+}
+
+/** What actually happens at close: a hosted page needs the dashboard, so without it every transcript is a file. */
+export function transcriptDelivery(settings: TranscriptSettings, canHost: boolean): { hosted: boolean; file: boolean } {
+	if (!canHost) return { hosted: false, file: true };
+	return { hosted: settings.mode !== "file", file: settings.mode !== "hosted" };
+}
+
+/** Read loosely, because the overview asks this of every server and a guild from a partial cache can lack its client. */
+export function canHostTranscripts(guild: Guild): boolean {
+	const client = guild.client as unknown as Partial<TestifyClient> | undefined;
+	return client?.env?.DASHBOARD_ENABLED === true;
+}
+
+export function normaliseTicketSetup(
+	setup: StoredTicketSetup | null,
+	openTickets = 0,
+	canHost = false,
+): TicketSettings {
 	return {
 		enabled: setup !== null,
 		panelChannelId: chosen(setup?.channelId),
@@ -30,13 +74,15 @@ export function normaliseTicketSetup(setup: StoredTicketSetup | null, openTicket
 		buttonLabel: setup?.buttonLabel ?? DEFAULT_LABEL,
 		posted: (setup?.messageId ?? null) !== null,
 		openTickets,
+		transcripts: transcriptSettingsOf(setup, canHost),
+		canHost,
 	};
 }
 
 export async function readTickets(guild: Guild): Promise<TicketSettings> {
 	const [setup, open] = await Promise.all([getTicketSetup(guild.id), countOpenTickets(guild.id)]);
 
-	return normaliseTicketSetup(setup, open);
+	return normaliseTicketSetup(setup, open, canHostTranscripts(guild));
 }
 
 /** Posts the panel, or edits the one already there, and answers with the message it left behind. */
@@ -105,6 +151,14 @@ export async function applyTickets(
 		staffRoleId: patch.staffRoleId ?? current.staffRoleId,
 		description: patch.description ?? current.description,
 		buttonLabel: patch.buttonLabel ?? current.buttonLabel,
+		transcripts: {
+			mode: patch.transcriptMode ?? current.transcripts.mode,
+			keepDays: patch.keepDays ?? current.transcripts.keepDays,
+			copyImages: patch.copyImages ?? current.transcripts.copyImages,
+			openerCanView: patch.openerCanView ?? current.transcripts.openerCanView,
+			membersCanView: patch.membersCanView ?? current.transcripts.membersCanView,
+			dmOpener: patch.dmOpener ?? current.transcripts.dmOpener,
+		},
 	};
 
 	const problem = ticketBlocked(next);
@@ -125,7 +179,65 @@ export async function applyTickets(
 		buttonLabel: next.buttonLabel,
 		buttonEmoji: "🎫",
 		messageId,
+		...storedTranscriptSettings(next.transcripts),
 	});
 
 	return { settings: { ...next, enabled: true, posted: messageId !== null } };
+}
+
+/** The record's own field names for the transcript settings. */
+export function storedTranscriptSettings(
+	settings: TranscriptSettings,
+): Pick<
+	TicketSetupRecord,
+	"transcriptMode" | "keepDays" | "copyImages" | "openerCanView" | "membersCanView" | "dmOpener"
+> {
+	return {
+		transcriptMode: settings.mode,
+		keepDays: settings.keepDays,
+		copyImages: settings.copyImages,
+		openerCanView: settings.openerCanView,
+		membersCanView: settings.membersCanView,
+		dmOpener: settings.dmOpener,
+	};
+}
+
+/** Changes only the transcript settings, merged onto a fresh read, for the command and the dashboard alike. */
+export async function applyTranscriptSettings(
+	guild: Guild,
+	patch: Partial<TranscriptSettings>,
+): Promise<TranscriptSettings> {
+	const setup = await getTicketSetup(guild.id);
+	if (!setup) throw new UserFacingError("Tickets are not set up yet. Run `/ticket setup` first.");
+
+	const next = { ...transcriptSettingsOf(setup, canHostTranscripts(guild)), ...patch };
+	await saveTranscriptSettings(guild.id, storedTranscriptSettings(next));
+	return next;
+}
+
+/** The settings as sentences, saying plainly when the dashboard being off makes every transcript a file. */
+export function transcriptSettingsText(settings: TranscriptSettings, canHost: boolean): string {
+	const how: Record<TranscriptSettings["mode"], string> = {
+		hosted: "A link to a page behind Discord sign-in.",
+		file: "An HTML file in the transcripts channel.",
+		both: "A link and the HTML file. Anyone who can read the transcripts channel can open the file.",
+	};
+	const readers = [
+		"staff",
+		settings.openerCanView ? "the opener" : null,
+		settings.membersCanView ? "people added" : null,
+	]
+		.filter((who) => who !== null)
+		.join(", ");
+
+	return [
+		`**Kept as:** ${how[settings.mode]}`,
+		canHost ? null : "The dashboard is off, so every transcript is a file for now.",
+		`**Kept for:** ${String(settings.keepDays)} days`,
+		`**Images copied:** ${settings.copyImages ? "yes" : "no"}`,
+		`**Who can read a hosted one:** ${readers}`,
+		`**Link sent to the opener:** ${settings.dmOpener ? "yes" : "no"}`,
+	]
+		.filter((line) => line !== null)
+		.join("\n");
 }

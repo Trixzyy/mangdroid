@@ -32,6 +32,8 @@ import {
 	staffRoleWarning,
 	ticketSummary,
 } from "@/features/tickets/tickets.utils";
+import { TranscriptsCard } from "@/features/tickets/TranscriptsCard";
+import { TranscriptSettingsCard } from "@/features/tickets/TranscriptSettingsCard";
 import { useDisableTickets, useSaveTickets, useTickets } from "@/features/tickets/useTickets";
 import { PostPreview } from "@/features/welcome/components/PostPreview";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -223,6 +225,9 @@ export function TicketsPage(): React.JSX.Element {
 					</Button>
 				</RowActions>
 			</SettingRows>
+
+			{settings.enabled && <TranscriptSettingsCard guildId={guildId} settings={settings} />}
+			{settings.enabled && <TranscriptsCard guildId={guildId} />}
 
 			{settings.enabled && (
 				<SettingRows title={t("tickets.turnOff")} description={t("tickets.turnOffBody")}>
