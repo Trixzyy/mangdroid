@@ -186,7 +186,8 @@
 		"backup": "Back-up en kopiëren",
 		"backupHint": "Sla de instellingen van deze server op, of kopieer die van een andere",
 		"access": "Toegang tot het dashboard",
-		"accessHint": "Wie het dashboard van deze server nog meer mag gebruiken, en welke schermen"
+		"accessHint": "Wie het dashboard van deze server nog meer mag gebruiken, en welke schermen",
+		"wordFilter": "Woordfilter"
 	},
 	"account": {
 		"title": "Je account",
@@ -2227,6 +2228,7 @@
 			"actionSchedule": "Geplaatste ingeplande berichten",
 			"actionBirthday": "Geplaatste verjaardagen",
 			"actionRaidHold": "Nieuwe accounts tegengehouden door raidbescherming",
+			"actionWordFiltered": "Berichten en namen die het woordfilter tegenhield",
 			"missedDeadlines": "Discords 3 seconden gemist",
 			"noResponse": "Nooit beantwoord",
 			"over3s": "Eerste antwoorden boven 3 seconden",
@@ -3612,5 +3614,32 @@
 		"remove": "Toegang afnemen",
 		"removed": "Toegang van {{name}} afgenomen",
 		"serverGroup": "Server"
+	},
+	"wordFilter": {
+		"slurs": "scheldwoorden filteren",
+		"slursActions": "Wat er gebeurt bij scheldwoorden",
+		"slursTimeout": "Time-out bij scheldwoorden",
+		"slursNames": "Namen controleren op scheldwoorden",
+		"slursExemptRoleIds": "Rollen zonder filter voor scheldwoorden",
+		"slursExemptChannelIds": "Kanalen zonder filter voor scheldwoorden",
+		"custom": "je eigen woorden filteren",
+		"customActions": "Wat er gebeurt bij je eigen woorden",
+		"customTimeout": "Time-out bij je eigen woorden",
+		"customNames": "Namen controleren op je eigen woorden",
+		"customExemptRoleIds": "Rollen zonder filter voor je eigen woorden",
+		"customExemptChannelIds": "Kanalen zonder filter voor je eigen woorden",
+		"profanity": "vloeken filteren",
+		"profanityActions": "Wat er gebeurt bij vloeken",
+		"profanityTimeout": "Time-out bij vloeken",
+		"profanityNames": "Namen controleren op vloeken",
+		"profanityExemptRoleIds": "Rollen zonder filter voor vloeken",
+		"profanityExemptChannelIds": "Kanalen zonder filter voor vloeken",
+		"customWords": "Je geblokkeerde woorden",
+		"allowWords": "Toegestane woorden",
+		"exemptRoleIds": "Rollen die het filter overslaat",
+		"exemptChannelIds": "Kanalen die het filter overslaat",
+		"alertChannelId": "Meldingen gaan naar",
+		"checkEdits": "Bewerkte berichten controleren",
+		"nativeSync": "Scheldwoorden naar Discords AutoMod kopiëren"
 	}
 }

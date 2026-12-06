@@ -187,7 +187,8 @@
 		"backup": "Backup e copia",
 		"backupHint": "Salva le impostazioni di questo server o copia quelle di un altro",
 		"access": "Accesso al pannello",
-		"accessHint": "Chi altro può usare il pannello di questo server, e quali schermate"
+		"accessHint": "Chi altro può usare il pannello di questo server, e quali schermate",
+		"wordFilter": "Filtro parole"
 	},
 	"account": {
 		"title": "Il tuo account",
@@ -2292,6 +2293,7 @@
 			"actionSchedule": "Messaggi programmati pubblicati",
 			"actionBirthday": "Compleanni pubblicati",
 			"actionRaidHold": "Nuovi account trattenuti dalla protezione anti-raid",
+			"actionWordFiltered": "Messaggi e nomi intercettati dal filtro parole",
 			"missedDeadlines": "Oltre i 3 secondi di Discord",
 			"noResponse": "Mai risposti",
 			"over3s": "Prime risposte oltre 3 secondi",
@@ -3709,5 +3711,32 @@
 		"remove": "Togli l’accesso",
 		"removed": "Accesso di {{name}} tolto",
 		"serverGroup": "Server"
+	},
+	"wordFilter": {
+		"slurs": "Filtra: insulti",
+		"slursActions": "Cosa succede: insulti",
+		"slursTimeout": "Timeout: insulti",
+		"slursNames": "Controlla i nomi: insulti",
+		"slursExemptRoleIds": "Ruoli esclusi: insulti",
+		"slursExemptChannelIds": "Canali esclusi: insulti",
+		"custom": "Filtra: le tue parole",
+		"customActions": "Cosa succede: le tue parole",
+		"customTimeout": "Timeout: le tue parole",
+		"customNames": "Controlla i nomi: le tue parole",
+		"customExemptRoleIds": "Ruoli esclusi: le tue parole",
+		"customExemptChannelIds": "Canali esclusi: le tue parole",
+		"profanity": "Filtra: parolacce",
+		"profanityActions": "Cosa succede: parolacce",
+		"profanityTimeout": "Timeout: parolacce",
+		"profanityNames": "Controlla i nomi: parolacce",
+		"profanityExemptRoleIds": "Ruoli esclusi: parolacce",
+		"profanityExemptChannelIds": "Canali esclusi: parolacce",
+		"customWords": "Le tue parole bloccate",
+		"allowWords": "Parole consentite",
+		"exemptRoleIds": "Ruoli che il filtro salta",
+		"exemptChannelIds": "Canali che il filtro salta",
+		"alertChannelId": "Gli avvisi vanno in",
+		"checkEdits": "Controlla i messaggi modificati",
+		"nativeSync": "Copia gli insulti nell’AutoMod di Discord"
 	}
 }

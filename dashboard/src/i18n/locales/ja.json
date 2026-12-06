@@ -185,7 +185,8 @@
 		"backup": "バックアップとコピー",
 		"backupHint": "このサーバーの設定を保存するか、別のサーバーの設定をコピーします",
 		"access": "ダッシュボードのアクセス",
-		"accessHint": "このサーバーのダッシュボードを他に誰が、どの画面で使えるか"
+		"accessHint": "このサーバーのダッシュボードを他に誰が、どの画面で使えるか",
+		"wordFilter": "ワードフィルター"
 	},
 	"account": {
 		"title": "アカウント",
@@ -2162,6 +2163,7 @@
 			"actionSchedule": "投稿した予約メッセージ",
 			"actionBirthday": "投稿した誕生日",
 			"actionRaidHold": "レイド対策で保留した新しいアカウント",
+			"actionWordFiltered": "ワードフィルターが検出したメッセージと名前",
 			"missedDeadlines": "Discordの3秒に間に合わなかった",
 			"noResponse": "応答なし",
 			"over3s": "最初の応答が3秒を超えた割合",
@@ -3515,5 +3517,32 @@
 		"remove": "アクセスを取り消す",
 		"removed": "{{name}} のアクセスを取り消しました",
 		"serverGroup": "サーバー"
+	},
+	"wordFilter": {
+		"slurs": "差別語をフィルター",
+		"slursActions": "差別語への対応",
+		"slursTimeout": "差別語のタイムアウト",
+		"slursNames": "差別語の名前チェック",
+		"slursExemptRoleIds": "差別語を除外するロール",
+		"slursExemptChannelIds": "差別語を除外するチャンネル",
+		"custom": "独自の単語をフィルター",
+		"customActions": "独自の単語への対応",
+		"customTimeout": "独自の単語のタイムアウト",
+		"customNames": "独自の単語の名前チェック",
+		"customExemptRoleIds": "独自の単語を除外するロール",
+		"customExemptChannelIds": "独自の単語を除外するチャンネル",
+		"profanity": "汚い言葉をフィルター",
+		"profanityActions": "汚い言葉への対応",
+		"profanityTimeout": "汚い言葉のタイムアウト",
+		"profanityNames": "汚い言葉の名前チェック",
+		"profanityExemptRoleIds": "汚い言葉を除外するロール",
+		"profanityExemptChannelIds": "汚い言葉を除外するチャンネル",
+		"customWords": "ブロックする単語",
+		"allowWords": "許可する単語",
+		"exemptRoleIds": "フィルターを除外するロール",
+		"exemptChannelIds": "フィルターを除外するチャンネル",
+		"alertChannelId": "通知の送信先",
+		"checkEdits": "編集されたメッセージをチェック",
+		"nativeSync": "差別語をDiscordのAutoModにコピー"
 	}
 }
