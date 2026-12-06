@@ -1,5 +1,6 @@
 import { purgeAfk } from "@database/repositories/afkRepository";
 import { purgeAntiLink } from "@database/repositories/antiLinkRepository";
+import { purgeAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { purgeAppeals } from "@database/repositories/appealRepository";
 import { purgeAuditLog } from "@database/repositories/auditLogRepository";
 import { purgeAutoResponders } from "@database/repositories/autoResponderRepository";
@@ -54,6 +55,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeCaseSettings(guildId),
 		purgeRaidSettings(guildId),
 		purgeStaffSettings(guildId),
+		purgeAntiNukeSettings(guildId),
 		purgeStaffRequests(guildId),
 		purgeAntiLink(guildId),
 		purgeAuditLog(guildId),

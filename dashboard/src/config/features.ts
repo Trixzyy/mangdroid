@@ -26,6 +26,7 @@ import {
 	Settings,
 	Shield,
 	ShieldCheck,
+	ShieldHalf,
 	Scale,
 	Siren,
 	UserCog,
@@ -164,6 +165,11 @@ const LOOKS: Record<string, FeatureLook> = {
 		icon: Siren,
 		tint: "text-hue-red",
 		path: (guildId) => `/guilds/${guildId}/raid-protection`,
+	},
+	"anti-nuke": {
+		icon: ShieldHalf,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/anti-nuke`,
 	},
 	staff: {
 		icon: UserCog,

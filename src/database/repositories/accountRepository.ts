@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { AfkStatus } from "@database/models/afk.schema";
+import { AntiNukeSettingsConfig } from "@database/models/antiNuke.schema";
 import { Appeal, AppealSettingsConfig } from "@database/models/appeal.schema";
 import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
@@ -99,6 +100,7 @@ export const ERASURE = {
 	noticereaders: { userId: "delete" },
 	Profile: { userId: "delete" },
 	raidsettings: { updatedBy: "anonymise" },
+	antinukesettings: { updatedBy: "anonymise", trustedUserIds: "remove" },
 	staffrequests: { requesterId: "delete", decidedBy: "anonymise" },
 	staffsettings: { updatedBy: "anonymise" },
 	staffsuspensions: { userId: "keep", liftedBy: "anonymise" },
@@ -238,6 +240,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		MusicSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		RaidSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		StaffSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		AntiNukeSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		AntiNukeSettingsConfig.updateMany({ trustedUserIds: userId }, { $pull: { trustedUserIds: userId } }).exec(),
 		RoleMenu.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ScheduledPost.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		StarboardSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

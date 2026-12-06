@@ -27,6 +27,7 @@ export const FEATURE_PLACES = {
 	invites: { reach: "channel" },
 	"raid-protection": { reach: "everywhere" },
 	staff: { reach: "everywhere" },
+	"anti-nuke": { reach: "everywhere" },
 	"word-filter": { reach: "everywhere" },
 	"anti-link": { reach: "everywhere" },
 	counting: { reach: "channel" },

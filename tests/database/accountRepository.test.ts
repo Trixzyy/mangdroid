@@ -53,6 +53,7 @@ const OTHER_GUILD = "900000000000000002";
 
 /** Field names that end like a person's but never hold one. */
 const NOT_A_PERSON = new Set([
+	"trustedRoleIds",
 	"alertChannelId",
 	"announcementChannelId",
 	"boardChannelId",

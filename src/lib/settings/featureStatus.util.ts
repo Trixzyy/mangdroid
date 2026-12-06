@@ -1,5 +1,6 @@
 import { type Guild } from "discord.js";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
+import { getAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { getAppealSettings } from "@database/repositories/appealRepository";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { listAutoResponders } from "@database/repositories/autoResponderRepository";
@@ -24,6 +25,7 @@ import { getVerifyConfig } from "@database/repositories/verificationRepository";
 import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
 import { getWordFilter } from "@database/repositories/wordFilterRepository";
+import { normaliseAntiNuke } from "@lib/antiNuke/antiNukeSettings.util";
 import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
@@ -179,6 +181,18 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: staff.enabled,
 				detail: staff.enabled ? { kind: "count", what: "roles", count: roles } : null,
 				places: [],
+			};
+		},
+	},
+	{
+		key: "anti-nuke",
+		label: "Anti-nuke",
+		async read(guild) {
+			const antiNuke = normaliseAntiNuke(await getAntiNukeSettings(guild.id));
+			return {
+				enabled: antiNuke.enabled,
+				detail: antiNuke.enabled ? { kind: "watching" } : null,
+				places: at("logs", antiNuke.alertChannelId),
 			};
 		},
 	},

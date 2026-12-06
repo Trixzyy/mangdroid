@@ -44,6 +44,7 @@ export const keys = {
 		caseSettings: () => ["guild", id, "case-settings"] as const,
 		raid: () => ["guild", id, "raid-protection"] as const,
 		staff: () => ["guild", id, "staff"] as const,
+		antiNuke: () => ["guild", id, "anti-nuke"] as const,
 		wordFilter: () => ["guild", id, "word-filter"] as const,
 		bans: () => ["guild", id, "bans"] as const,
 		channelTools: () => ["guild", id, "channel-tools"] as const,

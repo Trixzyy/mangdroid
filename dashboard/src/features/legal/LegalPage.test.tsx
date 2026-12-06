@@ -119,6 +119,11 @@ describe("the legal pages", () => {
 		expect(text).toMatch(/Moderation cases: kept like warnings after the bot is removed/);
 		// `JoinWatch` lives in memory, and `raidsettings` holds nothing about any member.
 		expect(text).toMatch(/Raid protection: only its settings\. .* never stored/);
+		// `Watch` counts in memory, and a staff request's TTL and the suspensions' `keep` line say what the notice says.
+		expect(botSource("src/lib/antiNuke/watchdog.util.ts")).toContain("readonly #hits = new Map");
+		expect(text).toMatch(/Anti-nuke: .* counts each person’s bans, kicks, deletions and webhooks in memory only/);
+		expect(botSource("src/database/repositories/accountRepository.ts")).toMatch(/staffsuspensions: \{ userId: "keep"/);
+		expect(text).toMatch(/Staff requests: one day after they are made\. Suspensions: until lifted, and kept/);
 		// The support desk logs no question and keeps none; `supportDesk.test.ts` pins the log half in the bot.
 		expect(text).toMatch(/It is not stored, and it is not written to the log/);
 		expect(text).toMatch(/sent to Anthropic/);

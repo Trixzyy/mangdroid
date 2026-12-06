@@ -1,4 +1,5 @@
 import {
+	type AntiNukeOverview,
 	WORD_FILTER_DEFAULTS,
 	type WordFilterSettings,
 	type AppealRow,
@@ -265,6 +266,15 @@ export const staffOverview: StaffOverview = {
 	aboveBot: [],
 	stillHolding: [{ roleId: "300000000000000002", permissions: ["BanMembers"] }],
 	suspended: [{ userId: "100000000000000004", username: "rook", at: "2026-12-06T12:00:00.000Z" }],
+};
+
+export const antiNukeOverview: AntiNukeOverview = {
+	enabled: true,
+	tier: "balanced",
+	alertChannelId: null,
+	trustedUserIds: ["100000000000000003"],
+	trustedRoleIds: [],
+	botMissing: [],
 };
 
 export const casePage: CasePage = {

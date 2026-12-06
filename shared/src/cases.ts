@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { snowflake } from "./schemas";
 
-export const CASE_ACTIONS = ["warn", "timeout", "untimeout", "kick", "ban", "softban", "unban"] as const;
+export const CASE_ACTIONS = ["warn", "timeout", "untimeout", "kick", "ban", "softban", "unban", "contain"] as const;
 
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 
@@ -11,7 +11,7 @@ export const DM_OUTCOMES = ["sent", "closed", "notMember", "failed"] as const;
 export type DmOutcome = (typeof DM_OUTCOMES)[number];
 
 /** Where an action was taken: through the bot, or in Discord itself and read back from its audit log. */
-export const CASE_SOURCES = ["bot", "discord"] as const;
+export const CASE_SOURCES = ["bot", "discord", "anti-nuke"] as const;
 
 export type CaseSource = (typeof CASE_SOURCES)[number];
 

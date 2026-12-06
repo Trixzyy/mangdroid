@@ -156,6 +156,8 @@ export const PRIVACY: LegalDocument = {
 				"legal.storedL19",
 				"legal.storedL20",
 				"legal.storedL21",
+				"legal.storedL22",
+				"legal.storedL23",
 			],
 			after: ["legal.storedP2", "legal.storedP3"],
 		},
@@ -242,6 +244,7 @@ export const PRIVACY: LegalDocument = {
 				"legal.retentionL23",
 				"legal.retentionL24",
 				"legal.retentionL25",
+				"legal.retentionL26",
 			],
 		},
 		{

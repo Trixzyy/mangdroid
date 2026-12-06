@@ -107,6 +107,7 @@ describe("navigationFor", () => {
 				"/scheduled-messages",
 				"/settings",
 				"/staff",
+				"/anti-nuke",
 				"/starboard",
 				"/sticky",
 				"/temp-voice",
@@ -135,6 +136,7 @@ describe("navigationFor", () => {
 			"nav.community": ["/birthdays", "/ideas", "/levelling", "/role-menus", "/starboard", "/temp-voice", "/welcome"],
 			"nav.messages": ["/announcements", "/auto-responders", "/scheduled-messages", "/sticky"],
 			"nav.moderation": [
+				"/anti-nuke",
 				"/appeals",
 				"/audit-log",
 				"/automod",

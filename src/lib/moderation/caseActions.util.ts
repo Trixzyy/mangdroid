@@ -34,13 +34,14 @@ export const CASE_ACTION_LABELS: Record<CaseAction, string> = {
 	warn: "Warning",
 	timeout: "Timeout",
 	untimeout: "Timeout removed",
+	contain: "Contained by anti-nuke",
 	kick: "Kick",
 	ban: "Ban",
 	softban: "Softban",
 	unban: "Unban",
 };
 
-interface CaseInput {
+export interface CaseInput {
 	action: CaseAction;
 	user: { id: string; username: string };
 	moderator: { id: string; name: string };
@@ -102,8 +103,21 @@ async function postCase(guild: Guild, modCase: ModCase): Promise<void> {
 	await channel.send({ embeds: [caseEmbed(modCase)], allowedMentions: { parse: [] } });
 }
 
+type CaseListener = (guild: Guild, input: CaseInput) => void;
+
+/** Told of every case recorded, so the watchdog counts a ban made through the bot against whoever asked for it. */
+const listeners: CaseListener[] = [];
+
+export function onCaseRecorded(listener: CaseListener): () => void {
+	listeners.push(listener);
+	return () => {
+		listeners.splice(listeners.indexOf(listener), 1);
+	};
+}
+
 /** Never throws: the action it records has already happened, so a failure here is logged rather than reported as one. */
 export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCase | null> {
+	for (const listener of listeners) listener(guild, input);
 	try {
 		const number = await nextCaseNumber(guild.id);
 		const modCase = toModCase(
