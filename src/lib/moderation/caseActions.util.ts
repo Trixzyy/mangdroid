@@ -1,4 +1,4 @@
-import { type EmbedBuilder, type Guild } from "discord.js";
+import { type EmbedBuilder, type Guild, PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
@@ -22,6 +22,7 @@ import {
 	type DmOutcome,
 	type CasePage,
 	type CaseSettings,
+	type CaseSource,
 	DELETED_USER_ID,
 	idFromQuery,
 	type ModCase,
@@ -46,6 +47,7 @@ interface CaseInput {
 	reason: string;
 	durationMs?: number | null;
 	dm?: DmOutcome | null;
+	source?: CaseSource;
 }
 
 function toModCase(stored: StoredCase): ModCase {
@@ -59,6 +61,7 @@ function toModCase(stored: StoredCase): ModCase {
 		reason: stored.reason,
 		durationMs: stored.durationMs ?? null,
 		dm: stored.dm ?? null,
+		source: stored.source ?? "bot",
 		at: new Date(stored.createdAt).toISOString(),
 	};
 }
@@ -72,9 +75,10 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 			{
 				name: "Moderator",
 				value:
-					modCase.moderatorId === DELETED_USER_ID
+					(modCase.moderatorId === DELETED_USER_ID
 						? modCase.moderatorName
-						: `<@${modCase.moderatorId}> · ${modCase.moderatorName}`,
+						: `<@${modCase.moderatorId}> · ${modCase.moderatorName}`) +
+					(modCase.source === "discord" ? "\nDone in Discord, not through the bot" : ""),
 				inline: true,
 			},
 			...(modCase.durationMs === null
@@ -112,6 +116,7 @@ export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCas
 				reason: input.reason,
 				durationMs: input.durationMs ?? null,
 				dm: input.dm ?? null,
+				source: input.source ?? "bot",
 			}),
 		);
 		await postCase(guild, modCase).catch((error: unknown) => {
@@ -168,6 +173,7 @@ async function earlierWarnings(guildId: string, userId?: string): Promise<ModCas
 					reason: warning.reason,
 					durationMs: null,
 					dm: null,
+					source: "bot",
 					at: new Date(warning.timestamp).toISOString(),
 				})),
 		);
@@ -200,19 +206,30 @@ export async function readCase(guildId: string, number: number): Promise<ModCase
 	return toModCase(stored);
 }
 
-export async function readCaseSettings(guild: Guild): Promise<CaseSettings> {
-	const logChannelId = (await getCaseSettings(guild.id))?.logChannelId ?? null;
-	return { logChannelId, canSend: logChannelId !== null && canPostIn(guild, logChannelId) };
+export function readsAuditLog(guild: Guild): boolean {
+	return guild.members.me?.permissions.has(PermissionFlagsBits.ViewAuditLog) ?? false;
 }
 
+export async function readCaseSettings(guild: Guild): Promise<CaseSettings> {
+	const stored = await getCaseSettings(guild.id);
+	const logChannelId = stored?.logChannelId ?? null;
+	return {
+		logChannelId,
+		canSend: logChannelId !== null && canPostIn(guild, logChannelId),
+		outside: stored?.outside ?? true,
+		canReadAudit: readsAuditLog(guild),
+	};
+}
+
+/** A part left undefined keeps what is stored. */
 export async function applyCaseSettings(
 	guild: Guild,
-	logChannelId: string | null,
+	change: { logChannelId?: string | null | undefined; outside?: boolean | undefined },
 	updatedBy: string | null,
 ): Promise<CaseSettings> {
-	if (logChannelId !== null && !canPostIn(guild, logChannelId)) {
+	if (change.logChannelId !== undefined && change.logChannelId !== null && !canPostIn(guild, change.logChannelId)) {
 		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
 	}
-	await saveCaseSettings(guild.id, logChannelId, updatedBy);
+	await saveCaseSettings(guild.id, change, updatedBy);
 	return readCaseSettings(guild);
 }

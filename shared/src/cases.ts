@@ -10,6 +10,11 @@ export const DM_OUTCOMES = ["sent", "closed", "notMember", "failed"] as const;
 
 export type DmOutcome = (typeof DM_OUTCOMES)[number];
 
+/** Where an action was taken: through the bot, or in Discord itself and read back from its audit log. */
+export const CASE_SOURCES = ["bot", "discord"] as const;
+
+export type CaseSource = (typeof CASE_SOURCES)[number];
+
 export const CASE_LIMITS = {
 	perPage: 10,
 	maxQuery: 100,
@@ -28,6 +33,8 @@ export interface ModCase {
 	durationMs: number | null;
 	/** Null when no message was tried, as for an unban, or the case was recorded before this was kept. */
 	dm: DmOutcome | null;
+	/** `bot` for a case recorded before this was kept. */
+	source: CaseSource;
 	at: string;
 }
 
@@ -42,6 +49,10 @@ export interface CaseSettings {
 	logChannelId: string | null;
 	/** False when the bot cannot post in the log channel, so a log that will stay empty says so. */
 	canSend: boolean;
+	/** Whether bans, unbans, kicks and timeouts made in Discord itself become cases. On unless turned off. */
+	outside: boolean;
+	/** False without View Audit Log, which is the only way to learn who acted in Discord. */
+	canReadAudit: boolean;
 }
 
 export const caseQuery = z.object({
@@ -50,6 +61,7 @@ export const caseQuery = z.object({
 	action: z.enum(CASE_ACTIONS).optional(),
 });
 
-export const casePatch = z.object({ logChannelId: snowflake.nullable() });
+/** Either part may be left out, which keeps what is stored. */
+export const casePatch = z.object({ logChannelId: snowflake.nullable().optional(), outside: z.boolean().optional() });
 
 export type CasePatch = z.infer<typeof casePatch>;

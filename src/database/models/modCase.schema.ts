@@ -1,5 +1,12 @@
 import { model, Schema } from "mongoose";
-import { CASE_ACTIONS, type CaseAction, DM_OUTCOMES, type DmOutcome } from "@testify/shared";
+import {
+	CASE_ACTIONS,
+	CASE_SOURCES,
+	type CaseAction,
+	type CaseSource,
+	DM_OUTCOMES,
+	type DmOutcome,
+} from "@testify/shared";
 
 export interface ModCaseRecord {
 	guildId: string;
@@ -13,6 +20,8 @@ export interface ModCaseRecord {
 	durationMs: number | null;
 	/** Added later, so a record written before it reads as absent. */
 	dm?: DmOutcome | null;
+	/** Added later; absent means the bot. */
+	source?: CaseSource;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -26,6 +35,8 @@ interface ModCaseCounterRecord {
 export interface ModCaseSettingsRecord {
 	guildId: string;
 	logChannelId: string | null;
+	/** Added later with no default, so a server that never chose reads as on. */
+	outside?: boolean;
 	updatedBy: string | null;
 }
 
@@ -41,6 +52,7 @@ const caseSchema = new Schema<ModCaseRecord>(
 		reason: { type: String, required: true },
 		durationMs: { type: Number, default: null },
 		dm: { type: String, enum: [...DM_OUTCOMES, null], default: null },
+		source: { type: String, enum: CASE_SOURCES },
 	},
 	{ timestamps: true },
 );
@@ -58,6 +70,7 @@ const settingsSchema = new Schema<ModCaseSettingsRecord>(
 	{
 		guildId: { type: String, required: true, unique: true },
 		logChannelId: { type: String, default: null },
+		outside: { type: Boolean },
 		updatedBy: { type: String, default: null },
 	},
 	{ timestamps: true },

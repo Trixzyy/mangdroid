@@ -24,7 +24,12 @@ const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
 
 function app(): Hono<ApiBindings> {
-	const guild = { id: GUILD, name: "Test Server", memberCount: 3 };
+	const guild = {
+		id: GUILD,
+		name: "Test Server",
+		memberCount: 3,
+		members: { me: { permissions: { has: () => true } } },
+	};
 	const client = {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
 		isOwner: (id: string) => id === OWNER,
@@ -73,10 +78,22 @@ describe("the case routes", () => {
 	it("sets the log channel and writes it down, and refuses one the bot cannot post in", async () => {
 		const saved = await send("PUT", "/settings", { logChannelId: "400000000000000001" });
 		expect(saved.status).toBe(200);
-		expect(saveCaseSettings).toHaveBeenCalledWith(GUILD, "400000000000000001", OWNER);
+		expect(saveCaseSettings).toHaveBeenCalledWith(GUILD, { logChannelId: "400000000000000001" }, OWNER);
 		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "cases.settings" }));
 
 		jest.mocked(canPostIn).mockReturnValue(false);
 		expect((await send("PUT", "/settings", { logChannelId: "400000000000000002" })).status).toBe(400);
+	});
+
+	/** The switch is saved on its own, so turning it off must not clear where cases are posted. */
+	it("turns outside cases off without touching the log channel", async () => {
+		const saved = await send("PUT", "/settings", { outside: false });
+
+		expect(saved.status).toBe(200);
+		expect(saveCaseSettings).toHaveBeenCalledWith(GUILD, { outside: false }, OWNER);
+		expect(recordAudit).toHaveBeenCalledWith(
+			expect.objectContaining({ summary: "Stopped recording moderation done in Discord as cases" }),
+		);
+		expect((await send("PUT", "/settings", { outside: "no" })).status).toBe(400);
 	});
 });

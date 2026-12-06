@@ -71,7 +71,7 @@ export const RESTORABLE = {
 		fields: ["enabled", "alertChannelId", "pingRoleId", "minAccountAgeMinutes", "spikeJoins", "spikeMinutes"],
 		schema: raidPatch,
 	},
-	"cases.settings": { path: "/cases/settings", method: "PUT", fields: ["logChannelId"], schema: casePatch },
+	"cases.settings": { path: "/cases/settings", method: "PUT", fields: ["logChannelId", "outside"], schema: casePatch },
 	"verification.update": {
 		path: "/verification",
 		method: "PATCH",

@@ -45,7 +45,7 @@ export const RESTORE_FIELD_LABELS: {
 		spikeJoins: "raid.joins",
 		spikeMinutes: "raid.minutes",
 	},
-	"cases.settings": { logChannelId: "cases.logChannel" },
+	"cases.settings": { logChannelId: "cases.logChannel", outside: "cases.outside" },
 	"verification.update": {
 		enabled: "settings.verifyOn",
 		channelId: "settings.verifyIn",

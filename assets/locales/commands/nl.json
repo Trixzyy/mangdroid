@@ -69,6 +69,8 @@
 "case list --user": "Alleen de zaken van dit lid.",
 "case log": "Kiest waar nieuwe zaken komen. Zonder kanaal worden ze niet meer geplaatst.",
 "case log --channel": "Waar nieuwe zaken komen.",
+"case outside": "Kiest of moderatie in Discord zelf, niet via de bot, als zaken wordt genummerd.",
+"case outside --record": "Nummer het als zaken. Aan tenzij je het uitzet.",
 "casino": "Roulette, blackjack, gokkasten en meer, gespeeld met je portemonnee.",
 "casino roulette": "Opent een roulettetafel. Standaard openbaar, zodat iedereen in het kanaal mee kan doen.",
 "casino roulette --table": "Openbaar laat het hele kanaal inzetten; privé houdt de tafel voor jou.",

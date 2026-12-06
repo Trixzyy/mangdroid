@@ -69,6 +69,8 @@
 	"case list --user": "Only this member's cases.",
 	"case log": "Chooses where new cases are posted. Leave the channel out to stop posting them.",
 	"case log --channel": "Where new cases are posted.",
+	"case outside": "Chooses whether moderation done in Discord itself, not through the bot, is numbered as cases.",
+	"case outside --record": "Number it as cases. On unless you turn it off.",
 	"casino": "Roulette, blackjack, slots and more, played with your wallet.",
 	"casino roulette": "Opens a roulette table. Public by default, so anybody in the channel can join.",
 	"casino roulette --table": "Public lets anybody in the channel bet; private keeps the table to you.",
