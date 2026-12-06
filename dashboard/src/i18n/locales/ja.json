@@ -1682,7 +1682,22 @@
 		"themeText": "テキスト",
 		"themeMuted": "補助テキスト",
 		"themePreview": "プレビュー",
-		"themePreviewSample": "テーマを適用したパネルはこう見えます。"
+		"themePreviewSample": "テーマを適用したパネルはこう見えます。",
+		"themeBrandHint": "埋め込みの帯、パネルのアクセント、アバターの輪、進行バーの埋まった部分。",
+		"themeHighlightHint": "ランクカードのレベルとバッジ、ウェルカムカードのアバターの輪。",
+		"themeBackgroundFromHint": "ランク・ウェルカム・ランキングカードの背景グラデーションの始まり。",
+		"themeBackgroundToHint": "そのグラデーションの終わり。",
+		"themeSurfaceHint": "ランクカードの情報が載るパネル。",
+		"themeTrackHint": "ランクカードの進行バーの空いている部分。",
+		"themeTextHint": "カードの名前と見出し。",
+		"themeMutedHint": "ランクやXPなど、カードの小さな文字。",
+		"themePreviewEmbed": "埋め込み",
+		"themePreviewEmbedTitle": "レベルアップ！",
+		"themePreviewRank": "ランクカード",
+		"themePreviewRankName": "メンバー",
+		"themePreviewRankRank": "ランク #{{rank}}",
+		"themePreviewRankLevel": "レベル {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "オーナーコンソール",

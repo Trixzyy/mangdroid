@@ -1,9 +1,21 @@
 import { contrastRatio, THEME_COLOUR_KEYS, type ResolvedTheme } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, Refusal, SavingIndicator, savingStateOf, SettingRows, Warning } from "@/components/form";
+import { Refusal, SavingIndicator, savingStateOf, SettingRows, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
+import { EmbedPreview, RankCardPreview } from "@/features/settings/components/ThemePreview";
 import { useSaveTheme, useTheme } from "@/features/settings/useTheme";
+
+const THEME_HINT_KEYS = {
+	brand: "settings.themeBrandHint",
+	highlight: "settings.themeHighlightHint",
+	backgroundFrom: "settings.themeBackgroundFromHint",
+	backgroundTo: "settings.themeBackgroundToHint",
+	surface: "settings.themeSurfaceHint",
+	track: "settings.themeTrackHint",
+	text: "settings.themeTextHint",
+	muted: "settings.themeMutedHint",
+} as const;
 
 const THEME_LABEL_KEYS = {
 	brand: "settings.themeBrand",
@@ -36,37 +48,37 @@ export function ThemeSection({ guildId }: { guildId: string }): React.JSX.Elemen
 
 	return (
 		<SettingRows title={t("settings.themeTitle")} description={t("settings.themeHint")}>
-			<div className="grid gap-3 sm:grid-cols-2">
+			<ul className="grid gap-3 sm:grid-cols-2">
 				{THEME_COLOUR_KEYS.map((key) => (
-					<Field key={key} label={t(THEME_LABEL_KEYS[key])} htmlFor={`theme-${key}`}>
+					<li key={key} className="flex items-start gap-3">
 						<input
 							id={`theme-${key}`}
 							type="color"
 							value={current[key]}
+							aria-describedby={`theme-${key}-hint`}
 							onChange={(event) => {
 								const next = { ...current, [key]: event.target.value.toLowerCase() };
 								setDraft(next);
 								save.mutate({ [key]: next[key] });
 							}}
-							className="h-10 w-full rounded-field border border-border bg-card p-1"
+							className="size-10 shrink-0 cursor-pointer rounded-field border border-border bg-card p-0.5"
 						/>
-					</Field>
+						<div className="flex min-w-0 flex-col">
+							<label htmlFor={`theme-${key}`} className="text-sm font-medium">
+								{t(THEME_LABEL_KEYS[key])}{" "}
+								<code className="text-muted-foreground font-mono text-xs">{current[key]}</code>
+							</label>
+							<span id={`theme-${key}-hint`} className="text-muted-foreground text-xs">
+								{t(THEME_HINT_KEYS[key])}
+							</span>
+						</div>
+					</li>
 				))}
-			</div>
-			<div
-				className="rounded-card border p-5"
-				style={{
-					background: `linear-gradient(135deg, ${current.backgroundFrom}, ${current.backgroundTo})`,
-					color: current.text,
-				}}
-			>
-				<div className="text-sm" style={{ color: current.muted }}>
-					{t("settings.themePreview")}
-				</div>
-				<div className="mt-2 border-l-4 pl-3" style={{ borderColor: current.brand }}>
-					{t("settings.themePreviewSample")}
-				</div>
-			</div>
+			</ul>
+			<section aria-label={t("settings.themePreview")} className="grid gap-4 sm:grid-cols-2">
+				<EmbedPreview theme={current} />
+				<RankCardPreview theme={current} />
+			</section>
 			{issues.length > 0 && <Warning>{t("settings.themeContrastWarning")}</Warning>}
 			<Refusal error={save.error} />
 			<div className="flex items-center justify-between">

@@ -1844,7 +1844,22 @@
 		"themeText": "Текст",
 		"themeMuted": "Приглушённый текст",
 		"themePreview": "Предпросмотр",
-		"themePreviewSample": "Так выглядит панель с темой."
+		"themePreviewSample": "Так выглядит панель с темой.",
+		"themeBrandHint": "Полосы у эмбедов, акценты панелей, кольца аватаров и заполненная часть шкал прогресса.",
+		"themeHighlightHint": "Уровни и значки на карточках ранга и кольцо аватара на приветственных карточках.",
+		"themeBackgroundFromHint": "Где начинается градиент за карточками ранга, приветствия и рейтинга.",
+		"themeBackgroundToHint": "Где этот градиент заканчивается.",
+		"themeSurfaceHint": "Панель, на которой лежат данные карточки ранга.",
+		"themeTrackHint": "Пустая часть шкалы прогресса на карточке ранга.",
+		"themeTextHint": "Имена и заголовки на карточках.",
+		"themeMutedHint": "Мелкий текст на карточках, например ранг и опыт.",
+		"themePreviewEmbed": "Эмбед",
+		"themePreviewEmbedTitle": "Новый уровень!",
+		"themePreviewRank": "Карточка ранга",
+		"themePreviewRankName": "Ваш участник",
+		"themePreviewRankRank": "Ранг №{{rank}}",
+		"themePreviewRankLevel": "Уровень {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "Консоль владельца",

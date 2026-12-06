@@ -1790,7 +1790,22 @@
 		"themeText": "Texto",
 		"themeMuted": "Texto atenuado",
 		"themePreview": "Vista previa",
-		"themePreviewSample": "Así se ve un panel con tema."
+		"themePreviewSample": "Así se ve un panel con tema.",
+		"themeBrandHint": "Franjas de los embeds, detalles de los paneles, aros de los avatares y la parte llena de las barras de progreso.",
+		"themeHighlightHint": "Niveles e insignias de las tarjetas de rango, y el aro del avatar en las tarjetas de bienvenida.",
+		"themeBackgroundFromHint": "Dónde empieza el degradado tras las tarjetas de rango, bienvenida y clasificación.",
+		"themeBackgroundToHint": "Dónde termina ese degradado.",
+		"themeSurfaceHint": "El panel sobre el que van los datos de una tarjeta de rango.",
+		"themeTrackHint": "La parte vacía de la barra de progreso de una tarjeta de rango.",
+		"themeTextHint": "Nombres y títulos de las tarjetas.",
+		"themeMutedHint": "Texto más pequeño de las tarjetas, como el rango y la XP.",
+		"themePreviewEmbed": "Un embed",
+		"themePreviewEmbedTitle": "¡Subes de nivel!",
+		"themePreviewRank": "Una tarjeta de rango",
+		"themePreviewRankName": "Tu miembro",
+		"themePreviewRankRank": "Rango #{{rank}}",
+		"themePreviewRankLevel": "Nivel {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "Consola del propietario",

@@ -1736,7 +1736,22 @@
 		"themeText": "Tekst",
 		"themeMuted": "Gedempte tekst",
 		"themePreview": "Voorbeeld",
-		"themePreviewSample": "Zo ziet een paneel met thema eruit."
+		"themePreviewSample": "Zo ziet een paneel met thema eruit.",
+		"themeBrandHint": "Strepen van embeds, accenten in panelen, ringen om avatars en het gevulde deel van voortgangsbalken.",
+		"themeHighlightHint": "Levels en badges op rangkaarten, en de avatarring op welkomstkaarten.",
+		"themeBackgroundFromHint": "Waar het verloop achter rang-, welkomst- en ranglijstkaarten begint.",
+		"themeBackgroundToHint": "Waar dat verloop eindigt.",
+		"themeSurfaceHint": "Het paneel waarop de gegevens van een rangkaart staan.",
+		"themeTrackHint": "Het lege deel van de voortgangsbalk op een rangkaart.",
+		"themeTextHint": "Namen en koppen op kaarten.",
+		"themeMutedHint": "Kleinere tekst op kaarten, zoals de rang en de XP.",
+		"themePreviewEmbed": "Een embed",
+		"themePreviewEmbedTitle": "Level omhoog!",
+		"themePreviewRank": "Een rangkaart",
+		"themePreviewRankName": "Je lid",
+		"themePreviewRankRank": "Rang #{{rank}}",
+		"themePreviewRankLevel": "Level {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "Eigenaarsconsole",
