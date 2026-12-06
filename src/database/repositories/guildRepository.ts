@@ -39,6 +39,7 @@ import { purgeTreasure } from "@database/repositories/treasureRepository";
 import { purgeTuning } from "@database/repositories/tuningRepository";
 import { purgeVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { purgeWelcome } from "@database/repositories/welcomeRepository";
+import { purgeWordFilter } from "@database/repositories/wordFilterRepository";
 
 /** Deletes every per-guild document when the bot is removed from a server. */
 export async function purgeGuild(guildId: string): Promise<void> {
@@ -49,6 +50,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeModmail(guildId),
 		purgeInvites(guildId),
 		purgeTuning(guildId),
+		purgeWordFilter(guildId),
 		purgeShopRoles(guildId),
 		purgeAutoResponders(guildId),
 		purgeSchedules(guildId),

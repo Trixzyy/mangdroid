@@ -462,6 +462,7 @@
 "welcome test": "Stuur jezelf de begroeting die een nieuw lid zou krijgen.",
 "withdraw": "Haalt geld van de bank naar je portemonnee.",
 "withdraw --amount": "Een bedrag, of `all`. Leeg laten om met knoppen te kiezen.",
+"word-filter": "Stelt het woordfilter in: scheldwoorden, grof taalgebruik en eigen woorden.",
 "work": "Werkt een dienst voor geld.",
 "menu: Add to starboard": "Op het sterrenbord zetten",
 "menu: Report message": "Bericht melden",
