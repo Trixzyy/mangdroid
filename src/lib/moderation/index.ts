@@ -18,5 +18,7 @@ export * from "./moderationActions.util";
 export * from "./outsideCases.util";
 export * from "./sanctions.util";
 export * from "./serverChanges.util";
+export * from "./textClean.util";
 export * from "./warnActions.util";
 export * from "./warnLadderPanel.util";
+export * from "./wordMatcher.util";

@@ -166,6 +166,7 @@ export const PRIVACY: LegalDocument = {
 			heading: "legal.messages",
 			paragraphs: [
 				"legal.messagesP1",
+				"legal.messagesP7",
 				"legal.messagesP2",
 				"legal.messagesP3",
 				"legal.messagesP4",

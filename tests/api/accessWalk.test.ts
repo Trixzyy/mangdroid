@@ -123,6 +123,7 @@ const ASKS_MORE = new Set([
 	"PATCH /warnings/:userId/:warnId",
 	"DELETE /warnings/:userId/:warnId",
 	"DELETE /warnings/:userId",
+	"PATCH /word-filter",
 	"GET /access",
 	"POST /access",
 	"GET /access/:userId",

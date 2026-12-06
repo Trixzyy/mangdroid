@@ -1,5 +1,7 @@
 import {
 	type AntiNukeOverview,
+	WORD_FILTER_DEFAULTS,
+	type WordFilterSettings,
 	type AppealRow,
 	type AppealSettings,
 	type AuditLogConfigResponse,
@@ -464,3 +466,5 @@ export const inviteOverview: InviteOverview = {
 		},
 	],
 };
+
+export const wordFilterSettings: WordFilterSettings = { ...WORD_FILTER_DEFAULTS, botMissing: [], alertCanSend: true };

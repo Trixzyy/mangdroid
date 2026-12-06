@@ -13,6 +13,7 @@ import { tempVoicePatch } from "./tempVoice";
 import { treasurePatch } from "./treasure";
 import { verificationPatchSchema } from "./verification";
 import { welcomePatchSchema } from "./welcome";
+import { WORD_FILTER_FIELDS, wordFilterPatch } from "./wordFilter";
 
 export interface Restorable {
 	/** Under `/guilds/:guildId`, so the route's own gates decide a put-back exactly as they decided the change. */
@@ -57,6 +58,12 @@ export const RESTORABLE = {
 		method: "PATCH",
 		fields: ["enabled", "channelId", "threshold", "selfStar"],
 		schema: starboardPatch,
+	},
+	"word-filter.update": {
+		path: "/word-filter",
+		method: "PATCH",
+		fields: WORD_FILTER_FIELDS,
+		schema: wordFilterPatch,
 	},
 	"ideas.update": { path: "/ideas", method: "PATCH", fields: ["enabled", "channelId"], schema: ideaSettingsPatch },
 	"temp-voice.update": {
