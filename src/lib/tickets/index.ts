@@ -1,4 +1,5 @@
 export * from "./openTickets.util";
 export * from "./ticketActions.util";
 export * from "./ticketFlow.util";
+export * from "./ticketMembers.util";
 export * from "./tickets.constants";

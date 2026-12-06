@@ -2,7 +2,7 @@
 id: tickets-for-staff
 title: Handling tickets as staff
 topic: setup
-keywords: claim ticket, close ticket, lock ticket, add member to ticket, transcript, ticket buttons, staff role, handle tickets
+keywords: claim ticket, close ticket, lock ticket, add member to ticket, add role to ticket, remove from ticket, transcript, ticket buttons, staff role, handle tickets
 questions: How do I close a ticket? | How do I claim a ticket? | How do I add someone to a ticket?
 commands: ticket
 related: tickets
@@ -11,10 +11,12 @@ Every ticket channel starts with a message holding the controls.
 
 - **Claim** marks the ticket as yours, so other staff know it is handled.
 - **Lock** stops the member writing, and **Unlock** lets them write again.
-- **Members** adds or removes another member from the ticket.
+- **Members** shows who is on the ticket, with a picker that searches the whole server for members and roles. Tick someone to let them in, untick them to take them off.
 - **Close** posts a transcript to the transcripts channel and deletes the ticket after {fact:ticket.closeDelay}.
 
 Only the staff role can claim, lock or add members. The member who opened the ticket can close it too.
+
+Inside a ticket, `/ticket add` and `/ticket remove` do the same as the picker for one member or role. The opener and the staff role always stay on the ticket.
 
 > **Tip:** A member can have one ticket open at a time, so they are asked to close it before opening another.
 

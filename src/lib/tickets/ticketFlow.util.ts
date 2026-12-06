@@ -6,12 +6,10 @@ import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
-	addTicketMember,
 	claimTicket,
 	createTicket,
 	deleteTicket,
 	findOpenTicket,
-	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
 import { button, row } from "@lib/discord/components.util";
@@ -141,35 +139,6 @@ export async function claimTicketFor(ticket: TicketRecord, moderatorId: string):
 				: `${strings.ticket.alreadyClaimed} <@${ticket.claimedById}>.`,
 		);
 	}
-}
-
-/** Whoever could be added to a ticket: people, not bots, and not the person who opened it. */
-export async function memberCandidates(guild: Guild, ticket: TicketRecord): Promise<{ id: string; name: string }[]> {
-	const candidates = await guild.members.fetch({ limit: 25 });
-	const people = candidates
-		.filter((candidate) => !candidate.user.bot && candidate.id !== ticket.ownerId)
-		.first(25)
-		.map((candidate) => ({ id: candidate.id, name: candidate.displayName }));
-
-	if (people.length === 0) throw new UserFacingError("There is nobody else to add.");
-	return people;
-}
-
-/** Adds somebody who is not on the ticket and removes somebody who is. */
-export async function toggleTicketMember(
-	channel: TextChannel,
-	ticket: TicketRecord,
-	userId: string,
-): Promise<"added" | "removed"> {
-	if (ticket.memberIds.includes(userId)) {
-		await channel.permissionOverwrites.delete(userId);
-		await removeTicketMember(channel.id, userId);
-		return "removed";
-	}
-
-	await channel.permissionOverwrites.edit(userId, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true });
-	await addTicketMember(channel.id, userId);
-	return "added";
 }
 
 /** Returns without filing anything when the configured channel has gone or the bot can no longer post in it. */

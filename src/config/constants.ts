@@ -89,6 +89,8 @@ export const LIMITS = {
 export const TICKET = {
 	namePrefix: "ticket-",
 	closeDelayMs: 5 * SECOND_MS,
+	/** People and roles added on top of the opener and the staff role; also a select menu's cap. */
+	maxAdded: 25,
 } as const;
 
 export { TREASURE_DEFAULTS } from "@testify/shared";

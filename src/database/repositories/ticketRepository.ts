@@ -80,6 +80,18 @@ export async function removeTicketMember(channelId: string, userId: string): Pro
 		.exec();
 }
 
+export async function addTicketRole(channelId: string, roleId: string): Promise<TicketRecord | null> {
+	return Ticket.findOneAndUpdate({ channelId }, { $addToSet: { roleIds: roleId } }, { new: true, lean: true })
+		.lean<TicketRecord>()
+		.exec();
+}
+
+export async function removeTicketRole(channelId: string, roleId: string): Promise<TicketRecord | null> {
+	return Ticket.findOneAndUpdate({ channelId }, { $pull: { roleIds: roleId } }, { new: true, lean: true })
+		.lean<TicketRecord>()
+		.exec();
+}
+
 export async function deleteTicket(channelId: string): Promise<boolean> {
 	return (await Ticket.deleteOne({ channelId }).exec()).deletedCount > 0;
 }
