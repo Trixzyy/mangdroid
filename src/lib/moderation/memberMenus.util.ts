@@ -86,6 +86,6 @@ export async function timeoutFromMenu(
 	if (member === null) throw new UserFacingError(strings.moderation.memberNotFound);
 
 	const given = reason === "" ? DEFAULT_REASON : reason;
-	const { notified } = await timeoutMember(guild, member, moderatorOf(moderator.user), durationMs, given);
-	return timedOutEmbed({ guild, target, moderator: moderator.user, reason: given, durationMs, notified });
+	const { dm } = await timeoutMember(guild, member, moderatorOf(moderator.user), durationMs, given);
+	return timedOutEmbed({ guild, target, moderator: moderator.user, reason: given, durationMs, dm });
 }

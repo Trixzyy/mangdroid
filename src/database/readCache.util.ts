@@ -14,14 +14,36 @@ export class ReadCache<T> {
 		private readonly maxEntries: number = CACHE.guildSettingsMaxEntries,
 	) {}
 
+	/** Reads already on their way, so a burst of commands after an entry runs out is one query, not one each. */
+	private readonly loading = new Map<string, Promise<T>>();
+
 	async read(key: string, load: () => Promise<T>): Promise<T> {
 		const cached = this.entries.get(key);
-		if (cached !== undefined && cached.expiresAt > Date.now()) return cached.value;
+		const now = Date.now();
+		if (cached !== undefined && cached.expiresAt > now) return cached.value;
+
+		// Just past its time, the old answer is given while a fresh one is read, so no command waits on the database.
+		if (cached !== undefined && cached.expiresAt + this.ttlMs > now) {
+			this.load(key, load).catch(() => undefined);
+			return cached.value;
+		}
+
+		return this.load(key, load);
+	}
+
+	private load(key: string, load: () => Promise<T>): Promise<T> {
+		const waiting = this.loading.get(key);
+		if (waiting !== undefined) return waiting;
 
 		const writesBefore = this.writes;
-		const value = await load();
-		if (this.writes === writesBefore) this.keep(key, value);
-		return value;
+		const reading = load()
+			.then((value) => {
+				if (this.writes === writesBefore) this.keep(key, value);
+				return value;
+			})
+			.finally(() => this.loading.delete(key));
+		this.loading.set(key, reading);
+		return reading;
 	}
 
 	/** After a write that knows what it stored. */
@@ -35,11 +57,13 @@ export class ReadCache<T> {
 	forget(key: string): void {
 		this.writes += 1;
 		this.entries.delete(key);
+		this.loading.delete(key);
 	}
 
 	clear(): void {
 		this.writes += 1;
 		this.entries.clear();
+		this.loading.clear();
 	}
 
 	get size(): number {

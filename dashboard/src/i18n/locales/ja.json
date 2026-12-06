@@ -796,7 +796,11 @@
 		"kick": "キック",
 		"ban": "BAN",
 		"softban": "ソフト BAN",
-		"unban": "BAN 解除"
+		"unban": "BAN 解除",
+		"dmSent": "DMで通知済み",
+		"dmClosed": "未通知：ボットからのDMを受け付けていません",
+		"dmNotMember": "未通知：サーバーにいません",
+		"dmFailed": "未通知：Discord がメッセージを届けませんでした"
 	},
 	"bans": {
 		"summary_other": "{{count, number}} 件のアカウントがこのサーバーから BAN されています。",

@@ -9,10 +9,12 @@ import {
 	type ModalSubmitInteraction,
 	RESTJSONErrorCodes,
 } from "discord.js";
+import { acknowledge } from "@core/acknowledge";
 import { botName } from "@core/brand";
 import { parseCustomId } from "@core/button";
 import { checkCommand, checkContextMenu } from "@core/checks";
 import { type TestifyClient } from "@core/client";
+import { ackPlanOf } from "@core/command";
 import { runButton, runCommand, toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
@@ -32,7 +34,17 @@ async function refuseSwitchedOff(interaction: Answerable): Promise<void> {
 	});
 }
 
-async function runContextMenu(client: TestifyClient, interaction: ContextMenuCommandInteraction): Promise<void> {
+async function runContextMenu(client: TestifyClient, received: ContextMenuCommandInteraction): Promise<void> {
+	const ack = acknowledge(received, { kind: "reply", ephemeral: true }, client.logger);
+	if (client.contextMenus.get(received.commandName)?.defer === false) ack.hold();
+	try {
+		await answerContextMenu(client, ack.interaction);
+	} finally {
+		await ack.finish();
+	}
+}
+
+async function answerContextMenu(client: TestifyClient, interaction: ContextMenuCommandInteraction): Promise<void> {
 	const menu = client.contextMenus.get(interaction.commandName);
 	if (!menu) {
 		if (partIsOff(client.featuresOff, "menus", interaction.commandName)) await refuseSwitchedOff(interaction);
@@ -86,39 +98,15 @@ export default defineEvent({
 		if (interaction.isChatInputCommand()) {
 			const command = client.commands.get(interaction.commandName);
 			const subcommand = interaction.options.getSubcommand(false);
-			if (commandIsOff(client.featuresOff, interaction.commandName, subcommand)) {
-				recordRefusal(client, interaction.commandName, "feature_off", "slash", interaction.guildId);
-				await refuseSwitchedOff(interaction);
-				return;
+			const plan = command === undefined ? { ephemeral: true, defer: undefined } : ackPlanOf(command, subcommand);
+			const ack = acknowledge(interaction, { kind: "reply", ephemeral: plan.ephemeral }, client.logger);
+			if (plan.defer === false) ack.hold();
+			if (plan.defer === true) await ack.deferNow();
+			try {
+				await answerCommand(client, ack.interaction, subcommand);
+			} finally {
+				await ack.finish();
 			}
-			if (!command) {
-				client.logger.warn(
-					{ command: interaction.commandName },
-					"[COMMAND] Received a slash command the bot does not have. Reload Discord if it was removed.",
-				);
-				return;
-			}
-
-			const refusal = await checkCommand(interaction, command, client);
-			if (refusal !== null) {
-				recordRefusal(client, command.name, refusal.reason, "slash", interaction.guildId);
-				await interaction.reply({ embeds: [refusalEmbed(refusal.failure)], flags: MessageFlags.Ephemeral });
-				return;
-			}
-
-			const started = Date.now();
-			const { ok } = await runCommand(interaction, command, client);
-			const durationMs = Date.now() - started;
-			recordCommandTime(durationMs, ok);
-			logCommandUse(client, interaction, command, {
-				surface: "slash",
-				ok,
-				durationMs,
-				channelId: interaction.channelId,
-			});
-			mentionNoticesAfterCommand(interaction.user.id, client.logger, (unread) =>
-				interaction.followUp({ embeds: [noticeHint(unread, `/${NOTICE_COMMAND}`)], flags: MessageFlags.Ephemeral }),
-			);
 			return;
 		}
 
@@ -129,21 +117,79 @@ export default defineEvent({
 
 		if (!interaction.isMessageComponent() && !interaction.isModalSubmit()) return;
 
-		const { id, action, args } = parseCustomId(interaction.customId);
-		const button = client.buttons.get(id);
-		if (!button) {
-			if (partIsOff(client.featuresOff, "buttons", id)) await refuseSwitchedOff(interaction);
-			return;
+		const keepsMessage = interaction.isMessageComponent() || interaction.isFromMessage();
+		const ack = acknowledge(
+			interaction,
+			{ kind: keepsMessage ? "update" : "reply", ephemeral: !keepsMessage },
+			client.logger,
+		);
+		try {
+			await answerComponent(client, ack.interaction);
+		} finally {
+			await ack.finish();
 		}
-
-		if (button.ownerOnly === true && args.at(-1) !== interaction.user.id) {
-			await interaction.reply({
-				embeds: [errorEmbed(say(readerLanguage(interaction), "notYours"))],
-				flags: MessageFlags.Ephemeral,
-			});
-			return;
-		}
-
-		await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
 	},
 });
+
+async function answerCommand(
+	client: TestifyClient,
+	interaction: ChatInputCommandInteraction,
+	subcommand: string | null,
+): Promise<void> {
+	const command = client.commands.get(interaction.commandName);
+	if (commandIsOff(client.featuresOff, interaction.commandName, subcommand)) {
+		recordRefusal(client, interaction.commandName, "feature_off", "slash", interaction.guildId);
+		await refuseSwitchedOff(interaction);
+		return;
+	}
+	if (!command) {
+		client.logger.warn(
+			{ command: interaction.commandName },
+			"[COMMAND] Received a slash command the bot does not have. Reload Discord if it was removed.",
+		);
+		return;
+	}
+
+	const refusal = await checkCommand(interaction, command, client);
+	if (refusal !== null) {
+		recordRefusal(client, command.name, refusal.reason, "slash", interaction.guildId);
+		await interaction.reply({ embeds: [refusalEmbed(refusal.failure)], flags: MessageFlags.Ephemeral });
+		return;
+	}
+
+	const started = Date.now();
+	const { ok } = await runCommand(interaction, command, client);
+	const durationMs = Date.now() - started;
+	recordCommandTime(durationMs, ok);
+	logCommandUse(client, interaction, command, {
+		surface: "slash",
+		ok,
+		durationMs,
+		channelId: interaction.channelId,
+	});
+	mentionNoticesAfterCommand(interaction.user.id, client.logger, (unread) =>
+		interaction.followUp({ embeds: [noticeHint(unread, `/${NOTICE_COMMAND}`)], flags: MessageFlags.Ephemeral }),
+	);
+}
+
+async function answerComponent(
+	client: TestifyClient,
+	interaction: MessageComponentInteraction | ModalSubmitInteraction,
+): Promise<void> {
+	const { id, action, args } = parseCustomId(interaction.customId);
+	const button = client.buttons.get(id);
+	if (!button) {
+		if (partIsOff(client.featuresOff, "buttons", id)) await refuseSwitchedOff(interaction);
+		return;
+	}
+
+	if (button.ownerOnly === true && args.at(-1) !== interaction.user.id) {
+		await interaction.reply({
+			embeds: [errorEmbed(say(readerLanguage(interaction), "notYours"))],
+			flags: MessageFlags.Ephemeral,
+		});
+		return;
+	}
+
+	await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
+}

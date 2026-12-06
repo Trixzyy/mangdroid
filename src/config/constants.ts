@@ -67,6 +67,13 @@ export const CACHE = {
 	themeReadMs: 750,
 } as const;
 
+export const INTERACTION = {
+	/** Discord drops an interaction nobody answered within three seconds, so the bot answers for a handler by two. */
+	autoDeferMs: 2_000,
+	/** An acknowledgement later than this, counted from Discord's own clock, is logged as slow. */
+	slowAckMs: 2_500,
+} as const;
+
 export const LIMITS = {
 	/** Discord hard limits. */
 	customIdLength: 100,

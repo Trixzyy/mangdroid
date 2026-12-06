@@ -407,6 +407,24 @@ rather than a wait. Do not write the old "up to an hour to propagate" line back 
 There is **exactly one** `interactionCreate` listener of the bot's own. The original had 27. Shardlens, when it is on,
 adds one of its own that only watches, and is not this rule's concern.
 
+**Every interaction is answered inside Discord's three seconds, whatever the handler does.** The listener wraps each
+command, component and right-click action in `acknowledge` (`src/core/acknowledge.ts`) before its checks run, because
+the checks read the database too. If nothing has answered `INTERACTION.autoDeferMs` (2 seconds, from Discord's own
+clock) after the interaction was made, the guard defers — privately for a `private` command, `deferUpdate` for a
+component — and turns the handler's later answers into what Discord accepts after a defer: `reply` becomes `editReply`
+(or deletes a public "thinking…" and follows up, for a private answer), `update` becomes `editReply`, a second defer
+does nothing, and a form is refused in the reader's language (`formTooLate`), since a form has to be the first answer.
+A thinking message the handler never replaced is taken down at the end. Four things follow:
+
+- **A command or action that answers with a form says `defer: false`**, which holds the timer; one that is always slow
+  says `defer: true`, which defers at once. A subcommand's own `defer` beats its command's.
+- **The handler is handed the guard's proxy, never the raw interaction**, so every surface keeps working through
+  `reply()` and `tell()` unchanged. A test comparing the object a handler got must match its fields, not its identity.
+- **Every answer's timing is logged**: `[INTERACTION] Answered Discord.` at `debug` with the age it went at, and at
+  `warn` past `INTERACTION.slowAckMs`, which is how a slow database shows itself before anybody sees 10062.
+- **It is proved with a clock, not hoped.** `tests/core/acknowledge.test.ts` puts a handler behind a 2.5-second read
+  and fails if Discord would have heard nothing within three seconds.
+
 ---
 
 ## 6. Naming conventions
@@ -521,8 +539,8 @@ export default defineCommand({
 ```
 
 Full `Command` shape: `name`, `description`, `category` (required); then optional `options`, `subcommands`,
-`aliases`, `permissions`, `botPermissions`, `cooldown` (ms), `guildOnly`, `ownerOnly`, `nsfw`, `private`, `run`,
-`autocomplete`. `run` is optional when the command is nothing but subcommands.
+`aliases`, `permissions`, `botPermissions`, `cooldown` (ms), `guildOnly`, `ownerOnly`, `nsfw`, `private`, `defer`
+(see [§5](#5-how-a-command-runs-end-to-end)), `run`, `autocomplete`. `run` is optional when the command is nothing but subcommands.
 
 Rules:
 
@@ -1039,6 +1057,16 @@ refusals use `replyBriefly`, a reply that deletes itself.
 **An unexpected failure tells the reader it was not their doing and gives them a reference.** `errorReference()`
 is six characters, written into the log line and the error channel post beside the stack, and shown to the reader
 with a pointer to `/bug-report` — so a report can be matched to the failure it describes.
+
+**Discord's own hiccups are not our bugs.** `discordHiccup` names an interaction that expired (10062), one already
+answered (40060), Discord answering 5xx and a request that timed out. Those are logged at `warn`, once a minute per kind
+with a count of the rest, never posted to the error channel and given no reference; the reader is told plainly that
+Discord did not answer in time (`hiccup`), except for an expired interaction, which nobody is left to read.
+
+**A moderation case says whether the member was told.** `sendNotice` returns a `DmOutcome` — `sent`, `closed` (50007:
+their direct messages are shut to the bot, which is their setting), `notMember` or `failed` — and every sanction,
+warning and softban stores it on its case (`dm`), so the case, its log post, the command's answer and the dashboard all
+say why a message did not arrive. A case written before the field existed reads `dm: null`.
 
 ### The process stays up
 

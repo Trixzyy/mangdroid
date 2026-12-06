@@ -1,5 +1,5 @@
 import { model, Schema } from "mongoose";
-import { CASE_ACTIONS, type CaseAction } from "@testify/shared";
+import { CASE_ACTIONS, type CaseAction, DM_OUTCOMES, type DmOutcome } from "@testify/shared";
 
 export interface ModCaseRecord {
 	guildId: string;
@@ -11,6 +11,8 @@ export interface ModCaseRecord {
 	moderatorName: string;
 	reason: string;
 	durationMs: number | null;
+	/** Added later, so a record written before it reads as absent. */
+	dm?: DmOutcome | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -38,6 +40,7 @@ const caseSchema = new Schema<ModCaseRecord>(
 		moderatorName: { type: String, required: true },
 		reason: { type: String, required: true },
 		durationMs: { type: Number, default: null },
+		dm: { type: String, enum: [...DM_OUTCOMES, null], default: null },
 	},
 	{ timestamps: true },
 );

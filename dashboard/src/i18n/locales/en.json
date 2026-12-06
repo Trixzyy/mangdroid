@@ -820,7 +820,11 @@
 		"kick": "Kick",
 		"ban": "Ban",
 		"softban": "Softban",
-		"unban": "Unban"
+		"unban": "Unban",
+		"dmSent": "told by DM",
+		"dmClosed": "not told: their DMs are closed to the bot",
+		"dmNotMember": "not told: they are not in the server",
+		"dmFailed": "not told: Discord did not deliver the message"
 	},
 	"bans": {
 		"summary_other": "{{count, number}} accounts are banned from this server.",

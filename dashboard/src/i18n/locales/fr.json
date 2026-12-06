@@ -844,7 +844,11 @@
 		"kick": "Expulsion",
 		"ban": "Bannissement",
 		"softban": "Bannissement temporaire",
-		"unban": "Débannissement"
+		"unban": "Débannissement",
+		"dmSent": "prévenu par MP",
+		"dmClosed": "non prévenu : ses MP sont fermés au bot",
+		"dmNotMember": "non prévenu : il n’est pas sur le serveur",
+		"dmFailed": "non prévenu : Discord n’a pas remis le message"
 	},
 	"bans": {
 		"summary_other": "{{count, number}} comptes sont bannis de ce serveur.",

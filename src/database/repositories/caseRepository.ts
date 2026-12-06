@@ -10,7 +10,7 @@ export type StoredCase = Omit<ModCaseRecord, "updatedAt">;
 
 type CaseFields = Omit<ModCaseRecord, "guildId" | "number" | "createdAt" | "updatedAt">;
 
-const CASE = "guildId number action userId username moderatorId moderatorName reason durationMs createdAt";
+const CASE = "guildId number action userId username moderatorId moderatorName reason durationMs dm createdAt";
 
 /** One `$inc`, so two actions at once can never be given the same number. */
 export async function nextCaseNumber(guildId: string): Promise<number> {

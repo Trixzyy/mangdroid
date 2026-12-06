@@ -820,7 +820,11 @@
 		"kick": "Kick",
 		"ban": "Bann",
 		"softban": "Softbann",
-		"unban": "Entbannung"
+		"unban": "Entbannung",
+		"dmSent": "per DM benachrichtigt",
+		"dmClosed": "nicht benachrichtigt: Direktnachrichten an den Bot sind geschlossen",
+		"dmNotMember": "nicht benachrichtigt: nicht auf dem Server",
+		"dmFailed": "nicht benachrichtigt: Discord hat die Nachricht nicht zugestellt"
 	},
 	"bans": {
 		"summary_other": "{{count, number}} Konten sind von diesem Server gebannt.",

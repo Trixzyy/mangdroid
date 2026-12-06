@@ -1,9 +1,9 @@
-import { type APIEmbed, MessageFlags } from "discord.js";
+import { type APIEmbed, DiscordAPIError, HTTPError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
 import { isCategory } from "@config/categories";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
-import { runButton, runCommand, toError, UserFacingError } from "@core/errors";
+import { discordHiccup, runButton, runCommand, toError, UserFacingError } from "@core/errors";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
 
 describe("runCommand", () => {
@@ -202,5 +202,70 @@ describe("toError", () => {
 describe("isCategory", () => {
 	it("accepts the categories and nothing an object inherits", () => {
 		expect(["fun", "owner", "constructor", "toString", "hasOwnProperty"].filter(isCategory)).toEqual(["fun", "owner"]);
+	});
+});
+
+describe("a Discord hiccup", () => {
+	const apiError = (code: number, status: number): DiscordAPIError =>
+		new DiscordAPIError({ code, message: "x" }, code, status, "POST", "/interactions", {});
+
+	function clientWithChannel(send: jest.Mock): TestifyClient {
+		return createMockClient({
+			env: { DISCORD_OWNER_IDS: [], CHANNEL_ERROR_LOG: "123" },
+			logger: { error: jest.fn(), warn: jest.fn() },
+			channels: {
+				fetch: jest.fn(() => Promise.resolve({ isTextBased: () => true, isSendable: () => true, send })),
+			},
+		} as never);
+	}
+
+	it("tells each kind apart from a bug", () => {
+		const rows = [
+			[apiError(RESTJSONErrorCodes.UnknownInteraction, 404), "expired"],
+			[apiError(RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged, 400), "answered"],
+			[apiError(0, 503), "unavailable"],
+			[new HTTPError(502, "Bad Gateway", "POST", "/x", {}), "unavailable"],
+			[Object.assign(new Error("aborted"), { name: "AbortError" }), "timeout"],
+			[apiError(RESTJSONErrorCodes.MissingPermissions, 403), null],
+			[new Error("boom"), null],
+		] as const;
+		const wrong = rows.filter(([error, kind]) => discordHiccup(error) !== kind).map(([, kind]) => kind);
+		expect(wrong).toEqual([]);
+	});
+
+	/** Every 503 from Discord used to post a stack to the error channel and tell the reader we had a bug. */
+	it("is logged once a minute at warn, never posted to the error channel, and told plainly", async () => {
+		const send = jest.fn((_payload: unknown) => Promise.resolve({}));
+		const client = clientWithChannel(send);
+		const interaction = createMockInteraction();
+		const failing = {
+			name: "demo",
+			description: "d",
+			category: "info" as const,
+			run: () => Promise.reject(apiError(0, 503)),
+		};
+
+		const outcome = await runCommand(interaction, failing, client);
+		await runCommand(createMockInteraction(), failing, client);
+
+		expect(outcome.reference).toBeNull();
+		expect(send).not.toHaveBeenCalled();
+		expect(client.logger.error).not.toHaveBeenCalled();
+		expect(client.logger.warn).toHaveBeenCalledTimes(1);
+		expect(JSON.stringify(interaction.sent)).toContain("Discord did not answer in time");
+	});
+
+	it("says nothing to an interaction that already expired, since nobody is left to read it", async () => {
+		const interaction = createMockInteraction();
+		const failing = {
+			name: "demo",
+			description: "d",
+			category: "info" as const,
+			run: () => Promise.reject(apiError(RESTJSONErrorCodes.UnknownInteraction, 404)),
+		};
+
+		await runCommand(interaction, failing, clientWithChannel(jest.fn()));
+
+		expect(interaction.sent).toEqual([]);
 	});
 });

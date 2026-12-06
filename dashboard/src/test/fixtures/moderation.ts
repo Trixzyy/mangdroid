@@ -246,6 +246,7 @@ export const casePage: CasePage = {
 			moderatorName: "sam",
 			reason: "Raiding",
 			durationMs: 7 * 24 * 60 * 60 * 1_000,
+			dm: "closed",
 			at: "2026-10-24T18:00:00.000Z",
 		},
 		{
@@ -257,6 +258,7 @@ export const casePage: CasePage = {
 			moderatorName: "sam",
 			reason: "Spam",
 			durationMs: null,
+			dm: null,
 			at: "2026-01-02T09:00:00.000Z",
 		},
 	],

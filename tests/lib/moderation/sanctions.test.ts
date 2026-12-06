@@ -64,7 +64,10 @@ describe("banUser", () => {
 	it("bans somebody who has left without trying to message them", async () => {
 		const { user, guild } = world();
 
-		await expect(banUser(guild as never, user as never, null, MOD, "spam")).resolves.toEqual({ notified: false });
+		await expect(banUser(guild as never, user as never, null, MOD, "spam")).resolves.toEqual({
+			notified: false,
+			dm: "notMember",
+		});
 		expect(user.send).not.toHaveBeenCalled();
 	});
 

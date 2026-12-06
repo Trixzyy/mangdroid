@@ -19,6 +19,14 @@ describe("the cases page", () => {
 		expect(await screen.findByText("Earlier warning")).toBeInTheDocument();
 	});
 
+	/** A moderator could not tell a member who never got the message from one who ignored it. */
+	it("says why the member was not told, and says nothing for a case from before that was kept", async () => {
+		renderPage();
+
+		expect(await screen.findByText(/not told: their DMs are closed to the bot/)).toBeInTheDocument();
+		expect(screen.getAllByText(/told by DM|not told/)).toHaveLength(1);
+	});
+
 	it("warns when the bot cannot post in the log channel", async () => {
 		server.use(
 			http.get("/api/guilds/:guildId/cases/settings", () =>

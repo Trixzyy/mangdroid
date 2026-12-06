@@ -34,15 +34,9 @@ export default defineCommand({
 		if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
 
 		assertModeratable(interaction, member);
-		const { notified: delivered } = await timeoutMember(
-			guild,
-			member,
-			moderatorOf(interaction.user),
-			durationMs,
-			reason,
-		);
+		const { dm } = await timeoutMember(guild, member, moderatorOf(interaction.user), durationMs, reason);
 		await reply(interaction, {
-			embeds: [timedOutEmbed({ guild, target, moderator: interaction.user, reason, durationMs, notified: delivered })],
+			embeds: [timedOutEmbed({ guild, target, moderator: interaction.user, reason, durationMs, dm })],
 		});
 	},
 });

@@ -844,7 +844,11 @@
 		"kick": "Expulsión",
 		"ban": "Baneo",
 		"softban": "Baneo temporal",
-		"unban": "Desbaneo"
+		"unban": "Desbaneo",
+		"dmSent": "avisado por MD",
+		"dmClosed": "sin avisar: tiene los MD cerrados al bot",
+		"dmNotMember": "sin avisar: no está en el servidor",
+		"dmFailed": "sin avisar: Discord no entregó el mensaje"
 	},
 	"bans": {
 		"summary_other": "{{count, number}} cuentas están baneadas de este servidor.",

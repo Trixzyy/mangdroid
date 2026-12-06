@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { type ContextMenuCommandInteraction, EmbedBuilder, MessageFlags } from "discord.js";
+import {
+	type ContextMenuCommandInteraction,
+	DiscordAPIError,
+	EmbedBuilder,
+	HTTPError,
+	MessageFlags,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
@@ -60,6 +67,42 @@ function failureEmbed(message: string, title?: string): EmbedBuilder {
 	return title === undefined
 		? built.setDescription(`${theme.emoji.error} ${message}`)
 		: built.setTitle(`${theme.emoji.error} ${title}`).setDescription(message);
+}
+
+/** Why a failure was Discord's side and not a bug: an interaction that expired or was answered, or Discord erroring. */
+export type DiscordHiccup = "expired" | "answered" | "unavailable" | "timeout";
+
+export function discordHiccup(error: unknown): DiscordHiccup | null {
+	if (error instanceof DiscordAPIError) {
+		if (error.code === RESTJSONErrorCodes.UnknownInteraction) return "expired";
+		if (error.code === RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged) return "answered";
+		return error.status >= 500 ? "unavailable" : null;
+	}
+	if (error instanceof HTTPError) return error.status >= 500 ? "unavailable" : null;
+	if (error instanceof Error && error.name === "AbortError") return "timeout";
+	return null;
+}
+
+const HICCUP_LOG_EVERY_MS = 60_000;
+const hiccupsLogged = new Map<DiscordHiccup, { at: number; held: number }>();
+
+/** One line a minute per kind, with how many were held back, so an outage reads as one line rather than hundreds. */
+function noteHiccup(client: TestifyClient, kind: DiscordHiccup, error: unknown, label: string, now = Date.now()): void {
+	const last = hiccupsLogged.get(kind);
+	if (last !== undefined && now - last.at < HICCUP_LOG_EVERY_MS) {
+		last.held += 1;
+		return;
+	}
+	hiccupsLogged.set(kind, { at: now, held: 0 });
+	client.logger.warn(
+		{ err: toError(error), kind, command: label, heldBack: last?.held ?? 0 },
+		"[INTERACTION] Discord did not take an answer. This is Discord's side or a slow reply, not a bug in the command.",
+	);
+}
+
+/** Used by the tests, so one case's throttle never reaches the next. */
+export function resetHiccups(): void {
+	hiccupsLogged.clear();
 }
 
 /** Six characters somebody can read out in a bug report, and that find the failure in the log. */
@@ -123,6 +166,13 @@ async function reportFailure(
 	if (error instanceof ServiceError) {
 		client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
+		return null;
+	}
+
+	const hiccup = discordHiccup(error);
+	if (hiccup !== null) {
+		noteHiccup(client, hiccup, error, label);
+		if (hiccup !== "expired") await tell(interaction, failureEmbed(say(readerLanguage(interaction), "hiccup")));
 		return null;
 	}
 

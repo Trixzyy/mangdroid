@@ -5,6 +5,11 @@ export const CASE_ACTIONS = ["warn", "timeout", "untimeout", "kick", "ban", "sof
 
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 
+/** What became of the direct message telling a member about an action: `closed` is their settings, never a fault. */
+export const DM_OUTCOMES = ["sent", "closed", "notMember", "failed"] as const;
+
+export type DmOutcome = (typeof DM_OUTCOMES)[number];
+
 export const CASE_LIMITS = {
 	perPage: 10,
 	maxQuery: 100,
@@ -21,6 +26,8 @@ export interface ModCase {
 	reason: string;
 	/** How long a timeout or softban lasts; null for everything else. */
 	durationMs: number | null;
+	/** Null when no message was tried, as for an unban, or the case was recorded before this was kept. */
+	dm: DmOutcome | null;
 	at: string;
 }
 
