@@ -15,6 +15,7 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@database/repositories/raidRepository", "clearRaidCache"],
 	["@database/repositories/themeRepository", "clearThemeCache"],
 	["@database/repositories/tuningRepository", "clearTuningCache"],
+	["@jobs/passiveIncome.util", "resetIncomePass"],
 	["@lib/appeals/appealActions.util", "clearListedBans"],
 	["@lib/invites/inviteTracker.util", "clearInviteSnapshots"],
 	["@lib/modmail/messageReport.util", "clearReports"],

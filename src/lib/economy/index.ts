@@ -10,6 +10,7 @@ export * from "./leaderboardActions.util";
 export * from "./lotteryActions.util";
 export * from "./memberActions.util";
 export * from "./moneyPanel.util";
+export * from "./passiveIncome.util";
 export * from "./pets.util";
 export * from "./robbery.util";
 export * from "./shop.util";

@@ -56,7 +56,8 @@ export const INTERVALS = {
 	voiceXpMs: MINUTE_MS,
 	tempVoiceSweepMs: 10 * MINUTE_MS,
 	fixedStatsRefreshMs: 5 * MINUTE_MS,
-	passiveIncomeMs: HOUR_MS,
+	/** Payouts are made on the clock's hour; this is how soon after it the job notices. */
+	passiveIncomeMs: MINUTE_MS,
 } as const;
 
 export const CACHE = {

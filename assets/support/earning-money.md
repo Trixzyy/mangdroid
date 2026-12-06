@@ -18,4 +18,4 @@ Claim `/daily` again within two days of the last claim and the streak grows, up 
 Gambling, robbing and heists can pay more, and can lose you money.
 
 ### Passive income
-Houses and businesses from the shop pay into your bank every hour.
+Houses, businesses and pets from the shop pay into your bank on the hour. A pet earns only while it is looked after: one that is starving or miserable earns nothing until you feed or walk it. `/economy-info account` shows what each one pays, the total per hour and per day, and when the next payout lands.

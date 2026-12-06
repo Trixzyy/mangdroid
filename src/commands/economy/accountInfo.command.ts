@@ -1,7 +1,7 @@
 import { defineCommand, inGuild } from "@core/command";
 import { getGuildTotals, requireAccount } from "@database/repositories/economyRepository";
 import { embed, reply } from "@lib/discord";
-import { decayValue, petStatus } from "@lib/economy";
+import { decayValue, incomeText, petStatus } from "@lib/economy";
 import { discordTime, formatNumber, mentionOf } from "@lib/format";
 
 export default defineCommand({
@@ -69,6 +69,7 @@ export default defineCommand({
 									inline: true,
 								},
 								{ name: "Pet", value: petLine, inline: true },
+								{ name: "Passive income", value: incomeText(account), inline: false },
 								{
 									name: "Inventory",
 									value: account.inventory.length === 0 ? "Empty" : `${String(account.inventory.length)} kinds of item`,

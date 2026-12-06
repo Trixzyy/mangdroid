@@ -66,6 +66,8 @@ export interface EconomyAccount {
 	lastHeist: Date | null;
 	lastBegged: Date | null;
 	pet: Pet | null;
+	/** The clock hour of the last passive income payout; added later, so absent on older records. */
+	incomeHour?: number;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -149,6 +151,7 @@ const economySchema = new Schema<EconomyAccount>(
 		lastHeist: { type: Date, default: null },
 		lastBegged: { type: Date, default: null },
 		pet: { type: petSchema, default: null },
+		incomeHour: { type: Number },
 	},
 	{ timestamps: true },
 );
