@@ -75,7 +75,7 @@ export const RESTORABLE = {
 	"verification.update": {
 		path: "/verification",
 		method: "PATCH",
-		fields: ["enabled", "channelId", "roleId", "message"],
+		fields: ["enabled", "channelId", "roleId", "message", "rejoin"],
 		schema: verificationPatchSchema,
 	},
 	"music.update": { path: "/music", method: "PATCH", fields: ["enabled", "djRoleIds"], schema: musicPatch },

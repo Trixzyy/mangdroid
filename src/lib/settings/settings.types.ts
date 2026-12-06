@@ -1,3 +1,5 @@
+import { type VerifyRejoin } from "@testify/shared";
+
 export interface CountingPanelState {
 	channelId: string | null;
 	count: number;
@@ -17,6 +19,7 @@ export interface VerifyConfig {
 	messageId: string | null;
 	message: string;
 	verifiedCount: number;
+	rejoin: VerifyRejoin;
 }
 
 export interface VoiceStatsPanelState {

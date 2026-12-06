@@ -12,6 +12,7 @@ function config(overrides: Partial<VerifyConfig> = {}): VerifyConfig {
 		messageId: null,
 		message: "Press to verify",
 		verifiedCount: 0,
+		rejoin: "again",
 		...overrides,
 	};
 }

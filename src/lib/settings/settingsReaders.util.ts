@@ -57,6 +57,8 @@ function verificationBody(guild: Guild, stored: VerifyConfig, exists: boolean): 
 		posted: stored.messageId !== null,
 		verifiedCount: stored.verifiedCount,
 		roleTooHigh: roleTooHigh(guild, stored.roleId),
+		roleMissing: stored.roleId !== null && !guild.roles.cache.has(stored.roleId),
+		rejoin: stored.rejoin,
 	};
 }
 

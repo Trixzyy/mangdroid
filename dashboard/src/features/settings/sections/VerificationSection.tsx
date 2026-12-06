@@ -1,4 +1,10 @@
-import { type ChannelSummary, type RoleSummary, VERIFY_LIMITS, verificationBlocked } from "@testify/shared";
+import {
+	type ChannelSummary,
+	type RoleSummary,
+	VERIFY_LIMITS,
+	type VerifyRejoin,
+	verificationBlocked,
+} from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import {
@@ -94,6 +100,20 @@ export function VerificationSection({
 						</select>
 					</Field>
 					{!mayGiveRoles && <NeedsPermission permission="ManageRoles" />}
+					{value.roleMissing && <Warning>{t("settings.verifyRoleMissing")}</Warning>}
+
+					<Field label={t("settings.verifyRejoin")} hint={t("settings.verifyRejoinHint")}>
+						<select
+							className={SELECT}
+							value={value.rejoin}
+							onChange={(event) => {
+								save.mutate({ rejoin: event.target.value as VerifyRejoin });
+							}}
+						>
+							<option value="again">{t("settings.verifyRejoinAgain")}</option>
+							<option value="regrant">{t("settings.verifyRejoinRegrant")}</option>
+						</select>
+					</Field>
 
 					<Field label={t("settings.verifyPanel")} htmlFor="verify-message">
 						<textarea

@@ -76,6 +76,7 @@ export const strings = {
 		alreadyVerified: "You are already verified in this server.",
 		wrongCode: "That code is not correct. Try again.",
 		success: "You have been verified.",
+		regranted: "Welcome back. You verified here before, so I have given the role back.",
 	},
 
 	site: {

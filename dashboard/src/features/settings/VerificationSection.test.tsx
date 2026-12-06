@@ -75,6 +75,34 @@ describe("the verification section", () => {
 		expect(await screen.findByText(/sits at or above/i)).toBeInTheDocument();
 	});
 
+	it("saves what a returning member is offered", async () => {
+		const user = userEvent.setup();
+		const captured = capture();
+
+		renderPage();
+		await user.selectOptions(
+			await screen.findByLabelText(/when a verified member comes back/i),
+			"Give the role back as they join",
+		);
+
+		await waitFor(() => {
+			expect(captured.body).toEqual({ rejoin: "regrant" });
+		});
+	});
+
+	/** A deleted role stops everybody verifying, which the form says rather than looking set up. */
+	it("warns when the verified role was deleted", async () => {
+		server.use(
+			http.get("/api/guilds/:guildId/verification", () =>
+				HttpResponse.json({ ...verificationConfig, roleMissing: true }),
+			),
+		);
+
+		renderPage();
+
+		expect(await screen.findByText(/verified role was deleted/i)).toBeInTheDocument();
+	});
+
 	/** A failed read once said it was still reading, for ever. */
 	it("offers a retry when the verification settings cannot be read", async () => {
 		server.use(

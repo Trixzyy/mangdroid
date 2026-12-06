@@ -6,6 +6,10 @@ export const VERIFY_LIMITS = {
 	maxMessage: 1_000,
 } as const;
 
+/** What a member who verified before and comes back without the role is offered: the code again, or the role straight back. */
+export const VERIFY_REJOIN = ["again", "regrant"] as const;
+export type VerifyRejoin = (typeof VERIFY_REJOIN)[number];
+
 export interface VerificationConfigResponse {
 	/** False when no record exists at all, which is how the bot stores "off". */
 	enabled: boolean;
@@ -16,6 +20,9 @@ export interface VerificationConfigResponse {
 	verifiedCount: number;
 	/** Discord refuses a role at or above the bot's own, and the form is the only place to say so in time. */
 	roleTooHigh: boolean;
+	/** The chosen role was deleted, so nobody can verify until another is picked. */
+	roleMissing: boolean;
+	rejoin: VerifyRejoin;
 }
 
 export const verificationPatchSchema = z
@@ -24,6 +31,7 @@ export const verificationPatchSchema = z
 		channelId: snowflake.nullable(),
 		roleId: snowflake.nullable(),
 		message: plainText(1, VERIFY_LIMITS.maxMessage),
+		rejoin: z.enum(VERIFY_REJOIN),
 		/** Posts the panel, or edits the one already there. Never implied by another field. */
 		publish: z.literal(true),
 	})

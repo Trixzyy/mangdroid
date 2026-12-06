@@ -36,6 +36,7 @@ function config(overrides: Partial<VerifyConfig> = {}): VerifyConfig {
 		messageId: null,
 		message: "Press to verify",
 		verifiedCount: 0,
+		rejoin: "again",
 		...overrides,
 	};
 }
@@ -47,6 +48,12 @@ describe("normaliseVerify", () => {
 		delete (legacy as Partial<VerifySettings>).message;
 
 		expect(normaliseVerify(legacy).message).toBe(DEFAULT_VERIFY_MESSAGE);
+	});
+
+	/** A record from before the setting existed keeps today's behaviour: a returning member verifies again. */
+	it("reads a record with no rejoin choice as verifying again", () => {
+		expect(normaliseVerify(stored()).rejoin).toBe("again");
+		expect(normaliseVerify(stored({ rejoin: "regrant" })).rejoin).toBe("regrant");
 	});
 
 	/** An empty string would render a panel with nothing above the button. */
@@ -93,5 +100,22 @@ describe("the verification panel", () => {
 	it("warns when the chosen role sits above the bot", () => {
 		expect(textOf(verifyPanel({ config: config(), roleTooHigh: true }, OWNER))).toMatch(/above mine/i);
 		expect(textOf(ready)).not.toMatch(/above mine/i);
+	});
+
+	it("offers the other rejoin choice and says what happens now", () => {
+		const rejoinOf = (rendered: ReturnType<typeof verifyPanel>): unknown =>
+			buttonsOf(rendered).find((control) => parseCustomId(String(control.custom_id)).action === "rejoin")?.label;
+
+		expect(rejoinOf(ready)).toMatch(/give the role back/i);
+		expect(textOf(ready)).toMatch(/verify again with a new code/i);
+		const regrant = verifyPanel({ config: config({ rejoin: "regrant" }) }, OWNER);
+		expect(rejoinOf(regrant)).toMatch(/verify again/i);
+		expect(textOf(regrant)).toMatch(/given it back as they join/i);
+	});
+
+	/** A deleted role fails every verification, so the panel says so rather than looking set up. */
+	it("warns when the verified role was deleted", () => {
+		expect(textOf(verifyPanel({ config: config(), roleMissing: true }, OWNER))).toMatch(/role was deleted/i);
+		expect(textOf(ready)).not.toMatch(/role was deleted/i);
 	});
 });

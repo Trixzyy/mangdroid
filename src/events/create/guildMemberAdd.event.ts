@@ -9,7 +9,7 @@ import { trackJoin } from "@lib/invites";
 import { writeAuditLog } from "@lib/moderation";
 import { guardJoin } from "@lib/raid";
 import { isPowerful } from "@lib/roles";
-import { syncVoiceCounters } from "@lib/settings";
+import { regrantOnJoin, syncVoiceCounters } from "@lib/settings";
 import { greetingFor, normaliseWelcome } from "@lib/welcome";
 
 export default defineEvent({
@@ -19,6 +19,12 @@ export default defineEvent({
 		// First, so the invites are read before another join can move their counts on.
 		if (!client.featuresOff.has("invites")) await trackJoin(client, member);
 		await guardJoin(client, member);
+		await regrantOnJoin(client, member).catch((error: unknown) => {
+			client.logger.warn(
+				{ err: toError(error), guildId: member.guild.id },
+				"[VERIFY] Could not give a returning member the verified role back. Check the role sits below the bot's highest role.",
+			);
+		});
 
 		await writeAuditLog(client, member.guild, {
 			event: "memberJoin",

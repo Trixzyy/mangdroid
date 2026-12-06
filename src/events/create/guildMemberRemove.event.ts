@@ -7,7 +7,7 @@ import { forgetLeaver } from "@lib/birthdays";
 import { countMove } from "@lib/info";
 import { trackLeave } from "@lib/invites";
 import { writeAuditLog } from "@lib/moderation";
-import { syncVoiceCounters } from "@lib/settings";
+import { forgetVerifiedLeaver, syncVoiceCounters } from "@lib/settings";
 import { sendGoodbye } from "@lib/welcome";
 
 export default defineEvent({
@@ -31,6 +31,7 @@ export default defineEvent({
 			goodbye: () => sendGoodbye(client, member),
 			birthday: () => forgetLeaver(member.guild.id, member.id),
 			dashboardAccess: () => removeAccess(member.guild.id, member.id),
+			verified: () => forgetVerifiedLeaver(member.guild.id, member.id),
 			...(client.featuresOff.has("invites") ? {} : { invites: () => trackLeave(member) }),
 			counters: () => syncVoiceCounters(client, member.guild),
 		};

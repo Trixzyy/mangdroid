@@ -41,6 +41,7 @@ export default recordsSettings(
 				const state = {
 					config: next,
 					roleTooHigh: roleTooHigh(guild, next.roleId),
+					roleMissing: next.roleId !== null && !guild.roles.cache.has(next.roleId),
 					...(note !== undefined ? { note } : {}),
 				};
 				await redrawPanel(interaction, verifyPanel(state, ownerId));
@@ -74,6 +75,13 @@ export default recordsSettings(
 
 					await saveVerifyConfig(guild.id, { roleId, message: config.message });
 					await show({ ...config, roleId });
+					return;
+				}
+
+				case "rejoin": {
+					const rejoin = config.rejoin === "regrant" ? "again" : "regrant";
+					await saveVerifyConfig(guild.id, { rejoin });
+					await show({ ...config, rejoin });
 					return;
 				}
 
