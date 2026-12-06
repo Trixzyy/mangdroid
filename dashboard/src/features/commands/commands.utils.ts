@@ -39,6 +39,7 @@ const CONFIGURABLE: Record<string, Screen> = {
 	"temp-voice": inServer("temp-voice", "tempVoice.title"),
 	"role-menu": inServer("role-menus", "roleMenus.title"),
 	automod: inServer("automod", "automod.title"),
+	"word-filter": inServer("word-filter", "wordFilter.title"),
 	treasure: inServer("treasure", "treasure.title"),
 	music: inServer("music", "music.title"),
 	casino: inServer("casino", "casino.title"),

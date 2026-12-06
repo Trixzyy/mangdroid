@@ -188,7 +188,8 @@
 		"backupHint": "Guarda los ajustes de este servidor o copia los de otro",
 		"access": "Acceso al panel",
 		"accessHint": "Quién más puede usar el panel de este servidor, y qué pantallas",
-		"wordFilter": "Filtro de palabras"
+		"wordFilter": "Filtro de palabras",
+		"wordFilterHint": "Detecta insultos y palabras prohibidas en el chat"
 	},
 	"account": {
 		"title": "Tu cuenta",
@@ -2786,7 +2787,8 @@
 		"retentionL24": "Una exclusión de las estadísticas: hasta que ejecutes /privacy opt-in. Borrar tus datos la conserva, para que no se te vuelva a contar.",
 		"retentionL25": "Transcripciones de tickets guardadas en el panel: 30, 90, 180 o 365 días después de cerrarse el ticket, según elija el servidor, y luego se eliminan automáticamente. Los administradores de un servidor pueden eliminar una antes.",
 		"messagesP5": "Denunciar un mensaje es lo último. Cuando haces clic derecho en un mensaje y eliges Report message, {{bot}} lo publica en el canal de correo al equipo de ese servidor: el texto del mensaje, quién lo escribió, quién lo denunció y lo que dijiste sobre él. Esa publicación vive en Discord, no en la base de datos del bot. El bot recuerda durante una hora, solo en memoria, qué mensajes denunciaste, para que el mismo no se denuncie dos veces; un reinicio lo olvida.",
-		"messagesP6": "Al añadir {{bot}} a un servidor también se envía un mensaje directo: una nota para empezar, a quien lo añadió. Para saber quién fue, el bot lee la entrada de su propia llegada en el registro de auditoría del servidor o, si no, su propia entrada en las integraciones del servidor, y escribe al propietario del servidor si ninguna de las dos lo indica. No guarda nada de esto. A quien tenga cerrados los mensajes directos no se le envía nada, y el operador puede desactivar el mensaje."
+		"messagesP6": "Al añadir {{bot}} a un servidor también se envía un mensaje directo: una nota para empezar, a quien lo añadió. Para saber quién fue, el bot lee la entrada de su propia llegada en el registro de auditoría del servidor o, si no, su propia entrada en las integraciones del servidor, y escribe al propietario del servidor si ninguna de las dos lo indica. No guarda nada de esto. A quien tenga cerrados los mensajes directos no se le envía nada, y el operador puede desactivar el mensaje.",
+		"messagesP7": "Si un servidor usa el filtro de palabras, que busca insultos salvo que el servidor lo desactive, {{bot}} lee en memoria cada mensaje, cada mensaje editado y cada nombre de miembro, lo compara con las listas de ese servidor y lo descarta. Si detecta algo, el único registro es la advertencia o el aislamiento que el servidor eligió, y el aviso al equipo muestra la palabra casi oculta. El mensaje en sí nunca se cita ni se guarda."
 	},
 	"problem": {
 		"automodMentionLimit": "Elige cuántas menciones permitir.",
@@ -3737,6 +3739,33 @@
 		"exemptChannelIds": "Canales que el filtro omite",
 		"alertChannelId": "Los avisos van a",
 		"checkEdits": "Revisar mensajes editados",
-		"nativeSync": "Copiar insultos a la AutoMod de Discord"
+		"nativeSync": "Copiar insultos a la AutoMod de Discord",
+		"title": "Filtro de palabras",
+		"subtitle": "Detecta insultos, palabrotas y tus propias palabras, se escriban como se escriban",
+		"summaryOff": "Todas las listas están desactivadas, así que no se revisa nada.",
+		"summaryOn": "Activo para: {{lists}}.",
+		"general": "Todas las listas",
+		"generalBody": "Los miembros con Gestionar servidor y los bots nunca se revisan. El filtro no guarda el texto de ningún mensaje.",
+		"tierSlurs": "Insultos",
+		"tierCustom": "Tus propias palabras",
+		"tierProfanity": "Palabrotas",
+		"slursBody": "Activo en todos los servidores salvo que lo desactives. También detecta letras parecidas, espacios y símbolos.",
+		"customBody": "Palabras que solo bloquea este servidor, como palabras completas.",
+		"profanityBody": "Palabrotas comunes. Desactivado salvo que lo actives.",
+		"actionDelete": "Borrar el mensaje",
+		"actionWarn": "Dar una advertencia",
+		"actionAlert": "Avisar al equipo en el canal de avisos",
+		"noTimeout": "Sin aislamiento",
+		"timeoutHint": "Además de lo de arriba.",
+		"namesHint": "Un apodo que coincida pasa a ser “Moderated name”.",
+		"wordsHint": "Una por línea o separadas por comas. Hasta {{max}}.",
+		"allowHint": "Palabras inocentes que se parecen a las de la lista, como nombres de lugares. Hasta {{max}}.",
+		"alertHint": "La palabra se muestra casi oculta y el mensaje nunca se cita.",
+		"noAlerts": "Sin avisos",
+		"checkEditsHint": "Evita que alguien publique algo limpio y lo edite después.",
+		"nativeHint": "Discord bloquea las formas simples antes de que nadie las vea, y el bot detecta el resto. Usa una de las seis reglas de palabras clave del servidor y el bot necesita Gestionar servidor.",
+		"botMissing": "{{bot}} necesita estos permisos para lo que está activado: {{permissions}}.",
+		"customEmpty": "Añade algunas palabras antes de activar esta lista.",
+		"exemptHint": "Solo los omite esta lista."
 	}
 }

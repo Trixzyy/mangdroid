@@ -1,7 +1,7 @@
 import { type Guild, type GuildMember, type Message, PermissionFlagsBits, type User } from "discord.js";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
-import { toError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
 import { getWordFilter, saveWordFilter } from "@database/repositories/wordFilterRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
 import { missingToPost } from "@lib/discord/channels.util";
@@ -11,6 +11,7 @@ import { cleanupFooter } from "@lib/discord/tidyReply.util";
 import { timeoutMember } from "@lib/moderation/sanctions.util";
 import { issueWarning } from "@lib/moderation/warnActions.util";
 import { customWordKey, redact, type WordMatch, WordMatcher } from "@lib/moderation/wordMatcher.util";
+import { syncNativeRule } from "@lib/wordFilter/nativeRule.util";
 import { MODERATED_NAME, TIER_LABELS } from "@lib/wordFilter/wordFilter.constants";
 import {
 	tierSettings,
@@ -65,6 +66,7 @@ const NEEDS: Record<WordFilterNeed, bigint> = {
 	ManageMessages: PermissionFlagsBits.ManageMessages,
 	ModerateMembers: PermissionFlagsBits.ModerateMembers,
 	ManageNicknames: PermissionFlagsBits.ManageNicknames,
+	ManageGuild: PermissionFlagsBits.ManageGuild,
 };
 
 /** Which permissions the switched-on tiers' actions need. */
@@ -77,6 +79,7 @@ export function needsOf(fields: WordFilterFields): WordFilterNeed[] {
 		if (settings.timeoutMinutes !== null) needs.add("ModerateMembers");
 		if (settings.names) needs.add("ManageNicknames");
 	}
+	if (fields.nativeSync && fields.slurs) needs.add("ManageGuild");
 	return [...needs];
 }
 
@@ -107,6 +110,17 @@ export function wordList(words: readonly string[], max: number): string[] {
 }
 
 /** The one write, shared by the panel and the dashboard. */
+/** The settings the AutoMod copy is built from, so changing any of them brings it back in step. */
+const NATIVE_INPUTS = [
+	"nativeSync",
+	"slurs",
+	"allowWords",
+	"exemptRoleIds",
+	"exemptChannelIds",
+	"slursExemptRoleIds",
+	"slursExemptChannelIds",
+] as const satisfies readonly (keyof WordFilterPatch)[];
+
 export async function applyWordFilterSettings(
 	guild: Guild,
 	patch: WordFilterPatch,
@@ -117,6 +131,16 @@ export async function applyWordFilterSettings(
 		cleaned.customWords = wordList(patch.customWords, WORD_FILTER_LIMITS.maxCustomWords);
 	if (patch.allowWords !== undefined) cleaned.allowWords = wordList(patch.allowWords, WORD_FILTER_LIMITS.maxAllowWords);
 	await saveWordFilter(guild.id, cleaned, updatedBy);
+
+	if (NATIVE_INPUTS.some((key) => patch[key] !== undefined)) {
+		const outcome = await syncNativeRule(guild, await getWordFilter(guild.id));
+		if (outcome === "refused" && patch.nativeSync === true) {
+			await saveWordFilter(guild.id, { nativeSync: false }, updatedBy);
+			throw new UserFacingError(
+				"Discord refused the AutoMod rule, often because the server already has six keyword rules. The word filter itself still works.",
+			);
+		}
+	}
 	return readWordFilterSettings(guild);
 }
 

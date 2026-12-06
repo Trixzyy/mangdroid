@@ -46,6 +46,9 @@ jest.mock("@database/repositories/caseRepository", () => ({
 jest.mock("@database/repositories/raidRepository", () => ({
 	getRaidSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/wordFilterRepository", () => ({
+	getWordFilter: jest.fn(() => Promise.resolve(jest.requireActual("@testify/shared").WORD_FILTER_DEFAULTS)),
+}));
 jest.mock("@database/repositories/autoRoleRepository", () => ({
 	getAutoRoles: jest.fn(() => Promise.resolve(null)),
 }));

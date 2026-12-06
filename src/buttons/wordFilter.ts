@@ -86,6 +86,11 @@ export default recordsSettings(
 			} else if (interaction.isButton() && context.action === "edits") {
 				patch = { checkEdits: !current.checkEdits };
 				note = current.checkEdits ? "Edited messages are no longer checked." : "Edited messages are checked too.";
+			} else if (interaction.isButton() && context.action === "native") {
+				patch = { nativeSync: !current.nativeSync };
+				note = current.nativeSync
+					? "Discord's AutoMod no longer blocks slurs for the filter."
+					: "Discord's AutoMod now blocks plain spellings of slurs before they are sent.";
 			} else if (interaction.isModalSubmit() && context.action === "save-words") {
 				const words = parseWordList(interaction.fields.getTextInputValue("words"));
 				patch = { customWords: words, ...(words.length === 0 ? { custom: false } : {}) };

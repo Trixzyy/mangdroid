@@ -38,7 +38,7 @@ export const DATASET_SLURS: ReadonlySet<string> = new Set([
 ]);
 
 /** Slurs the dataset lacks, matched as whole words because each is part of an innocent word too. */
-const EXTRA_SLURS: readonly string[] = [
+export const EXTRA_SLURS: readonly string[] = [
 	"beaner",
 	"beaners",
 	"coon",

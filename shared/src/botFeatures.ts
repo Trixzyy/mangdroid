@@ -250,7 +250,10 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		buttons: ["wordfilter"],
 		messageHandlers: ["wordFilter"],
 		events: ["wordFilterEdit", "wordFilterJoin", "wordFilterNames"],
+		routes: [guild("word-filter")],
+		screens: [guild("word-filter")],
 		articles: ["word-filter"],
+		overview: ["word-filter"],
 	},
 };
 
