@@ -117,12 +117,38 @@ describe("the locale list", () => {
 describe("the English dictionary", () => {
 	const used = sourceText();
 
+	/** The theme section shipped eight keys no dictionary had, so the page showed `settings.themeBrand`. */
+	it("has every key the dashboard asks for, and names each locale missing one", () => {
+		const asked = askedKeys(used);
+		const missingInEnglish = asked.filter((key) => !english.has(key.replace(PLURAL_SUFFIX, "")));
+		const gaps = Object.entries(DICTIONARIES).flatMap(([name, dictionary]) => {
+			const known = messages(dictionary);
+			return asked.filter((key) => english.has(key) && !known.has(key)).map((key) => `${name}: ${key}`);
+		});
+
+		expect(asked.length).toBeGreaterThan(1000);
+		expect(missingInEnglish).toEqual([]);
+		expect(gaps).toEqual([]);
+	});
+
 	it("has no key the dashboard never renders", () => {
 		const dead = [...english].filter((key) => !used.includes(`"${key}"`));
 
 		expect(dead).toEqual([]);
 	});
 });
+
+/** Keys written literally in a `t("…")` call, or in a `*_KEYS` or `*.labels.ts` table of them. */
+function askedKeys(source: string): string[] {
+	const namespaces = Object.keys(en).join("|");
+	const key = new RegExp(`"((?:${namespaces})\\.[A-Za-z0-9_.]+)"`, "g");
+	const calls = [...source.matchAll(/\bt\(\s*"([^"]+)"/g)].map((match) => match[1] ?? "");
+	const tables = [...source.matchAll(/_KEYS\b[^=]*=\s*\{([^}]*)\}/g)].flatMap((block) =>
+		[...(block[1] ?? "").matchAll(key)].map((match) => match[1] ?? ""),
+	);
+
+	return [...new Set([...calls, ...tables])];
+}
 
 /** Every module the app ships, so a key used anywhere counts as used; tests and the locales do not count. */
 function sourceText(): string {

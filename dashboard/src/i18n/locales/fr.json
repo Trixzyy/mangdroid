@@ -1785,7 +1785,22 @@
 		"themeText": "Texte",
 		"themeMuted": "Texte atténué",
 		"themePreview": "Aperçu",
-		"themePreviewSample": "Voici à quoi ressemble un panneau à thème."
+		"themePreviewSample": "Voici à quoi ressemble un panneau à thème.",
+		"themeBrandHint": "Bandes des embeds, accents des panneaux, anneaux des avatars et partie remplie des barres de progression.",
+		"themeHighlightHint": "Niveaux et badges des cartes de rang, et anneau de l’avatar sur les cartes de bienvenue.",
+		"themeBackgroundFromHint": "Le début du dégradé derrière les cartes de rang, de bienvenue et de classement.",
+		"themeBackgroundToHint": "La fin de ce dégradé.",
+		"themeSurfaceHint": "Le panneau sur lequel reposent les détails d’une carte de rang.",
+		"themeTrackHint": "La partie vide de la barre de progression d’une carte de rang.",
+		"themeTextHint": "Noms et titres sur les cartes.",
+		"themeMutedHint": "Texte plus petit sur les cartes, comme le rang et l’XP.",
+		"themePreviewEmbed": "Un embed",
+		"themePreviewEmbedTitle": "Niveau supérieur !",
+		"themePreviewRank": "Une carte de rang",
+		"themePreviewRankName": "Votre membre",
+		"themePreviewRankRank": "Rang n° {{rank}}",
+		"themePreviewRankLevel": "Niveau {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "Console propriétaire",

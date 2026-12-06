@@ -1785,7 +1785,22 @@
 		"themeText": "Testo",
 		"themeMuted": "Testo attenuato",
 		"themePreview": "Anteprima",
-		"themePreviewSample": "Ecco come appare un pannello a tema."
+		"themePreviewSample": "Ecco come appare un pannello a tema.",
+		"themeBrandHint": "Strisce degli embed, accenti dei pannelli, anelli degli avatar e la parte piena delle barre di avanzamento.",
+		"themeHighlightHint": "Livelli e badge sulle schede di rango, e l’anello dell’avatar sulle schede di benvenuto.",
+		"themeBackgroundFromHint": "Dove inizia la sfumatura dietro le schede di rango, di benvenuto e delle classifiche.",
+		"themeBackgroundToHint": "Dove finisce quella sfumatura.",
+		"themeSurfaceHint": "Il pannello su cui stanno i dettagli di una scheda di rango.",
+		"themeTrackHint": "La parte vuota della barra di avanzamento di una scheda di rango.",
+		"themeTextHint": "Nomi e titoli sulle schede.",
+		"themeMutedHint": "Testo più piccolo sulle schede, come il rango e gli XP.",
+		"themePreviewEmbed": "Un embed",
+		"themePreviewEmbedTitle": "Livello superiore!",
+		"themePreviewRank": "Una scheda di rango",
+		"themePreviewRankName": "Il tuo membro",
+		"themePreviewRankRank": "Rango #{{rank}}",
+		"themePreviewRankLevel": "Livello {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "Console del proprietario",

@@ -1731,7 +1731,22 @@
 		"themeText": "Text",
 		"themeMuted": "Gedämpfter Text",
 		"themePreview": "Vorschau",
-		"themePreviewSample": "So sieht ein gestaltetes Panel aus."
+		"themePreviewSample": "So sieht ein gestaltetes Panel aus.",
+		"themeBrandHint": "Streifen an Embeds, Akzente in Panels, Ringe um Avatare und der gefüllte Teil von Fortschrittsbalken.",
+		"themeHighlightHint": "Level und Abzeichen auf Rangkarten und der Avatarring auf Willkommenskarten.",
+		"themeBackgroundFromHint": "Wo der Verlauf hinter Rang-, Willkommens- und Bestenlistenkarten beginnt.",
+		"themeBackgroundToHint": "Wo dieser Verlauf endet.",
+		"themeSurfaceHint": "Die Fläche, auf der die Angaben einer Rangkarte liegen.",
+		"themeTrackHint": "Der leere Teil des Fortschrittsbalkens einer Rangkarte.",
+		"themeTextHint": "Namen und Überschriften auf Karten.",
+		"themeMutedHint": "Kleinerer Text auf Karten, etwa Rang und XP.",
+		"themePreviewEmbed": "Ein Embed",
+		"themePreviewEmbedTitle": "Levelaufstieg!",
+		"themePreviewRank": "Eine Rangkarte",
+		"themePreviewRankName": "Dein Mitglied",
+		"themePreviewRankRank": "Rang #{{rank}}",
+		"themePreviewRankLevel": "Level {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "Inhaber-Konsole",

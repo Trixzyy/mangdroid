@@ -1731,7 +1731,22 @@
 		"themeText": "Text",
 		"themeMuted": "Muted text",
 		"themePreview": "Preview",
-		"themePreviewSample": "A themed panel looks like this."
+		"themePreviewSample": "A themed panel looks like this.",
+		"themeBrandHint": "Embed stripes, panel accents, avatar rings and the filled part of progress bars.",
+		"themeHighlightHint": "Levels and badges on rank cards, and the avatar ring on welcome cards.",
+		"themeBackgroundFromHint": "Where the gradient behind rank, welcome and leaderboard cards starts.",
+		"themeBackgroundToHint": "Where that gradient ends.",
+		"themeSurfaceHint": "The panel a rank card’s details sit on.",
+		"themeTrackHint": "The empty part of a rank card’s progress bar.",
+		"themeTextHint": "Names and headings on cards.",
+		"themeMutedHint": "Smaller text on cards, such as the rank and the XP.",
+		"themePreviewEmbed": "An embed",
+		"themePreviewEmbedTitle": "Level up!",
+		"themePreviewRank": "A rank card",
+		"themePreviewRankName": "Your member",
+		"themePreviewRankRank": "Rank #{{rank}}",
+		"themePreviewRankLevel": "Level {{level}}",
+		"themePreviewRankXp": "{{have}} / {{need}} XP"
 	},
 	"owner": {
 		"title": "Owner console",
