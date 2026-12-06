@@ -25,26 +25,45 @@ export async function saveTranscript(transcript: NewTranscript, images: StoredIm
 	return created._id;
 }
 
+/** A lean read hands a stored Buffer back as BSON's `Binary`, which zlib and a response body both refuse. */
+export function asBuffer(value: unknown): Buffer {
+	if (Buffer.isBuffer(value)) return value;
+	if (value instanceof Uint8Array) return Buffer.from(value);
+	if (typeof value === "object" && value !== null && "buffer" in value && value.buffer instanceof Uint8Array) {
+		return Buffer.from(value.buffer);
+	}
+	throw new TypeError("A stored transcript held something other than bytes.");
+}
+
+function withPage(record: TicketTranscriptRecord | null): TicketTranscriptRecord | null {
+	return record === null ? null : { ...record, page: asBuffer(record.page) };
+}
+
 /** Read filters on the expiry too, because MongoDB's sweep runs a minute or so late. */
 export async function findTranscriptByHash(tokenHash: string): Promise<TicketTranscriptRecord | null> {
-	return TicketTranscript.findOne({ tokenHash, expiresAt: { $gt: new Date() } })
-		.lean<TicketTranscriptRecord>()
-		.exec();
+	return withPage(
+		await TicketTranscript.findOne({ tokenHash, expiresAt: { $gt: new Date() } })
+			.lean<TicketTranscriptRecord>()
+			.exec(),
+	);
 }
 
 export async function findTranscriptById(id: string): Promise<TicketTranscriptRecord | null> {
-	return TicketTranscript.findOne({ _id: id, expiresAt: { $gt: new Date() } })
-		.lean<TicketTranscriptRecord>()
-		.exec();
+	return withPage(
+		await TicketTranscript.findOne({ _id: id, expiresAt: { $gt: new Date() } })
+			.lean<TicketTranscriptRecord>()
+			.exec(),
+	);
 }
 
 export async function findTranscriptImage(
 	transcript: Types.ObjectId,
 	index: number,
 ): Promise<TicketTranscriptFileRecord | null> {
-	return TicketTranscriptFile.findOne({ transcript, index, expiresAt: { $gt: new Date() } })
+	const file = await TicketTranscriptFile.findOne({ transcript, index, expiresAt: { $gt: new Date() } })
 		.lean<TicketTranscriptFileRecord>()
 		.exec();
+	return file === null ? null : { ...file, data: asBuffer(file.data) };
 }
 
 export type TranscriptRow = Omit<TicketTranscriptRecord, "page" | "tokenHash">;
