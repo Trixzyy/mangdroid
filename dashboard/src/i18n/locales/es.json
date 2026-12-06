@@ -187,7 +187,8 @@
 		"backup": "Copia y traspaso",
 		"backupHint": "Guarda los ajustes de este servidor o copia los de otro",
 		"access": "Acceso al panel",
-		"accessHint": "Quién más puede usar el panel de este servidor, y qué pantallas"
+		"accessHint": "Quién más puede usar el panel de este servidor, y qué pantallas",
+		"wordFilter": "Filtro de palabras"
 	},
 	"account": {
 		"title": "Tu cuenta",
@@ -2292,6 +2293,7 @@
 			"actionSchedule": "Mensajes programados publicados",
 			"actionBirthday": "Cumpleaños publicados",
 			"actionRaidHold": "Cuentas nuevas retenidas por la protección contra raids",
+			"actionWordFiltered": "Mensajes y nombres detectados por el filtro de palabras",
 			"missedDeadlines": "Superaron los 3 segundos de Discord",
 			"noResponse": "Nunca respondidos",
 			"over3s": "Primeras respuestas de más de 3 segundos",
@@ -3709,5 +3711,32 @@
 		"remove": "Quitar el acceso",
 		"removed": "Acceso de {{name}} quitado",
 		"serverGroup": "Servidor"
+	},
+	"wordFilter": {
+		"slurs": "Filtrar insultos",
+		"slursActions": "Qué pasa con insultos",
+		"slursTimeout": "Aislamiento por insultos",
+		"slursNames": "Revisar nombres por insultos",
+		"slursExemptRoleIds": "Roles que omiten insultos",
+		"slursExemptChannelIds": "Canales que omiten insultos",
+		"custom": "Filtrar tus propias palabras",
+		"customActions": "Qué pasa con tus propias palabras",
+		"customTimeout": "Aislamiento por tus propias palabras",
+		"customNames": "Revisar nombres por tus propias palabras",
+		"customExemptRoleIds": "Roles que omiten tus propias palabras",
+		"customExemptChannelIds": "Canales que omiten tus propias palabras",
+		"profanity": "Filtrar palabrotas",
+		"profanityActions": "Qué pasa con palabrotas",
+		"profanityTimeout": "Aislamiento por palabrotas",
+		"profanityNames": "Revisar nombres por palabrotas",
+		"profanityExemptRoleIds": "Roles que omiten palabrotas",
+		"profanityExemptChannelIds": "Canales que omiten palabrotas",
+		"customWords": "Tus palabras bloqueadas",
+		"allowWords": "Palabras permitidas",
+		"exemptRoleIds": "Roles que el filtro omite",
+		"exemptChannelIds": "Canales que el filtro omite",
+		"alertChannelId": "Los avisos van a",
+		"checkEdits": "Revisar mensajes editados",
+		"nativeSync": "Copiar insultos a la AutoMod de Discord"
 	}
 }

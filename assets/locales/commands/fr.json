@@ -461,6 +461,7 @@
 "welcome test": "Recevez l’accueil qu’aurait un nouveau membre.",
 "withdraw": "Retire de l’argent de la banque vers votre portefeuille.",
 "withdraw --amount": "Un montant, ou `all`. Laissez vide pour choisir avec des boutons.",
+"word-filter": "Configure le filtre de mots : insultes, grossièretés et tes propres mots, chacun avec son action.",
 "work": "Travaille un service pour de l’argent.",
 "menu: Add to starboard": "Ajouter au tableau des étoiles",
 "menu: Report message": "Signaler le message",

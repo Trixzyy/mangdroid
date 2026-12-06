@@ -20,6 +20,7 @@ export const BOT_FEATURE_KEYS = [
 	"temp-voice",
 	"birthdays",
 	"invites",
+	"word-filter",
 ] as const;
 
 export type BotFeature = (typeof BOT_FEATURE_KEYS)[number];
@@ -242,6 +243,14 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		screens: [guild("invites")],
 		articles: ["invite-tracking"],
 		overview: ["invites"],
+	},
+	"word-filter": {
+		label: "Word filter",
+		commands: ["word-filter"],
+		buttons: ["wordfilter"],
+		messageHandlers: ["wordFilter"],
+		events: ["wordFilterEdit", "wordFilterJoin", "wordFilterNames"],
+		articles: ["word-filter"],
 	},
 };
 

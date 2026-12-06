@@ -186,7 +186,8 @@
 		"backup": "Back up and copy",
 		"backupHint": "Save this server’s settings, or copy another server’s",
 		"access": "Dashboard access",
-		"accessHint": "Who else may use this server’s dashboard, and which screens"
+		"accessHint": "Who else may use this server’s dashboard, and which screens",
+		"wordFilter": "Word filter"
 	},
 	"account": {
 		"title": "Your account",
@@ -2227,6 +2228,7 @@
 			"actionSchedule": "Scheduled messages posted",
 			"actionBirthday": "Birthdays posted",
 			"actionRaidHold": "New accounts held by raid protection",
+			"actionWordFiltered": "Messages and names caught by the word filter",
 			"missedDeadlines": "Missed Discord’s 3 seconds",
 			"noResponse": "Never answered",
 			"over3s": "First answers over 3 seconds",
@@ -3612,5 +3614,32 @@
 		"remove": "Take away access",
 		"removed": "Took away {{name}}’s access",
 		"serverGroup": "Server"
+	},
+	"wordFilter": {
+		"slurs": "Filter slurs",
+		"slursActions": "What happens to slurs",
+		"slursTimeout": "Time out for slurs",
+		"slursNames": "Check names for slurs",
+		"slursExemptRoleIds": "Roles slurs skip",
+		"slursExemptChannelIds": "Channels slurs skip",
+		"custom": "Filter your own words",
+		"customActions": "What happens to your own words",
+		"customTimeout": "Time out for your own words",
+		"customNames": "Check names for your own words",
+		"customExemptRoleIds": "Roles your own words skip",
+		"customExemptChannelIds": "Channels your own words skip",
+		"profanity": "Filter swearing",
+		"profanityActions": "What happens to swearing",
+		"profanityTimeout": "Time out for swearing",
+		"profanityNames": "Check names for swearing",
+		"profanityExemptRoleIds": "Roles swearing skip",
+		"profanityExemptChannelIds": "Channels swearing skip",
+		"customWords": "Your blocked words",
+		"allowWords": "Allowed words",
+		"exemptRoleIds": "Roles the filter skips",
+		"exemptChannelIds": "Channels the filter skips",
+		"alertChannelId": "Alerts go to",
+		"checkEdits": "Check edited messages",
+		"nativeSync": "Copy slurs to Discord’s AutoMod"
 	}
 }

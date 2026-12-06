@@ -187,7 +187,8 @@
 		"backup": "Sauvegarder et copier",
 		"backupHint": "Sauvegarder les réglages de ce serveur, ou copier ceux d’un autre",
 		"access": "Accès au tableau de bord",
-		"accessHint": "Qui d’autre peut utiliser le tableau de bord de ce serveur, et quels écrans"
+		"accessHint": "Qui d’autre peut utiliser le tableau de bord de ce serveur, et quels écrans",
+		"wordFilter": "Filtre de mots"
 	},
 	"account": {
 		"title": "Ton compte",
@@ -2292,6 +2293,7 @@
 			"actionSchedule": "Messages programmés publiés",
 			"actionBirthday": "Anniversaires publiés",
 			"actionRaidHold": "Nouveaux comptes retenus par la protection anti-raid",
+			"actionWordFiltered": "Messages et noms interceptés par le filtre de mots",
 			"missedDeadlines": "Ont dépassé les 3 secondes de Discord",
 			"noResponse": "Jamais répondues",
 			"over3s": "Premières réponses au-delà de 3 secondes",
@@ -3709,5 +3711,32 @@
 		"remove": "Retirer l’accès",
 		"removed": "Accès de {{name}} retiré",
 		"serverGroup": "Serveur"
+	},
+	"wordFilter": {
+		"slurs": "Filtrer : insultes",
+		"slursActions": "Ce qui arrive : insultes",
+		"slursTimeout": "Exclusion : insultes",
+		"slursNames": "Vérifier les pseudos : insultes",
+		"slursExemptRoleIds": "Rôles exemptés : insultes",
+		"slursExemptChannelIds": "Salons exemptés : insultes",
+		"custom": "Filtrer : vos propres mots",
+		"customActions": "Ce qui arrive : vos propres mots",
+		"customTimeout": "Exclusion : vos propres mots",
+		"customNames": "Vérifier les pseudos : vos propres mots",
+		"customExemptRoleIds": "Rôles exemptés : vos propres mots",
+		"customExemptChannelIds": "Salons exemptés : vos propres mots",
+		"profanity": "Filtrer : grossièretés",
+		"profanityActions": "Ce qui arrive : grossièretés",
+		"profanityTimeout": "Exclusion : grossièretés",
+		"profanityNames": "Vérifier les pseudos : grossièretés",
+		"profanityExemptRoleIds": "Rôles exemptés : grossièretés",
+		"profanityExemptChannelIds": "Salons exemptés : grossièretés",
+		"customWords": "Vos mots bloqués",
+		"allowWords": "Mots autorisés",
+		"exemptRoleIds": "Rôles ignorés par le filtre",
+		"exemptChannelIds": "Salons ignorés par le filtre",
+		"alertChannelId": "Les alertes vont dans",
+		"checkEdits": "Vérifier les messages modifiés",
+		"nativeSync": "Copier les insultes dans l’AutoMod de Discord"
 	}
 }

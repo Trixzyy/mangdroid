@@ -127,6 +127,7 @@ describe("which commands answer privately", () => {
 				"warn punishments",
 				"welcome",
 				"withdraw",
+				"word-filter",
 				"work",
 			].sort(),
 		);

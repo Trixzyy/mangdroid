@@ -461,6 +461,7 @@
 	"welcome test": "Mandati il benvenuto che riceverebbe un nuovo membro.",
 	"withdraw": "Sposta denaro dalla banca al portafoglio.",
 	"withdraw --amount": "Un importo, o `all`. Lascia vuoto per scegliere con i pulsanti.",
+	"word-filter": "Configura il filtro parole: insulti, parolacce e parole tue, ognuno con la sua azione.",
 	"work": "Fa un turno di lavoro per soldi.",
 	"menu: Add to starboard": "Aggiungi alla bacheca stelle",
 	"menu: Report message": "Segnala messaggio",

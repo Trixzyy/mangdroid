@@ -1,53 +1,13 @@
-import { readFileSync } from "node:fs";
-import { z } from "zod";
-import { dataPath } from "@core/paths";
+import { WordMatcher } from "@lib/moderation/wordMatcher.util";
 
 /** What the message filters look for, so every filter matches profanity and links the same way. */
 
-const filterFileSchema = z.object({ words: z.array(z.string()) });
+let everyList: WordMatcher | undefined;
 
-const LEET_MAP: Record<string, string> = {
-	"0": "o",
-	"1": "i",
-	"3": "e",
-	"4": "a",
-	"5": "s",
-	"7": "t",
-	"@": "a",
-	$: "s",
-	"!": "i",
-	"+": "t",
-};
-
-function normalise(word: string): string {
-	return word
-		.toLowerCase()
-		.split("")
-		.map((char) => LEET_MAP[char] ?? char)
-		.join("")
-		.replace(/[^a-z]/g, "");
-}
-
-let blocked: Set<string> | undefined;
-
-function words(): Set<string> {
-	if (blocked) return blocked;
-	const raw: unknown = JSON.parse(readFileSync(dataPath("filter.json"), "utf8"));
-	const parsed = filterFileSchema.parse(raw);
-	blocked = new Set(parsed.words.map(normalise).filter((word) => word.length > 2));
-	return blocked;
-}
-
-function tokenise(text: string): string[] {
-	return text
-		.split(/[\s.,!?;:"'()[\]{}<>/\\|@#*_~`-]+/)
-		.map(normalise)
-		.filter(Boolean);
-}
-
+/** Text the bot is asked to repeat is held to every built-in list, whatever a server's word filter says. */
 export function containsProfanity(text: string): boolean {
-	const list = words();
-	return tokenise(text).some((token) => list.has(token));
+	everyList ??= new WordMatcher({ tiers: ["slurs", "profanity"] });
+	return everyList.find(text) !== null;
 }
 
 /** A letter or digit right before the domain keeps the scan to one pass, so a long message cannot stall the bot. */

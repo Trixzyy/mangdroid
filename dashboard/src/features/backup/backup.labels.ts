@@ -7,6 +7,7 @@ export const BACKUP_SECTION_LABELS: Record<RestorableAction, TranslationKey> = {
 	"birthdays.update": "nav.birthdays",
 	"levelling.update": "nav.levelling",
 	"starboard.update": "nav.starboard",
+	"word-filter.update": "nav.wordFilter",
 	"ideas.update": "nav.ideas",
 	"temp-voice.update": "nav.tempVoice",
 	"raid.update": "nav.raid",
