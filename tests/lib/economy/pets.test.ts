@@ -24,6 +24,12 @@ describe("decayValue", () => {
 		expect(decayValue(80, null, now)).toBe(80);
 	});
 
+	/** A pet stored before its dates existed has none, and reading one threw out of the hourly income pass. */
+	it("treats a missing or unreadable date as no decay rather than throwing", () => {
+		expect(decayValue(80, undefined, now)).toBe(80);
+		expect(decayValue(80, new Date("not a date"), now)).toBe(80);
+	});
+
 	it("never falls below zero", () => {
 		expect(decayValue(10, new Date(now - 500 * HOUR), now)).toBe(0);
 	});

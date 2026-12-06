@@ -303,8 +303,9 @@ interface PetStatus {
 }
 
 /** Happiness and hunger both decay one point an hour since the last interaction. */
-export function decayValue(current: number, since: Date | null, now: number = Date.now()): number {
-	if (since === null) return current;
+/** A pet stored before a field existed has no date there, which counts as no decay rather than a crash. */
+export function decayValue(current: number, since: Date | null | undefined, now: number = Date.now()): number {
+	if (since === null || since === undefined || Number.isNaN(since.getTime())) return current;
 	const hours = Math.floor((now - since.getTime()) / HOUR_MS);
 	return Math.max(0, Math.min(100, current - hours));
 }

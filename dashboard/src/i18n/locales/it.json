@@ -360,7 +360,9 @@
 		"subtitle": "Quell’indirizzo non corrisponde a nessuna schermata di questa dashboard.",
 		"emptyTitle": "Qui non c’è nulla",
 		"emptyBody": "Controlla se c’è un errore di battitura nell’indirizzo, oppure riparti dai tuoi server. Se ti ha portato qui un link della dashboard stessa, vale la pena segnalarlo.",
-		"toServers": "Vai ai tuoi server"
+		"toServers": "Vai ai tuoi server",
+		"transcriptTitle": "Questo link alla trascrizione non ha raggiunto il bot",
+		"transcriptBody": "Ai link delle trascrizioni risponde il bot stesso, non i file della dashboard. Quello che sta davanti al bot deve passargli gli indirizzi che iniziano con /t/, come fa già con /api/."
 	},
 	"help": {
 		"title": "Per iniziare",

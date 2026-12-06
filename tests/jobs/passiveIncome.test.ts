@@ -66,4 +66,23 @@ describe("passive income", () => {
 
 		expect(payHourlyIncome).toHaveBeenCalledTimes(2);
 	});
+
+	/** One old pet record with no feeding date threw out of every pass, so nobody after it was ever paid. */
+	it("pays everybody else when one record cannot be read, and says so once", async () => {
+		const client = createMockClient();
+		const warn = jest.spyOn(client.logger, "warn");
+		const broken = {
+			guildId: GUILD_ID,
+			userId: "a",
+			get house(): never {
+				throw new Error("unreadable");
+			},
+		};
+		jest.mocked(incomeEarners).mockReturnValue([broken, { guildId: GUILD_ID, userId: "b", house }] as never);
+
+		await payPassiveIncome(client, NOW + 2 * HOUR_MS);
+
+		expect(jest.mocked(payHourlyIncome).mock.calls).toEqual([[GUILD_ID, "b", undefined, HOUR + 2, 100]]);
+		expect(warn).toHaveBeenCalledTimes(1);
+	});
 });
