@@ -114,6 +114,7 @@ const ASKS_MORE = new Set([
 	"PATCH /anti-nuke",
 	"GET /anti-nuke/incidents/:incidentId/plan",
 	"POST /anti-nuke/incidents/:incidentId/undo",
+	"POST /anti-nuke/alarm/end",
 	"DELETE /staff/suspensions/:userId",
 	"PUT /settings/auto-roles",
 	"POST /temp-voice/lobby",

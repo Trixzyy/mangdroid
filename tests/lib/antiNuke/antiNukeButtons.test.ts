@@ -3,7 +3,7 @@ import antiNukeButton from "@buttons/antiNuke";
 import staffButton from "@buttons/staff";
 import { parseCustomId } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { antiNukePanel, applyAntiNukeSettings, readAntiNukeOverview, tierLine } from "@lib/antiNuke";
+import { antiNukePanel, applyAntiNukeSettings, readAntiNukeOverview, standDown, tierLine } from "@lib/antiNuke";
 import { readStaffOverview } from "@lib/staff";
 import { type AntiNukeOverview, DEFAULT_ANTI_NUKE, DEFAULT_STAFF } from "@testify/shared";
 import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
@@ -12,6 +12,7 @@ jest.mock("@lib/antiNuke", () => ({
 	...jest.requireActual<object>("@lib/antiNuke"),
 	applyAntiNukeSettings: jest.fn(),
 	readAntiNukeOverview: jest.fn(),
+	standDown: jest.fn(() => Promise.resolve(true)),
 }));
 jest.mock("@lib/staff", () => ({ ...jest.requireActual<object>("@lib/staff"), readStaffOverview: jest.fn() }));
 
@@ -19,7 +20,7 @@ const OWNER = "100000000000000001";
 const FRIEND = "100000000000000002";
 const MODS = "300000000000000002";
 const ADMIN = new PermissionsBitField([PermissionFlagsBits.Administrator]);
-const CURRENT: AntiNukeOverview = { ...DEFAULT_ANTI_NUKE, botMissing: [], incidents: [] };
+const CURRENT: AntiNukeOverview = { ...DEFAULT_ANTI_NUKE, botMissing: [], incidents: [], alarmUntil: null };
 
 function pressed(
 	kind: "button" | "string" | "channel" | "mentionable",
@@ -109,6 +110,18 @@ describe("the anti-nuke panel", () => {
 			{ trustedUserIds: [FRIEND], trustedRoleIds: [MODS] },
 			OWNER,
 		);
+	});
+
+	it("shows a raised alarm and stands it down from the panel", async () => {
+		const raised = antiNukePanel({ ...CURRENT, alarmUntil: "2026-12-06T13:00:00.000Z" }, OWNER);
+		expect(textOf(raised)).toContain("Server-wide alarm");
+		expect(idsOf(raised).some((id) => id.includes(":calm:"))).toBe(true);
+		expect(idsOf(antiNukePanel(CURRENT, OWNER)).some((id) => id.includes(":calm:"))).toBe(false);
+
+		const interaction = pressed("button");
+		await antiNukeButton.run(interaction as never, context("calm"));
+		expect(standDown).toHaveBeenCalled();
+		expect(applyAntiNukeSettings).not.toHaveBeenCalled();
 	});
 
 	it("is reached from the staff panel and leads back to it", async () => {

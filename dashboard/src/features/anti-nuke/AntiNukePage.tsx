@@ -16,10 +16,10 @@ import {
 	Toggle,
 	Warning,
 } from "@/components/form";
-import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
+import { Button, Card, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { antiNukeSummary, TIER_LABELS, tierDescription, trustedIdFrom } from "@/features/anti-nuke/antiNuke.utils";
 import { IncidentList } from "@/features/anti-nuke/components/IncidentList";
-import { useAntiNuke, useUpdateAntiNuke } from "@/features/anti-nuke/useAntiNuke";
+import { useAntiNuke, useStandDown, useUpdateAntiNuke } from "@/features/anti-nuke/useAntiNuke";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -27,6 +27,7 @@ import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { cn } from "@/lib/cn";
+import { clockTime } from "@/lib/datetime";
 
 export function AntiNukePage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -37,6 +38,7 @@ export function AntiNukePage(): React.JSX.Element {
 	const channels = useChannels(guildId);
 	const overview = useGuildOverview(guildId);
 	const save = useUpdateAntiNuke(guildId);
+	const standDown = useStandDown(guildId);
 	const blocked = useLacks(guildId)("Administrator");
 	const [typed, setTyped] = useState("");
 
@@ -63,6 +65,30 @@ export function AntiNukePage(): React.JSX.Element {
 			/>
 
 			<Summary>{antiNukeSummary(settings, t)}</Summary>
+
+			{settings.alarmUntil !== null && (
+				<Card>
+					<div className="flex flex-col gap-3" role="status">
+						<p className="font-medium text-warning">
+							{t("antiNuke.alarmRaised", { time: clockTime(settings.alarmUntil) })}
+						</p>
+						{!blocked && (
+							<div>
+								<Button
+									variant="destructive"
+									disabled={standDown.isPending}
+									onClick={() => {
+										standDown.mutate();
+									}}
+								>
+									{t("antiNuke.standDown")}
+								</Button>
+							</div>
+						)}
+						<Refusal error={standDown.error} />
+					</div>
+				</Card>
+			)}
 
 			{settings.botMissing.length > 0 && (
 				<Warning>

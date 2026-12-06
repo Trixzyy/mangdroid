@@ -48,3 +48,14 @@ export function useUndoIncident(guildId: string): UseMutationResult<unknown, Err
 		onSettled: () => client.invalidateQueries({ queryKey: keys.guild(guildId).antiNuke() }),
 	});
 }
+
+export function useStandDown(guildId: string): UseMutationResult<AntiNukeOverview, Error, void> {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: () => api.post<AntiNukeOverview>(`/guilds/${guildId}/anti-nuke/alarm/end`),
+		onSuccess: (saved) => {
+			client.setQueryData(keys.guild(guildId).antiNuke(), saved);
+		},
+		onSettled: () => client.invalidateQueries({ queryKey: keys.guild(guildId).antiNuke() }),
+	});
+}

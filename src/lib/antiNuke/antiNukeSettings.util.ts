@@ -6,6 +6,7 @@ import {
 	saveAntiNukeSettings,
 	type StoredAntiNuke,
 } from "@database/repositories/antiNukeRepository";
+import { watch } from "@lib/antiNuke/watchdog.util";
 import { missingToPost } from "@lib/discord/channels.util";
 import {
 	type AntiNukeIncident,
@@ -62,12 +63,15 @@ export function antiNukeOverviewOf(
 	guild: Guild,
 	settings: AntiNukeSettings,
 	incidents: StoredIncident[] = [],
+	now: number = Date.now(),
 ): AntiNukeOverview {
 	const held = guild.members.me?.permissions ?? new PermissionsBitField();
+	const alarm = watch.alarmUntil(guild.id, now);
 	return {
 		...settings,
 		botMissing: held.missing(new PermissionsBitField([...WATCHDOG_NEEDS])),
 		incidents: incidents.map(incidentView),
+		alarmUntil: alarm === null ? null : new Date(alarm).toISOString(),
 	};
 }
 

@@ -9,6 +9,7 @@ import {
 	planLines,
 	planUndo,
 	readAntiNuke,
+	standDown,
 	tell,
 	undoIncident,
 	undoneMessage,
@@ -38,6 +39,15 @@ export default defineButton({
 		if (!interaction.isButton()) return;
 		const [guildId, incidentId] = args;
 		const guild = await serverFor(client, guildId, interaction.user.id);
+
+		if (action === "calm") {
+			const ended = await standDown(client, guild, interaction.user.username);
+			await interaction.reply({
+				content: ended ? "The alarm is stood down." : "The alarm had already ended.",
+				flags: MessageFlags.Ephemeral,
+			});
+			return;
+		}
 		const incident = incidentId === undefined ? null : await findIncident(guild.id, incidentId);
 		if (incident === null) throw new UserFacingError("That incident has expired, so there is nothing left to undo.");
 

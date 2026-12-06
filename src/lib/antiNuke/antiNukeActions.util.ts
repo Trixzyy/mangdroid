@@ -15,7 +15,7 @@ import { ANTI_UNDO_ID } from "@lib/antiNuke/antiNuke.constants";
 import { readAntiNuke } from "@lib/antiNuke/antiNukeSettings.util";
 import { contain, type Containment } from "@lib/antiNuke/contain.util";
 import { undoIncident } from "@lib/antiNuke/undo.util";
-import { classify, type Observed, Recent, Watch } from "@lib/antiNuke/watchdog.util";
+import { classify, type Observed, Recent, watch, type Watch } from "@lib/antiNuke/watchdog.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { type CaseInput } from "@lib/moderation/caseActions.util";
@@ -23,7 +23,6 @@ import { ANTI_NUKE_LIMITS, type AntiNukeSettings } from "@testify/shared";
 
 const WINDOW_MS = ANTI_NUKE_LIMITS.windowMinutes * MINUTE_MS;
 
-const watch = new Watch();
 const recent = new Recent();
 /** The incident a person's attack is being written into, while their window lasts. */
 const open = new Map<string, { id: string; until: number }>();
@@ -124,6 +123,42 @@ export async function tell(
 	if (owner !== null && !owner.user.bot) await owner.send(message).catch(() => undefined);
 }
 
+/** The alert for the server-wide alarm, with the way to stand it down. */
+export function alarmAlert(guildId: string, until: number): MessageCreateOptions {
+	return {
+		embeds: [
+			embed({
+				category: "moderation",
+				title: "🚨 Anti-nuke: server-wide alarm",
+				description:
+					`Watched actions from everybody together passed this server's limit in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes, which is how an attack spread over several accounts looks.\n\n` +
+					`Until <t:${String(Math.floor(until / SECOND_MS))}:t>, anybody who bans, removes, deletes a channel or role, or makes a webhook is contained on the first one. The owner and the trusted list are only reported.`,
+			}),
+		],
+		components: [
+			row(button({ id: customId(ANTI_UNDO_ID, "calm", guildId), label: "Stand down", style: ButtonStyle.Secondary })),
+		],
+		allowedMentions: { parse: [] },
+	};
+}
+
+/** Ends the alarm early, and tells the server who did; answers whether one was raised. */
+export async function standDown(client: TestifyClient, guild: Guild, by: string): Promise<boolean> {
+	if (!watch.endAlarm(guild.id)) return false;
+	client.logger.info({ guildId: guild.id }, "[ANTI_NUKE] The alarm was stood down.");
+	await tell(client, guild, await readAntiNuke(guild.id), {
+		embeds: [
+			embed({
+				category: "moderation",
+				title: "🛡️ Anti-nuke: alarm stood down",
+				description: `${by} stood the server-wide alarm down. Each person is counted on their own again.`,
+			}),
+		],
+		allowedMentions: { parse: [] },
+	});
+	return true;
+}
+
 /** Writes the attack down, so it can be undone and so a restart mid-response is noticed; a failed write costs only that. */
 async function openIncident(
 	client: TestifyClient,
@@ -205,6 +240,14 @@ export async function respond(
 		else await addIncidentItems(current, [item]);
 
 		const verdict = watcher.judge(guild.id, seen, settings, now);
+		if (verdict.raised) {
+			client.logger.warn({ guildId: guild.id }, "[ANTI_NUKE] The server-wide alarm was raised.");
+			const until = watcher.alarmUntil(guild.id, now) ?? now;
+			await pauseSnapshot(guild.id, new Date(now + ANTI_NUKE_LIMITS.snapshotPauseHours * HOUR_MS)).catch(
+				() => undefined,
+			);
+			await tell(client, guild, settings, alarmAlert(guild.id, until));
+		}
 		if (verdict.kind !== "trip") return;
 
 		const standing = await standingOf(guild, seen.executorId, settings);

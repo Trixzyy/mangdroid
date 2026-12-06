@@ -162,6 +162,7 @@ export const handlers = [
 			undoable: true,
 		}),
 	),
+	http.post("/api/guilds/:guildId/anti-nuke/alarm/end", () => HttpResponse.json(antiNukeOverview)),
 	http.post("/api/guilds/:guildId/anti-nuke/incidents/:incidentId/undo", () =>
 		HttpResponse.json({ accepted: true }, { status: 202 }),
 	),

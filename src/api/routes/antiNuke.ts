@@ -13,6 +13,7 @@ import {
 	planUndo,
 	readAntiNuke,
 	readAntiNukeOverview,
+	standDown,
 	tell,
 	undoIncident,
 	undoneMessage,
@@ -88,4 +89,14 @@ antiNuke.post("/incidents/:incidentId/undo", requirePermission(PermissionFlagsBi
 
 	await auditChange(context, { action: "antinuke.undo", summary: `Undid the attack by ${incident.executorName}` });
 	return context.json({ accepted: true }, 202);
+});
+
+antiNuke.post("/alarm/end", requirePermission(PermissionFlagsBits.Administrator), async (context) => {
+	const guild = guildOf(context);
+	const name = context.get("session")?.username ?? "Somebody on the dashboard";
+	if (!(await standDown(context.get("client"), guild, name))) {
+		throw new ApiProblem(409, "alarm_not_raised", "The alarm is not raised.");
+	}
+	await auditChange(context, { action: "antinuke.alarm", summary: "Stood the anti-nuke alarm down" });
+	return context.json(await readAntiNukeOverview(guild));
 });

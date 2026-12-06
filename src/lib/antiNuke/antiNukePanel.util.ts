@@ -26,7 +26,11 @@ export function tierLine(tier: AntiNukeTier): string {
 		? "A bot added, a prune or a dangerous permission given is contained at once."
 		: "A bot added, a prune or a dangerous permission given is only reported.";
 	const timeout = each.timeOut ? " Whoever trips it is also timed out for 28 days." : "";
-	return `${String(each.removals)} bans or kicks, ${String(each.deletes)} channel or role deletions, or ${String(each.webhooks)} webhooks by one person in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes. ${instant}${timeout}`;
+	const alarm =
+		each.alarmPoints === null
+			? ""
+			: " If everybody together does too much, a server-wide alarm contains anybody's first one for an hour.";
+	return `${String(each.removals)} bans or kicks, ${String(each.deletes)} channel or role deletions, or ${String(each.webhooks)} webhooks by one person in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes. ${instant}${timeout}${alarm}`;
 }
 
 function trustedLine(settings: AntiNukeOverview): string {
@@ -38,9 +42,19 @@ function trustedLine(settings: AntiNukeOverview): string {
 }
 
 function warnings(settings: AntiNukeOverview): ScreenRow[] {
+	const alarm: ScreenRow[] =
+		settings.alarmUntil === null
+			? []
+			: [
+					{
+						label: "🚨 Server-wide alarm",
+						value: `Raised until <t:${String(Math.floor(Date.parse(settings.alarmUntil) / 1000))}:t>: anybody's first watched action is contained.`,
+					},
+				];
 	return settings.botMissing.length === 0
-		? []
+		? alarm
 		: [
+				...alarm,
 				{
 					label: "⚠️ Worth fixing",
 					value: `I need ${settings.botMissing.join(", ")} to see and stop an attack. Give my role them, and keep it near the top.`,
@@ -123,6 +137,9 @@ export function antiNukePanel(
 			],
 			actions: [
 				switchAction(settings.enabled),
+				...(settings.alarmUntil === null
+					? []
+					: [{ action: "calm", label: "Stand the alarm down", style: ButtonStyle.Danger }]),
 				{
 					action: "autoundo",
 					label: settings.autoUndo ? "Undo by hand" : "Undo automatically",

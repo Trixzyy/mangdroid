@@ -275,6 +275,7 @@ export const antiNukeOverview: AntiNukeOverview = {
 	trustedUserIds: ["100000000000000003"],
 	trustedRoleIds: [],
 	autoUndo: false,
+	alarmUntil: null,
 	botMissing: [],
 	incidents: [
 		{

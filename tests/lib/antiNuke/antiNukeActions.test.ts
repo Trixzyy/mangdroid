@@ -13,7 +13,7 @@ import {
 	setIncidentStatus,
 } from "@database/repositories/antiNukeIncidentRepository";
 import { getAntiNukeSettings } from "@database/repositories/antiNukeRepository";
-import { antiNukeAlert, observeCase, respond, undoneMessage } from "@lib/antiNuke/antiNukeActions.util";
+import { antiNukeAlert, observeCase, respond, standDown, undoneMessage } from "@lib/antiNuke/antiNukeActions.util";
 import { contain } from "@lib/antiNuke/contain.util";
 import { undoIncident } from "@lib/antiNuke/undo.util";
 import { type Observed, Watch } from "@lib/antiNuke/watchdog.util";
@@ -285,6 +285,41 @@ describe("incidents", () => {
 		const message = undoneMessage(["Unbanned 5 members."], "by kit");
 		expect(message.allowedMentions).toEqual({ parse: [] });
 		expect(JSON.stringify(message.embeds)).toContain("Unbanned 5 members.");
+	});
+});
+
+describe("the alarm", () => {
+	it("tells the server when everybody together raises it, with a way to stand it down", async () => {
+		const { client, guild, send } = scene();
+		const watch = new Watch();
+		for (let n = 0; n < 5; n++) {
+			await respond(
+				client,
+				guild,
+				{ ...ban, executorId: `10000000000000010${String(n)}`, kind: "deletes", detail: "deleted a channel" },
+				n,
+				watch,
+			);
+		}
+
+		const alarm = send.mock.calls.find((call) => JSON.stringify(call).includes("server-wide alarm"));
+		expect(JSON.stringify(alarm)).toContain(`antiundo:calm:${GUILD}`);
+		expect(pauseSnapshot).toHaveBeenCalled();
+	});
+
+	it("stands down only a raised alarm, and says who did", async () => {
+		const { client, guild, send } = scene();
+		expect(await standDown(client, guild, "kit")).toBe(false);
+		expect(send).not.toHaveBeenCalled();
+
+		const strict = { ...DEFAULT_ANTI_NUKE, alertChannelId: ALERTS, tier: "strict" as const };
+		getSettings.mockResolvedValue(strict);
+		await respond(client, guild, { ...ban, executorId: OWNER, kind: "instant" }, Date.now());
+		await respond(client, guild, { ...ban, executorId: OWNER, kind: "instant" }, Date.now());
+		send.mockClear();
+
+		expect(await standDown(client, guild, "kit")).toBe(true);
+		expect(JSON.stringify(send.mock.calls[0])).toContain("kit stood the server-wide alarm down");
 	});
 });
 

@@ -92,7 +92,7 @@ describe("Watch", () => {
 		const watch = new Watch();
 		const verdicts = [0, 1, 2, 3, 4].map((second) => watch.judge(GUILD, ban, DEFAULT_ANTI_NUKE, second * 1_000));
 		expect(verdicts.map((verdict) => verdict.kind)).toEqual(["counted", "counted", "counted", "counted", "trip"]);
-		expect(verdicts[4]).toEqual({ kind: "trip", count: 5, contain: true });
+		expect(verdicts[4]).toEqual({ kind: "trip", count: 5, contain: true, raised: false });
 	});
 
 	it("follows the tier, and forgets what is older than the window", () => {
@@ -105,7 +105,12 @@ describe("Watch", () => {
 
 		const relaxed = { ...DEFAULT_ANTI_NUKE, tier: "relaxed" as const };
 		const instant: Observed = { ...ban, kind: "instant", detail: "added a bot" };
-		expect(new Watch().judge(GUILD, instant, relaxed, 0)).toEqual({ kind: "trip", count: 1, contain: false });
+		expect(new Watch().judge(GUILD, instant, relaxed, 0)).toEqual({
+			kind: "trip",
+			count: 1,
+			contain: false,
+			raised: false,
+		});
 	});
 
 	it("answers once per person per window, except a fresh dangerous grant", () => {
@@ -137,5 +142,58 @@ describe("Recent", () => {
 		expect(recent.take("a").map((each) => each.at.getTime())).toEqual([11 * MINUTE_MS, 12 * MINUTE_MS]);
 		expect(recent.take("a")).toEqual([]);
 		expect(recent.take("b")).toHaveLength(1);
+	});
+});
+
+describe("the server-wide alarm", () => {
+	const deleteBy = (n: number): Observed => ({
+		...ban,
+		executorId: `10000000000000010${String(n)}`,
+		kind: "deletes",
+		detail: "deleted a channel",
+	});
+
+	/** Five accounts deleting one channel each stays under every person's limit, and is still an attack. */
+	it("adds up everybody's actions, then contains anybody's first one for an hour", () => {
+		const watch = new Watch();
+		for (let n = 0; n < 4; n++)
+			expect(watch.judge(GUILD, deleteBy(n), DEFAULT_ANTI_NUKE, n)).toEqual({
+				kind: "counted",
+				count: 1,
+				raised: false,
+			});
+
+		expect(watch.judge(GUILD, deleteBy(4), DEFAULT_ANTI_NUKE, 4)).toEqual({
+			kind: "trip",
+			count: 1,
+			contain: true,
+			raised: true,
+		});
+		expect(watch.alarmUntil(GUILD, 4)).toBe(4 + 60 * MINUTE_MS);
+		expect(
+			watch.judge(GUILD, { ...ban, executorId: "100000000000000200" }, DEFAULT_ANTI_NUKE, 30 * MINUTE_MS),
+		).toMatchObject({
+			kind: "trip",
+			raised: false,
+		});
+		expect(watch.alarmUntil(GUILD, 61 * MINUTE_MS)).toBeNull();
+		expect(watch.alarmUntil("900000000000000002", 5)).toBeNull();
+	});
+
+	it("is off on Relaxed, tighter on Strict, and starts again once stood down", () => {
+		const relaxed = new Watch();
+		const loose = { ...DEFAULT_ANTI_NUKE, tier: "relaxed" as const };
+		for (let n = 0; n < 9; n++) relaxed.judge(GUILD, deleteBy(n), loose, n);
+		expect(relaxed.alarmUntil(GUILD, 10)).toBeNull();
+
+		const strict = new Watch();
+		const tight = { ...DEFAULT_ANTI_NUKE, tier: "strict" as const };
+		strict.judge(GUILD, deleteBy(0), tight, 0);
+		strict.judge(GUILD, deleteBy(1), tight, 1);
+		expect(strict.judge(GUILD, deleteBy(2), tight, 2).raised).toBe(true);
+
+		expect(strict.endAlarm(GUILD)).toBe(true);
+		expect(strict.endAlarm(GUILD)).toBe(false);
+		expect(strict.judge(GUILD, deleteBy(3), tight, 3)).toMatchObject({ kind: "counted", raised: false });
 	});
 });
