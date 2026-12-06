@@ -115,7 +115,11 @@ export default defineCommand({
 							fields: [
 								{ name: "Species", value: species?.name ?? pet.type ?? "Unknown", inline: true },
 								{ name: "Rarity", value: species?.rarity ?? "Unknown", inline: true },
-								{ name: "Income bonus", value: `+${species?.incomeBonus ?? 0}`, inline: true },
+								{
+									name: "Earns",
+									value: `${formatNumber(species?.incomeBonus ?? 0)}/hour while looked after`,
+									inline: true,
+								},
 								{ name: "Happiness", value: `${progressBar(happiness, 100, 12)} ${happiness}%` },
 								{ name: "Fullness", value: `${progressBar(hunger, 100, 12)} ${hunger}%` },
 								{

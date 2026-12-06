@@ -11,7 +11,7 @@ related: jobs, pets, economy
 
 ### Sections
 - **Items**: tools such as a fishing rod or hunting rifle, which you use for money, a laptop that some jobs need, and a padlock that protects your wallet from one robbery.
-- **Houses** and **Businesses**: pay passive income into your bank every hour.
+- **Houses** and **Businesses**: pay passive income into your bank every hour. So does a pet, while it is looked after.
 - **Jobs**: pick the job that `/work` pays you for.
 - **Pets**: adopt a pet to look after.
 - **Roles**: roles this server sells. A role you buy is yours to keep.

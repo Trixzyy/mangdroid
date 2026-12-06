@@ -113,7 +113,7 @@ function petEntry(pet: PetSpecies, balances: Balances): Entry {
 		emoji: pet.emoji,
 		price: pet.price,
 		description: pet.description,
-		detail: `Feeding costs **${formatNumber(pet.feedCost)}** · Income bonus **+${pet.incomeBonus}**`,
+		detail: `Feeding costs **${formatNumber(pet.feedCost)}** · Earns **${formatNumber(pet.incomeBonus)}**/hour while looked after`,
 		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
 	};
 }

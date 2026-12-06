@@ -129,19 +129,35 @@ const COOLDOWN_FIELDS = {
 } as const satisfies Record<EconomyCooldownKey, keyof EconomyAccount>;
 
 /** Either field can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
-type IncomeEarner = Pick<EconomyAccount, "guildId" | "userId"> & Partial<Pick<EconomyAccount, "house" | "businesses">>;
+type IncomeEarner = Pick<EconomyAccount, "guildId" | "userId"> &
+	Partial<Pick<EconomyAccount, "house" | "businesses" | "pet" | "incomeHour">>;
 
-/** Every account that owns a house or a business, in every server, read a batch at a time for the hourly income. */
-export function incomeEarners(): AsyncIterable<IncomeEarner> {
-	return Economy.find({ $or: [{ house: { $ne: null } }, { "businesses.0": { $exists: true } }] })
-		.select({ guildId: 1, userId: 1, house: 1, businesses: 1 })
+/** Every account with a house, a business or a pet that has not been paid for this hour, in every server. */
+export function incomeEarners(hour: number): AsyncIterable<IncomeEarner> {
+	return Economy.find({
+		$and: [
+			{ $or: [{ house: { $ne: null } }, { "businesses.0": { $exists: true } }, { "pet.petId": { $type: "string" } }] },
+			{ $or: [{ incomeHour: { $lt: hour } }, { incomeHour: { $exists: false } }] },
+		],
+	})
+		.select({ guildId: 1, userId: 1, house: 1, businesses: 1, pet: 1, incomeHour: 1 })
 		.lean<IncomeEarner[]>()
 		.cursor();
 }
 
-/** For an account already known to exist, so nothing is created and the tuning is not read. */
-export async function creditBank(guildId: string, userId: string, amount: number): Promise<void> {
-	await Economy.updateOne({ guildId, userId }, { $inc: { bank: amount } }).exec();
+/** Pays one hour once: the update matches only while the account still holds the hour it was read with. */
+export async function payHourlyIncome(
+	guildId: string,
+	userId: string,
+	paidHour: number | undefined,
+	hour: number,
+	amount: number,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, incomeHour: paidHour ?? { $exists: false } },
+		{ $inc: { bank: amount }, $set: { incomeHour: hour } },
+	).exec();
+	return result.modifiedCount === 1;
 }
 
 export async function setCooldown(
