@@ -1,5 +1,5 @@
 import { Events } from "discord.js";
-import { INTERVALS, MINUTE_MS, SECOND_MS } from "@config/constants";
+import { HOUR_MS, INTERVALS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { defineEvent } from "@core/event";
 import { announceBirthdays } from "@jobs/birthdays.util";
 import { settleIdleHands } from "@jobs/casinoSweep.util";
@@ -14,6 +14,7 @@ import { expireStaffRequests } from "@jobs/staffRequests.util";
 import { recordHeartbeat } from "@jobs/statusHeartbeat.util";
 import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
 import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
+import { takeAntiNukeSnapshots } from "@lib/antiNuke";
 import { flushCommandLog, startEventLoopMonitor, watchDiscordApi } from "@lib/bot";
 import { CASINO_TIMING, spinOverdueRounds } from "@lib/casino";
 import { recoverHeists } from "@lib/economy";
@@ -39,6 +40,9 @@ export default defineEvent({
 		every("reminders", INTERVALS.reminderCheckMs, () => deliverDueReminders(client));
 		every("scheduled-messages", INTERVALS.scheduledMessageCheckMs, () => postDueSchedules(client));
 		every("staff-requests", MINUTE_MS, () => expireStaffRequests(client));
+		// Undo gives a recreated role back to whoever held it, so who holds what is noted while nothing is wrong.
+		after("anti-nuke-snapshot-first", 3 * MINUTE_MS, () => takeAntiNukeSnapshots(client));
+		every("anti-nuke-snapshot", HOUR_MS, () => takeAntiNukeSnapshots(client));
 		after("birthdays-first", 2 * MINUTE_MS, () => announceBirthdays(client));
 		every("birthdays", INTERVALS.birthdayCheckMs, () => announceBirthdays(client));
 		every("passive-income", INTERVALS.passiveIncomeMs, () => payPassiveIncome(client));

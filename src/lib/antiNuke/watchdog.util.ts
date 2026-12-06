@@ -1,10 +1,12 @@
 import { AuditLogEvent, type GuildAuditLogsEntry, PermissionsBitField } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
+import { type IncidentItem } from "@database/models/antiNukeIncident.schema";
 import {
 	ANTI_NUKE_LIMITS,
 	type AntiNukeSettings,
 	DANGEROUS_PERMISSIONS,
 	TIER_THRESHOLDS,
+	type IncidentItemType,
 	type WatchedKind,
 } from "@testify/shared";
 
@@ -19,19 +21,39 @@ export interface Observed {
 	detail: string;
 	/** A role just given a dangerous permission, and which ones, so containment can take them back off it. */
 	grant?: { roleId: string; permissions: string[] };
+	/** What undo needs to put it back. */
+	item: Omit<IncidentItem, "at">;
 }
 
-type Entry = Pick<GuildAuditLogsEntry, "action" | "executorId" | "targetId" | "changes">;
+type Entry = Pick<GuildAuditLogsEntry, "action" | "executorId" | "targetId" | "changes"> & { target?: unknown };
 
-const COUNTED: Partial<Record<AuditLogEvent, Pick<Observed, "kind" | "detail">>> = {
-	[AuditLogEvent.MemberBanAdd]: { kind: "removals", detail: "banned a member" },
-	[AuditLogEvent.MemberKick]: { kind: "removals", detail: "removed a member" },
-	[AuditLogEvent.MemberPrune]: { kind: "instant", detail: "pruned members" },
-	[AuditLogEvent.ChannelDelete]: { kind: "deletes", detail: "deleted a channel" },
-	[AuditLogEvent.RoleDelete]: { kind: "deletes", detail: "deleted a role" },
-	[AuditLogEvent.WebhookCreate]: { kind: "webhooks", detail: "made a webhook" },
-	[AuditLogEvent.BotAdd]: { kind: "instant", detail: "added a bot" },
+const COUNTED: Partial<Record<AuditLogEvent, Pick<Observed, "kind" | "detail"> & { type: IncidentItemType }>> = {
+	[AuditLogEvent.MemberBanAdd]: { kind: "removals", detail: "banned a member", type: "ban" },
+	[AuditLogEvent.MemberKick]: { kind: "removals", detail: "removed a member", type: "kick" },
+	[AuditLogEvent.MemberPrune]: { kind: "instant", detail: "pruned members", type: "prune" },
+	[AuditLogEvent.ChannelDelete]: { kind: "deletes", detail: "deleted a channel", type: "channel" },
+	[AuditLogEvent.RoleDelete]: { kind: "deletes", detail: "deleted a role", type: "role" },
+	[AuditLogEvent.WebhookCreate]: { kind: "webhooks", detail: "made a webhook", type: "webhook" },
+	[AuditLogEvent.BotAdd]: { kind: "instant", detail: "added a bot", type: "bot" },
 };
+
+/** The values a deleted thing had, which Discord puts in the delete entry's changes as their old side. */
+function oldValues(entry: Entry): Record<string, unknown> {
+	return Object.fromEntries(entry.changes.map((change) => [change.key, change.old ?? change.new]));
+}
+
+function targetName(entry: Entry, values: Record<string, unknown>): string | null {
+	if (typeof values.name === "string") return values.name;
+	const target = entry.target as { username?: unknown; name?: unknown } | null | undefined;
+	if (typeof target?.username === "string") return target.username;
+	return typeof target?.name === "string" ? target.name : null;
+}
+
+function itemOf(entry: Entry, type: IncidentItemType): Omit<IncidentItem, "at"> {
+	const values = oldValues(entry);
+	const keepsData = type === "channel" || type === "role";
+	return { type, targetId: entry.targetId, name: targetName(entry, values), data: keepsData ? values : null };
+}
 
 function bits(value: unknown): bigint {
 	try {
@@ -64,11 +86,18 @@ export function classify(entry: Entry): Observed | null {
 			kind: "instant",
 			detail: `gave a role ${permissions.join(", ")}`,
 			grant: { roleId: entry.targetId, permissions },
+			item: { type: "grant", targetId: entry.targetId, name: null, data: { permissions } },
 		};
 	}
 
 	const counted = COUNTED[entry.action];
-	return counted === undefined ? null : { executorId: entry.executorId, ...counted };
+	if (counted === undefined) return null;
+	return {
+		executorId: entry.executorId,
+		kind: counted.kind,
+		detail: counted.detail,
+		item: itemOf(entry, counted.type),
+	};
 }
 
 export type Verdict = { kind: "counted"; count: number } | { kind: "trip"; count: number; contain: boolean };
@@ -107,5 +136,31 @@ export class Watch {
 	clear(): void {
 		this.#hits.clear();
 		this.#tripped.clear();
+	}
+}
+
+/** What each person did over the window, held until a trip turns it into an incident. */
+export class Recent {
+	readonly #items = new Map<string, IncidentItem[]>();
+
+	add(key: string, item: IncidentItem, now: number): void {
+		if (this.#items.size > SWEEP_AT) {
+			for (const [each, items] of this.#items) {
+				if (items.every((held) => now - held.at.getTime() >= WINDOW_MS)) this.#items.delete(each);
+			}
+		}
+		const kept = (this.#items.get(key) ?? []).filter((held) => now - held.at.getTime() < WINDOW_MS);
+		kept.push(item);
+		this.#items.set(key, kept.slice(-ANTI_NUKE_LIMITS.itemsPerIncident));
+	}
+
+	take(key: string): IncidentItem[] {
+		const items = this.#items.get(key) ?? [];
+		this.#items.delete(key);
+		return items;
+	}
+
+	clear(): void {
+		this.#items.clear();
 	}
 }

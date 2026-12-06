@@ -272,7 +272,21 @@ export const antiNukeOverview: AntiNukeOverview = {
 	alertChannelId: null,
 	trustedUserIds: ["100000000000000003"],
 	trustedRoleIds: [],
+	autoUndo: false,
 	botMissing: [],
+	incidents: [
+		{
+			id: "a".repeat(24),
+			executorId: "100000000000000005",
+			executorName: "rogue",
+			detail: "banned a member",
+			status: "contained",
+			at: "2026-12-06T12:00:00.000Z",
+			counts: { ban: 5, channel: 1 },
+			undoneByName: null,
+			result: [],
+		},
+	],
 };
 
 export const casePage: CasePage = {

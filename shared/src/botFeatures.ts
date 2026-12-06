@@ -247,9 +247,9 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 	"anti-nuke": {
 		label: "Staff levels and anti-nuke",
 		commands: ["staff"],
-		buttons: ["staff", "staffreq", "antinuke"],
-		events: ["antiNuke", "antiNukeCases"],
-		jobs: ["staff-requests"],
+		buttons: ["staff", "staffreq", "antinuke", "antiundo"],
+		events: ["antiNuke", "antiNukeCases", "antiNukeRestart"],
+		jobs: ["staff-requests", "anti-nuke-snapshot-first", "anti-nuke-snapshot"],
 		routes: [guild("staff"), guild("anti-nuke")],
 		screens: [guild("staff"), guild("anti-nuke")],
 		articles: ["staff-levels", "anti-nuke"],

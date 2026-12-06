@@ -1,5 +1,11 @@
-import { useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
-import { type AntiNukeOverview, type AntiNukePatch } from "@testify/shared";
+import {
+	useMutation,
+	useQuery,
+	useQueryClient,
+	type UseMutationResult,
+	type UseQueryResult,
+} from "@tanstack/react-query";
+import { type AntiNukeOverview, type AntiNukePatch, type UndoPlan } from "@testify/shared";
 import { patched } from "@/features/anti-nuke/antiNuke.utils";
 import { useOptimisticMutation } from "@/hooks/useOptimisticMutation";
 import { api } from "@/lib/api";
@@ -19,4 +25,26 @@ export function useUpdateAntiNuke(guildId: string): UseMutationResult<AntiNukeOv
 		patched,
 		[keys.guild(guildId).overview()],
 	);
+}
+
+export interface UndoPreview {
+	plan: UndoPlan;
+	undoable: boolean;
+}
+
+/** Read only once somebody opens the preview, since it asks Administrator. */
+export function useUndoPreview(guildId: string, incidentId: string, open: boolean): UseQueryResult<UndoPreview> {
+	return useQuery({
+		queryKey: [...keys.guild(guildId).antiNuke(), "plan", incidentId],
+		queryFn: () => api.get<UndoPreview>(`/guilds/${guildId}/anti-nuke/incidents/${incidentId}/plan`),
+		enabled: open,
+	});
+}
+
+export function useUndoIncident(guildId: string): UseMutationResult<unknown, Error, string> {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: (incidentId: string) => api.post(`/guilds/${guildId}/anti-nuke/incidents/${incidentId}/undo`),
+		onSettled: () => client.invalidateQueries({ queryKey: keys.guild(guildId).antiNuke() }),
+	});
 }

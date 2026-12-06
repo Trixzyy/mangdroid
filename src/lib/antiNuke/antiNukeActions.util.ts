@@ -1,17 +1,44 @@
-import { type Guild, type GuildAuditLogsEntry, type MessageCreateOptions } from "discord.js";
+import { ButtonStyle, type Guild, type GuildAuditLogsEntry, type MessageCreateOptions } from "discord.js";
+import { HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
+import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import {
+	addIncidentItems,
+	createIncident,
+	interruptCutShort,
+	pauseSnapshot,
+	setIncidentStatus,
+	type StoredIncident,
+} from "@database/repositories/antiNukeIncidentRepository";
+import { ANTI_UNDO_ID } from "@lib/antiNuke/antiNuke.constants";
 import { readAntiNuke } from "@lib/antiNuke/antiNukeSettings.util";
 import { contain, type Containment } from "@lib/antiNuke/contain.util";
-import { classify, type Observed, Watch } from "@lib/antiNuke/watchdog.util";
+import { undoIncident } from "@lib/antiNuke/undo.util";
+import { classify, type Observed, Recent, Watch } from "@lib/antiNuke/watchdog.util";
+import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { type CaseInput } from "@lib/moderation/caseActions.util";
 import { ANTI_NUKE_LIMITS, type AntiNukeSettings } from "@testify/shared";
 
+const WINDOW_MS = ANTI_NUKE_LIMITS.windowMinutes * MINUTE_MS;
+
 const watch = new Watch();
+const recent = new Recent();
+/** The incident a person's attack is being written into, while their window lasts. */
+const open = new Map<string, { id: string; until: number }>();
 
 export function clearAntiNukeWatch(): void {
 	watch.clear();
+	recent.clear();
+	open.clear();
+}
+
+/** The button that opens the undo preview; it carries the server so a press in a direct message still finds it. */
+export function undoButtonRow(guildId: string, incidentId: string) {
+	return row(
+		button({ id: customId(ANTI_UNDO_ID, "plan", guildId, incidentId), label: "Undo…", style: ButtonStyle.Danger }),
+	);
 }
 
 /** Who did it, as far as what the watchdog may do about them goes. */
@@ -37,6 +64,8 @@ export function antiNukeAlert(
 	count: number,
 	standing: Standing,
 	result: Containment | null,
+	incidentId: string | null = null,
+	guildId = "",
 ): MessageCreateOptions {
 	const what =
 		seen.kind === "instant"
@@ -66,14 +95,23 @@ export function antiNukeAlert(
 						value:
 							"Give their roles back in **Server Settings → Members**, and add them to the trusted list with `/staff` → Anti-nuke.",
 					},
+					...(incidentId === null
+						? []
+						: [{ name: "Put it back", value: "**Undo…** shows what can be put back before anything is done." }]),
 				],
 			}),
 		],
+		components: incidentId === null ? [] : [undoButtonRow(guildId, incidentId)],
 		allowedMentions: { parse: [] },
 	};
 }
 
-async function tell(client: TestifyClient, guild: Guild, settings: AntiNukeSettings, message: MessageCreateOptions) {
+export async function tell(
+	client: TestifyClient,
+	guild: Guild,
+	settings: AntiNukeSettings,
+	message: MessageCreateOptions,
+) {
 	const warn = (error: unknown) => {
 		client.logger.warn({ err: toError(error), guildId: guild.id }, "[ANTI_NUKE] Could not deliver an alert");
 	};
@@ -86,7 +124,66 @@ async function tell(client: TestifyClient, guild: Guild, settings: AntiNukeSetti
 	if (owner !== null && !owner.user.bot) await owner.send(message).catch(() => undefined);
 }
 
-/** One watched action: count it, and at the line contain whoever did it and tell the server. */
+/** Writes the attack down, so it can be undone and so a restart mid-response is noticed; a failed write costs only that. */
+async function openIncident(
+	client: TestifyClient,
+	guild: Guild,
+	key: string,
+	seen: Observed,
+	name: string,
+	containing: boolean,
+	now: number,
+): Promise<string | null> {
+	try {
+		const incident = await createIncident(guild.id, {
+			executorId: seen.executorId,
+			executorName: name,
+			detail: seen.detail,
+			status: containing ? "containing" : "reported",
+			items: recent.take(key),
+		});
+		open.set(key, { id: incident.id, until: now + WINDOW_MS });
+		await pauseSnapshot(guild.id, new Date(now + ANTI_NUKE_LIMITS.snapshotPauseHours * HOUR_MS));
+		return incident.id;
+	} catch (error) {
+		client.logger.warn({ err: toError(error), guildId: guild.id }, "[ANTI_NUKE] Could not record an incident");
+		return null;
+	}
+}
+
+function scheduleAutoUndo(client: TestifyClient, guild: Guild, settings: AntiNukeSettings, incidentId: string): void {
+	const timer = setTimeout(() => {
+		void (async () => {
+			try {
+				const outcome = await undoIncident(client, guild, incidentId, {
+					id: client.user?.id ?? "",
+					name: "Automatic undo",
+				});
+				if (outcome.kind === "refused") return;
+				await tell(client, guild, settings, undoneMessage(outcome.lines, "automatically"));
+			} catch (error) {
+				client.logger.warn({ err: toError(error), guildId: guild.id }, "[ANTI_NUKE] Automatic undo failed");
+			}
+		})();
+	}, ANTI_NUKE_LIMITS.autoUndoDelaySeconds * SECOND_MS);
+	timer.unref();
+}
+
+/** What an undo did, posted where the alert went. */
+export function undoneMessage(lines: string[], by: string): MessageCreateOptions {
+	return {
+		embeds: [
+			embed({
+				category: "moderation",
+				title: "🛡️ Anti-nuke: undone",
+				description: `Undone ${by}.\n\n${lines.map((line) => `• ${line}`).join("\n")}`,
+			}),
+		],
+		allowedMentions: { parse: [] },
+	};
+}
+
+/** One watched action: count it, and at the line contain whoever did it, write it down and tell the server. */
 export async function respond(
 	client: TestifyClient,
 	guild: Guild,
@@ -100,18 +197,37 @@ export async function respond(
 		const settings = await readAntiNuke(guild.id);
 		if (!settings.enabled) return;
 
+		const key = `${guild.id}:${seen.executorId}`;
+		const item = { ...seen.item, at: new Date(now) };
+		const running = open.get(key);
+		const current = running !== undefined && now < running.until ? running.id : null;
+		if (current === null) recent.add(key, item, now);
+		else await addIncidentItems(current, [item]);
+
 		const verdict = watcher.judge(guild.id, seen, settings, now);
 		if (verdict.kind !== "trip") return;
 
 		const standing = await standingOf(guild, seen.executorId, settings);
-		const result = verdict.contain && standing === "anyone" ? await contain(guild, seen, settings) : null;
+		const containing = verdict.contain && standing === "anyone";
 		const name = (await client.users.fetch(seen.executorId).catch(() => null))?.username ?? seen.executorId;
+		const incidentId = current ?? (await openIncident(client, guild, key, seen, name, containing, now));
+
+		const result = containing ? await contain(guild, seen, settings) : null;
+		if (incidentId !== null && containing) await setIncidentStatus(incidentId, "contained").catch(() => undefined);
 
 		client.logger.warn(
 			{ guildId: guild.id, userId: seen.executorId, kind: seen.kind, standing },
 			"[ANTI_NUKE] The watchdog tripped.",
 		);
-		await tell(client, guild, settings, antiNukeAlert(seen, name, verdict.count, standing, result));
+		await tell(
+			client,
+			guild,
+			settings,
+			antiNukeAlert(seen, name, verdict.count, standing, result, incidentId, guild.id),
+		);
+		if (incidentId !== null && current === null && containing && settings.autoUndo) {
+			scheduleAutoUndo(client, guild, settings, incidentId);
+		}
 	} catch (error) {
 		client.logger.warn({ err: toError(error), guildId: guild.id }, "[ANTI_NUKE] Could not judge an action");
 	}
@@ -137,5 +253,42 @@ export function observeCase(client: TestifyClient, guild: Guild, input: CaseInpu
 	const detail = CASE_KINDS[input.action];
 	if (detail === undefined || (input.source ?? "bot") !== "bot") return;
 	if (input.moderator.id === client.user?.id) return;
-	void respond(client, guild, { executorId: input.moderator.id, kind: "removals", detail });
+	const type = input.action === "kick" ? "kick" : "ban";
+	void respond(client, guild, {
+		executorId: input.moderator.id,
+		kind: "removals",
+		detail,
+		item: { type, targetId: input.user.id, name: input.user.username, data: null },
+	});
+}
+
+/** The alert for a response a restart cut short, with the same way to undo it. */
+export function cutShortMessage(
+	incident: Pick<StoredIncident, "id" | "guildId" | "executorId" | "executorName" | "detail">,
+) {
+	return {
+		embeds: [
+			embed({
+				category: "moderation",
+				title: "🛡️ Anti-nuke: cut short",
+				description:
+					`I restarted while dealing with **${incident.executorName}** (\`${incident.executorId}\`), who ${incident.detail}. ` +
+					"What I was doing may not have finished, so check their roles and the server.",
+			}),
+		],
+		components: [undoButtonRow(incident.guildId, incident.id)],
+		allowedMentions: { parse: [] },
+	} satisfies MessageCreateOptions;
+}
+
+export async function reportCutShort(client: TestifyClient): Promise<void> {
+	try {
+		for (const incident of await interruptCutShort()) {
+			const guild = client.guilds.cache.get(incident.guildId);
+			if (guild === undefined) continue;
+			await tell(client, guild, await readAntiNuke(guild.id), cutShortMessage(incident));
+		}
+	} catch (error) {
+		client.logger.warn({ err: toError(error) }, "[ANTI_NUKE] Could not check for responses a restart cut short");
+	}
 }

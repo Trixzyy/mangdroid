@@ -73,6 +73,12 @@ export function antiNukePanel(
 							: `Posted in <#${settings.alertChannelId}> and sent to the owner.`,
 				},
 				{ label: "Trusted", value: trustedLine(settings) },
+				{
+					label: `Automatic undo: ${settings.autoUndo ? "on" : "off"}`,
+					value: settings.autoUndo
+						? "Thirty seconds after an attack is contained, I put back what I can without waiting for anybody."
+						: "Each alert has an Undo button that shows what I can put back before doing it.",
+				},
 				...warnings(settings),
 			],
 			pickers: [
@@ -117,6 +123,11 @@ export function antiNukePanel(
 			],
 			actions: [
 				switchAction(settings.enabled),
+				{
+					action: "autoundo",
+					label: settings.autoUndo ? "Undo by hand" : "Undo automatically",
+					style: ButtonStyle.Secondary,
+				},
 				{ action: "back", label: "Staff levels", style: ButtonStyle.Secondary },
 			],
 			footer:

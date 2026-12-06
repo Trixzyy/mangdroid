@@ -2,8 +2,8 @@
 id: anti-nuke
 title: Anti-nuke
 topic: moderation
-keywords: anti nuke, antinuke, nuke, nuked, server wiped, channels deleted, roles deleted, watchdog, compromised admin, hacked moderator
-questions: What is anti-nuke? | How do I stop somebody nuking my server? | Someone deleted all our channels, can {bot} stop that? | Why did {bot} take my roles away?
+keywords: anti nuke, antinuke, nuke, nuked, server wiped, channels deleted, roles deleted, watchdog, compromised admin, hacked moderator, undo attack, restore channels, put back roles
+questions: What is anti-nuke? | How do I stop somebody nuking my server? | Someone deleted all our channels, can {bot} stop that? | Why did {bot} take my roles away? | Can I get deleted channels back after an attack?
 commands: staff
 related: staff-levels, raid-protection
 ---
@@ -15,6 +15,11 @@ Anti-nuke watches your server's audit log for one person tearing the server down
 - On **Strict**, also times the person out for 28 days.
 - Takes a dangerous permission back off a role it was just given.
 - Records a numbered case, and tells the owner by direct message and the alert channel if you pick one.
+
+### Putting it back
+Each alert has an **Undo…** button for the owner and anybody with Administrator. It first shows what it can put back: unbanning members, making deleted roles and channels again (with the roles given back to the members who held them, from a snapshot taken each hour) and deleting the webhooks the attacker made. It also says what cannot come back: the messages in a deleted channel, and members who were removed, who need a new invite. Things made again get new IDs; {bot} moves its own settings to them.
+
+If you would rather not wait for a press, switch on **Undo automatically**, and {bot} puts things back 30 seconds after an attack is contained. Recent attacks are listed on the dashboard's Anti-nuke page for 30 days.
 
 ### Strictness
 - **Balanced**, the default: 5 bans or removals, 3 channel or role deletions, or 3 webhooks by one person in 10 minutes. A bot added, a prune or a dangerous permission given is stopped at once.

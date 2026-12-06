@@ -1,6 +1,6 @@
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
-import { classify, grantedDanger, type Observed, Watch } from "@lib/antiNuke/watchdog.util";
+import { classify, grantedDanger, type Observed, Recent, Watch } from "@lib/antiNuke/watchdog.util";
 import { DEFAULT_ANTI_NUKE } from "@testify/shared";
 
 const GUILD = "900000000000000001";
@@ -10,7 +10,12 @@ const ROLE = "300000000000000007";
 const entry = (action: AuditLogEvent, changes: { key: string; old?: unknown; new?: unknown }[] = []) =>
 	({ action, executorId: ROGUE, targetId: ROLE, changes }) as unknown as Parameters<typeof classify>[0];
 
-const ban: Observed = { executorId: ROGUE, kind: "removals", detail: "banned a member" };
+const ban: Observed = {
+	executorId: ROGUE,
+	kind: "removals",
+	detail: "banned a member",
+	item: { type: "ban", targetId: "100000000000000077", name: "victim", data: null },
+};
 
 describe("classify", () => {
 	it("names every watched action and ignores the rest", () => {
@@ -39,6 +44,7 @@ describe("classify", () => {
 			kind: "instant",
 			detail: "gave a role Administrator",
 			grant: { roleId: ROLE, permissions: ["Administrator"] },
+			item: { type: "grant", targetId: ROLE, name: null, data: { permissions: ["Administrator"] } },
 		});
 
 		const harmless = entry(AuditLogEvent.RoleUpdate, [
@@ -46,6 +52,28 @@ describe("classify", () => {
 		]);
 		expect(classify(harmless)).toBeNull();
 		expect(classify(entry(AuditLogEvent.RoleUpdate, [{ key: "name", old: "a", new: "b" }]))).toBeNull();
+	});
+
+	/** Undo makes a deleted channel again from what Discord put in the delete entry, so that is what is kept. */
+	it("keeps what a deleted channel or role was, and only the name of anything else", () => {
+		const deleted = classify(
+			entry(AuditLogEvent.ChannelDelete, [
+				{ key: "name", old: "general" },
+				{ key: "type", old: 0 },
+			]),
+		);
+		expect(deleted?.item).toEqual({
+			type: "channel",
+			targetId: ROLE,
+			name: "general",
+			data: { name: "general", type: 0 },
+		});
+
+		const banned = classify({
+			...entry(AuditLogEvent.MemberBanAdd),
+			target: { username: "victim" },
+		});
+		expect(banned?.item).toEqual({ type: "ban", targetId: ROLE, name: "victim", data: null });
 	});
 
 	it("only counts what the change added", () => {
@@ -76,7 +104,7 @@ describe("Watch", () => {
 		expect(watch.judge(GUILD, ban, strict, 13 * MINUTE_MS).kind).toBe("trip");
 
 		const relaxed = { ...DEFAULT_ANTI_NUKE, tier: "relaxed" as const };
-		const instant: Observed = { executorId: ROGUE, kind: "instant", detail: "added a bot" };
+		const instant: Observed = { ...ban, kind: "instant", detail: "added a bot" };
 		expect(new Watch().judge(GUILD, instant, relaxed, 0)).toEqual({ kind: "trip", count: 1, contain: false });
 	});
 
@@ -94,5 +122,20 @@ describe("Watch", () => {
 		for (let second = 0; second < 4; second++) watch.judge(GUILD, ban, DEFAULT_ANTI_NUKE, second);
 		expect(watch.judge("900000000000000002", ban, DEFAULT_ANTI_NUKE, 5).kind).toBe("counted");
 		expect(watch.judge(GUILD, { ...ban, executorId: "100000000000000006" }, DEFAULT_ANTI_NUKE, 5).kind).toBe("counted");
+	});
+});
+
+describe("Recent", () => {
+	it("holds a person's actions over the window and hands them over once", () => {
+		const recent = new Recent();
+		const held = (minute: number) => ({ ...ban.item, at: new Date(minute * MINUTE_MS) });
+		recent.add("a", held(0), 0);
+		recent.add("a", held(11), 11 * MINUTE_MS);
+		recent.add("a", held(12), 12 * MINUTE_MS);
+		recent.add("b", held(12), 12 * MINUTE_MS);
+
+		expect(recent.take("a").map((each) => each.at.getTime())).toEqual([11 * MINUTE_MS, 12 * MINUTE_MS]);
+		expect(recent.take("a")).toEqual([]);
+		expect(recent.take("b")).toHaveLength(1);
 	});
 });

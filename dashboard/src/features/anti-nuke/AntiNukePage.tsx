@@ -18,6 +18,7 @@ import {
 } from "@/components/form";
 import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { antiNukeSummary, TIER_LABELS, tierDescription, trustedIdFrom } from "@/features/anti-nuke/antiNuke.utils";
+import { IncidentList } from "@/features/anti-nuke/components/IncidentList";
 import { useAntiNuke, useUpdateAntiNuke } from "@/features/anti-nuke/useAntiNuke";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
@@ -111,6 +112,15 @@ export function AntiNukePage(): React.JSX.Element {
 								write({ alertChannelId });
 							}}
 						/>
+						<Toggle
+							label={t("antiNuke.autoUndo")}
+							hint={t("antiNuke.autoUndoHint", { seconds: ANTI_NUKE_LIMITS.autoUndoDelaySeconds })}
+							checked={settings.autoUndo}
+							disabled={save.isPending}
+							onChange={(autoUndo) => {
+								write({ autoUndo });
+							}}
+						/>
 					</SettingRows>
 
 					<SettingRows title={t("antiNuke.trusted")} description={t("antiNuke.trustedBody")}>
@@ -177,6 +187,8 @@ export function AntiNukePage(): React.JSX.Element {
 			)}
 
 			<Refusal error={save.error} />
+
+			<IncidentList guildId={guildId} incidents={settings.incidents} mayUndo={!blocked} />
 		</>
 	);
 }
