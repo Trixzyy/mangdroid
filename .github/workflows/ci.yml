@@ -22,6 +22,9 @@ jobs:
     name: Typecheck, lint, format
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
+    # The type-aware lint holds both workspaces' programs at once, past Node's default heap on a runner.
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@v7
 
@@ -101,6 +104,9 @@ jobs:
     name: Dashboard tests
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: windows-latest
+    # jsdom suites grow a worker past Node's default heap before Jest recycles it.
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v7
 

@@ -52,6 +52,8 @@ const config: Config = {
 		"^@testify/shared/(.*)$": "<rootDir>/../shared/src/$1",
 		"\\.css$": "<rootDir>/src/test/styleMock.ts",
 	},
+	// A worker past this is restarted between suites, since jsdom suites leave memory behind on Windows runners.
+	workerIdleMemoryLimit: "1GB",
 	collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/components/ui/**", "!src/main.tsx", "!src/**/*.d.ts"],
 	coverageThreshold: { global: { statements: 75, branches: 75, functions: 75, lines: 75 } },
 };
