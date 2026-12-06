@@ -65,11 +65,14 @@ export function antiNukeAlert(
 	result: Containment | null,
 	incidentId: string | null = null,
 	guildId = "",
+	byAlarm = false,
 ): MessageCreateOptions {
-	const what =
-		seen.kind === "instant"
+	const times = count === 1 ? "once" : `${String(count)} times`;
+	const what = byAlarm
+		? `**${name}** ${seen.detail} while the server-wide alarm was up, which contains anybody's first action.`
+		: seen.kind === "instant"
 			? `**${name}** ${seen.detail}.`
-			: `**${name}** ${seen.detail} ${String(count)} times in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes.`;
+			: `**${name}** ${seen.detail} ${times} in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes.`;
 
 	const lines =
 		standing !== "anyone"
@@ -239,7 +242,8 @@ export async function respond(
 		if (current === null) recent.add(key, item, now);
 		else await addIncidentItems(current, [item]);
 
-		const verdict = watcher.judge(guild.id, seen, settings, now);
+		const standing = await standingOf(guild, seen.executorId, settings);
+		const verdict = watcher.judge(guild.id, seen, settings, now, standing === "anyone");
 		if (verdict.raised) {
 			client.logger.warn({ guildId: guild.id }, "[ANTI_NUKE] The server-wide alarm was raised.");
 			const until = watcher.alarmUntil(guild.id, now) ?? now;
@@ -250,12 +254,12 @@ export async function respond(
 		}
 		if (verdict.kind !== "trip") return;
 
-		const standing = await standingOf(guild, seen.executorId, settings);
 		const containing = verdict.contain && standing === "anyone";
 		const name = (await client.users.fetch(seen.executorId).catch(() => null))?.username ?? seen.executorId;
 		const incidentId = current ?? (await openIncident(client, guild, key, seen, name, containing, now));
 
-		const result = containing ? await contain(guild, seen, settings) : null;
+		const why = verdict.byAlarm ? `${seen.detail} during the server-wide alarm` : `${seen.detail} too fast`;
+		const result = containing ? await contain(guild, seen, settings, why) : null;
 		if (incidentId !== null && containing) await setIncidentStatus(incidentId, "contained").catch(() => undefined);
 
 		client.logger.warn(
@@ -266,7 +270,7 @@ export async function respond(
 			client,
 			guild,
 			settings,
-			antiNukeAlert(seen, name, verdict.count, standing, result, incidentId, guild.id),
+			antiNukeAlert(seen, name, verdict.count, standing, result, incidentId, guild.id, verdict.byAlarm),
 		);
 		if (incidentId !== null && current === null && containing && settings.autoUndo) {
 			scheduleAutoUndo(client, guild, settings, incidentId);

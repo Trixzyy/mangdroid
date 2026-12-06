@@ -55,6 +55,8 @@ export const ANTI_NUKE_LIMITS = {
 	/** What one incident remembers; an attack past this is still contained, but undone only this far. */
 	itemsPerIncident: 500,
 	incidentDays: 30,
+	/** How many different people the server-wide score needs before it raises the alarm, since one person has a limit of their own. */
+	alarmPeople: 2,
 	incidentsShown: 10,
 	/** The snapshot stops refreshing this long after an attack, so a damaged server never overwrites a good one. */
 	snapshotPauseHours: 2,
