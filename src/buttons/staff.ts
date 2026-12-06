@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { redrawPanel } from "@lib/discord";
+import { modalForm, redrawPanel } from "@lib/discord";
 import {
 	ACTION_NAMES,
 	applyStaffSettings,
@@ -10,7 +10,15 @@ import {
 	STAFF_PANEL_ID,
 	staffPanel,
 } from "@lib/staff";
-import { isStaffAction, isStaffLevel, type StaffAction, type StaffPatch } from "@testify/shared";
+import {
+	isStaffAction,
+	isStaffLevel,
+	LIMITED_ACTIONS,
+	type LimitedAction,
+	STAFF_LIMITS,
+	type StaffAction,
+	type StaffPatch,
+} from "@testify/shared";
 
 export default defineButton({
 	id: STAFF_PANEL_ID,
@@ -35,6 +43,26 @@ export default defineButton({
 			return;
 		}
 
+		if (interaction.isButton() && context.action === "limits") {
+			const current = await readStaffOverview(guild);
+			await interaction.showModal(
+				modalForm({
+					id: STAFF_PANEL_ID,
+					action: "limits-save",
+					args: [ownerId],
+					title: `Limits per ${String(STAFF_LIMITS.windowMinutes)} minutes`,
+					fields: LIMITED_ACTIONS.map((action) => ({
+						id: action,
+						label: `${ACTION_NAMES[action]} (0 counts nothing)`,
+						value: String(current.limits[action]),
+						required: true,
+						maxLength: 3,
+					})),
+				}),
+			);
+			return;
+		}
+
 		let patch: StaffPatch;
 		let note: string;
 		let picked: StaffAction | undefined;
@@ -49,6 +77,16 @@ export default defineButton({
 			patch = { actions: { [first]: second } };
 			note = `${ACTION_NAMES[first]} is open to ${LEVEL_NAMES[second].toLowerCase()} and up.`;
 			picked = first;
+		} else if (interaction.isChannelSelectMenu() && context.action === "channel") {
+			const channelId = interaction.values[0] ?? null;
+			patch = { requestChannelId: channelId };
+			note =
+				channelId === null
+					? "No request channel: an action past its limit is refused until the window passes."
+					: `Requests past a limit go to <#${channelId}>.`;
+		} else if (interaction.isModalSubmit() && context.action === "limits-save") {
+			patch = { limits: limitsFrom((id) => interaction.fields.getTextInputValue(id)) };
+			note = "Limits are saved.";
 		} else if (interaction.isButton() && context.action === "toggle") {
 			const current = await readStaffOverview(guild);
 			patch = { enabled: !current.enabled };
@@ -63,3 +101,15 @@ export default defineButton({
 		await redrawPanel(interaction, staffPanel(saved, ownerId, { note, ...(picked === undefined ? {} : { picked }) }));
 	},
 });
+
+function limitsFrom(read: (id: string) => string): Record<LimitedAction, number> {
+	const limits = {} as Record<LimitedAction, number>;
+	for (const action of LIMITED_ACTIONS) {
+		const value = Number(read(action).trim());
+		if (!Number.isInteger(value) || value < 0 || value > STAFF_LIMITS.maxPerWindow) {
+			throw new UserFacingError(`Each limit is a whole number from 0 to ${String(STAFF_LIMITS.maxPerWindow)}.`);
+		}
+		limits[action] = value;
+	}
+	return limits;
+}

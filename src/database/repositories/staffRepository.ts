@@ -1,9 +1,12 @@
 import { StaffSettingsConfig, type StaffSettingsRecord } from "@database/models/staff.schema";
 import { ReadCache } from "@database/readCache.util";
 
-export type StoredStaffSettings = Pick<StaffSettingsRecord, "enabled" | "levels" | "actions">;
+export type StoredStaffSettings = Pick<
+	StaffSettingsRecord,
+	"enabled" | "levels" | "actions" | "limits" | "requestChannelId"
+>;
 
-const FIELDS = "enabled levels actions";
+const FIELDS = "enabled levels actions limits requestChannelId";
 
 /** Asked whenever somebody runs a moderation command they lack Discord's permission for, so it is cached. */
 const cache = new ReadCache<StoredStaffSettings | null>();

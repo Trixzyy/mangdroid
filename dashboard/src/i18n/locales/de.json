@@ -2210,6 +2210,8 @@
 			"refusalYouLack": "Der Person fehlte eine Berechtigung",
 			"refusalBotLacks": "Dem Bot fehlte eine Berechtigung",
 			"refusalCooldown": "Noch in der Abklingzeit",
+			"refusalStaffLimit": "Über dem Limit eines Teammitglieds",
+			"refusalStaffSuspended": "Teammitglied gesperrt",
 			"changes": "Änderungen im Dashboard",
 			"changesSummary": "{{number, number}} im Dashboard gespeicherte Änderungen, nach dem Bildschirm, auf dem sie gemacht wurden.",
 			"noChanges": "In diesem Zeitraum wurde im Dashboard nichts geändert.",
@@ -3647,6 +3649,14 @@
 		"actionRoles": "Rollen geben und nehmen",
 		"aboveBot": "{{roles}} stehen auf oder über der Rolle von {{bot}}, also kann er nicht gegen ihre Inhaber vorgehen. Schiebe die Rolle von {{bot}} unter Servereinstellungen → Rollen darüber.",
 		"stillHolding": "{{roles}} haben noch Discords eigene Moderationsberechtigungen, die die Prüfungen von {{bot}} umgehen. Entferne sie, sobald dein Team die Befehle nutzt.",
-		"deletedRole": "eine gelöschte Rolle"
+		"deletedRole": "eine gelöschte Rolle",
+		"limits": "Limits pro Person",
+		"limitsBody": "Wie viele Aktionen jeder Art eine Person in {{minutes}} Minuten ausführen darf. Danach wartet die nächste, bis ein anderes Teammitglied auf ihrer Stufe oder höher sie freigibt. Administratoren bekommen doppelt so viele, der Eigentümer wird nie gezählt, und 0 zählt nichts.",
+		"requestChannel": "Wohin Anfragen gehen",
+		"requestChannelHint": "Wähle einen Kanal nur für das Team. Ohne Kanal wird eine Aktion über dem Limit abgelehnt, bis die Zeit um ist. Drei abgelehnte oder abgelaufene Anfragen in einer Stunde sperren die Person, die sie gestellt hat.",
+		"suspended": "Gesperrte Teammitglieder",
+		"suspendedBody": "Diese Personen können die Moderationsbefehle von {{bot}} hier nicht nutzen, bis ein Admin die Sperre aufhebt. Ihre Rollen bleiben unangetastet.",
+		"suspendedSince": "Gesperrt am {{date}}",
+		"lift": "Aufheben"
 	}
 }

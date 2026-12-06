@@ -16,6 +16,10 @@ const en = {
 	maintenance:
 		"The bot's owner has switched `/{name}` off for now. It may come back in the future, so try again later.",
 	cooldown: "Slow down — try again in {time}.",
+	staffLimitAsked:
+		"You have reached your limit for this in the last 10 minutes, so I have asked another member of staff to approve it in {channel}. It runs as soon as they do.",
+	staffLimitWait: "You have reached your limit for this in the last 10 minutes. Try again in a few minutes.",
+	staffSuspended: "Your use of the moderation commands is suspended in this server until an admin lifts it.",
 	ownerOnly: "This command is only for the bot owner. The attempt has been logged.",
 	notYours: "Only the person who ran the command can use these buttons.",
 	failureTitle: "That did not work",
@@ -62,6 +66,12 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"Der Betreiber des Bots hat `/{name}` vorerst ausgeschaltet. Er kommt vielleicht wieder, also versuch es später noch einmal.",
 		cooldown: "Langsam — versuch es in {time} noch einmal.",
+		staffLimitAsked:
+			"Du hast dein Limit dafür in den letzten 10 Minuten erreicht, also habe ich in {channel} ein anderes Teammitglied um Freigabe gebeten. Es wird ausgeführt, sobald es zustimmt.",
+		staffLimitWait:
+			"Du hast dein Limit dafür in den letzten 10 Minuten erreicht. Versuch es in ein paar Minuten noch einmal.",
+		staffSuspended:
+			"Deine Nutzung der Moderationsbefehle ist auf diesem Server gesperrt, bis ein Admin die Sperre aufhebt.",
 		ownerOnly: "Dieser Befehl ist nur für den Betreiber des Bots. Der Versuch wurde protokolliert.",
 		notYours: "Nur wer den Befehl ausgeführt hat, kann diese Schaltflächen benutzen.",
 		failureTitle: "Das hat nicht geklappt",
@@ -103,6 +113,11 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"El dueño del bot ha desactivado `/{name}` por ahora. Puede que vuelva más adelante, así que inténtalo de nuevo más tarde.",
 		cooldown: "Más despacio: vuelve a intentarlo en {time}.",
+		staffLimitAsked:
+			"Has alcanzado tu límite para esto en los últimos 10 minutos, así que he pedido a otro miembro del equipo que lo apruebe en {channel}. Se hará en cuanto lo apruebe.",
+		staffLimitWait: "Has alcanzado tu límite para esto en los últimos 10 minutos. Vuelve a intentarlo en unos minutos.",
+		staffSuspended:
+			"Tu uso de los comandos de moderación está suspendido en este servidor hasta que un administrador lo levante.",
 		ownerOnly: "Este comando es solo para el dueño del bot. El intento ha quedado registrado.",
 		notYours: "Solo quien usó el comando puede usar estos botones.",
 		failureTitle: "Eso no funcionó",
@@ -143,6 +158,12 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"Le propriétaire du bot a désactivé `/{name}` pour l’instant. Elle reviendra peut-être, alors réessayez plus tard.",
 		cooldown: "Doucement : réessayez dans {time}.",
+		staffLimitAsked:
+			"Vous avez atteint votre limite pour ceci ces 10 dernières minutes, j’ai donc demandé à un autre membre de l’équipe de l’approuver dans {channel}. L’action sera faite dès qu’il l’approuve.",
+		staffLimitWait:
+			"Vous avez atteint votre limite pour ceci ces 10 dernières minutes. Réessayez dans quelques minutes.",
+		staffSuspended:
+			"Votre accès aux commandes de modération est suspendu sur ce serveur jusqu’à ce qu’un administrateur le rétablisse.",
 		ownerOnly: "Cette commande est réservée au propriétaire du bot. La tentative a été enregistrée.",
 		notYours: "Seule la personne qui a lancé la commande peut utiliser ces boutons.",
 		failureTitle: "Ça n’a pas marché",
@@ -183,6 +204,11 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"Il proprietario del bot ha disattivato `/{name}` per ora. Potrebbe tornare in futuro, quindi riprova più tardi.",
 		cooldown: "Rallenta: riprova tra {time}.",
+		staffLimitAsked:
+			"Hai raggiunto il tuo limite per questa azione negli ultimi 10 minuti, quindi ho chiesto a un altro membro dello staff di approvarla in {channel}. Verrà eseguita appena la approva.",
+		staffLimitWait: "Hai raggiunto il tuo limite per questa azione negli ultimi 10 minuti. Riprova tra qualche minuto.",
+		staffSuspended:
+			"Il tuo uso dei comandi di moderazione è sospeso in questo server finché un amministratore non lo ripristina.",
 		ownerOnly: "Questo comando è solo per il proprietario del bot. Il tentativo è stato registrato.",
 		notYours: "Solo chi ha eseguito il comando può usare questi pulsanti.",
 		failureTitle: "Non ha funzionato",
@@ -222,6 +248,10 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenanceTitle: "Эта команда на обслуживании",
 		maintenance: "Владелец бота пока выключил `/{name}`. Возможно, она вернётся, так что попробуйте позже.",
 		cooldown: "Не так быстро — попробуйте снова через {time}.",
+		staffLimitAsked:
+			"Вы достигли своего лимита на это за последние 10 минут, поэтому я попросил другого модератора одобрить действие в {channel}. Оно выполнится сразу после одобрения.",
+		staffLimitWait: "Вы достигли своего лимита на это за последние 10 минут. Попробуйте снова через несколько минут.",
+		staffSuspended: "Ваш доступ к командам модерации на этом сервере приостановлен, пока администратор его не вернёт.",
 		ownerOnly: "Эта команда только для владельца бота. Попытка записана.",
 		notYours: "Эти кнопки может использовать только тот, кто запустил команду.",
 		failureTitle: "Не получилось",
@@ -260,6 +290,11 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"De eigenaar van de bot heeft `/{name}` voorlopig uitgezet. Hij komt misschien terug, dus probeer het later opnieuw.",
 		cooldown: "Rustig aan — probeer het over {time} opnieuw.",
+		staffLimitAsked:
+			"Je hebt je limiet hiervoor in de laatste 10 minuten bereikt, dus ik heb een ander staflid in {channel} gevraagd het goed te keuren. Het gebeurt zodra die dat doet.",
+		staffLimitWait:
+			"Je hebt je limiet hiervoor in de laatste 10 minuten bereikt. Probeer het over een paar minuten opnieuw.",
+		staffSuspended: "Je gebruik van de moderatiecommando’s is op deze server geschorst tot een admin dat opheft.",
 		ownerOnly: "Deze opdracht is alleen voor de eigenaar van de bot. De poging is vastgelegd.",
 		notYours: "Alleen wie de opdracht heeft uitgevoerd, kan deze knoppen gebruiken.",
 		failureTitle: "Dat lukte niet",
@@ -299,6 +334,10 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"ボットのオーナーが `/{name}` をしばらくオフにしています。今後戻る可能性があるので、後でもう一度お試しください。",
 		cooldown: "少し待ってください。{time} 後にもう一度お試しください。",
+		staffLimitAsked:
+			"過去10分間の上限に達したため、{channel} で別のスタッフに承認を依頼しました。承認されるとすぐに実行されます。",
+		staffLimitWait: "過去10分間の上限に達しました。数分後にもう一度お試しください。",
+		staffSuspended: "このサーバーでのモデレーションコマンドの利用は、管理者が解除するまで停止されています。",
 		ownerOnly: "このコマンドはボットのオーナー専用です。この試みは記録されました。",
 		notYours: "これらのボタンは、コマンドを実行した人だけが使えます。",
 		failureTitle: "うまくいきませんでした",

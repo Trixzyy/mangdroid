@@ -8,6 +8,8 @@ const settings: StaffSettings = {
 	enabled: true,
 	levels: { helper: [HELPERS], moderator: [], senior: [SENIORS], admin: [] },
 	actions: { ...DEFAULT_STAFF.actions },
+	limits: { ...DEFAULT_STAFF.limits },
+	requestChannelId: null,
 };
 
 describe("who a staff level lets through", () => {

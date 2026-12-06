@@ -16,6 +16,7 @@ import { casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.ut
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
 import { staffActionFor, staffCovers } from "@lib/staff/staffAccess.util";
+import { judgeStaffAction } from "@lib/staff/staffLimits.util";
 import { type CasinoGame, isAlwaysEnabled, isCasinoGame, type RefusalReason } from "@testify/shared";
 
 interface TitledRefusal {
@@ -124,7 +125,10 @@ export async function checkCommand(
 		}
 	}
 
-	return refused("cooldown", checkCooldown(interaction, command, client, language));
+	const cooling = refused("cooldown", checkCooldown(interaction, command, client, language));
+	if (cooling !== null) return cooling;
+
+	return staffLimit(client, interaction, command, subcommand?.name ?? null, language, interaction);
 }
 
 function lacking(language: BotLanguage, who: "youNeed" | "iNeed", missing: string[]): string {
@@ -221,7 +225,13 @@ export async function checkContextMenu(
 	}
 
 	const botMissing = interaction.appPermissions.missing(new PermissionsBitField(menu.botPermissions ?? []));
-	return botMissing.length > 0 ? lacking(language, "iNeed", botMissing) : null;
+	if (botMissing.length > 0) return lacking(language, "iNeed", botMissing);
+
+	const command = client.commands.get(menu.switchedBy);
+	const guild = client.guilds.cache.get(interaction.guildId);
+	if (command === undefined || guild === undefined) return null;
+	const limited = await staffLimit(client, { user: interaction.user, guild }, command, null, language, null);
+	return limited?.failure ?? null;
 }
 
 /** The gates `/play` passes, for a control anybody may press to queue music. */
@@ -288,6 +298,35 @@ function permissionsOf(member: NonNullable<CommandInput["member"]>): Permissions
 }
 
 /** A staff level stands in for the one Discord permission its action covers, unless a host switched anti-nuke off. */
+/** Counts a staff action against its taker's limit; past it the run becomes a request, or waits. */
+async function staffLimit(
+	client: TestifyClient,
+	interaction: { user: { id: string }; guild: CommandInput["guild"] },
+	command: Command,
+	subcommand: string | null,
+	language: BotLanguage,
+	input: CommandInput | null,
+): Promise<Refusal | null> {
+	const guild = interaction.guild;
+	if (client.featuresOff.has("anti-nuke") || guild === null || staffActionFor(command.name, subcommand) === null) {
+		return null;
+	}
+	const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+	if (member === null) return null;
+
+	const verdict = await judgeStaffAction({ client, input, command, subcommand, guild, member });
+	switch (verdict.kind) {
+		case "ok":
+			return null;
+		case "suspended":
+			return refused("staff_suspended", say(language, "staffSuspended"));
+		case "wait":
+			return refused("staff_limit", say(language, "staffLimitWait"));
+		case "asked":
+			return refused("staff_limit", say(language, "staffLimitAsked", { channel: `<#${verdict.channelId}>` }));
+	}
+}
+
 async function coveredByStaff(
 	client: TestifyClient,
 	guildId: string | null,

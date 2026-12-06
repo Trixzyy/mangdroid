@@ -122,6 +122,8 @@ export const REFUSAL_LABELS: Record<RefusalReason, TranslationKey> = {
 	you_lack: "owner.usageSections.refusalYouLack",
 	bot_lacks: "owner.usageSections.refusalBotLacks",
 	cooldown: "owner.usageSections.refusalCooldown",
+	staff_limit: "owner.usageSections.refusalStaffLimit",
+	staff_suspended: "owner.usageSections.refusalStaffSuspended",
 };
 
 export const MUSIC_REASON_LABELS: Record<MusicReason, TranslationKey> = {

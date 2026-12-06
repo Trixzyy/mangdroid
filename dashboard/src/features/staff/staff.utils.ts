@@ -1,6 +1,8 @@
 import {
+	type LimitedAction,
 	type RoleSummary,
 	STAFF_LEVELS,
+	STAFF_LIMITS,
 	type StaffAction,
 	type StaffLevel,
 	type StaffOverview,
@@ -57,12 +59,26 @@ export function patched(current: StaffOverview, patch: StaffPatch): StaffOvervie
 	for (const [action, level] of Object.entries(patch.actions ?? {})) {
 		if (level !== undefined) actions[action as StaffAction] = level;
 	}
+	const limits = { ...current.limits };
+	for (const [action, limit] of Object.entries(patch.limits ?? {})) {
+		if (limit !== undefined) limits[action as LimitedAction] = limit;
+	}
 	return {
 		...current,
 		enabled: patch.enabled ?? current.enabled,
 		levels: withLevels(current.levels, patch.levels),
 		actions,
+		limits,
+		requestChannelId: patch.requestChannelId === undefined ? current.requestChannelId : patch.requestChannelId,
 	};
+}
+
+/** A typed limit as the server takes it, or null for anything it would refuse. */
+export function limitFrom(text: string): number | null {
+	const value = Number(text.trim());
+	return text.trim() !== "" && Number.isInteger(value) && value >= 0 && value <= STAFF_LIMITS.maxPerWindow
+		? value
+		: null;
 }
 
 export function roleNames(roleIds: readonly string[], roles: readonly RoleSummary[], t: TFunction): string {

@@ -6,7 +6,12 @@ import { staff } from "@api/routes/staff";
 import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { getStaffSettings, saveStaffSettings } from "@database/repositories/staffRepository";
+import { liftSuspension } from "@database/repositories/staffRequestRepository";
 
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	listSuspensions: jest.fn(() => Promise.resolve([])),
+	liftSuspension: jest.fn(() => Promise.resolve(true)),
+}));
 jest.mock("@database/repositories/staffRepository", () => ({
 	getStaffSettings: jest.fn(() => Promise.resolve(null)),
 	saveStaffSettings: jest.fn(() => Promise.resolve({})),
@@ -109,5 +114,23 @@ describe("the staff level routes", () => {
 				summary: expect.stringContaining("Turned staff levels on") as unknown,
 			}),
 		);
+	});
+
+	it("saves the limits, refuses one past the cap, and lifts a suspension only while there is one", async () => {
+		expect((await send("PATCH", { limits: { ban: 101 } })).status).toBe(400);
+		expect((await send("PATCH", { limits: { ban: 1, kick: 0 } })).status).toBe(200);
+		expect(saveStaffSettings).toHaveBeenLastCalledWith(
+			GUILD,
+			expect.objectContaining({ limits: expect.objectContaining({ ban: 1, kick: 0, timeout: 10 }) as unknown }),
+			OWNER,
+		);
+
+		const lift = async (): Promise<Response> =>
+			app().request(`/guilds/${GUILD}/staff/suspensions/100000000000000004`, { method: "DELETE" });
+		expect((await lift()).status).toBe(200);
+		expect(liftSuspension).toHaveBeenCalledWith(GUILD, "100000000000000004", OWNER);
+
+		jest.mocked(liftSuspension).mockResolvedValueOnce(false);
+		expect((await lift()).status).toBe(404);
 	});
 });

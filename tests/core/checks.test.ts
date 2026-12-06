@@ -20,6 +20,9 @@ const findBlacklistEntry = jest.fn<Promise<{ reason: string; createdAt?: Date } 
 	Promise.resolve(null),
 );
 
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/staffRepository", () => ({
 	getStaffSettings: jest.fn(() =>
 		Promise.resolve({

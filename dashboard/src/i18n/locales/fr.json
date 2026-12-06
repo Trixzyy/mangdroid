@@ -2275,6 +2275,8 @@
 			"refusalYouLack": "Il manquait une permission à la personne",
 			"refusalBotLacks": "Il manquait une permission au bot",
 			"refusalCooldown": "Encore en délai de récupération",
+			"refusalStaffLimit": "Au-delà de la limite d’un modérateur",
+			"refusalStaffSuspended": "Modérateur suspendu",
 			"changes": "Modifications dans le tableau de bord",
 			"changesSummary": "{{number, number}} modifications enregistrées dans le tableau de bord, selon l’écran où elles ont été faites.",
 			"noChanges": "Rien n’a été modifié dans le tableau de bord sur cette période.",
@@ -3744,6 +3746,14 @@
 		"actionRoles": "Donner et retirer des rôles",
 		"aboveBot": "{{roles}} sont au niveau du rôle de {{bot}} ou au-dessus : il ne peut pas agir contre leurs détenteurs. Placez le rôle de {{bot}} au-dessus dans Paramètres du serveur → Rôles.",
 		"stillHolding": "{{roles}} ont encore les permissions de modération propres à Discord, qui contournent les vérifications de {{bot}}. Retirez-les dès que votre équipe utilise les commandes.",
-		"deletedRole": "un rôle supprimé"
+		"deletedRole": "un rôle supprimé",
+		"limits": "Limites par personne",
+		"limitsBody": "Combien d’actions de chaque type une personne peut faire en {{minutes}} minutes. Au-delà, la suivante attend qu’un autre membre de l’équipe de son niveau ou au-dessus l’approuve. Les administrateurs en ont deux fois plus, le propriétaire n’est jamais compté et 0 ne compte rien.",
+		"requestChannel": "Où vont les demandes",
+		"requestChannelHint": "Choisissez un salon réservé à l’équipe. Sans salon, une action au-delà de la limite est refusée jusqu’à ce que le temps passe. Trois demandes refusées ou expirées en une heure suspendent la personne qui les a faites.",
+		"suspended": "Membres de l’équipe suspendus",
+		"suspendedBody": "Ces personnes ne peuvent pas utiliser les commandes de modération de {{bot}} ici tant qu’un administrateur ne lève pas la suspension. Leurs rôles ne sont pas touchés.",
+		"suspendedSince": "Suspendu le {{date}}",
+		"lift": "Lever"
 	}
 }
