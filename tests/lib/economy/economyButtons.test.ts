@@ -1,10 +1,7 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
-import heist from "@buttons/heist";
 import reset from "@buttons/reset";
 import shop from "@buttons/shop";
-import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
-import { activeHeists } from "@lib/economy/heistState.util";
 import { createMockClient, createMockGuild, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@core/checks", () => ({
@@ -66,20 +63,8 @@ function shopPress(action: string, section: string, selectedId: string): Promise
 	});
 }
 
-function formingHeist(): void {
-	activeHeists().set(GUILD, {
-		guildId: GUILD,
-		leaderId: USER_ID,
-		stake: 500,
-		participants: new Set([USER_ID, "300000000000000003"]),
-		startedAt: Date.now(),
-		messageId: null,
-	});
-}
-
 beforeEach(() => {
 	jest.clearAllMocks();
-	activeHeists().clear();
 });
 
 describe("the shop", () => {
@@ -121,48 +106,6 @@ describe("the shop", () => {
 
 		expect(repository.emptySlot).toHaveBeenCalledWith(expect.any(String), USER_ID, "house", "small_apartment");
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
-	});
-});
-
-describe("the heist", () => {
-	/** Start now stopped the timer that plays the heist and played nothing, so the server could never hold another. */
-	it("plays the heist when its leader presses Start now", async () => {
-		formingHeist();
-		const interaction = pressed();
-		const client = createMockClient();
-
-		await heist.run(interaction as never, { client, action: "start", args: [GUILD, USER_ID] });
-
-		expect(client.timers.stop).toHaveBeenCalledWith(`heist:${GUILD}`);
-		expect(interaction.followUp).toHaveBeenCalledTimes(1);
-		expect(activeHeists().has(GUILD)).toBe(false);
-	});
-
-	/** A join still reading the wallet when the heist played redrew the finished heist's message with its buttons back. */
-	it("refuses a join that lands after the heist has played, and redraws nothing", async () => {
-		formingHeist();
-		repository.findAccount.mockImplementationOnce(() => {
-			activeHeists().delete(GUILD);
-			return Promise.resolve({ wallet: 1_000, lastHeist: null });
-		});
-		const interaction = pressed({ user: { id: "500000000000000009" } });
-
-		await expect(
-			heist.run(interaction as never, { client: createMockClient(), action: "join", args: [GUILD] }),
-		).rejects.toEqual(new UserFacingError("That heist has already finished."));
-		expect(interaction.update).not.toHaveBeenCalled();
-	});
-
-	/** Joining is a way in to the economy, so it is refused wherever `/heist` itself would be. */
-	it("asks the gates every control anybody may press asks", async () => {
-		formingHeist();
-		jest.mocked(checkOpenControl).mockResolvedValueOnce("The bot is paused.");
-		const interaction = pressed({ user: { id: "500000000000000009" } });
-
-		await expect(
-			heist.run(interaction as never, { client: createMockClient(), action: "join", args: [GUILD] }),
-		).rejects.toEqual(new UserFacingError("The bot is paused."));
-		expect(activeHeists().get(GUILD)?.participants.size).toBe(2);
 	});
 });
 

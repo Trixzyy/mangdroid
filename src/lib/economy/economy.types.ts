@@ -1,12 +1,12 @@
 import { type BOARD_KINDS, type SHOP_SECTIONS, type PET_RARITIES } from "@lib/economy/economy.constants";
 
-export interface HeistState {
+/** What the heist's own message shows; read afresh from the database before every edit. */
+export interface HeistView {
 	guildId: string;
 	leaderId: string;
 	stake: number;
-	participants: Set<string>;
-	startedAt: number;
-	messageId: string | null;
+	crew: string[];
+	startsAt: number;
 }
 
 export type BoardKind = (typeof BOARD_KINDS)[number];

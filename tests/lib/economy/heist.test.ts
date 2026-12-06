@@ -1,0 +1,284 @@
+import heistButton from "@buttons/heist";
+import { checkOpenControl } from "@core/checks";
+import { UserFacingError } from "@core/errors";
+import { type HeistRecord } from "@database/models/heist.schema";
+import { beginHeist, callOffHeist, playHeist, recoverHeists } from "@lib/economy/heistActions.util";
+import { redrawOnce } from "@lib/economy/heistRedraw.util";
+import { createMockClient } from "@tests/helpers/mocks";
+
+/** An in-memory economy and heist store with the same atomic rules the real queries have, and a pause in every call. */
+const wallets = new Map<string, number>();
+const heists = new Map<string, HeistRecord>();
+const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+jest.mock("@core/checks", () => ({
+	...jest.requireActual<object>("@core/checks"),
+	checkOpenControl: jest.fn(() => Promise.resolve(null)),
+}));
+jest.mock("@database/repositories/economyRepository", () => ({
+	findAccount: jest.fn(async (_guild: string, userId: string) => {
+		await tick();
+		return { wallet: wallets.get(userId) ?? 0, lastHeist: null };
+	}),
+	debitWallet: jest.fn(async (_guild: string, userId: string, amount: number) => {
+		await tick();
+		const wallet = wallets.get(userId) ?? 0;
+		if (wallet < amount) return null;
+		wallets.set(userId, wallet - amount);
+		return { wallet: wallet - amount };
+	}),
+	adjustWallet: jest.fn(async (_guild: string, userId: string, delta: number) => {
+		await tick();
+		wallets.set(userId, (wallets.get(userId) ?? 0) + delta);
+		return {};
+	}),
+	setCooldown: jest.fn(() => Promise.resolve()),
+	incrementCounters: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("@database/repositories/heistRepository", () => {
+	const copy = (record: HeistRecord | undefined): HeistRecord | null =>
+		record === undefined ? null : { ...record, crew: [...record.crew] };
+	const take = async (guildId: string, userId: string): Promise<boolean> => {
+		await tick();
+		const record = heists.get(guildId);
+		const before = record?.crew.length ?? 0;
+		if (record !== undefined) record.crew = record.crew.filter((member) => member.userId !== userId);
+		return (record?.crew.length ?? 0) < before;
+	};
+	return {
+		openHeist: jest.fn(async (start: Omit<HeistRecord, "crew">) => {
+			await tick();
+			if (heists.has(start.guildId)) return null;
+			const record = {
+				...start,
+				messageId: "700000000000000001",
+				status: "forming",
+				crew: [{ userId: start.leaderId, joinedAt: new Date() }],
+			} as HeistRecord;
+			heists.set(start.guildId, record);
+			return copy(record);
+		}),
+		findHeist: jest.fn(async (guildId: string) => {
+			await tick();
+			return copy(heists.get(guildId));
+		}),
+		listHeists: jest.fn(() => Promise.resolve([...heists.values()].map((record) => copy(record)))),
+		joinCrew: jest.fn(async (guildId: string, userId: string, max: number) => {
+			await tick();
+			const record = heists.get(guildId);
+			if (record?.status !== "forming" || record.crew.length >= max) return null;
+			if (record.crew.some((member) => member.userId === userId)) return null;
+			record.crew.push({ userId, joinedAt: new Date() });
+			return copy(record);
+		}),
+		claimHeist: jest.fn(async (guildId: string) => {
+			await tick();
+			const record = heists.get(guildId);
+			if (record?.status !== "forming") return null;
+			record.status = "playing";
+			return copy(record);
+		}),
+		takeFromCrew: jest.fn(take),
+		deleteHeist: jest.fn(async (guildId: string) => {
+			await tick();
+			heists.delete(guildId);
+		}),
+		refundHeist: jest.fn(async (guildId: string) => {
+			const record = heists.get(guildId);
+			for (const { userId } of [...(record?.crew ?? [])]) {
+				if (await take(guildId, userId)) wallets.set(userId, (wallets.get(userId) ?? 0) + (record?.stake ?? 0));
+			}
+			heists.delete(guildId);
+			return [];
+		}),
+	};
+});
+
+const GUILD = "900000000000000001";
+const LEADER = "100000000000000001";
+const STAKE = 500;
+
+/** A channel that records each edit, and how many were in flight at once. */
+function channelClient() {
+	let inFlight = 0;
+	let peak = 0;
+	const edits: { crew: string }[] = [];
+	const sent: unknown[] = [];
+	const channel = {
+		isTextBased: () => true,
+		isSendable: () => true,
+		send: jest.fn((message: unknown) => {
+			sent.push(message);
+			return Promise.resolve({});
+		}),
+		messages: {
+			edit: jest.fn(
+				async (_id: string, message: { embeds: { data: { fields?: { name: string; value: string }[] } }[] }) => {
+					inFlight += 1;
+					peak = Math.max(peak, inFlight);
+					await new Promise((resolve) => setTimeout(resolve, 5));
+					const crew = message.embeds[0]?.data.fields?.find((field) => field.name === "In the crew")?.value ?? "";
+					edits.push({ crew });
+					inFlight -= 1;
+				},
+			),
+		},
+	};
+	const client = createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as never);
+	return { client, channel, edits, sent, peak: () => peak };
+}
+
+function press(client: unknown, userId: string, action = "join", args: string[] = [GUILD]) {
+	const interaction = {
+		user: { id: userId },
+		isButton: () => true,
+		deferUpdate: jest.fn(() => Promise.resolve()),
+		followUp: jest.fn(() => Promise.resolve()),
+	};
+	return { interaction, run: heistButton.run(interaction as never, { client: client as never, action, args }) };
+}
+
+async function forming(client: never): Promise<void> {
+	wallets.set(LEADER, STAKE);
+	await beginHeist({ guildId: GUILD, channelId: "400000000000000001", leaderId: LEADER, stake: STAKE });
+	void client;
+}
+
+beforeEach(() => {
+	wallets.clear();
+	heists.clear();
+	jest.clearAllMocks();
+});
+
+describe("a heist forming", () => {
+	/** Every join raced to edit the message with its own snapshot, so a stale crew list could win, and the limit could be passed. */
+	it("takes a crowd of 25 pressing at once in order: a full crew, nobody charged who is not in, one edit at a time", async () => {
+		const { client, edits, peak } = channelClient();
+		await forming(client as never);
+		const joiners = Array.from({ length: 25 }, (_, index) => String(500000000000000000n + BigInt(index)));
+		for (const userId of joiners) wallets.set(userId, 1_000);
+
+		const presses = joiners.map((userId) => press(client, userId));
+		const settled = await Promise.allSettled(presses.map((pressed) => pressed.run));
+
+		const crew = heists.get(GUILD)?.crew.map((member) => member.userId) ?? [];
+		expect(crew).toHaveLength(5);
+		expect(settled.filter((result) => result.status === "fulfilled")).toHaveLength(4);
+		// Everybody turned away has every coin back; everybody in has the stake held.
+		for (const userId of joiners) expect(wallets.get(userId)).toBe(crew.includes(userId) ? 500 : 1_000);
+		expect(peak()).toBe(1);
+		expect(edits.length).toBeLessThan(25);
+		expect(edits.at(-1)?.crew.split(", ")).toHaveLength(5);
+		// Every press was answered before anything else was asked.
+		for (const { interaction } of presses) expect(interaction.deferUpdate).toHaveBeenCalled();
+	});
+
+	it("tells whoever got in, privately, that their stake is held", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		wallets.set("300000000000000003", 600);
+
+		const { interaction, run } = press(client, "300000000000000003");
+		await run;
+
+		expect(interaction.followUp).toHaveBeenCalledWith(
+			expect.objectContaining({ content: expect.stringMatching(/held until the heist plays/) }),
+		);
+		expect(wallets.get("300000000000000003")).toBe(100);
+	});
+
+	it("refuses somebody who cannot cover the stake, and asks the open-control gates first", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+
+		await expect(press(client, "300000000000000003").run).rejects.toThrow(/need \*\*500\*\*/);
+
+		jest.mocked(checkOpenControl).mockResolvedValueOnce("The bot is paused.");
+		await expect(press(client, "300000000000000004").run).rejects.toEqual(new UserFacingError("The bot is paused."));
+	});
+
+	it("lets only its leader start it or call it off", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+
+		await expect(press(client, "300000000000000003", "start", [GUILD, LEADER]).run).rejects.toThrow(/only the person/i);
+		await expect(press(client, "300000000000000003", "calloff", [GUILD, LEADER]).run).rejects.toThrow(/only/i);
+		expect(heists.get(GUILD)?.status).toBe("forming");
+	});
+
+	it("refuses a second heist in the same server, and frees the slot when the leader cannot pay", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		await expect(
+			beginHeist({ guildId: GUILD, channelId: "4", leaderId: "300000000000000003", stake: STAKE }),
+		).rejects.toThrow(/already being organised/);
+
+		heists.clear();
+		await expect(
+			beginHeist({ guildId: GUILD, channelId: "4", leaderId: "300000000000000003", stake: STAKE }),
+		).rejects.toThrow(/need/);
+		expect(heists.has(GUILD)).toBe(false);
+	});
+});
+
+describe("a heist ending", () => {
+	/** The stake was only taken at the end, so anybody who had spent it meanwhile was dropped and paid nothing. */
+	it("pays everybody who joined, even somebody who spent the rest of their wallet meanwhile", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		wallets.set("300000000000000003", 500);
+		await press(client, "300000000000000003").run;
+		wallets.set("300000000000000003", 0);
+
+		await playHeist(client, GUILD, () => 0);
+
+		expect(wallets.get(LEADER)).toBeGreaterThan(STAKE);
+		expect(wallets.get("300000000000000003")).toBeGreaterThan(STAKE);
+		expect(heists.has(GUILD)).toBe(false);
+	});
+
+	it("plays once when the timer and Start now arrive together", async () => {
+		const { client, sent } = channelClient();
+		await forming(client as never);
+		wallets.set("300000000000000003", 500);
+		await press(client, "300000000000000003").run;
+
+		await Promise.all([playHeist(client, GUILD, () => 0), playHeist(client, GUILD, () => 0)]);
+
+		expect(sent).toHaveLength(1);
+	});
+
+	it("gives every stake back when it is called off, or too few joined, or the bot restarted", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		expect(wallets.get(LEADER)).toBe(0);
+		await playHeist(client, GUILD);
+		expect(wallets.get(LEADER)).toBe(STAKE);
+
+		await forming(client as never);
+		await callOffHeist(client, GUILD, "Changed their mind.");
+		expect(wallets.get(LEADER)).toBe(STAKE);
+
+		await forming(client as never);
+		await recoverHeists(client);
+		expect(wallets.get(LEADER)).toBe(STAKE);
+		expect(heists.size).toBe(0);
+	});
+});
+
+describe("redrawing a heist message", () => {
+	it("runs one draw at a time, and one more for everything that asked meanwhile", async () => {
+		let draws = 0;
+		let release: () => void = () => undefined;
+		const first = redrawOnce("k", async () => {
+			draws += 1;
+			if (draws === 1) await new Promise<void>((resolve) => (release = resolve));
+		});
+		const later = Array.from({ length: 10 }, () => redrawOnce("k", () => Promise.resolve(void (draws += 1))));
+		await Promise.all(later);
+		release();
+		await first;
+
+		expect(draws).toBe(2);
+	});
+});

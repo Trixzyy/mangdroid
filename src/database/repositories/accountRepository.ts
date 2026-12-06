@@ -16,6 +16,7 @@ import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
 import { Giveaway } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
+import { Heist } from "@database/models/heist.schema";
 import { Idea, IdeaSettingsConfig } from "@database/models/idea.schema";
 import { MemberDays, MemberMoves } from "@database/models/insights.schema";
 import { InviteJoin, InviteSettingsConfig } from "@database/models/invite.schema";
@@ -70,6 +71,7 @@ export const ERASURE = {
 	dashboardsession: { userId: "delete" },
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
+	heists: { leaderId: "anonymise", "crew.userId": "remove" },
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
 	goodbyesettings: { updatedBy: "anonymise" },
 	guildChannelSchema: { userId: "anonymise" },
@@ -202,6 +204,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Giveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
 		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
 		RouletteRound.updateMany({ hostId: userId }, { $set: { hostId: gone, hostName: name } }).exec(),
+		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
+		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),
 		RouletteRound.updateMany(
 			{ [`players.${userId}`]: { $exists: true } },
 			{ $unset: { [`players.${userId}`]: 1 } },

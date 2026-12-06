@@ -1,10 +1,10 @@
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { getOrCreateAccount } from "@database/repositories/economyRepository";
+import { setHeistMessage } from "@database/repositories/heistRepository";
 import { reply } from "@lib/discord";
-import { activeHeists, finishHeist, type HeistState, heistForming } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
+import { beginHeist, heistForming, heistTimer, playHeist, viewOf } from "@lib/economy";
+import { formatNumber } from "@lib/format";
 
 const MIN_STAKE = 100;
 const DEFAULT_STAKE = 500;
@@ -26,43 +26,19 @@ export default defineCommand({
 
 	async run(interaction, client) {
 		const guild = inGuild(interaction);
-		const account = await getOrCreateAccount(guild.id, interaction.user.id);
-		const now = Date.now();
+		const channelId = interaction.channel?.id;
+		if (channelId === undefined) throw new UserFacingError("Start a heist in a channel of this server.");
 
-		if (account.lastHeist !== null) {
-			const readyAt = account.lastHeist.getTime() + ECONOMY_COOLDOWNS.heist;
-			if (now < readyAt) {
-				throw new UserFacingError(`The heat has not died down. Try again in **${formatDuration(readyAt - now)}**.`);
-			}
-		}
-
-		const heists = activeHeists();
-		if (heists.has(guild.id)) throw new UserFacingError("A heist is already being organised in this server.");
-
-		const stake = interaction.options.getInteger("stake") ?? DEFAULT_STAKE;
-		if (account.wallet < stake) {
-			throw new UserFacingError(`You need **${formatNumber(stake)}** in your wallet to start this.`);
-		}
-
-		const state: HeistState = {
+		const record = await beginHeist({
 			guildId: guild.id,
+			channelId,
 			leaderId: interaction.user.id,
-			stake,
-			participants: new Set([interaction.user.id]),
-			startedAt: now,
-			messageId: null,
-		};
-		heists.set(guild.id, state);
+			stake: interaction.options.getInteger("stake") ?? DEFAULT_STAKE,
+		});
 
-		await reply(interaction, { ...heistForming(state), allowedMentions: { parse: [] } });
-		state.messageId = (await interaction.fetchReply()).id;
+		await reply(interaction, { ...heistForming(viewOf(record)), allowedMentions: { parse: [] } });
+		await setHeistMessage(guild.id, (await interaction.fetchReply()).id);
 
-		client.timers.after(`heist:${guild.id}`, ECONOMY.heistJoinWindowMs, () =>
-			finishHeist(guild.id, async (message) => {
-				// A message somebody deleted has no buttons left to take away.
-				await interaction.editReply({ components: [] }).catch(() => undefined);
-				return interaction.followUp({ ...message, allowedMentions: { parse: [] } });
-			}),
-		);
+		client.timers.after(heistTimer(guild.id), ECONOMY.heistJoinWindowMs, () => playHeist(client, guild.id));
 	},
 });

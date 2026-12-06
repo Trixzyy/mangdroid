@@ -4,7 +4,7 @@ export * from "./economy.constants";
 export * from "./economy.types";
 export * from "./economyActions.util";
 export * from "./heistActions.util";
-export * from "./heistState.util";
+export * from "./heistRedraw.util";
 export * from "./inventoryScreen.util";
 export * from "./leaderboardActions.util";
 export * from "./lotteryActions.util";

@@ -13,6 +13,7 @@ import { purgeCommandToggles } from "@database/repositories/commandToggleReposit
 import { purgeCounting } from "@database/repositories/countingRepository";
 import { purgeDashboardAccess } from "@database/repositories/dashboardAccessRepository";
 import { purgeGoodbye } from "@database/repositories/goodbyeRepository";
+import { purgeHeists } from "@database/repositories/heistRepository";
 import { purgeIdeas } from "@database/repositories/ideaRepository";
 import { purgeInvites } from "@database/repositories/inviteRepository";
 import { purgeWarnLadder } from "@database/repositories/moderationRepository";
@@ -37,6 +38,7 @@ import { purgeWelcome } from "@database/repositories/welcomeRepository";
 export async function purgeGuild(guildId: string): Promise<void> {
 	await Promise.all([
 		purgeAfk(guildId),
+		purgeHeists(guildId),
 		purgeAppeals(guildId),
 		purgeModmail(guildId),
 		purgeInvites(guildId),
