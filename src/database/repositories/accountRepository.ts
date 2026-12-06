@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { AfkStatus } from "@database/models/afk.schema";
 import { AntiNukeSettingsConfig } from "@database/models/antiNuke.schema";
+import { AntiNukeIncidentModel } from "@database/models/antiNukeIncident.schema";
+import { AntiNukeSnapshotModel } from "@database/models/antiNukeSnapshot.schema";
 import { Appeal, AppealSettingsConfig } from "@database/models/appeal.schema";
 import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
@@ -100,7 +102,9 @@ export const ERASURE = {
 	noticereaders: { userId: "delete" },
 	Profile: { userId: "delete" },
 	raidsettings: { updatedBy: "anonymise" },
+	antinukeincidents: { executorId: "keep", "items.targetId": "keep", undoneBy: "anonymise" },
 	antinukesettings: { updatedBy: "anonymise", trustedUserIds: "remove" },
+	antinukesnapshots: { "holders.memberIds": "remove" },
 	staffrequests: { requesterId: "delete", decidedBy: "anonymise" },
 	staffsettings: { updatedBy: "anonymise" },
 	staffsuspensions: { userId: "keep", liftedBy: "anonymise" },
@@ -242,6 +246,14 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		StaffSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		AntiNukeSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		AntiNukeSettingsConfig.updateMany({ trustedUserIds: userId }, { $pull: { trustedUserIds: userId } }).exec(),
+		AntiNukeIncidentModel.updateMany(
+			{ undoneBy: userId },
+			{ $set: { undoneBy: null, undoneByName: DELETED_USER_NAME } },
+		).exec(),
+		AntiNukeSnapshotModel.updateMany(
+			{ "holders.memberIds": userId },
+			{ $pull: { "holders.$[].memberIds": userId } },
+		).exec(),
 		RoleMenu.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ScheduledPost.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		StarboardSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

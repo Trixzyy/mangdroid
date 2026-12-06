@@ -6,15 +6,31 @@ import {
 	PermissionsBitField,
 	type Role,
 } from "discord.js";
+import {
+	addIncidentItems,
+	createIncident,
+	pauseSnapshot,
+	setIncidentStatus,
+} from "@database/repositories/antiNukeIncidentRepository";
 import { getAntiNukeSettings } from "@database/repositories/antiNukeRepository";
-import { antiNukeAlert, observeCase, respond } from "@lib/antiNuke/antiNukeActions.util";
+import { antiNukeAlert, observeCase, respond, undoneMessage } from "@lib/antiNuke/antiNukeActions.util";
 import { contain } from "@lib/antiNuke/contain.util";
+import { undoIncident } from "@lib/antiNuke/undo.util";
 import { type Observed, Watch } from "@lib/antiNuke/watchdog.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { DEFAULT_ANTI_NUKE } from "@testify/shared";
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/antiNukeRepository", () => ({ getAntiNukeSettings: jest.fn() }));
+jest.mock("@database/repositories/antiNukeIncidentRepository", () => ({
+	createIncident: jest.fn(() => Promise.resolve({ id: "a".repeat(24) })),
+	addIncidentItems: jest.fn(() => Promise.resolve()),
+	pauseSnapshot: jest.fn(() => Promise.resolve()),
+	setIncidentStatus: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("@lib/antiNuke/undo.util", () => ({
+	undoIncident: jest.fn(() => Promise.resolve({ kind: "done", lines: ["Unbanned 5 members."] })),
+}));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve(null)) }));
 
 const GUILD = "900000000000000001";
@@ -93,7 +109,12 @@ function scene(setup: Setup = {}) {
 	return { client, guild, member: member as unknown as GuildMember & typeof member, send, ownerSend };
 }
 
-const ban: Observed = { executorId: ROGUE, kind: "removals", detail: "banned a member" };
+const ban: Observed = {
+	executorId: ROGUE,
+	kind: "removals",
+	detail: "banned a member",
+	item: { type: "ban", targetId: "100000000000000077", name: "victim", data: null },
+};
 
 beforeEach(() => {
 	getSettings.mockResolvedValue({ ...DEFAULT_ANTI_NUKE, alertChannelId: ALERTS });
@@ -177,7 +198,7 @@ describe("respond", () => {
 
 	it("never punishes the owner, the trusted or the bot itself, and still tells", async () => {
 		const owner = scene();
-		const instant: Observed = { executorId: OWNER, kind: "instant", detail: "added a bot" };
+		const instant: Observed = { ...ban, executorId: OWNER, kind: "instant", detail: "added a bot" };
 		await respond(owner.client, owner.guild, instant, 0, new Watch());
 		expect(owner.guild.members.fetch).not.toHaveBeenCalled();
 		expect(owner.send).toHaveBeenCalled();
@@ -204,6 +225,66 @@ describe("respond", () => {
 		await respond(relaxed.client, relaxed.guild, { ...ban, kind: "instant" }, 0, new Watch());
 		expect(relaxed.member.roles.remove).not.toHaveBeenCalled();
 		expect(relaxed.ownerSend).toHaveBeenCalled();
+	});
+});
+
+describe("incidents", () => {
+	const INCIDENT = "a".repeat(24);
+
+	/** Undo can only put back what was written down, so the actions before the trip go in and so do the ones after. */
+	it("writes the burst down at the trip, adds what follows, and pauses the snapshot", async () => {
+		const { client, guild, send } = scene();
+		const watch = new Watch();
+		for (let second = 0; second < 5; second++) await respond(client, guild, ban, second, watch);
+
+		expect(createIncident).toHaveBeenCalledTimes(1);
+		expect(createIncident).toHaveBeenCalledWith(
+			GUILD,
+			expect.objectContaining({ status: "containing", executorId: ROGUE, items: expect.any(Array) }),
+		);
+		const [, created] = jest.mocked(createIncident).mock.calls[0] as unknown as [string, { items: unknown[] }];
+		expect(created.items).toHaveLength(5);
+		expect(setIncidentStatus).toHaveBeenCalledWith(INCIDENT, "contained");
+		expect(pauseSnapshot).toHaveBeenCalledWith(GUILD, new Date(4 + 2 * 60 * 60 * 1000));
+		expect(JSON.stringify(send.mock.calls[0])).toContain(`antiundo:plan:${GUILD}:${INCIDENT}`);
+
+		await respond(client, guild, ban, 6, watch);
+		expect(addIncidentItems).toHaveBeenCalledWith(INCIDENT, [expect.objectContaining({ type: "ban" })]);
+		expect(createIncident).toHaveBeenCalledTimes(1);
+	});
+
+	it("still contains and alerts, without a button, when the record cannot be written", async () => {
+		jest.mocked(createIncident).mockRejectedValueOnce(new Error("database down"));
+		const { client, guild, member, send } = scene();
+		await respond(client, guild, { ...ban, kind: "instant" }, 0, new Watch());
+		expect(member.roles.remove).toHaveBeenCalled();
+		expect(JSON.stringify(send.mock.calls[0])).not.toContain("antiundo");
+	});
+
+	it("undoes on its own after the delay only when the server switched that on", async () => {
+		jest.useFakeTimers();
+		try {
+			const off = scene();
+			await respond(off.client, off.guild, { ...ban, kind: "instant" }, 0, new Watch());
+			jest.advanceTimersByTime(60_000);
+			expect(undoIncident).not.toHaveBeenCalled();
+
+			getSettings.mockResolvedValue({ ...DEFAULT_ANTI_NUKE, alertChannelId: ALERTS, autoUndo: true });
+			const on = scene();
+			await respond(on.client, on.guild, { ...ban, executorId: "100000000000000006", kind: "instant" }, 0, new Watch());
+			jest.advanceTimersByTime(29_000);
+			expect(undoIncident).not.toHaveBeenCalled();
+			jest.advanceTimersByTime(1_000);
+			expect(undoIncident).toHaveBeenCalledWith(on.client, on.guild, INCIDENT, expect.objectContaining({ id: BOT }));
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	it("says what an undo did, pinging nobody", () => {
+		const message = undoneMessage(["Unbanned 5 members."], "by kit");
+		expect(message.allowedMentions).toEqual({ parse: [] });
+		expect(JSON.stringify(message.embeds)).toContain("Unbanned 5 members.");
 	});
 });
 

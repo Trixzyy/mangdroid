@@ -1,5 +1,8 @@
+import mongoose, { type Model } from "mongoose";
+import { ReadCache } from "@database/readCache.util";
 import { purgeAfk } from "@database/repositories/afkRepository";
 import { purgeAntiLink } from "@database/repositories/antiLinkRepository";
+import { purgeAntiNukeRecords } from "@database/repositories/antiNukeIncidentRepository";
 import { purgeAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { purgeAppeals } from "@database/repositories/appealRepository";
 import { purgeAuditLog } from "@database/repositories/auditLogRepository";
@@ -56,6 +59,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeRaidSettings(guildId),
 		purgeStaffSettings(guildId),
 		purgeAntiNukeSettings(guildId),
+		purgeAntiNukeRecords(guildId),
 		purgeStaffRequests(guildId),
 		purgeAntiLink(guildId),
 		purgeAuditLog(guildId),
@@ -81,4 +85,36 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeDashboardAccess(guildId),
 		purgeTheme(guildId),
 	]);
+}
+
+/** A field naming a channel or a role by id, as `requireReach` reads one; a field whose name says neither is left. */
+const NAMES_A_PLACE = /(?:channel|role|category|parent)Ids?$/i;
+
+/** Every collection keyed by server, and its fields that hold a channel or role id, or a list of them. */
+export function remappablePaths(): { model: Model<unknown>; path: string; list: boolean }[] {
+	const found: { model: Model<unknown>; path: string; list: boolean }[] = [];
+	for (const name of mongoose.modelNames()) {
+		const model = mongoose.model(name) as Model<unknown>;
+		if (model.schema.pathType("guildId") !== "real") continue;
+		model.schema.eachPath((path, type) => {
+			if (!NAMES_A_PLACE.test(path)) return;
+			found.push({ model, path, list: type.instance === "Array" });
+		});
+	}
+	return found;
+}
+
+/** Points the bot's own settings at channels and roles made again under new ids; answers how many records changed. */
+export async function remapGuildIds(guildId: string, moved: ReadonlyMap<string, string>): Promise<number> {
+	let changed = 0;
+	for (const { model, path, list } of remappablePaths()) {
+		for (const [from, to] of moved) {
+			const result = await model
+				.updateMany({ guildId, [path]: from }, { $set: { [list ? `${path}.$` : path]: to } })
+				.exec();
+			changed += result.modifiedCount;
+		}
+	}
+	ReadCache.forgetGuild(guildId);
+	return changed;
 }

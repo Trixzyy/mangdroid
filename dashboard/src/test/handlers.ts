@@ -156,6 +156,15 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/raid-protection", () => HttpResponse.json(raidOverview)),
 	http.get("/api/guilds/:guildId/anti-nuke", () => HttpResponse.json(antiNukeOverview)),
 	http.patch("/api/guilds/:guildId/anti-nuke", () => HttpResponse.json(antiNukeOverview)),
+	http.get("/api/guilds/:guildId/anti-nuke/incidents/:incidentId/plan", () =>
+		HttpResponse.json({
+			plan: { unban: 5, roles: [], channels: ["general"], webhooks: 0, kicks: 0, pruned: false },
+			undoable: true,
+		}),
+	),
+	http.post("/api/guilds/:guildId/anti-nuke/incidents/:incidentId/undo", () =>
+		HttpResponse.json({ accepted: true }, { status: 202 }),
+	),
 	http.get("/api/guilds/:guildId/staff", () => HttpResponse.json(staffOverview)),
 	http.patch("/api/guilds/:guildId/staff", () => HttpResponse.json(staffOverview)),
 	http.delete("/api/guilds/:guildId/staff/suspensions/:userId", () =>

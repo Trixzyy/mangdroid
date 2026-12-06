@@ -1,5 +1,6 @@
 import { type Guild, PermissionsBitField } from "discord.js";
 import { UserFacingError } from "@core/errors";
+import { listIncidents, type StoredIncident } from "@database/repositories/antiNukeIncidentRepository";
 import {
 	getAntiNukeSettings,
 	saveAntiNukeSettings,
@@ -7,6 +8,7 @@ import {
 } from "@database/repositories/antiNukeRepository";
 import { missingToPost } from "@lib/discord/channels.util";
 import {
+	type AntiNukeIncident,
 	type AntiNukeOverview,
 	type AntiNukePatch,
 	type AntiNukeSettings,
@@ -21,6 +23,8 @@ export const WATCHDOG_NEEDS = [
 	"ManageWebhooks",
 	"KickMembers",
 	"ModerateMembers",
+	"BanMembers",
+	"ManageChannels",
 ] as const;
 
 export function normaliseAntiNuke(stored: StoredAntiNuke | null): AntiNukeSettings {
@@ -30,6 +34,7 @@ export function normaliseAntiNuke(stored: StoredAntiNuke | null): AntiNukeSettin
 		alertChannelId: stored?.alertChannelId ?? null,
 		trustedUserIds: [...(stored?.trustedUserIds ?? [])],
 		trustedRoleIds: [...(stored?.trustedRoleIds ?? [])],
+		autoUndo: stored?.autoUndo ?? DEFAULT_ANTI_NUKE.autoUndo,
 	};
 }
 
@@ -37,13 +42,38 @@ export async function readAntiNuke(guildId: string): Promise<AntiNukeSettings> {
 	return normaliseAntiNuke(await getAntiNukeSettings(guildId));
 }
 
-export function antiNukeOverviewOf(guild: Guild, settings: AntiNukeSettings): AntiNukeOverview {
+export function incidentView(stored: StoredIncident): AntiNukeIncident {
+	const counts: AntiNukeIncident["counts"] = {};
+	for (const item of stored.items) counts[item.type] = (counts[item.type] ?? 0) + 1;
+	return {
+		id: stored.id,
+		executorId: stored.executorId,
+		executorName: stored.executorName,
+		detail: stored.detail,
+		status: stored.status,
+		at: new Date(stored.createdAt).toISOString(),
+		counts,
+		undoneByName: stored.undoneByName,
+		result: stored.result,
+	};
+}
+
+export function antiNukeOverviewOf(
+	guild: Guild,
+	settings: AntiNukeSettings,
+	incidents: StoredIncident[] = [],
+): AntiNukeOverview {
 	const held = guild.members.me?.permissions ?? new PermissionsBitField();
-	return { ...settings, botMissing: held.missing(new PermissionsBitField([...WATCHDOG_NEEDS])) };
+	return {
+		...settings,
+		botMissing: held.missing(new PermissionsBitField([...WATCHDOG_NEEDS])),
+		incidents: incidents.map(incidentView),
+	};
 }
 
 export async function readAntiNukeOverview(guild: Guild): Promise<AntiNukeOverview> {
-	return antiNukeOverviewOf(guild, await readAntiNuke(guild.id));
+	const [settings, incidents] = await Promise.all([readAntiNuke(guild.id), listIncidents(guild.id)]);
+	return antiNukeOverviewOf(guild, settings, incidents);
 }
 
 export async function applyAntiNukeSettings(
@@ -72,6 +102,7 @@ export async function applyAntiNukeSettings(
 		alertChannelId: patch.alertChannelId === undefined ? current.alertChannelId : patch.alertChannelId,
 		trustedUserIds: [...new Set(patch.trustedUserIds ?? current.trustedUserIds)],
 		trustedRoleIds: [...new Set(patch.trustedRoleIds ?? current.trustedRoleIds)],
+		autoUndo: patch.autoUndo ?? current.autoUndo,
 	};
 	await saveAntiNukeSettings(guild.id, next, updatedBy);
 	return readAntiNukeOverview(guild);

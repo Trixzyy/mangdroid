@@ -4,12 +4,22 @@ import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { antiNuke } from "@api/routes/antiNuke";
 import { type TestifyClient } from "@core/client";
+import { findIncident } from "@database/repositories/antiNukeIncidentRepository";
 import { getAntiNukeSettings, saveAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
+import { undoIncident } from "@lib/antiNuke/undo.util";
 
 jest.mock("@database/repositories/antiNukeRepository", () => ({
 	getAntiNukeSettings: jest.fn(() => Promise.resolve(null)),
 	saveAntiNukeSettings: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("@database/repositories/antiNukeIncidentRepository", () => ({
+	listIncidents: jest.fn(() => Promise.resolve([])),
+	findIncident: jest.fn(() => Promise.resolve(null)),
+}));
+jest.mock("@lib/antiNuke/undo.util", () => ({
+	...jest.requireActual<object>("@lib/antiNuke/undo.util"),
+	undoIncident: jest.fn(() => Promise.resolve({ kind: "refused" })),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 
@@ -43,8 +53,8 @@ function app(): Hono<ApiBindings> {
 	return instance;
 }
 
-async function send(method: string, body?: unknown): Promise<Response> {
-	return app().request(`/guilds/${GUILD}/anti-nuke`, {
+async function send(method: string, body?: unknown, path = ""): Promise<Response> {
+	return app().request(`/guilds/${GUILD}/anti-nuke${path}`, {
 		method,
 		headers: { "content-type": "application/json" },
 		...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -64,7 +74,8 @@ describe("the anti-nuke routes", () => {
 		expect(await response.json()).toMatchObject({
 			enabled: true,
 			tier: "balanced",
-			botMissing: ["KickMembers", "ManageWebhooks", "ModerateMembers"],
+			botMissing: ["KickMembers", "BanMembers", "ManageChannels", "ManageWebhooks", "ModerateMembers"],
+			incidents: [],
 		});
 	});
 
@@ -92,5 +103,43 @@ describe("the anti-nuke routes", () => {
 				summary: expect.stringContaining("Set anti-nuke to strict") as unknown,
 			}),
 		);
+	});
+
+	describe("undo", () => {
+		const INCIDENT = "e".repeat(24);
+		const stored = (status: string) => ({
+			id: INCIDENT,
+			guildId: GUILD,
+			executorName: "rogue",
+			status,
+			items: [{ type: "ban", targetId: "1", name: "a", data: null, at: new Date(0) }],
+		});
+
+		it("previews what would come back without doing it, and refuses an id that is not one", async () => {
+			jest.mocked(findIncident).mockResolvedValueOnce(stored("contained") as never);
+			const preview = await send("GET", undefined, `/incidents/${INCIDENT}/plan`);
+			expect(preview.status).toBe(200);
+			expect(await preview.json()).toMatchObject({ plan: { unban: 1 }, undoable: true });
+			expect(undoIncident).not.toHaveBeenCalled();
+
+			expect((await send("GET", undefined, "/incidents/nope/plan")).status).toBe(400);
+			expect((await send("GET", undefined, `/incidents/${INCIDENT}/plan`)).status).toBe(404);
+		});
+
+		/** The answer cannot wait for an undo that may take minutes, so it is accepted and run on. */
+		it("accepts an undo, runs it and writes it down, and refuses one already done", async () => {
+			jest.mocked(findIncident).mockResolvedValueOnce(stored("contained") as never);
+			const accepted = await send("POST", undefined, `/incidents/${INCIDENT}/undo`);
+			expect(accepted.status).toBe(202);
+			expect(undoIncident).toHaveBeenCalledWith(expect.anything(), expect.anything(), INCIDENT, {
+				id: OWNER,
+				name: "someone",
+			});
+			expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "antinuke.undo" }));
+
+			jest.mocked(findIncident).mockResolvedValueOnce(stored("undone") as never);
+			expect((await send("POST", undefined, `/incidents/${INCIDENT}/undo`)).status).toBe(409);
+			expect(undoIncident).toHaveBeenCalledTimes(1);
+		});
 	});
 });

@@ -3,10 +3,10 @@ import { ReadCache } from "@database/readCache.util";
 
 export type StoredAntiNuke = Pick<
 	AntiNukeSettingsRecord,
-	"enabled" | "tier" | "alertChannelId" | "trustedUserIds" | "trustedRoleIds"
+	"enabled" | "tier" | "alertChannelId" | "trustedUserIds" | "trustedRoleIds" | "autoUndo"
 >;
 
-const FIELDS = "enabled tier alertChannelId trustedUserIds trustedRoleIds";
+const FIELDS = "enabled tier alertChannelId trustedUserIds trustedRoleIds autoUndo";
 
 /** Read on every audit log entry in every server, so it is cached. */
 const cache = new ReadCache<StoredAntiNuke | null>();

@@ -19,7 +19,7 @@ const OWNER = "100000000000000001";
 const FRIEND = "100000000000000002";
 const MODS = "300000000000000002";
 const ADMIN = new PermissionsBitField([PermissionFlagsBits.Administrator]);
-const CURRENT: AntiNukeOverview = { ...DEFAULT_ANTI_NUKE, botMissing: [] };
+const CURRENT: AntiNukeOverview = { ...DEFAULT_ANTI_NUKE, botMissing: [], incidents: [] };
 
 function pressed(
 	kind: "button" | "string" | "channel" | "mentionable",
@@ -82,11 +82,14 @@ describe("the anti-nuke panel", () => {
 		await antiNukeButton.run(pressed("button") as never, context("toggle"));
 		expect(applyAntiNukeSettings).toHaveBeenLastCalledWith(expect.anything(), { enabled: false }, OWNER);
 
+		await antiNukeButton.run(pressed("button") as never, context("autoundo"));
+		expect(applyAntiNukeSettings).toHaveBeenLastCalledWith(expect.anything(), { autoUndo: true }, OWNER);
+
 		await antiNukeButton.run(pressed("string", { values: ["strict"] }) as never, context("tier"));
 		expect(applyAntiNukeSettings).toHaveBeenLastCalledWith(expect.anything(), { tier: "strict" }, OWNER);
 
 		await antiNukeButton.run(pressed("string", { values: ["nuclear"] }) as never, context("tier"));
-		expect(applyAntiNukeSettings).toHaveBeenCalledTimes(2);
+		expect(applyAntiNukeSettings).toHaveBeenCalledTimes(3);
 
 		await antiNukeButton.run(pressed("channel", { values: [] }) as never, context("channel"));
 		expect(applyAntiNukeSettings).toHaveBeenLastCalledWith(expect.anything(), { alertChannelId: null }, OWNER);

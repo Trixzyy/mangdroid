@@ -5,6 +5,17 @@ import { CACHE } from "@config/constants";
  * is answered but not kept, so the cache can never go on holding what the write replaced.
  */
 export class ReadCache<T> {
+	/** Every cache made, so one server's settings can be dropped from all of them after its ids were rewritten. */
+	private static readonly all = new Set<ReadCache<unknown>>();
+
+	static forgetGuild(guildId: string): void {
+		for (const cache of ReadCache.all) {
+			for (const key of [...cache.entries.keys()]) {
+				if (key === guildId || key.startsWith(`${guildId}:`)) cache.forget(key);
+			}
+		}
+	}
+
 	private readonly entries = new Map<string, { value: T; expiresAt: number }>();
 	/** Counts every write, so a read can tell whether one landed while it was waiting on the database. */
 	private writes = 0;
@@ -12,7 +23,9 @@ export class ReadCache<T> {
 	constructor(
 		private readonly ttlMs: number = CACHE.guildSettingsTtlMs,
 		private readonly maxEntries: number = CACHE.guildSettingsMaxEntries,
-	) {}
+	) {
+		ReadCache.all.add(this);
+	}
 
 	/** Reads already on their way, so a burst of commands after an entry runs out is one query, not one each. */
 	private readonly loading = new Map<string, Promise<T>>();

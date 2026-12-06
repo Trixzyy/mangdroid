@@ -38,6 +38,12 @@ export default defineButton({
 			const current = await readAntiNukeOverview(guild);
 			patch = { enabled: !current.enabled };
 			note = current.enabled ? "Anti-nuke is off. Nothing is watched." : "Anti-nuke is on.";
+		} else if (interaction.isButton() && context.action === "autoundo") {
+			const current = await readAntiNukeOverview(guild);
+			patch = { autoUndo: !current.autoUndo };
+			note = current.autoUndo
+				? "Undo waits for somebody to press it."
+				: "An attack that is contained is undone automatically after thirty seconds.";
 		} else if (interaction.isStringSelectMenu() && context.action === "tier") {
 			const tier = interaction.values[0];
 			if (!isAntiNukeTier(tier)) return;

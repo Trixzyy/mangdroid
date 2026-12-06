@@ -9,6 +9,7 @@ export interface AntiNukeSettingsRecord {
 	alertChannelId: string | null;
 	trustedUserIds: string[];
 	trustedRoleIds: string[];
+	autoUndo: boolean;
 	updatedBy: string | null;
 	createdAt: Date;
 	updatedAt: Date;
@@ -22,6 +23,7 @@ const antiNukeSchema = new Schema<AntiNukeSettingsRecord>(
 		alertChannelId: { type: String, default: null },
 		trustedUserIds: { type: [String], default: [] },
 		trustedRoleIds: { type: [String], default: [] },
+		autoUndo: { type: Boolean, default: DEFAULT_ANTI_NUKE.autoUndo },
 		updatedBy: { type: String, default: null },
 	},
 	{ timestamps: true },

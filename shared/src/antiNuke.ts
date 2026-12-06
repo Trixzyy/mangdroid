@@ -42,6 +42,17 @@ export const DANGEROUS_PERMISSIONS = [
 export const ANTI_NUKE_LIMITS = {
 	windowMinutes: 10,
 	maxTrusted: 25,
+	/** What one incident remembers; an attack past this is still contained, but undone only this far. */
+	itemsPerIncident: 500,
+	incidentDays: 30,
+	incidentsShown: 10,
+	/** The snapshot stops refreshing this long after an attack, so a damaged server never overwrites a good one. */
+	snapshotPauseHours: 2,
+	snapshotMembersPerRole: 5_000,
+	/** How many people undo gives a recreated role back to, since each is its own request to Discord. */
+	restoreMembersPerRole: 500,
+	/** Automatic undo waits this long, so the attacker's last requests have landed before it starts. */
+	autoUndoDelaySeconds: 30,
 } as const;
 
 export interface AntiNukeSettings {
@@ -52,6 +63,8 @@ export interface AntiNukeSettings {
 	/** Never contained, though still counted and alerted. */
 	trustedUserIds: string[];
 	trustedRoleIds: string[];
+	/** Undo straight after containing, instead of waiting for an admin's press. */
+	autoUndo: boolean;
 }
 
 /** On for every server at Balanced, alerting and containing only, because a nuke comes before anyone sets this up. */
@@ -61,11 +74,50 @@ export const DEFAULT_ANTI_NUKE: AntiNukeSettings = {
 	alertChannelId: null,
 	trustedUserIds: [],
 	trustedRoleIds: [],
+	autoUndo: false,
 };
+
+/** What an attack did that undo looks at: a ban comes back, a deleted channel or role is made again, a webhook goes. */
+export const INCIDENT_ITEM_TYPES = ["ban", "kick", "channel", "role", "webhook", "prune", "bot", "grant"] as const;
+
+export type IncidentItemType = (typeof INCIDENT_ITEM_TYPES)[number];
+
+export const INCIDENT_STATUSES = ["containing", "contained", "reported", "undoing", "undone", "interrupted"] as const;
+
+export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
+
+/** One attack as the dashboard shows it. */
+export interface AntiNukeIncident {
+	id: string;
+	executorId: string;
+	executorName: string;
+	detail: string;
+	status: IncidentStatus;
+	at: string;
+	counts: Partial<Record<IncidentItemType, number>>;
+	undoneByName: string | null;
+	result: string[];
+}
+
+/** What undo would do, shown before it does it. */
+export interface UndoPlan {
+	unban: number;
+	roles: string[];
+	channels: string[];
+	webhooks: number;
+	/** What cannot come back: removed members, a prune, and the messages in each deleted channel. */
+	kicks: number;
+	pruned: boolean;
+}
+
+export function planIsEmpty(plan: UndoPlan): boolean {
+	return plan.unban === 0 && plan.roles.length === 0 && plan.channels.length === 0 && plan.webhooks === 0;
+}
 
 export interface AntiNukeOverview extends AntiNukeSettings {
 	/** What the bot lacks to watch and contain, by discord.js's own names. */
 	botMissing: string[];
+	incidents: AntiNukeIncident[];
 }
 
 const trusted = z.array(snowflake).max(ANTI_NUKE_LIMITS.maxTrusted);
@@ -77,6 +129,7 @@ export const antiNukePatch = z
 		alertChannelId: snowflake.nullable().optional(),
 		trustedUserIds: trusted.optional(),
 		trustedRoleIds: trusted.optional(),
+		autoUndo: z.boolean().optional(),
 	})
 	.strict()
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
@@ -86,3 +139,8 @@ export type AntiNukePatch = z.infer<typeof antiNukePatch>;
 export function isAntiNukeTier(value: unknown): value is AntiNukeTier {
 	return typeof value === "string" && (ANTI_NUKE_TIERS as readonly string[]).includes(value);
 }
+
+export const incidentParams = z.object({
+	guildId: z.string().regex(/^\d{17,20}$/, "must be a Discord ID"),
+	incidentId: z.string().regex(/^[a-f0-9]{24}$/, "is not an incident ID"),
+});

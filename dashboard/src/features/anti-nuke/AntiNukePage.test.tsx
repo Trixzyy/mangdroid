@@ -84,4 +84,43 @@ describe("the anti-nuke page", () => {
 			expect(captured.body).toEqual({ trustedUserIds: [] });
 		});
 	});
+
+	/** An undo makes channels and lifts bans, so it is shown in full before the press that does it. */
+	it("lists recent attacks and undoes one only after showing what it would and would not do", async () => {
+		const user = userEvent.setup();
+		let undone = false;
+		server.use(
+			http.post("/api/guilds/:guildId/anti-nuke/incidents/:incidentId/undo", () => {
+				undone = true;
+				return HttpResponse.json({ accepted: true }, { status: 202 });
+			}),
+		);
+		const { container } = renderPage();
+
+		expect(await screen.findByText("By rogue")).toBeInTheDocument();
+		expect(screen.getByText(/Bans: 5/)).toBeInTheDocument();
+		expect(screen.getByText("Contained")).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Undo…" }));
+		expect(await screen.findByText("Unban members: 5")).toBeInTheDocument();
+		expect(screen.getByText("Make these channels again: general")).toBeInTheDocument();
+		expect(screen.getByText(/gone for good/)).toBeInTheDocument();
+		expect(undone).toBe(false);
+		await expectNoViolations(container);
+
+		await user.click(screen.getByRole("button", { name: "Undo now" }));
+		expect(await screen.findByText(/posted where the alert went/)).toBeInTheDocument();
+		expect(undone).toBe(true);
+	});
+
+	it("switches automatic undo", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+		renderPage();
+
+		await user.click(await screen.findByRole("switch", { name: /undo automatically/i }));
+		await waitFor(() => {
+			expect(captured.body).toEqual({ autoUndo: true });
+		});
+	});
 });

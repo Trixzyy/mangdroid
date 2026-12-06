@@ -91,3 +91,22 @@ describe("ReadCache", () => {
 		expect(failing).toBe("kept");
 	});
 });
+
+describe("ReadCache.forgetGuild", () => {
+	/** Undo moves the bot's settings to recreated ids, and a cached setting would keep pointing at the deleted ones. */
+	it("drops one server's entries from every cache, and nobody else's", async () => {
+		const prefixes = new ReadCache<string>();
+		const members = new ReadCache<string>();
+		await prefixes.read("900000000000000001", () => Promise.resolve("a"));
+		await prefixes.read("900000000000000002", () => Promise.resolve("b"));
+		await members.read("900000000000000001:100000000000000001", () => Promise.resolve("c"));
+
+		ReadCache.forgetGuild("900000000000000001");
+
+		const load = jest.fn(() => Promise.resolve("fresh"));
+		expect(await prefixes.read("900000000000000001", load)).toBe("fresh");
+		expect(await members.read("900000000000000001:100000000000000001", load)).toBe("fresh");
+		expect(await prefixes.read("900000000000000002", load)).toBe("b");
+		expect(load).toHaveBeenCalledTimes(2);
+	});
+});
