@@ -329,6 +329,8 @@ export const REFUSAL_REASONS = [
 	"you_lack",
 	"bot_lacks",
 	"cooldown",
+	"staff_limit",
+	"staff_suspended",
 ] as const;
 
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];

@@ -2212,6 +2212,8 @@
 			"refusalYouLack": "The person lacked a permission",
 			"refusalBotLacks": "The bot lacked a permission",
 			"refusalCooldown": "Still on cooldown",
+			"refusalStaffLimit": "Past a staff member’s limit",
+			"refusalStaffSuspended": "Staff member suspended",
 			"changes": "Dashboard changes",
 			"changesSummary": "{{number, number}} changes saved on the dashboard, by the screen they were made on.",
 			"noChanges": "Nothing was changed on the dashboard in this window.",
@@ -3705,6 +3707,14 @@
 		"actionRoles": "Give and take roles",
 		"aboveBot": "{{roles}} sit at or above {{bot}}’s role, so it cannot act against anybody holding them. Move {{bot}}’s role above them in Server Settings → Roles.",
 		"stillHolding": "{{roles}} still hold Discord’s own moderation permissions, which skip {{bot}}’s checks. Take them away once your staff use the commands.",
-		"deletedRole": "a deleted role"
+		"deletedRole": "a deleted role",
+		"limits": "Limits per person",
+		"limitsBody": "How many of each action one person may take in {{minutes}} minutes. Past it, the next one waits for another member of staff at their level or above to approve it. Administrators get twice as many, the owner is never counted, and 0 counts nothing.",
+		"requestChannel": "Where requests go",
+		"requestChannelHint": "Pick a staff-only channel. With none, an action past the limit is refused until the time passes. Three refused or expired requests in an hour suspend the person who made them.",
+		"suspended": "Suspended staff",
+		"suspendedBody": "These people can’t use {{bot}}’s moderation commands here until an admin lifts it. Their roles are left alone.",
+		"suspendedSince": "Suspended {{date}}",
+		"lift": "Lift"
 	}
 }

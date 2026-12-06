@@ -2277,6 +2277,8 @@
 			"refusalYouLack": "A la persona le faltaba un permiso",
 			"refusalBotLacks": "Al bot le faltaba un permiso",
 			"refusalCooldown": "Aún en tiempo de espera",
+			"refusalStaffLimit": "Por encima del límite de un moderador",
+			"refusalStaffSuspended": "Moderador suspendido",
 			"changes": "Cambios en el panel",
 			"changesSummary": "{{number, number}} cambios guardados en el panel, por la pantalla en que se hicieron.",
 			"noChanges": "No se cambió nada en el panel en este periodo.",
@@ -3802,6 +3804,14 @@
 		"actionRoles": "Dar y quitar roles",
 		"aboveBot": "{{roles}} están en o por encima del rol de {{bot}}, así que no puede actuar contra quien los tenga. Sube el rol de {{bot}} por encima en Ajustes del servidor → Roles.",
 		"stillHolding": "{{roles}} aún tienen los permisos de moderación propios de Discord, que se saltan las comprobaciones de {{bot}}. Quítaselos cuando tu equipo use los comandos.",
-		"deletedRole": "un rol eliminado"
+		"deletedRole": "un rol eliminado",
+		"limits": "Límites por persona",
+		"limitsBody": "Cuántas acciones de cada tipo puede hacer una persona en {{minutes}} minutos. Pasado el límite, la siguiente espera a que otro miembro del equipo de su nivel o superior la apruebe. Los administradores tienen el doble, el propietario nunca cuenta y 0 no cuenta nada.",
+		"requestChannel": "Dónde van las solicitudes",
+		"requestChannelHint": "Elige un canal solo para el equipo. Sin canal, una acción por encima del límite se rechaza hasta que pase el tiempo. Tres solicitudes rechazadas o caducadas en una hora suspenden a quien las hizo.",
+		"suspended": "Miembros del equipo suspendidos",
+		"suspendedBody": "Estas personas no pueden usar los comandos de moderación de {{bot}} aquí hasta que un administrador lo levante. Sus roles no se tocan.",
+		"suspendedSince": "Suspendido el {{date}}",
+		"lift": "Levantar"
 	}
 }

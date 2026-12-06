@@ -2212,6 +2212,8 @@
 			"refusalYouLack": "De persoon miste een recht",
 			"refusalBotLacks": "De bot miste een recht",
 			"refusalCooldown": "Nog in de wachttijd",
+			"refusalStaffLimit": "Boven de limiet van een staflid",
+			"refusalStaffSuspended": "Staflid geschorst",
 			"changes": "Wijzigingen in het dashboard",
 			"changesSummary": "{{number, number}} wijzigingen opgeslagen in het dashboard, per scherm waarop ze zijn gedaan.",
 			"noChanges": "In deze periode is er in het dashboard niets gewijzigd.",
@@ -3705,6 +3707,14 @@
 		"actionRoles": "Rollen geven en afnemen",
 		"aboveBot": "{{roles}} staan op of boven de rol van {{bot}}, dus die kan niet optreden tegen wie ze heeft. Zet de rol van {{bot}} erboven via Serverinstellingen → Rollen.",
 		"stillHolding": "{{roles}} hebben nog Discords eigen moderatierechten, die de controles van {{bot}} overslaan. Haal ze weg zodra je staf de commando’s gebruikt.",
-		"deletedRole": "een verwijderde rol"
+		"deletedRole": "een verwijderde rol",
+		"limits": "Limieten per persoon",
+		"limitsBody": "Hoeveel acties van elk soort één persoon in {{minutes}} minuten mag doen. Daarboven wacht de volgende tot een ander staflid van hetzelfde niveau of hoger die goedkeurt. Beheerders krijgen er twee keer zoveel, de eigenaar telt nooit mee en 0 telt niets.",
+		"requestChannel": "Waar verzoeken heen gaan",
+		"requestChannelHint": "Kies een kanaal alleen voor staf. Zonder kanaal wordt een actie boven de limiet geweigerd tot de tijd voorbij is. Drie geweigerde of verlopen verzoeken binnen een uur schorsen wie ze deed.",
+		"suspended": "Geschorste stafleden",
+		"suspendedBody": "Deze mensen kunnen de moderatiecommando’s van {{bot}} hier niet gebruiken tot een admin dat opheft. Hun rollen blijven ongemoeid.",
+		"suspendedSince": "Geschorst op {{date}}",
+		"lift": "Opheffen"
 	}
 }

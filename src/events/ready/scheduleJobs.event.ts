@@ -10,6 +10,7 @@ import { refreshBotStats } from "@jobs/refreshBotStats.util";
 import { deliverDueReminders } from "@jobs/reminders.util";
 import { postDueSchedules } from "@jobs/scheduledMessages.util";
 import { processExpiredSoftbans } from "@jobs/softbanExpiry.util";
+import { expireStaffRequests } from "@jobs/staffRequests.util";
 import { recordHeartbeat } from "@jobs/statusHeartbeat.util";
 import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
 import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
@@ -37,6 +38,7 @@ export default defineEvent({
 		every("softbans", INTERVALS.softbanCheckMs, () => processExpiredSoftbans(client));
 		every("reminders", INTERVALS.reminderCheckMs, () => deliverDueReminders(client));
 		every("scheduled-messages", INTERVALS.scheduledMessageCheckMs, () => postDueSchedules(client));
+		every("staff-requests", MINUTE_MS, () => expireStaffRequests(client));
 		after("birthdays-first", 2 * MINUTE_MS, () => announceBirthdays(client));
 		every("birthdays", INTERVALS.birthdayCheckMs, () => announceBirthdays(client));
 		every("passive-income", INTERVALS.passiveIncomeMs, () => payPassiveIncome(client));

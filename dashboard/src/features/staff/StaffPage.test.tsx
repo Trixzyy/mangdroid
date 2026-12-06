@@ -58,4 +58,45 @@ describe("the staff levels page", () => {
 			expect(captured.body).toEqual({ levels: { helper: ["300000000000000001"] } });
 		});
 	});
+
+	it("saves a limit when it is left, and ignores one the server would refuse", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+		renderPage();
+
+		const ban = await screen.findByRole("spinbutton", { name: "Ban" });
+		await user.clear(ban);
+		await user.type(ban, "-4");
+		await user.tab();
+		expect(captured.body).toBeUndefined();
+
+		await user.clear(ban);
+		await user.type(ban, "2");
+		await user.tab();
+		await waitFor(() => {
+			expect(captured.body).toEqual({ limits: { ban: 2 } });
+		});
+	});
+
+	it("lifts a suspension", async () => {
+		const user = userEvent.setup();
+		renderPage();
+
+		const lifted: string[] = [];
+		server.use(
+			http.delete("/api/guilds/:guildId/staff/suspensions/:userId", ({ params }) => {
+				lifted.push(String(params.userId));
+				return HttpResponse.json({ ...staffOverview, suspended: [] });
+			}),
+		);
+
+		expect(await screen.findByText("rook")).toBeInTheDocument();
+		server.use(http.get("/api/guilds/:guildId/staff", () => HttpResponse.json({ ...staffOverview, suspended: [] })));
+		await user.click(screen.getByRole("button", { name: "Lift" }));
+
+		await waitFor(() => {
+			expect(screen.queryByText("rook")).not.toBeInTheDocument();
+		});
+		expect(lifted).toEqual(["100000000000000004"]);
+	});
 });

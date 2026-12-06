@@ -35,6 +35,8 @@ import { RouletteRound } from "@database/models/rouletteRound.schema";
 import { ScheduledPost } from "@database/models/scheduledMessage.schema";
 import { ShopRoleEntry } from "@database/models/shopRole.schema";
 import { StaffSettingsConfig } from "@database/models/staff.schema";
+import { StaffRequestModel } from "@database/models/staffRequest.schema";
+import { StaffSuspensionModel } from "@database/models/staffSuspension.schema";
 import { StarboardSettingsConfig, StarPost } from "@database/models/starboard.schema";
 import { TempChannel, TempVoiceSettingsConfig } from "@database/models/tempVoice.schema";
 import { Ticket } from "@database/models/tickets.schema";
@@ -97,7 +99,9 @@ export const ERASURE = {
 	noticereaders: { userId: "delete" },
 	Profile: { userId: "delete" },
 	raidsettings: { updatedBy: "anonymise" },
+	staffrequests: { requesterId: "delete", decidedBy: "anonymise" },
 	staffsettings: { updatedBy: "anonymise" },
+	staffsuspensions: { userId: "keep", liftedBy: "anonymise" },
 	reminders: { userId: "delete" },
 	servertheme: { updatedBy: "anonymise" },
 	servertuning: { updatedBy: "anonymise" },
@@ -145,6 +149,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	await Promise.all([
 		AfkStatus.deleteMany({ userId }).exec(),
 		Appeal.deleteMany({ userId }).exec(),
+		StaffRequestModel.deleteMany({ requesterId: userId }).exec(),
 		SharedBirthday.deleteMany({ userId }).exec(),
 		CasinoHand.deleteMany({ userId }).exec(),
 		CasinoStats.deleteMany({ userId }).exec(),
@@ -172,6 +177,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		).exec(),
 		Idea.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
 		Appeal.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
+		StaffRequestModel.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
+		StaffSuspensionModel.updateMany({ liftedBy: userId }, { $set: { liftedBy: null } }).exec(),
 		ModmailThread.updateMany({ closedBy: userId }, { $set: { closedBy: null } }).exec(),
 		InviteJoin.updateMany({ inviterId: userId }, { $set: { inviterId: gone, inviterName: name } }).exec(),
 		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } }).exec(),

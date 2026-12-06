@@ -15,6 +15,9 @@ Each level is one or more of your roles: **Helper**, **Moderator**, **Senior mod
 ### Setting it up
 Run `/staff`, which needs Administrator, or open your server on the dashboard and pick **Staff levels** under Moderation. Pick the roles for each level, then turn it on.
 
+### Limits and approval
+While staff levels are on, each person may only ban, remove members, softban, time out or hand out roles so many times in 10 minutes. Administrators get twice as many and the owner is never counted. Past the limit, {bot} posts the action in the channel you pick for requests, and another member of staff at the same level or above presses **Approve** to run it. Without a request channel the action waits until the 10 minutes pass. A request nobody answers runs out after 15 minutes. Three refused or expired requests in an hour suspend that person from the moderation commands until an administrator presses **Lift**; their roles are left alone.
+
 ### Showing the commands to staff
 Discord hides a slash command from anybody without its permission. Open **Server Settings → Integrations**, pick {bot}, and add your staff roles to each moderation command they should see. Prefix commands such as `{prefix}ban` work straight away.
 

@@ -155,6 +155,9 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/raid-protection", () => HttpResponse.json(raidOverview)),
 	http.get("/api/guilds/:guildId/staff", () => HttpResponse.json(staffOverview)),
 	http.patch("/api/guilds/:guildId/staff", () => HttpResponse.json(staffOverview)),
+	http.delete("/api/guilds/:guildId/staff/suspensions/:userId", () =>
+		HttpResponse.json({ ...staffOverview, suspended: [] }),
+	),
 	http.get("/api/guilds/:guildId/word-filter", () => HttpResponse.json(wordFilterSettings)),
 	http.patch("/api/guilds/:guildId/word-filter", () => HttpResponse.json(wordFilterSettings)),
 	http.get("/api/guilds/:guildId/bans", () => HttpResponse.json(banPage)),

@@ -26,6 +26,7 @@ import { purgeRounds } from "@database/repositories/rouletteRepository";
 import { purgeSchedules } from "@database/repositories/scheduledMessageRepository";
 import { purgeShopRoles } from "@database/repositories/shopRoleRepository";
 import { purgeStaffSettings } from "@database/repositories/staffRepository";
+import { purgeStaffRequests } from "@database/repositories/staffRequestRepository";
 import { purgeStarboard } from "@database/repositories/starboardRepository";
 import { purgeSticky } from "@database/repositories/stickyRepository";
 import { purgeTempVoice } from "@database/repositories/tempVoiceRepository";
@@ -53,6 +54,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeCaseSettings(guildId),
 		purgeRaidSettings(guildId),
 		purgeStaffSettings(guildId),
+		purgeStaffRequests(guildId),
 		purgeAntiLink(guildId),
 		purgeAuditLog(guildId),
 		purgeAutoRoles(guildId),

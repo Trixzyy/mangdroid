@@ -260,8 +260,11 @@ export const staffOverview: StaffOverview = {
 		softban: "senior",
 		roles: "admin",
 	},
+	limits: { ban: 3, kick: 5, softban: 3, timeout: 10, roles: 10 },
+	requestChannelId: null,
 	aboveBot: [],
 	stillHolding: [{ roleId: "300000000000000002", permissions: ["BanMembers"] }],
+	suspended: [{ userId: "100000000000000004", username: "rook", at: "2026-12-06T12:00:00.000Z" }],
 };
 
 export const casePage: CasePage = {

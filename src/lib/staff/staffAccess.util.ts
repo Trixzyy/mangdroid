@@ -3,10 +3,12 @@ import { STAFF_COMMANDS } from "@lib/staff/staff.constants";
 import {
 	DEFAULT_STAFF,
 	isStaffLevel,
+	LIMITED_ACTIONS,
 	levelReaches,
 	STAFF_ACTION_PERMISSION,
 	STAFF_ACTIONS,
 	STAFF_LEVELS,
+	STAFF_LIMITS,
 	type StaffAction,
 	staffLevelOf,
 	type StaffSettings,
@@ -24,7 +26,21 @@ export function normaliseStaff(stored: StoredStaffSettings | null): StaffSetting
 		}),
 	) as StaffSettings["actions"];
 
-	return { enabled: stored?.enabled ?? DEFAULT_STAFF.enabled, levels, actions };
+	const limits = Object.fromEntries(
+		LIMITED_ACTIONS.map((action) => {
+			const given = stored?.limits?.[action];
+			const valid = Number.isInteger(given) && given !== undefined && given >= 0 && given <= STAFF_LIMITS.maxPerWindow;
+			return [action, valid ? given : DEFAULT_STAFF.limits[action]];
+		}),
+	) as StaffSettings["limits"];
+
+	return {
+		enabled: stored?.enabled ?? DEFAULT_STAFF.enabled,
+		levels,
+		actions,
+		limits,
+		requestChannelId: stored?.requestChannelId ?? null,
+	};
 }
 
 export async function readStaffSettings(guildId: string): Promise<StaffSettings> {

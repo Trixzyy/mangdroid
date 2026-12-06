@@ -13,6 +13,7 @@ const overview: StaffOverview = {
 	levels: { helper: [], moderator: [MODS], senior: [], admin: [] },
 	aboveBot: [MODS],
 	stillHolding: [{ roleId: MODS, permissions: ["BanMembers"] }],
+	suspended: [],
 };
 
 function countComponents(value: unknown): number {

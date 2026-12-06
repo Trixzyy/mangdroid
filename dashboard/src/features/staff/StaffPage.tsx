@@ -1,9 +1,11 @@
-import { STAFF_ACTIONS, STAFF_LEVELS, STAFF_LIMITS, type StaffPatch } from "@testify/shared";
+import { LIMITED_ACTIONS, STAFF_ACTIONS, STAFF_LEVELS, STAFF_LIMITS, type StaffPatch } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import {
+	ChannelPicker,
 	Field,
+	FIELD,
 	Refusal,
 	RoleChecklist,
 	SavingIndicator,
@@ -13,14 +15,23 @@ import {
 	Toggle,
 	Warning,
 } from "@/components/form";
-import { PageHeader, Skeleton, Summary } from "@/components/primitives";
+import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
-import { useRoles } from "@/features/levelling/useLevelling";
-import { ACTION_LABELS, hasRoles, LEVEL_LABELS, roleNames, staffSummary } from "@/features/staff/staff.utils";
-import { useStaff, useUpdateStaff } from "@/features/staff/useStaff";
+import { useChannels, useRoles } from "@/features/levelling/useLevelling";
+import {
+	ACTION_LABELS,
+	hasRoles,
+	LEVEL_LABELS,
+	limitFrom,
+	roleNames,
+	staffSummary,
+} from "@/features/staff/staff.utils";
+import { useLiftSuspension, useStaff, useUpdateStaff } from "@/features/staff/useStaff";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { cn } from "@/lib/cn";
+import { shortDate } from "@/lib/datetime";
 
 export function StaffPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -30,6 +41,8 @@ export function StaffPage(): React.JSX.Element {
 	const roles = useRoles(guildId);
 	const overview = useGuildOverview(guildId);
 	const save = useUpdateStaff(guildId);
+	const lift = useLiftSuspension(guildId);
+	const channels = useChannels(guildId);
 	const blocked = useLacks(guildId)("Administrator");
 
 	usePageTitle(t("staff.title"), overview.data?.name);
@@ -121,6 +134,66 @@ export function StaffPage(): React.JSX.Element {
 							</Field>
 						))}
 					</SettingRows>
+
+					<SettingRows
+						title={t("staff.limits")}
+						description={t("staff.limitsBody", { minutes: STAFF_LIMITS.windowMinutes })}
+					>
+						{LIMITED_ACTIONS.map((action) => (
+							<Field key={action} label={t(ACTION_LABELS[action])} htmlFor={`staff-limit-${action}`}>
+								<input
+									key={settings.limits[action]}
+									id={`staff-limit-${action}`}
+									type="number"
+									inputMode="numeric"
+									min={0}
+									max={STAFF_LIMITS.maxPerWindow}
+									defaultValue={settings.limits[action]}
+									onBlur={(event) => {
+										const limit = limitFrom(event.target.value);
+										if (limit !== null && limit !== settings.limits[action]) write({ limits: { [action]: limit } });
+									}}
+									className={cn(FIELD, "max-w-32 tabular-nums")}
+								/>
+							</Field>
+						))}
+						<ChannelPicker
+							label={t("staff.requestChannel")}
+							hint={t("staff.requestChannelHint")}
+							channels={channels.data ?? []}
+							value={settings.requestChannelId}
+							onChange={(requestChannelId) => {
+								write({ requestChannelId });
+							}}
+						/>
+					</SettingRows>
+
+					{settings.suspended.length > 0 && (
+						<SettingRows title={t("staff.suspended")} description={t("staff.suspendedBody")}>
+							<ul className="flex flex-col gap-3">
+								{settings.suspended.map((entry) => (
+									<li key={entry.userId} className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+										<span className="min-w-0 wrap-anywhere">
+											{entry.username}
+											<span className="text-muted-foreground block text-sm">
+												{t("staff.suspendedSince", { date: shortDate(entry.at) })}
+											</span>
+										</span>
+										<Button
+											variant="secondary"
+											disabled={lift.isPending}
+											onClick={() => {
+												lift.mutate(entry.userId);
+											}}
+										>
+											{t("staff.lift")}
+										</Button>
+									</li>
+								))}
+							</ul>
+							<Refusal error={lift.error} />
+						</SettingRows>
+					)}
 				</>
 			)}
 
