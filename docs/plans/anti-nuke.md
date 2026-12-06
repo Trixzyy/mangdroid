@@ -244,14 +244,14 @@ the trusted list are never punished.
 - **Staff levels add a second permission system**, which admins must understand. It stays off until a server turns it
   on, and the health check explains what each role can do.
 
-## 7. Questions for you
+## 7. Decisions
 
-1. **How strict should the watchdog be by default?** I recommend **Balanced**: per person over 10 minutes, 5 bans or
-   kicks, 3 deletes, and the first bot added or dangerous grant. That sits between Security's advice (2 or 3 bans in
-   10 minutes) and SCNX's defaults (5 bans in 2 minutes).
-2. **Should undo be automatic or need approval?** I recommend **approval**: containment is automatic, and the undo
-   waits for an admin's press.
-3. **Staff levels on by default, or opt-in?** I recommend **opt-in**, so no server's moderation changes on deploy.
-4. **The watchdog on by default for existing servers?** I recommend **on, at Balanced, alert and contain only**,
-   because a nuke usually happens before anyone thinks to turn protection on. It only does anything if the bot's role
-   is above the offender's, and it never touches the owner.
+Alber chose on 6 December 2026 to follow what the leading bots do. That reads as:
+
+1. **Default strictness: Balanced**, per person over 10 minutes: 5 bans or kicks, 3 channel or role deletes, 3
+   webhooks, and the first bot added, prune or dangerous grant.
+2. **Containment is automatic, undo needs an admin's press** on the alert, with a preview first (Security and SCNX).
+   A server can switch on automatic undo, as Wick restores from its snapshot on its own; off by default.
+3. **Staff levels are opt-in.** No other bot gates moderators this way, so no server's moderation changes on deploy.
+4. **The watchdog is on for every server at Balanced, alerting and containing only**, because a nuke usually happens
+   before anyone thinks to turn protection on. It does nothing to anyone above the bot's role, and never to the owner.
