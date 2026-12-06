@@ -3729,6 +3729,9 @@
 		"lostMessages": "Messages in a deleted channel are gone for good.",
 		"lostKicks": "Removed members would need a new invite: {{value, number}}",
 		"lostPruned": "Pruned members would need a new invite.",
-		"lostIds": "Things made again get new IDs. The bot moves its own settings; other bots need setting again."
+		"lostIds": "Things made again get new IDs. The bot moves its own settings; other bots need setting again.",
+		"alarmTier": "If everybody together does too much, a server-wide alarm contains anybody’s first watched action for an hour.",
+		"alarmRaised": "Server-wide alarm raised until {{time}}. Anybody’s first ban, removal, deletion or webhook is contained; the owner and the trusted list are only reported.",
+		"standDown": "Stand the alarm down"
 	}
 }

@@ -8,6 +8,8 @@ import { findIncident } from "@database/repositories/antiNukeIncidentRepository"
 import { getAntiNukeSettings, saveAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { undoIncident } from "@lib/antiNuke/undo.util";
+import { watch } from "@lib/antiNuke/watchdog.util";
+import { DEFAULT_ANTI_NUKE } from "@testify/shared";
 
 jest.mock("@database/repositories/antiNukeRepository", () => ({
 	getAntiNukeSettings: jest.fn(() => Promise.resolve(null)),
@@ -39,11 +41,12 @@ function app(): Hono<ApiBindings> {
 		},
 		channels: { cache: new Map() },
 		members: { me: { permissions: new PermissionsBitField(["ViewAuditLog", "ManageRoles"]) } },
+		fetchOwner: () => Promise.resolve(null),
 	};
 	const client = {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
 		isOwner: (id: string) => id === OWNER,
-		logger: { error: jest.fn() },
+		logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 	} as unknown as TestifyClient;
 
 	const instance = new Hono<ApiBindings>();
@@ -141,5 +144,25 @@ describe("the anti-nuke routes", () => {
 			expect((await send("POST", undefined, `/incidents/${INCIDENT}/undo`)).status).toBe(409);
 			expect(undoIncident).toHaveBeenCalledTimes(1);
 		});
+	});
+
+	it("stands a raised alarm down, writes it down, and refuses when there is none", async () => {
+		expect((await send("POST", undefined, "/alarm/end")).status).toBe(409);
+
+		const strict = { ...DEFAULT_ANTI_NUKE, tier: "strict" as const };
+		const deleted = {
+			executorId: OWNER,
+			kind: "instant" as const,
+			detail: "x",
+			item: { type: "bot" as const, targetId: null, name: null, data: null },
+		};
+		watch.judge(GUILD, deleted, strict, Date.now());
+		watch.judge(GUILD, deleted, strict, Date.now());
+		expect((await send("GET")).status).toBe(200);
+
+		const ended = await send("POST", undefined, "/alarm/end");
+		expect(ended.status).toBe(200);
+		expect(await ended.json()).toMatchObject({ alarmUntil: null });
+		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "antinuke.alarm" }));
 	});
 });

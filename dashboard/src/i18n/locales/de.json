@@ -3729,6 +3729,9 @@
 		"lostMessages": "Die Nachrichten in einem gelöschten Kanal sind endgültig weg.",
 		"lostKicks": "Entfernte Mitglieder bräuchten eine neue Einladung: {{value, number}}",
 		"lostPruned": "Bereinigte Mitglieder bräuchten eine neue Einladung.",
-		"lostIds": "Neu Erstelltes bekommt neue IDs. Der Bot passt seine eigenen Einstellungen an; andere Bots müssen neu eingestellt werden."
+		"lostIds": "Neu Erstelltes bekommt neue IDs. Der Bot passt seine eigenen Einstellungen an; andere Bots müssen neu eingestellt werden.",
+		"alarmTier": "Tun alle zusammen zu viel, hält ein serverweiter Alarm eine Stunde lang die erste überwachte Aktion jeder Person auf.",
+		"alarmRaised": "Serverweiter Alarm bis {{time}}. Der erste Bann, das erste Entfernen, Löschen oder der erste Webhook jeder Person wird eingedämmt; Eigentümer und Vertrauensliste werden nur gemeldet.",
+		"standDown": "Alarm beenden"
 	}
 }

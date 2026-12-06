@@ -12,7 +12,13 @@ import { i18next } from "@/i18n";
 
 describe("the anti-nuke rules", () => {
 	it("applies a patch as the server would, keeping what it does not name", () => {
-		const current = { ...DEFAULT_ANTI_NUKE, alertChannelId: "200000000000000001", botMissing: [], incidents: [] };
+		const current = {
+			...DEFAULT_ANTI_NUKE,
+			alertChannelId: "200000000000000001",
+			botMissing: [],
+			incidents: [],
+			alarmUntil: null,
+		};
 		expect(patched(current, { alertChannelId: null, tier: "strict" })).toEqual({
 			...current,
 			alertChannelId: null,

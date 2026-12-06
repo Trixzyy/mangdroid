@@ -3729,6 +3729,9 @@
 		"lostMessages": "Berichten in een verwijderd kanaal zijn voorgoed weg.",
 		"lostKicks": "Verwijderde leden hebben een nieuwe uitnodiging nodig: {{value, number}}",
 		"lostPruned": "Opgeschoonde leden hebben een nieuwe uitnodiging nodig.",
-		"lostIds": "Wat opnieuw gemaakt wordt, krijgt nieuwe ID’s. De bot past zijn eigen instellingen aan; andere bots moeten opnieuw ingesteld worden."
+		"lostIds": "Wat opnieuw gemaakt wordt, krijgt nieuwe ID’s. De bot past zijn eigen instellingen aan; andere bots moeten opnieuw ingesteld worden.",
+		"alarmTier": "Doen alle mensen samen te veel, dan dampt een serverbreed alarm een uur lang ieders eerste bewaakte actie in.",
+		"alarmRaised": "Serverbreed alarm tot {{time}}. Ieders eerste ban, verwijdering, verwijderd kanaal of rol of webhook wordt ingedamd; de eigenaar en de vertrouwde lijst worden alleen gemeld.",
+		"standDown": "Alarm uitzetten"
 	}
 }

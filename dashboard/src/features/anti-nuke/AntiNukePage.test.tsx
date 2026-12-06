@@ -123,4 +123,26 @@ describe("the anti-nuke page", () => {
 			expect(captured.body).toEqual({ autoUndo: true });
 		});
 	});
+
+	it("shows a raised alarm and stands it down", async () => {
+		const user = userEvent.setup();
+		let ended = false;
+		server.use(
+			http.get("/api/guilds/:guildId/anti-nuke", () =>
+				HttpResponse.json({ ...antiNukeOverview, alarmUntil: ended ? null : "2026-12-06T13:00:00.000Z" }),
+			),
+			http.post("/api/guilds/:guildId/anti-nuke/alarm/end", () => {
+				ended = true;
+				return HttpResponse.json(antiNukeOverview);
+			}),
+		);
+		renderPage();
+
+		expect(await screen.findByText(/server-wide alarm raised until/i)).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Stand the alarm down" }));
+		await waitFor(() => {
+			expect(screen.queryByText(/server-wide alarm raised until/i)).not.toBeInTheDocument();
+		});
+		expect(ended).toBe(true);
+	});
 });

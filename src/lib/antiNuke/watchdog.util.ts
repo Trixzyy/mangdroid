@@ -2,6 +2,7 @@ import { AuditLogEvent, type GuildAuditLogsEntry, PermissionsBitField } from "di
 import { MINUTE_MS } from "@config/constants";
 import { type IncidentItem } from "@database/models/antiNukeIncident.schema";
 import {
+	ALARM_POINTS,
 	ANTI_NUKE_LIMITS,
 	type AntiNukeSettings,
 	DANGEROUS_PERMISSIONS,
@@ -11,6 +12,7 @@ import {
 } from "@testify/shared";
 
 const WINDOW_MS = ANTI_NUKE_LIMITS.windowMinutes * MINUTE_MS;
+const ALARM_MS = ANTI_NUKE_LIMITS.alarmMinutes * MINUTE_MS;
 const SWEEP_AT = 5_000;
 
 /** One watched action, read from an audit log entry or from a case the bot recorded for somebody. */
@@ -100,12 +102,18 @@ export function classify(entry: Entry): Observed | null {
 	};
 }
 
-export type Verdict = { kind: "counted"; count: number } | { kind: "trip"; count: number; contain: boolean };
+/** `raised` is true only on the action that raised the server-wide alarm. */
+export type Verdict =
+	| { kind: "counted"; count: number; raised: boolean }
+	| { kind: "trip"; count: number; contain: boolean; raised: boolean };
 
 /** Per person and kind, over the window, and per person for whether they were contained already. */
 export class Watch {
 	readonly #hits = new Map<string, number[]>();
 	readonly #tripped = new Map<string, number>();
+	/** Each server's score from everybody together, as points with when they were added. */
+	readonly #scores = new Map<string, { at: number; points: number }[]>();
+	readonly #alarms = new Map<string, number>();
 
 	judge(guildId: string, seen: Observed, settings: AntiNukeSettings, now: number): Verdict {
 		if (this.#hits.size > SWEEP_AT) this.#sweep(now);
@@ -114,30 +122,69 @@ export class Watch {
 		this.#hits.set(key, recent);
 
 		const tier = TIER_THRESHOLDS[settings.tier];
-		const threshold = seen.kind === "instant" ? 1 : tier[seen.kind];
-		if (recent.length < threshold) return { kind: "counted", count: recent.length };
+		const raised = this.#score(guildId, seen, tier.alarmPoints, now);
+		const alarm = raised || this.alarmUntil(guildId, now) !== null;
+		const threshold = seen.kind === "instant" || alarm ? 1 : tier[seen.kind];
+		if (recent.length < threshold) return { kind: "counted", count: recent.length, raised };
 
 		// One response per person per window; whatever they do after is already in hand.
 		const person = `${guildId}:${seen.executorId}`;
 		const last = this.#tripped.get(person);
 		if (last !== undefined && now - last < WINDOW_MS && seen.grant === undefined) {
-			return { kind: "counted", count: recent.length };
+			return { kind: "counted", count: recent.length, raised };
 		}
 		this.#tripped.set(person, now);
 
-		return { kind: "trip", count: recent.length, contain: seen.kind !== "instant" || tier.containInstant };
+		return {
+			kind: "trip",
+			count: recent.length,
+			contain: alarm || seen.kind !== "instant" || tier.containInstant,
+			raised,
+		};
+	}
+
+	/** Adds the action to the server's score, and answers whether this one raised the alarm. */
+	#score(guildId: string, seen: Observed, limit: number | null, now: number): boolean {
+		const scored = [...(this.#scores.get(guildId) ?? []).filter((each) => now - each.at < WINDOW_MS)];
+		scored.push({ at: now, points: ALARM_POINTS[seen.kind] });
+		this.#scores.set(guildId, scored);
+		if (limit === null || this.alarmUntil(guildId, now) !== null) return false;
+
+		const total = scored.reduce((sum, each) => sum + each.points, 0);
+		if (total < limit) return false;
+		this.#alarms.set(guildId, now + ALARM_MS);
+		return true;
+	}
+
+	alarmUntil(guildId: string, now: number): number | null {
+		const until = this.#alarms.get(guildId);
+		return until !== undefined && now < until ? until : null;
+	}
+
+	/** An admin standing it down starts the score again, so the same burst does not raise it straight back. */
+	endAlarm(guildId: string): boolean {
+		this.#scores.delete(guildId);
+		return this.#alarms.delete(guildId);
 	}
 
 	#sweep(now: number): void {
 		for (const [key, hits] of this.#hits) if (hits.every((at) => now - at >= WINDOW_MS)) this.#hits.delete(key);
 		for (const [key, at] of this.#tripped) if (now - at >= WINDOW_MS) this.#tripped.delete(key);
+		for (const [key, scored] of this.#scores)
+			if (scored.every((each) => now - each.at >= WINDOW_MS)) this.#scores.delete(key);
+		for (const [key, until] of this.#alarms) if (now >= until) this.#alarms.delete(key);
 	}
 
 	clear(): void {
 		this.#hits.clear();
 		this.#tripped.clear();
+		this.#scores.clear();
+		this.#alarms.clear();
 	}
 }
+
+/** The one the bot runs on; the alarm it holds is read by the panel and the dashboard. */
+export const watch = new Watch();
 
 /** What each person did over the window, held until a trip turns it into an incident. */
 export class Recent {

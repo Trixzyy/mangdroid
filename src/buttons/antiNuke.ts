@@ -6,6 +6,7 @@ import {
 	antiNukePanel,
 	applyAntiNukeSettings,
 	readAntiNukeOverview,
+	standDown,
 	TIER_NAMES,
 } from "@lib/antiNuke";
 import { redrawPanel } from "@lib/discord";
@@ -28,6 +29,17 @@ export default defineButton({
 
 		if (interaction.isButton() && context.action === "back") {
 			await redrawPanel(interaction, staffPanel(await readStaffOverview(guild), ownerId));
+			return;
+		}
+
+		if (interaction.isButton() && context.action === "calm") {
+			const ended = await standDown(context.client, guild, interaction.user.username);
+			await redrawPanel(
+				interaction,
+				antiNukePanel(await readAntiNukeOverview(guild), ownerId, {
+					note: ended ? "The alarm is stood down." : "The alarm had already ended.",
+				}),
+			);
 			return;
 		}
 

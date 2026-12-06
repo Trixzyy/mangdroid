@@ -44,6 +44,7 @@ export function tierDescription(tier: AntiNukeTier, t: TFunction): string {
 		}),
 		each.containInstant ? t("antiNuke.instantContained") : t("antiNuke.instantReported"),
 		...(each.timeOut ? [t("antiNuke.timesOut")] : []),
+		...(each.alarmPoints === null ? [] : [t("antiNuke.alarmTier")]),
 	].join(" ");
 }
 

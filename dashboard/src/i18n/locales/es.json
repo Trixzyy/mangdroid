@@ -3826,6 +3826,9 @@
 		"lostMessages": "Los mensajes de un canal eliminado se pierden para siempre.",
 		"lostKicks": "Los miembros expulsados necesitarían una invitación nueva: {{value, number}}",
 		"lostPruned": "Los miembros purgados necesitarían una invitación nueva.",
-		"lostIds": "Lo que se crea de nuevo tiene ID nuevos. El bot actualiza sus propios ajustes; otros bots hay que configurarlos de nuevo."
+		"lostIds": "Lo que se crea de nuevo tiene ID nuevos. El bot actualiza sus propios ajustes; otros bots hay que configurarlos de nuevo.",
+		"alarmTier": "Si entre todos hacen demasiado, una alarma de todo el servidor contiene durante una hora la primera acción vigilada de cualquiera.",
+		"alarmRaised": "Alarma de todo el servidor activa hasta las {{time}}. Se contiene el primer baneo, expulsión, eliminación o webhook de cualquiera; del propietario y la lista de confianza solo se avisa.",
+		"standDown": "Desactivar la alarma"
 	}
 }

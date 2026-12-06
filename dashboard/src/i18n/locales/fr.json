@@ -3826,6 +3826,9 @@
 		"lostMessages": "Les messages d’un salon supprimé sont perdus pour de bon.",
 		"lostKicks": "Les membres expulsés auraient besoin d’une nouvelle invitation : {{value, number}}",
 		"lostPruned": "Les membres purgés auraient besoin d’une nouvelle invitation.",
-		"lostIds": "Ce qui est recréé reçoit de nouveaux ID. Le bot met à jour ses propres réglages ; les autres bots doivent être réglés à nouveau."
+		"lostIds": "Ce qui est recréé reçoit de nouveaux ID. Le bot met à jour ses propres réglages ; les autres bots doivent être réglés à nouveau.",
+		"alarmTier": "Si tout le monde ensemble en fait trop, une alarme à l’échelle du serveur contient pendant une heure la première action surveillée de chacun.",
+		"alarmRaised": "Alarme du serveur déclenchée jusqu’à {{time}}. Le premier bannissement, expulsion, suppression ou webhook de chacun est contenu ; le propriétaire et la liste de confiance sont seulement signalés.",
+		"standDown": "Lever l’alarme"
 	}
 }

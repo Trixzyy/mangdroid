@@ -20,12 +20,22 @@ export interface TierThresholds {
 	containInstant: boolean;
 	/** Strict also times the offender out, since an accomplice could give their roles back. */
 	timeOut: boolean;
+	/** The server-wide score, from everybody together, that raises the alarm; null leaves it off. */
+	alarmPoints: number | null;
 }
 
 export const TIER_THRESHOLDS: Readonly<Record<AntiNukeTier, TierThresholds>> = {
-	relaxed: { removals: 10, deletes: 5, webhooks: 5, containInstant: false, timeOut: false },
-	balanced: { removals: 5, deletes: 3, webhooks: 3, containInstant: true, timeOut: false },
-	strict: { removals: 3, deletes: 2, webhooks: 1, containInstant: true, timeOut: true },
+	relaxed: { removals: 10, deletes: 5, webhooks: 5, containInstant: false, timeOut: false, alarmPoints: null },
+	balanced: { removals: 5, deletes: 3, webhooks: 3, containInstant: true, timeOut: false, alarmPoints: 10 },
+	strict: { removals: 3, deletes: 2, webhooks: 1, containInstant: true, timeOut: true, alarmPoints: 6 },
+};
+
+/** What each watched action adds to the server-wide score, so five accounts deleting a channel each still add up. */
+export const ALARM_POINTS: Readonly<Record<WatchedKind, number>> = {
+	removals: 1,
+	deletes: 2,
+	webhooks: 2,
+	instant: 4,
 };
 
 /** Permissions that let one account wreck a server, by discord.js's own names. */
@@ -53,6 +63,8 @@ export const ANTI_NUKE_LIMITS = {
 	restoreMembersPerRole: 500,
 	/** Automatic undo waits this long, so the attacker's last requests have landed before it starts. */
 	autoUndoDelaySeconds: 30,
+	/** Once raised, the alarm contains anybody's first watched action for this long. */
+	alarmMinutes: 60,
 } as const;
 
 export interface AntiNukeSettings {
@@ -118,6 +130,8 @@ export interface AntiNukeOverview extends AntiNukeSettings {
 	/** What the bot lacks to watch and contain, by discord.js's own names. */
 	botMissing: string[];
 	incidents: AntiNukeIncident[];
+	/** When the server-wide alarm ends, or null while it is not raised. */
+	alarmUntil: string | null;
 }
 
 const trusted = z.array(snowflake).max(ANTI_NUKE_LIMITS.maxTrusted);

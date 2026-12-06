@@ -3,13 +3,14 @@ import undoButton from "@buttons/antiNukeUndo";
 import { parseCustomId } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { findIncident } from "@database";
-import { tell, undoIncident } from "@lib/antiNuke";
+import { standDown, tell, undoIncident } from "@lib/antiNuke";
 
 jest.mock("@database", () => ({ ...jest.requireActual<object>("@database"), findIncident: jest.fn() }));
 jest.mock("@lib/antiNuke", () => ({
 	...jest.requireActual<object>("@lib/antiNuke"),
 	readAntiNuke: jest.fn(() => Promise.resolve({})),
 	tell: jest.fn(() => Promise.resolve()),
+	standDown: jest.fn(() => Promise.resolve(true)),
 	undoIncident: jest.fn(() => Promise.resolve({ kind: "done", lines: ["Unbanned 2 members."] })),
 }));
 
@@ -107,5 +108,16 @@ describe("the undo button", () => {
 		jest.mocked(findIncident).mockResolvedValueOnce(null);
 		await expect(press(OWNER).run("plan")).rejects.toThrow(/expired/);
 		expect(undoIncident).not.toHaveBeenCalled();
+	});
+
+	it("stands the alarm down for the owner or an administrator only", async () => {
+		await expect(press(MOD).run("calm")).rejects.toThrow(UserFacingError);
+		expect(standDown).not.toHaveBeenCalled();
+
+		const { interaction, run } = press(ADMIN);
+		await run("calm");
+		expect(standDown).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: GUILD }), "kit");
+		expect(JSON.stringify(interaction.reply.mock.calls[0])).toContain("stood down");
+		expect(findIncident).not.toHaveBeenCalled();
 	});
 });
