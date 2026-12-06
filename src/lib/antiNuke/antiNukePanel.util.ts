@@ -145,6 +145,7 @@ export function antiNukePanel(
 					label: settings.autoUndo ? "Undo by hand" : "Undo automatically",
 					style: ButtonStyle.Secondary,
 				},
+				{ action: "health", label: "Health check", style: ButtonStyle.Secondary },
 				{ action: "back", label: "Staff levels", style: ButtonStyle.Secondary },
 			],
 			footer:

@@ -158,3 +158,44 @@ export const incidentParams = z.object({
 	guildId: z.string().regex(/^\d{17,20}$/, "must be a Discord ID"),
 	incidentId: z.string().regex(/^[a-f0-9]{24}$/, "is not an incident ID"),
 });
+
+/** The health check, in the order it is read: what stops anything working first, then what weakens it. */
+export const HEALTH_KEYS = [
+	"botRole",
+	"botPermissions",
+	"watchdog",
+	"alerts",
+	"everyone",
+	"staff",
+	"powerfulRoles",
+	"commandsHidden",
+] as const;
+
+export type HealthKey = (typeof HEALTH_KEYS)[number];
+
+export const HEALTH_LEVELS = ["ok", "info", "warn", "bad"] as const;
+
+export type HealthLevel = (typeof HEALTH_LEVELS)[number];
+
+/** One line of the health check, as data each surface words for itself. */
+export interface HealthCheck {
+	key: HealthKey;
+	level: HealthLevel;
+	roleIds: string[];
+	permissions: string[];
+	/** For commandsHidden: each staff role and the moderation commands it cannot see in the slash menu. */
+	hidden: { roleId: string; commands: string[] }[];
+}
+
+export interface AntiNukeHealth {
+	checks: HealthCheck[];
+	/** The worst level any check reached. */
+	worst: HealthLevel;
+}
+
+export function worstLevel(checks: readonly Pick<HealthCheck, "level">[]): HealthLevel {
+	return checks.reduce<HealthLevel>(
+		(worst, check) => (HEALTH_LEVELS.indexOf(check.level) > HEALTH_LEVELS.indexOf(worst) ? check.level : worst),
+		"ok",
+	);
+}

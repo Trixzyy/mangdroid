@@ -12,6 +12,7 @@ import {
 	applyAntiNukeSettings,
 	planUndo,
 	readAntiNuke,
+	readAntiNukeHealth,
 	readAntiNukeOverview,
 	standDown,
 	tell,
@@ -37,6 +38,10 @@ function summarise(patch: AntiNukePatch): string {
 }
 
 antiNuke.get("/", async (context) => context.json(await readAntiNukeOverview(guildOf(context))));
+
+antiNuke.get("/health", async (context) =>
+	context.json(await readAntiNukeHealth(context.get("client"), guildOf(context))),
+);
 
 // Trusting somebody exempts them from the watchdog, so only Administrator changes it, as the panel asks.
 antiNuke.patch("/", requirePermission(PermissionFlagsBits.Administrator), async (context) => {

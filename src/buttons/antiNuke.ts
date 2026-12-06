@@ -5,6 +5,8 @@ import {
 	ANTI_NUKE_PANEL_ID,
 	antiNukePanel,
 	applyAntiNukeSettings,
+	healthPanel,
+	readAntiNukeHealth,
 	readAntiNukeOverview,
 	standDown,
 	TIER_NAMES,
@@ -29,6 +31,15 @@ export default defineButton({
 
 		if (interaction.isButton() && context.action === "back") {
 			await redrawPanel(interaction, staffPanel(await readStaffOverview(guild), ownerId));
+			return;
+		}
+
+		if (interaction.isButton() && context.action === "health") {
+			await redrawPanel(interaction, healthPanel(await readAntiNukeHealth(context.client, guild), ownerId));
+			return;
+		}
+		if (interaction.isButton() && context.action === "settings") {
+			await redrawPanel(interaction, antiNukePanel(await readAntiNukeOverview(guild), ownerId));
 			return;
 		}
 

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { AntiNukePage } from "@/features/anti-nuke/AntiNukePage";
 import { expectNoViolations } from "@/test/axe";
-import { antiNukeOverview } from "@/test/fixtures/moderation";
+import { antiNukeHealth, antiNukeOverview } from "@/test/fixtures/moderation";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -144,5 +144,34 @@ describe("the anti-nuke page", () => {
 			expect(screen.queryByText(/server-wide alarm raised until/i)).not.toBeInTheDocument();
 		});
 		expect(ended).toBe(true);
+	});
+
+	it("shows the health check in words, naming roles and the commands staff cannot see", async () => {
+		const user = userEvent.setup();
+		let asked = 0;
+		server.use(
+			http.get("/api/guilds/:guildId/anti-nuke/health", () => {
+				asked += 1;
+				return HttpResponse.json(antiNukeHealth);
+			}),
+		);
+		renderPage();
+
+		expect(await screen.findByText(/something here stops anti-nuke working/i)).toBeInTheDocument();
+		expect(screen.getByText(/these roles sit at or above the bot’s.*admin/i)).toBeInTheDocument();
+		expect(screen.getByText(/booster cannot see \/ban, \/kick/i)).toBeInTheDocument();
+		expect(screen.getAllByText("Needs fixing:")).toHaveLength(1);
+
+		await user.click(screen.getByRole("button", { name: "Check again" }));
+		await waitFor(() => {
+			expect(asked).toBe(2);
+		});
+	});
+
+	it("says when the health check could not be read", async () => {
+		server.use(http.get("/api/guilds/:guildId/anti-nuke/health", () => HttpResponse.json({}, { status: 500 })));
+		renderPage();
+
+		expect(await screen.findByText("The health check could not be read.")).toBeInTheDocument();
 	});
 });

@@ -7,6 +7,7 @@ import { type TestifyClient } from "@core/client";
 import { findIncident } from "@database/repositories/antiNukeIncidentRepository";
 import { getAntiNukeSettings, saveAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
+import { readAntiNukeHealth } from "@lib/antiNuke/health.util";
 import { undoIncident } from "@lib/antiNuke/undo.util";
 import { watch } from "@lib/antiNuke/watchdog.util";
 import { DEFAULT_ANTI_NUKE } from "@testify/shared";
@@ -22,6 +23,10 @@ jest.mock("@database/repositories/antiNukeIncidentRepository", () => ({
 jest.mock("@lib/antiNuke/undo.util", () => ({
 	...jest.requireActual<object>("@lib/antiNuke/undo.util"),
 	undoIncident: jest.fn(() => Promise.resolve({ kind: "refused" })),
+}));
+jest.mock("@lib/antiNuke/health.util", () => ({
+	...jest.requireActual<object>("@lib/antiNuke/health.util"),
+	readAntiNukeHealth: jest.fn(() => Promise.resolve({ worst: "ok", checks: [] })),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 
@@ -80,6 +85,15 @@ describe("the anti-nuke routes", () => {
 			botMissing: ["KickMembers", "BanMembers", "ManageChannels", "ManageWebhooks", "ModerateMembers"],
 			incidents: [],
 		});
+	});
+
+	/** Reading the health check changes nothing, so anybody who can open the screen may read it. */
+	it("reads the health check of the server in the path", async () => {
+		const response = await send("GET", undefined, "/health");
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ worst: "ok", checks: [] });
+		expect(jest.mocked(readAntiNukeHealth).mock.calls[0]?.[1]).toMatchObject({ id: GUILD });
 	});
 
 	it("refuses an unknown tier, a channel from elsewhere and trusting @everyone, and writes nothing", async () => {

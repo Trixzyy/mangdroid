@@ -5,7 +5,7 @@ import {
 	type UseMutationResult,
 	type UseQueryResult,
 } from "@tanstack/react-query";
-import { type AntiNukeOverview, type AntiNukePatch, type UndoPlan } from "@testify/shared";
+import { type AntiNukeHealth, type AntiNukeOverview, type AntiNukePatch, type UndoPlan } from "@testify/shared";
 import { patched } from "@/features/anti-nuke/antiNuke.utils";
 import { useOptimisticMutation } from "@/hooks/useOptimisticMutation";
 import { api } from "@/lib/api";
@@ -57,5 +57,12 @@ export function useStandDown(guildId: string): UseMutationResult<AntiNukeOvervie
 			client.setQueryData(keys.guild(guildId).antiNuke(), saved);
 		},
 		onSettled: () => client.invalidateQueries({ queryKey: keys.guild(guildId).antiNuke() }),
+	});
+}
+
+export function useAntiNukeHealth(guildId: string): UseQueryResult<AntiNukeHealth> {
+	return useQuery({
+		queryKey: [...keys.guild(guildId).antiNuke(), "health"],
+		queryFn: () => api.get<AntiNukeHealth>(`/guilds/${guildId}/anti-nuke/health`),
 	});
 }

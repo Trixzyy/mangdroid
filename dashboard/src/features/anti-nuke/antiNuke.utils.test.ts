@@ -1,5 +1,6 @@
-import { DEFAULT_ANTI_NUKE } from "@testify/shared";
+import { DEFAULT_ANTI_NUKE, type HealthCheck, HEALTH_KEYS } from "@testify/shared";
 import {
+	healthText,
 	incidentCounts,
 	incidentStatus,
 	lostItems,
@@ -48,5 +49,39 @@ describe("the anti-nuke rules", () => {
 		]);
 		expect(lostItems(plan, t)).toHaveLength(3);
 		expect(lostItems({ ...plan, roles: [], kicks: 0, pruned: false }, t)).toEqual([]);
+	});
+
+	it("words every health check at every level it can reach, naming roles and permissions", () => {
+		const t = i18next.getFixedT("en");
+		const name = (id: string) => (id === "1" ? "Mods" : "a deleted role");
+		const check = (key: HealthCheck["key"], level: HealthCheck["level"], extra: Partial<HealthCheck> = {}) =>
+			healthText({ key, level, roleIds: [], permissions: [], hidden: [], ...extra }, t, name);
+		const rows: [string, string, RegExp][] = [
+			["botRole ok", check("botRole", "ok"), /sits above every staff role/],
+			["botRole bad", check("botRole", "bad", { roleIds: ["1", "2"] }), /Mods, a deleted role/],
+			["permissions bad", check("botPermissions", "bad", { permissions: ["BanMembers"] }), /missing Ban Members/],
+			["permissions ok", check("botPermissions", "ok"), /every permission it needs/],
+			["watchdog off", check("watchdog", "warn"), /nothing is watched/],
+			["watchdog on", check("watchdog", "ok"), /^Anti-nuke is on/],
+			["alerts", check("alerts", "warn"), /only reach the owner/],
+			["alerts ok", check("alerts", "ok"), /posted in a channel/],
+			["everyone bad", check("everyone", "bad", { permissions: ["Administrator"] }), /@everyone holds Administrator/],
+			["everyone ok", check("everyone", "ok"), /no dangerous permission/],
+			["staff off", check("staff", "info"), /Staff levels are off/],
+			["staff on", check("staff", "ok"), /Staff levels are on/],
+			["powerful warn", check("powerfulRoles", "warn", { roleIds: ["1"] }), /still hold.*Mods/],
+			["powerful none", check("powerfulRoles", "info"), /No role holds/],
+			["powerful some", check("powerfulRoles", "info", { roleIds: ["1"] }), /hold a dangerous permission: Mods/],
+			["commands unread", check("commandsHidden", "info"), /could not read/],
+			["commands ok", check("commandsHidden", "ok"), /Every staff role can see/],
+			[
+				"commands hidden",
+				check("commandsHidden", "warn", { hidden: [{ roleId: "1", commands: ["ban", "kick"] }] }),
+				/Mods cannot see \/ban, \/kick/,
+			],
+		];
+		expect(rows.filter(([, said, expected]) => !expected.test(said)).map(([row]) => row)).toEqual([]);
+		expect(new Set(rows.map(([row]) => row.split(" ")[0]))).toHaveProperty("size", 8);
+		expect(HEALTH_KEYS).toHaveLength(8);
 	});
 });
