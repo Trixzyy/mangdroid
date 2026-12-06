@@ -15,6 +15,7 @@ import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
 import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
 import { flushCommandLog, startEventLoopMonitor, watchDiscordApi } from "@lib/bot";
 import { CASINO_TIMING, spinOverdueRounds } from "@lib/casino";
+import { recoverHeists } from "@lib/economy";
 import { giveaways } from "@lib/giveaways";
 import { flushActivity } from "@lib/info";
 import { partIsOff, STATUS_LIMITS } from "@testify/shared";
@@ -50,6 +51,8 @@ export default defineEvent({
 		// Once, because only a run that died mid-track leaves a download folder behind.
 		after("music-scratch", 30 * SECOND_MS, () => sweepMusicScratch(client));
 		// The manager ends giveaways on its own timer, which only starts once something creates it.
+		// A heist's timer dies with the process, so whatever was forming is refunded once the bot is back.
+		after("heists", 5 * SECOND_MS, () => recoverHeists(client));
 		after("giveaways", 5 * SECOND_MS, () => {
 			giveaways(client);
 		});
