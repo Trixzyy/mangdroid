@@ -56,6 +56,7 @@ describe("which commands answer privately", () => {
 				"calculate",
 				"case list",
 				"case log",
+				"case outside",
 				"case view",
 				"casino info",
 				"casino settings",

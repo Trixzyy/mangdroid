@@ -10,7 +10,7 @@ export type StoredCase = Omit<ModCaseRecord, "updatedAt">;
 
 type CaseFields = Omit<ModCaseRecord, "guildId" | "number" | "createdAt" | "updatedAt">;
 
-const CASE = "guildId number action userId username moderatorId moderatorName reason durationMs dm createdAt";
+const CASE = "guildId number action userId username moderatorId moderatorName reason durationMs dm source createdAt";
 
 /** One `$inc`, so two actions at once can never be given the same number. */
 export async function nextCaseNumber(guildId: string): Promise<number> {
@@ -43,19 +43,29 @@ export async function listCases(guildId: string, userId?: string): Promise<Store
 		.exec();
 }
 
-export async function getCaseSettings(guildId: string): Promise<Pick<ModCaseSettingsRecord, "logChannelId"> | null> {
-	return ModCaseSettings.findOne({ guildId })
-		.select("logChannelId")
-		.lean<Pick<ModCaseSettingsRecord, "logChannelId">>()
-		.exec();
+type StoredCaseSettings = Pick<ModCaseSettingsRecord, "logChannelId" | "outside">;
+
+export async function getCaseSettings(guildId: string): Promise<StoredCaseSettings | null> {
+	return ModCaseSettings.findOne({ guildId }).select("logChannelId outside").lean<StoredCaseSettings>().exec();
 }
 
+/** A part left undefined keeps what is stored. */
 export async function saveCaseSettings(
 	guildId: string,
-	logChannelId: string | null,
+	change: { logChannelId?: string | null | undefined; outside?: boolean | undefined },
 	updatedBy: string | null,
 ): Promise<void> {
-	await ModCaseSettings.updateOne({ guildId }, { $set: { logChannelId, updatedBy } }, { upsert: true }).exec();
+	await ModCaseSettings.updateOne(
+		{ guildId },
+		{
+			$set: {
+				...(change.logChannelId === undefined ? {} : { logChannelId: change.logChannelId }),
+				...(change.outside === undefined ? {} : { outside: change.outside }),
+				updatedBy,
+			},
+		},
+		{ upsert: true },
+	).exec();
 }
 
 /** The log channel is a setting and goes with the bot; the cases and their numbering are records and stay, like warnings. */

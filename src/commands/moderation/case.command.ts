@@ -4,6 +4,14 @@ import { embed, reply, successEmbed } from "@lib/discord";
 import { discordTime, truncate } from "@lib/format";
 import { applyCaseSettings, CASE_ACTION_LABELS, caseEmbed, readCase, readCases } from "@lib/moderation";
 import { recordsSettings } from "@lib/settings";
+import { type CaseSettings } from "@testify/shared";
+
+function outsideAnswer(settings: CaseSettings): string {
+	if (!settings.outside) return "Bans, kicks and timeouts made in Discord itself are no longer recorded as cases.";
+	return settings.canReadAudit
+		? "Bans, unbans, kicks and timeouts made in Discord itself are recorded as cases, with who did it and why."
+		: "Turned on, but I need the View Audit Log permission to see who acted in Discord. Until I have it, nothing is recorded.";
+}
 
 export default recordsSettings(
 	["cases.settings"],
@@ -69,7 +77,7 @@ export default recordsSettings(
 				async run(interaction) {
 					const guild = inGuild(interaction);
 					const channel = interaction.options.getChannel("channel");
-					const settings = await applyCaseSettings(guild, channel?.id ?? null, interaction.user.id);
+					const settings = await applyCaseSettings(guild, { logChannelId: channel?.id ?? null }, interaction.user.id);
 
 					await reply(interaction, {
 						embeds: [
@@ -80,6 +88,30 @@ export default recordsSettings(
 							),
 						],
 					});
+				},
+			},
+			{
+				name: "outside",
+				description: "Chooses whether moderation done in Discord itself, not through the bot, is numbered as cases.",
+				private: true,
+				permissions: [PermissionFlagsBits.ManageGuild],
+				options: [
+					{
+						name: "record",
+						description: "Number it as cases. On unless you turn it off.",
+						type: "boolean",
+						required: true,
+					},
+				],
+				async run(interaction) {
+					const guild = inGuild(interaction);
+					const settings = await applyCaseSettings(
+						guild,
+						{ outside: interaction.options.getBoolean("record", true) },
+						interaction.user.id,
+					);
+
+					await reply(interaction, { embeds: [successEmbed(outsideAnswer(settings))] });
 				},
 			},
 		],

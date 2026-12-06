@@ -69,6 +69,8 @@
 "case list --user": "Solo los casos de este miembro.",
 "case log": "Elige dónde se publican los casos nuevos. Sin canal, dejan de publicarse.",
 "case log --channel": "Dónde se publican los casos nuevos.",
+"case outside": "Elige si la moderación hecha en el propio Discord, sin el bot, se numera como casos.",
+"case outside --record": "Numerarla como casos. Activado salvo que lo desactives.",
 "casino": "Ruleta, blackjack, tragaperras y más, con tu cartera.",
 "casino roulette": "Abre una mesa de ruleta. Pública por defecto: cualquiera del canal puede unirse.",
 "casino roulette --table": "Pública deja apostar a todo el canal; privada la reserva para ti.",

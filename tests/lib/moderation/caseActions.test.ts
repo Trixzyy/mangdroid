@@ -8,7 +8,7 @@ import {
 } from "@database/repositories/caseRepository";
 import { listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn } from "@lib/discord/channels.util";
-import { applyCaseSettings, readCases, recordCase } from "@lib/moderation/caseActions.util";
+import { applyCaseSettings, readCases, readCaseSettings, recordCase } from "@lib/moderation/caseActions.util";
 
 jest.mock("@database/repositories/caseRepository", () => ({
 	createCase: jest.fn(),
@@ -160,6 +160,49 @@ describe("readCase and applyCaseSettings", () => {
 	it("refuses a log channel the bot cannot post in", async () => {
 		jest.mocked(canPostIn).mockReturnValue(false);
 
-		await expect(applyCaseSettings({ id: GUILD } as Guild, "400000000000000001", SAM)).rejects.toThrow(/cannot post/);
+		await expect(
+			applyCaseSettings({ id: GUILD } as Guild, { logChannelId: "400000000000000001" }, SAM),
+		).rejects.toThrow(/cannot post/);
+	});
+
+	/** A server that never chose records outside moderation, and the settings say when the audit log is out of reach. */
+	it("reads outside cases as on by default, and whether the bot can read the audit log", async () => {
+		jest.mocked(canPostIn).mockReturnValue(true);
+		const guild = (canRead: boolean): Guild =>
+			({ id: GUILD, members: { me: { permissions: { has: () => canRead } } } }) as unknown as Guild;
+
+		expect(await readCaseSettings(guild(true))).toEqual({
+			logChannelId: null,
+			canSend: false,
+			outside: true,
+			canReadAudit: true,
+		});
+
+		jest.mocked(getCaseSettings).mockResolvedValueOnce({ logChannelId: null, outside: false });
+		expect(await readCaseSettings(guild(false))).toEqual(
+			expect.objectContaining({ outside: false, canReadAudit: false }),
+		);
+	});
+
+	it("marks a case recorded from Discord, and reads an older case as the bot's", async () => {
+		jest
+			.mocked(createCase)
+			.mockImplementation((guildId, number, fields) =>
+				Promise.resolve({ guildId, number, ...fields, createdAt: new Date("2026-12-01T00:00:00Z") }),
+			);
+		const guild = { id: GUILD, client: { logger: { warn: jest.fn(), error: jest.fn() } } } as unknown as Guild;
+
+		const made = await recordCase(guild, {
+			action: "ban",
+			user: { id: SAM, username: "sam" },
+			moderator: MOD,
+			reason: "raid",
+			source: "discord",
+		});
+		expect(made?.source).toBe("discord");
+		expect(createCase).toHaveBeenLastCalledWith(GUILD, 4, expect.objectContaining({ source: "discord" }));
+
+		jest.mocked(listCases).mockResolvedValueOnce([stored(1)]);
+		expect((await readCases(GUILD)).items[0]?.source).toBe("bot");
 	});
 });

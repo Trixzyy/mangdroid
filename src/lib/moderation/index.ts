@@ -15,6 +15,7 @@ export * from "./memberMenus.util";
 export * from "./moderation.constants";
 export * from "./moderation.types";
 export * from "./moderationActions.util";
+export * from "./outsideCases.util";
 export * from "./sanctions.util";
 export * from "./serverChanges.util";
 export * from "./warnActions.util";

@@ -14,6 +14,7 @@ import {
 	savingStateOf,
 	SELECT,
 	SettingRows,
+	Toggle,
 	Warning,
 } from "@/components/form";
 import {
@@ -98,6 +99,15 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 					}}
 				/>
 				{settings.data.logChannelId !== null && !settings.data.canSend && <Warning>{t("cases.cannotSend")}</Warning>}
+				<Toggle
+					label={t("cases.outside")}
+					hint={t("cases.outsideHint")}
+					checked={settings.data.outside}
+					onChange={(outside) => {
+						update.mutate({ outside });
+					}}
+				/>
+				{settings.data.outside && !settings.data.canReadAudit && <Warning>{t("cases.outsideNoAudit")}</Warning>}
 				<Refusal error={update.error} />
 			</SettingRows>
 		</>
@@ -203,6 +213,7 @@ function CaseRow({ guildId, modCase }: { guildId: string; modCase: ModCase }): R
 					{modCase.number === null ? t("cases.earlier") : t("cases.number", { number: modCase.number })}
 				</span>
 				<Badge>{t(ACTION_LABELS[modCase.action])}</Badge>
+				{modCase.source === "discord" && <Badge>{t("cases.inDiscord")}</Badge>}
 				<Link
 					to={`/guilds/${guildId}/members/${modCase.userId}`}
 					className="hover:text-accent text-sm font-medium transition-colors duration-150"

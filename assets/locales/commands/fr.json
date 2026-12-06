@@ -69,6 +69,8 @@
 "case list --user": "Seulement les dossiers de ce membre.",
 "case log": "Choisit où publier les nouveaux dossiers. Sans salon, ils ne sont plus publiés.",
 "case log --channel": "Où les nouveaux dossiers sont publiés.",
+"case outside": "Choisit si la modération faite dans Discord, sans passer par le bot, est numérotée en cas.",
+"case outside --record": "La numéroter en cas. Activé sauf si tu le désactives.",
 "casino": "Roulette, blackjack, machines à sous et plus, avec votre portefeuille.",
 "casino roulette": "Ouvre une table de roulette. Publique par défaut : tout le salon peut jouer.",
 "casino roulette --table": "Publique laisse tout le salon miser ; privée garde la table pour vous.",

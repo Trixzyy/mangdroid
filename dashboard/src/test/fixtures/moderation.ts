@@ -167,7 +167,12 @@ export const serverChanges: ServerChangesPage = {
 	truncated: false,
 };
 
-export const caseSettings: CaseSettings = { logChannelId: "400000000000000001", canSend: true };
+export const caseSettings: CaseSettings = {
+	logChannelId: "400000000000000001",
+	canSend: true,
+	outside: true,
+	canReadAudit: true,
+};
 
 export const memberRoles: MemberRoles = {
 	roles: [
@@ -247,6 +252,7 @@ export const casePage: CasePage = {
 			reason: "Raiding",
 			durationMs: 7 * 24 * 60 * 60 * 1_000,
 			dm: "closed",
+			source: "bot",
 			at: "2026-10-24T18:00:00.000Z",
 		},
 		{
@@ -259,10 +265,24 @@ export const casePage: CasePage = {
 			reason: "Spam",
 			durationMs: null,
 			dm: null,
+			source: "bot",
 			at: "2026-01-02T09:00:00.000Z",
 		},
+		{
+			number: 1,
+			action: "ban",
+			userId: "100000000000000004",
+			username: "rex",
+			moderatorId: "100000000000000001",
+			moderatorName: "sam",
+			reason: "No reason was given in Discord.",
+			durationMs: null,
+			dm: null,
+			source: "discord",
+			at: "2025-12-30T09:00:00.000Z",
+		},
 	],
-	total: 2,
+	total: 3,
 	page: 1,
 	perPage: 10,
 };

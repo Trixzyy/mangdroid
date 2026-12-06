@@ -15,6 +15,7 @@ type Fields<Action extends RestorableAction> = (typeof RESTORABLE)[Action]["fiel
 const SWITCHES = {
 	enabled: (on: boolean, noun: string) => `Turned ${noun} ${on ? "on" : "off"}`,
 	frozen: (on: boolean, noun: string) => `${on ? "Froze" : "Unfroze"} ${noun}`,
+	outside: (on: boolean) => `${on ? "Started" : "Stopped"} recording moderation done in Discord as cases`,
 } as const;
 
 type Labelled<Action extends RestorableAction> = Exclude<Fields<Action>, keyof typeof SWITCHES>;
@@ -57,7 +58,10 @@ const WORDS: { [Action in RestorableAction]: { noun: string; fields: Record<Labe
 			spikeMinutes: "minutes for a spike",
 		},
 	},
-	"cases.settings": { noun: "moderation cases", fields: { logChannelId: "log channel" } },
+	"cases.settings": {
+		noun: "moderation cases",
+		fields: { logChannelId: "log channel" },
+	},
 	"verification.update": {
 		noun: "verification",
 		fields: { channelId: "channel", roleId: "role", message: "message" },
