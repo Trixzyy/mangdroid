@@ -41,6 +41,7 @@ import { Ticket } from "@database/models/tickets.schema";
 import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
+import { WordFilterConfig } from "@database/models/wordFilter.schema";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** `delete` drops the record, `remove` takes the id off a list, `anonymise` swaps it for `DELETED_USER_ID` or null. */
@@ -117,6 +118,7 @@ export const ERASURE = {
 	verify: { verifiedIds: "remove" },
 	verifyusers: { userId: "delete" },
 	warnpunishments: { lastModifiedBy: "anonymise" },
+	wordfiltersettings: { updatedBy: "anonymise" },
 	warnTutorial: { userId: "keep", "warnings.executorId": "anonymise", "warnings.edits.editedById": "anonymise" },
 } as const satisfies Record<string, Record<string, Erasure>>;
 
@@ -234,6 +236,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		StarboardSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		TempVoiceSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		TuningConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		WordFilterConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ShopRoleEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 	]);
 

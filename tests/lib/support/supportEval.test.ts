@@ -49,6 +49,8 @@ const PARAPHRASES: [string, string[]][] = [
 	["how do I accept an idea", ["ideas"]],
 	["repost the best messages to a highlights channel", ["starboard"]],
 	["how many stars before a message goes on the starboard", ["starboard"]],
+	["stop people posting racial slurs in chat", ["word-filter"]],
+	["let a blocked word through the swear filter", ["word-filter"]],
 	["give people their own voice channel when they join", ["temp-voice"]],
 	["voice channels that delete themselves when empty", ["temp-voice"]],
 	["how do I play music", ["music"]],

@@ -21,6 +21,7 @@ export const BOT_FEATURE_KEYS = [
 	"birthdays",
 	"invites",
 	"anti-nuke",
+	"word-filter",
 ] as const;
 
 export type BotFeature = (typeof BOT_FEATURE_KEYS)[number];
@@ -252,6 +253,17 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		screens: [guild("staff")],
 		articles: ["staff-levels"],
 		overview: ["staff"],
+	},
+	"word-filter": {
+		label: "Word filter",
+		commands: ["word-filter"],
+		buttons: ["wordfilter"],
+		messageHandlers: ["wordFilter"],
+		events: ["wordFilterEdit", "wordFilterJoin", "wordFilterNames"],
+		routes: [guild("word-filter")],
+		screens: [guild("word-filter")],
+		articles: ["word-filter"],
+		overview: ["word-filter"],
 	},
 };
 
