@@ -2,10 +2,10 @@
 id: staff-levels
 title: Staff levels
 topic: moderation
-keywords: staff, staff levels, staff roles, helper, senior moderator, mod levels, anti nuke, antinuke, rogue moderator
+keywords: staff, staff levels, staff roles, helper, senior moderator, mod levels, rogue moderator, staff limits
 questions: What are staff levels? | How do I give moderators the ban command without Ban Members? | Can helpers use the moderation commands?
 commands: staff
-related: moderation, bot-permissions
+related: moderation, bot-permissions, anti-nuke
 ---
 Staff levels let your moderators use {bot}'s moderation commands without holding Discord's own moderation permissions. Every action then goes through {bot}, so it can be limited and stopped if a moderator's account is stolen. Nothing changes until an administrator turns it on.
 

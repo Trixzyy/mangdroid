@@ -214,6 +214,7 @@ function CaseRow({ guildId, modCase }: { guildId: string; modCase: ModCase }): R
 				</span>
 				<Badge>{t(ACTION_LABELS[modCase.action])}</Badge>
 				{modCase.source === "discord" && <Badge>{t("cases.inDiscord")}</Badge>}
+				{modCase.source === "anti-nuke" && <Badge>{t("cases.byAntiNuke")}</Badge>}
 				<Link
 					to={`/guilds/${guildId}/members/${modCase.userId}`}
 					className="hover:text-accent text-sm font-medium transition-colors duration-150"

@@ -1,6 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
+import { antiNukePanel, readAntiNukeOverview } from "@lib/antiNuke";
 import { modalForm, redrawPanel } from "@lib/discord";
 import {
 	ACTION_NAMES,
@@ -40,6 +41,11 @@ export default defineButton({
 			const picked = interaction.values[0];
 			if (!isStaffAction(picked)) return;
 			await redrawPanel(interaction, staffPanel(await readStaffOverview(guild), ownerId, { picked }));
+			return;
+		}
+
+		if (interaction.isButton() && context.action === "antinuke") {
+			await redrawPanel(interaction, antiNukePanel(await readAntiNukeOverview(guild), ownerId));
 			return;
 		}
 

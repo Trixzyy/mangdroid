@@ -46,6 +46,9 @@ jest.mock("@database/repositories/caseRepository", () => ({
 jest.mock("@database/repositories/raidRepository", () => ({
 	getRaidSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/antiNukeRepository", () => ({
+	getAntiNukeSettings: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/staffRepository", () => ({
 	getStaffSettings: jest.fn(() => Promise.resolve(null)),
 }));

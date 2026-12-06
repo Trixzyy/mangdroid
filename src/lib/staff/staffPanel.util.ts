@@ -170,7 +170,10 @@ export function staffPanel(
 				switchAction(staff.enabled, ready),
 				// The level buttons take the row once an action is picked, so the row never needs a second line.
 				...(options.picked === undefined
-					? [{ action: "limits", label: "Change limits", style: ButtonStyle.Secondary }]
+					? [
+							{ action: "limits", label: "Change limits", style: ButtonStyle.Secondary },
+							{ action: "antinuke", label: "Anti-nuke", style: ButtonStyle.Secondary },
+						]
 					: levelButtons(staff, options.picked)),
 			],
 			footer:

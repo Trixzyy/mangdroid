@@ -50,6 +50,9 @@ jest.mock("@database/repositories/caseRepository", () => ({
 jest.mock("@database/repositories/raidRepository", () => ({
 	getRaidSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/antiNukeRepository", () => ({
+	getAntiNukeSettings: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/staffRepository", () => ({
 	getStaffSettings: jest.fn(() => Promise.resolve(null)),
 }));
@@ -108,12 +111,17 @@ const byKey = async (): Promise<Map<string, FeatureStatus>> =>
 beforeEach(fresh);
 
 describe("featuresOf", () => {
-	/** A server that has set nothing up must read as off everywhere, never as on with nothing to show. */
-	it("reports a fresh server as off, with nothing to describe", async () => {
+	/** A server that has set nothing up reads as off everywhere but anti-nuke, which watches every server from the start. */
+	it("reports a fresh server as off, with nothing to describe, but anti-nuke watching", async () => {
 		const features = await featuresOf(guild);
+		const others = features.filter((feature) => feature.key !== "anti-nuke");
 
-		expect(features.filter((feature) => feature.enabled)).toEqual([]);
-		expect(features.filter((feature) => feature.detail !== null)).toEqual([]);
+		expect(others.filter((feature) => feature.enabled)).toEqual([]);
+		expect(others.filter((feature) => feature.detail !== null)).toEqual([]);
+		expect(features.find((feature) => feature.key === "anti-nuke")).toMatchObject({
+			enabled: true,
+			detail: { kind: "watching" },
+		});
 	});
 
 	it("describes what a configured feature is doing", async () => {

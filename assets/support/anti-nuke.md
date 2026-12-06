@@ -1,0 +1,28 @@
+---
+id: anti-nuke
+title: Anti-nuke
+topic: moderation
+keywords: anti nuke, antinuke, nuke, nuked, server wiped, channels deleted, roles deleted, watchdog, compromised admin, hacked moderator
+questions: What is anti-nuke? | How do I stop somebody nuking my server? | Someone deleted all our channels, can {bot} stop that? | Why did {bot} take my roles away?
+commands: staff
+related: staff-levels, raid-protection
+---
+Anti-nuke watches your server's audit log for one person tearing the server down — banning or removing members, deleting channels or roles, or making webhooks faster than anybody normally would — and stops them. It is on in every server, and needs nothing set up.
+
+### What it does when it steps in
+- Takes away the roles that let them do it, and keeps their other roles.
+- Removes a bot that did it.
+- On **Strict**, also times the person out for 28 days.
+- Takes a dangerous permission back off a role it was just given.
+- Records a numbered case, and tells the owner by direct message and the alert channel if you pick one.
+
+### Strictness
+- **Balanced**, the default: 5 bans or removals, 3 channel or role deletions, or 3 webhooks by one person in 10 minutes. A bot added, a prune or a dangerous permission given is stopped at once.
+- **Relaxed**: twice the room, and a bot added, a prune or a dangerous permission is only reported.
+- **Strict**: lower limits, and a 28-day timeout as well.
+
+### Who it never acts against
+The owner, anybody on its trusted list, and anybody whose highest role sits at or above {bot}'s. For them it only tells you. Keep {bot}'s role near the top and give it the permissions its panel asks for, or it can see an attack and not stop it.
+
+### Changing it
+Run `/staff` and press **Anti-nuke**, or open your server on the dashboard and pick **Anti-nuke** under Moderation. Both need Administrator.

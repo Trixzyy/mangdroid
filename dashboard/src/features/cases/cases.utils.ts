@@ -6,6 +6,7 @@ export const ACTION_LABELS: Record<CaseAction, TranslationKey> = {
 	warn: "cases.warn",
 	timeout: "cases.timeout",
 	untimeout: "cases.untimeout",
+	contain: "cases.contain",
 	kick: "cases.kick",
 	ban: "cases.ban",
 	softban: "cases.softban",

@@ -20,7 +20,7 @@ export function sectionId(section: LegalSection): string {
 }
 
 /** Move this whenever either document's wording changes; the page prints it as the date the text last changed. */
-const LEGAL_UPDATED = "2026-11-21";
+const LEGAL_UPDATED = "2026-12-06";
 
 export const TERMS: LegalDocument = {
 	title: "legal.termsTitle",
@@ -156,6 +156,8 @@ export const PRIVACY: LegalDocument = {
 				"legal.storedL19",
 				"legal.storedL20",
 				"legal.storedL21",
+				"legal.storedL22",
+				"legal.storedL23",
 			],
 			after: ["legal.storedP2", "legal.storedP3"],
 		},
@@ -241,6 +243,7 @@ export const PRIVACY: LegalDocument = {
 				"legal.retentionL23",
 				"legal.retentionL24",
 				"legal.retentionL25",
+				"legal.retentionL26",
 			],
 		},
 		{
