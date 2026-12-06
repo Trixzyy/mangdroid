@@ -14,6 +14,18 @@ export async function saveTicketSetup(
 	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, UPSERT).exec() as Promise<TicketSetupRecord>;
 }
 
+export async function saveTranscriptSettings(
+	guildId: string,
+	fields: Pick<
+		TicketSetupRecord,
+		"transcriptMode" | "keepDays" | "copyImages" | "openerCanView" | "membersCanView" | "dmOpener"
+	>,
+): Promise<TicketSetupRecord | null> {
+	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, { new: true, lean: true })
+		.lean<TicketSetupRecord>()
+		.exec();
+}
+
 export async function deleteTicketSetup(guildId: string): Promise<boolean> {
 	return (await TicketSetup.deleteOne({ guildId }).exec()).deletedCount > 0;
 }

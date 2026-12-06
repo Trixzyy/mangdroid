@@ -108,6 +108,8 @@ export const ERASURE = {
 	tempvoicechannels: { ownerId: "anonymise" },
 	tempvoicesettings: { updatedBy: "anonymise" },
 	Ticket: { ownerId: "anonymise", memberIds: "remove", claimedById: "anonymise" },
+	// A closed ticket is the server's record, chosen by its owner: Delete my data leaves it for its retention period.
+	tickettranscripts: { ownerId: "keep", memberIds: "keep", closedById: "keep" },
 	TreasureConfig: { createdBy: "anonymise", lastModifiedBy: "anonymise" },
 	UserLevel: { userId: "delete" },
 	verify: { verifiedIds: "remove" },

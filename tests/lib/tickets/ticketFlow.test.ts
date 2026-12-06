@@ -9,10 +9,12 @@ import {
 	findOpenTicket,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { claimTicketFor, closeTicket, lockTicket, openTicket } from "@lib/tickets/ticketFlow.util";
+import { claimTicketFor, closeTicket, lockTicket, openTicket, readersOf } from "@lib/tickets/ticketFlow.util";
+import { hostTranscript } from "@lib/tickets/transcript.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("discord-html-transcripts", () => ({ createTranscript: jest.fn(() => Promise.resolve("transcript")) }));
+jest.mock("@lib/tickets/transcript.util", () => ({ hostTranscript: jest.fn(() => Promise.resolve("TOKEN")) }));
 jest.mock("@database/repositories/ticketRepository", () => ({
 	claimTicket: jest.fn(() => Promise.resolve(true)),
 	createTicket: jest.fn(() => Promise.resolve({})),
@@ -194,5 +196,91 @@ describe("closeTicket", () => {
 		expect(createTranscript).toHaveBeenCalled();
 		expect(send).toHaveBeenCalledWith(expect.objectContaining({ files: ["transcript"] }));
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
+	});
+
+	describe("with the dashboard on", () => {
+		const BASE = "https://bot.example.com";
+		const ownerUser = { username: "sam", send: jest.fn((_payload: unknown) => Promise.resolve()) };
+
+		function hostingClient(send: jest.Mock) {
+			const client = createMockClient({
+				channels: {
+					fetch: jest.fn(() => Promise.resolve({ isTextBased: () => true, isSendable: () => true, send })),
+				},
+				users: { fetch: jest.fn(() => Promise.resolve(ownerUser)) },
+			} as never);
+			Object.assign(client.env, { DASHBOARD_ENABLED: true, DASHBOARD_BASE_URL: BASE });
+			return client;
+		}
+
+		function close(client: ReturnType<typeof hostingClient>, stored: Partial<TicketSetupRecord> = {}) {
+			const channel = { ...ticketChannel(), guild: { name: "Test Server" } };
+			return closeTicket(
+				client,
+				{ ...setup, ...stored },
+				ticket({ memberIds: [OWNER, "100000000000000005"] }),
+				channel as unknown as TextChannel,
+				moderator,
+			);
+		}
+
+		function buttonUrl(payload: unknown): unknown {
+			const parsed = payload as { components: { toJSON: () => { components: { url: string }[] } }[] };
+			return parsed.components[0]?.toJSON().components[0]?.url;
+		}
+
+		/** A setup saved before hosted transcripts existed reads as hosted, so the link replaces the file. */
+		it("posts a link to the hosted page instead of the file, recording who was added but not the opener twice", async () => {
+			const send = jest.fn(() => Promise.resolve());
+			await close(hostingClient(send));
+
+			expect(hostTranscript).toHaveBeenCalledWith(
+				expect.objectContaining({
+					record: expect.objectContaining({ ownerName: "sam", memberIds: ["100000000000000005"] }),
+				}),
+			);
+			expect(createTranscript).not.toHaveBeenCalled();
+			const payload = (send.mock.calls[0] as unknown[])[0];
+			expect(buttonUrl(payload)).toBe(`${BASE}/t/TOKEN`);
+			expect(payload).toMatchObject({ files: [] });
+			expect(ownerUser.send).not.toHaveBeenCalled();
+		});
+
+		it("attaches the file as well in both mode, and sends the opener the link when asked", async () => {
+			const send = jest.fn(() => Promise.resolve());
+			await close(hostingClient(send), { transcriptMode: "both", dmOpener: true });
+
+			expect(send).toHaveBeenCalledWith(expect.objectContaining({ files: ["transcript"] }));
+			expect(buttonUrl(ownerUser.send.mock.calls[0]?.[0])).toBe(`${BASE}/t/TOKEN`);
+		});
+
+		/** A page too large to host, or a database that refused it, still leaves the server a transcript. */
+		it("falls back to the file, with no button, when the page could not be hosted", async () => {
+			const send = jest.fn(() => Promise.resolve());
+			const client = hostingClient(send);
+			const warn = jest.spyOn(client.logger, "warn");
+			jest.mocked(hostTranscript).mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("down"));
+
+			await close(client);
+			await close(client);
+
+			expect(send).toHaveBeenNthCalledWith(1, expect.objectContaining({ files: ["transcript"], components: [] }));
+			expect(send).toHaveBeenNthCalledWith(2, expect.objectContaining({ files: ["transcript"], components: [] }));
+			expect(warn).toHaveBeenCalledTimes(2);
+		});
+
+		it("hosts nothing when the server chose files", async () => {
+			await close(hostingClient(jest.fn(() => Promise.resolve())), { transcriptMode: "file" });
+			expect(hostTranscript).not.toHaveBeenCalled();
+		});
+	});
+});
+
+describe("readersOf", () => {
+	it("names everybody who may open a hosted transcript", () => {
+		expect(readersOf({ openerCanView: false, membersCanView: false })).toBe("Only staff");
+		expect(readersOf({ openerCanView: true, membersCanView: true })).toBe(
+			"Staff, the person who opened it and people added to it",
+		);
 	});
 });

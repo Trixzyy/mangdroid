@@ -27,6 +27,7 @@ import { screens } from "@api/routes/screens";
 import { siteRoutes } from "@api/routes/site";
 import { status } from "@api/routes/status";
 import { supportArticles, supportQuestions } from "@api/routes/support";
+import { transcripts } from "@api/routes/transcripts";
 import { dashboardRoot, serveDashboard } from "@api/static";
 import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
@@ -57,6 +58,9 @@ const APPEAL_LIMIT = { limit: APPEAL_LIMITS.perMinute, windowMs: 60_000 };
 /** A file not already held is fetched from GitHub, so one visitor cannot spend the hour's budget for everybody. */
 const SOURCE_LIMIT = { limit: 10, windowMs: 60_000 };
 
+/** Opening a transcript; its images take the general limit, since one page can show two hundred. */
+const TRANSCRIPT_LIMIT = { limit: 30, windowMs: 60_000 };
+
 /** One address can be a household, an office or a school, so its ceiling is a multiple of one person's. */
 const ADDRESS_MULTIPLIER = 6;
 
@@ -82,6 +86,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	const erasing = limiterPair(ERASE_LIMIT);
 	const appealing = limiterPair(APPEAL_LIMIT);
 	const reading = limiterPair(SOURCE_LIMIT);
+	const transcriptReading = limiterPair(TRANSCRIPT_LIMIT);
 	const oauth = oauthConfigFrom(env);
 	const github = new GitHubReader({
 		repository: instanceConfig().repository,
@@ -110,6 +115,13 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	// Sending an appeal posts to a staff channel; reading the list does not, so only the send takes this limit.
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	}
+	const hostsTranscripts = env.DASHBOARD_ENABLED && !client.featuresOff.has("tickets");
+	if (hostsTranscripts) {
+		const limit = rateLimit(transcriptReading, { name: "transcript", trustProxy: env.DASHBOARD_TRUST_PROXY });
+		app.use("/t/:token", limit);
+		app.use("/t/r/:id", limit);
+		app.use("/t/*", loadSession);
 	}
 	// Before `verifyCsrf`, which compares against the session's stored secret when there is one.
 	app.use("/api/*", loadSession);
@@ -171,6 +183,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		app.route("/api/support", supportQuestions);
 		app.route("/api/control", control);
 	}
+	// Outside `/api`, so the dashboard's scripts never load beside it; off with the dashboard or the tickets feature.
+	if (hostsTranscripts) app.route("/t", transcripts);
 
 	return app;
 }

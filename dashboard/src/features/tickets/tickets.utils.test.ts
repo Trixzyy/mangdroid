@@ -12,6 +12,15 @@ const SETTINGS: TicketSettings = {
 	buttonLabel: "Create ticket",
 	posted: true,
 	openTickets: 3,
+	transcripts: {
+		mode: "hosted",
+		keepDays: 90,
+		copyImages: true,
+		openerCanView: true,
+		membersCanView: false,
+		dmOpener: false,
+	},
+	canHost: true,
 };
 
 describe("draftProblems", () => {

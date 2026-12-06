@@ -15,6 +15,7 @@ import {
 	botStatsSettings,
 	memberCounts,
 	openTickets,
+	transcriptList,
 	scheduledMessageList,
 	stickyList,
 	tempVoiceSettings,
@@ -199,6 +200,7 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/casino", () => HttpResponse.json(casinoSettings)),
 	http.get("/api/guilds/:guildId/tickets", () => HttpResponse.json(ticketSettings)),
 	http.get("/api/guilds/:guildId/tickets/open", () => HttpResponse.json(openTickets)),
+	http.get("/api/guilds/:guildId/tickets/transcripts", () => HttpResponse.json(transcriptList)),
 	http.get("/api/guilds/:guildId/members", () => HttpResponse.json(memberDirectory)),
 	http.post("/api/guilds/:guildId/members/bulk/:kind", async ({ request }) => {
 		const { userIds } = (await request.json()) as { userIds: string[] };
@@ -242,6 +244,9 @@ export const handlers = [
 	http.delete("/api/guilds/:guildId/lottery", () => HttpResponse.json({ ...lotterySettings, enabled: false })),
 	http.patch("/api/guilds/:guildId/tickets", () => HttpResponse.json(ticketSettings)),
 	http.delete("/api/guilds/:guildId/tickets", () => HttpResponse.json({ ...ticketSettings, enabled: false })),
+	http.delete("/api/guilds/:guildId/tickets/transcripts/:id", () =>
+		HttpResponse.json({ ...transcriptList, transcripts: [], total: 0 }),
+	),
 	http.patch("/api/guilds/:guildId/treasure", () => HttpResponse.json(treasureSettings)),
 	http.patch("/api/guilds/:guildId/music", () => HttpResponse.json(musicSettings)),
 	http.patch("/api/guilds/:guildId/casino", async ({ request }) =>

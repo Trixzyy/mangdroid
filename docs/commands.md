@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 92](https://img.shields.io/badge/commands-92-8b5cf6?style=for-the-badge) ![subcommands: 156](https://img.shields.io/badge/subcommands-156-0ea5e9?style=for-the-badge) ![prefix aliases: 107](https://img.shields.io/badge/prefix%20aliases-107-16a34a?style=for-the-badge)
+![commands: 92](https://img.shields.io/badge/commands-92-8b5cf6?style=for-the-badge) ![subcommands: 157](https://img.shields.io/badge/subcommands-157-0ea5e9?style=for-the-badge) ![prefix aliases: 107](https://img.shields.io/badge/prefix%20aliases-107-16a34a?style=for-the-badge)
 
 </div>
 
@@ -24,7 +24,7 @@
 | [🛡️ Moderation](#️-moderation) |    20    |     23      |
 | [🎵 Music](#-music)           |    2     |     14      |
 | [⚙️ Settings](#️-settings)     |    14    |     18      |
-| [🎫 Tickets](#-tickets)       |    1     |      5      |
+| [🎫 Tickets](#-tickets)       |    1     |      6      |
 | [🎁 Giveaways](#-giveaways)   |    1     |      4      |
 | [💬 Feedback](#-feedback)     |    2     |      0      |
 
@@ -168,9 +168,9 @@
 
 ## 🎫 Tickets
 
-| Command   | Description                                                 | Subcommands                                   | Prefix aliases | Needs        |
-| --------- | ----------------------------------------------------------- | --------------------------------------------- | -------------- | ------------ |
-| `/ticket` | Sets up the ticket panel members use to contact your staff. | `setup`, `status`, `disable`, `add`, `remove` | —              | Manage guild |
+| Command   | Description                                                 | Subcommands                                                  | Prefix aliases | Needs        |
+| --------- | ----------------------------------------------------------- | ------------------------------------------------------------ | -------------- | ------------ |
+| `/ticket` | Sets up the ticket panel members use to contact your staff. | `setup`, `status`, `disable`, `transcripts`, `add`, `remove` | —              | Manage guild |
 
 ## 🎁 Giveaways
 

@@ -13,13 +13,18 @@ import { readerLanguage } from "@core/language";
 import { deleteTicketSetup, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
 import {
+	applyTranscriptSettings,
+	canHostTranscripts,
 	changeTicketPeople,
 	normaliseTicketSetup,
+	transcriptSettingsOf,
+	transcriptSettingsText,
 	peopleOutcomeText,
 	publishTicketPanel,
 	staffRoleProblem,
 	ticketForStaff,
 } from "@lib/tickets";
+import { TRANSCRIPT_KEEP_DAYS, TRANSCRIPT_MODES, type TranscriptSettings } from "@testify/shared";
 
 /** `/ticket add` and `/ticket remove` share everything but the direction. */
 async function changePeople(interaction: CommandInput, adding: boolean): Promise<void> {
@@ -154,6 +159,13 @@ export default defineCommand({
 								{ name: "Category", value: `<#${setup.categoryId}>`, inline: true },
 								{ name: "Transcripts", value: `<#${setup.transcriptChannelId}>`, inline: true },
 								{ name: "Staff role", value: `<@&${setup.handlerRoleId}>`, inline: true },
+								{
+									name: "Transcripts",
+									value: transcriptSettingsText(
+										transcriptSettingsOf(setup, canHostTranscripts(guild)),
+										canHostTranscripts(guild),
+									),
+								},
 							],
 						}),
 					],
@@ -173,6 +185,65 @@ export default defineCommand({
 
 				await reply(interaction, {
 					embeds: [successEmbed("Tickets are off. The panel message can be deleted by hand.")],
+				});
+			},
+		},
+		{
+			name: "transcripts",
+			description: "Chooses how closed tickets are kept and who can read them back.",
+			permissions: [PermissionFlagsBits.ManageGuild],
+			options: [
+				{
+					name: "mode",
+					description: "A link to a page behind sign-in, the HTML file, or both.",
+					type: "string",
+					choices: TRANSCRIPT_MODES.map((mode) => ({ name: mode, value: mode })),
+				},
+				{
+					name: "keep-days",
+					description: "How long a hosted transcript is kept.",
+					type: "integer",
+					choices: TRANSCRIPT_KEEP_DAYS.map((days) => ({ name: `${String(days)} days`, value: days })),
+				},
+				{ name: "copy-images", description: "Keep copies of images, which Discord's links lose.", type: "boolean" },
+				{ name: "opener-can-view", description: "Let whoever opened a ticket read it back.", type: "boolean" },
+				{ name: "members-can-view", description: "Let people added to a ticket read it back.", type: "boolean" },
+				{ name: "dm-opener", description: "Send whoever opened a ticket its link when it closes.", type: "boolean" },
+			],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const patch: Partial<TranscriptSettings> = {};
+				const mode = interaction.options.getString("mode");
+				const keepDays = interaction.options.getInteger("keep-days");
+				const flags = {
+					copyImages: interaction.options.getBoolean("copy-images"),
+					openerCanView: interaction.options.getBoolean("opener-can-view"),
+					membersCanView: interaction.options.getBoolean("members-can-view"),
+					dmOpener: interaction.options.getBoolean("dm-opener"),
+				};
+
+				const chosenMode = TRANSCRIPT_MODES.find((one) => one === mode);
+				if (chosenMode !== undefined) patch.mode = chosenMode;
+				const chosenDays = TRANSCRIPT_KEEP_DAYS.find((one) => one === keepDays);
+				if (chosenDays !== undefined) patch.keepDays = chosenDays;
+				for (const [key, value] of Object.entries(flags) as [keyof typeof flags, boolean | null][]) {
+					if (value !== null) patch[key] = value;
+				}
+
+				const changing = Object.keys(patch).length > 0;
+				const setup = changing ? null : await getTicketSetup(guild.id);
+				if (!changing && !setup) throw new UserFacingError("Tickets are not set up yet. Run `/ticket setup` first.");
+				const settings = changing
+					? await applyTranscriptSettings(guild, patch)
+					: transcriptSettingsOf(setup, canHostTranscripts(guild));
+				await reply(interaction, {
+					embeds: [
+						embed({
+							category: "tickets",
+							title: changing ? "Transcript settings saved" : "Transcript settings",
+							description: transcriptSettingsText(settings, canHostTranscripts(guild)),
+						}),
+					],
 				});
 			},
 		},
