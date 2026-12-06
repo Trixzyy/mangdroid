@@ -1,7 +1,7 @@
 import { ChannelType } from "discord.js";
 import ticket from "@buttons/ticket";
 import { UserFacingError } from "@core/errors";
-import { toggleTicketMember } from "@lib/tickets";
+import { changeTicketPeople } from "@lib/tickets";
 import { createMockGuild, createMockMember, mockCollection, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
@@ -10,7 +10,7 @@ jest.mock("@database/repositories/ticketRepository", () => ({
 }));
 jest.mock("@lib/tickets", () => ({
 	...jest.requireActual<object>("@lib/tickets"),
-	toggleTicketMember: jest.fn(() => Promise.resolve("added")),
+	changeTicketPeople: jest.fn(),
 }));
 
 /** The member picker is staff's; a ticket's owner, or somebody whose staff role was taken, must not add people. */
@@ -22,13 +22,14 @@ it("asks for the staff role when a member is picked, not only when the picker op
 		user: { id: USER_ID },
 		channelId: "500000000000000005",
 		channel: { type: ChannelType.GuildText },
-		values: ["300000000000000003"],
-		isStringSelectMenu: () => true,
+		users: mockCollection(),
+		roles: mockCollection(),
+		isMentionableSelectMenu: () => true,
 		update: jest.fn(),
 	};
 
-	await expect(
-		ticket.run(picked as never, { client: {} as never, action: "toggle-member", args: [] }),
-	).rejects.toBeInstanceOf(UserFacingError);
-	expect(toggleTicketMember).not.toHaveBeenCalled();
+	await expect(ticket.run(picked as never, { client: {} as never, action: "people", args: [] })).rejects.toBeInstanceOf(
+		UserFacingError,
+	);
+	expect(changeTicketPeople).not.toHaveBeenCalled();
 });

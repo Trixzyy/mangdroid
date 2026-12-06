@@ -32,7 +32,6 @@ export const strings = {
 		claimEmoji: "👋",
 		manageLabel: "Members",
 		manageEmoji: "➕",
-		manageMenuTitle: "Choose a member.",
 		closingTitle: "This ticket is being closed…",
 		closingDescription: "The ticket will be closed in 5 seconds.",
 		locked: "Ticket was locked successfully.",
@@ -44,8 +43,6 @@ export const strings = {
 		transcriptMember: "Member:",
 		transcriptClaimed: "Claimed:",
 		transcriptModerator: "Moderator:",
-		memberAdded: "has been added to the ticket.",
-		memberRemoved: "has been removed from the ticket.",
 	},
 
 	moderation: {

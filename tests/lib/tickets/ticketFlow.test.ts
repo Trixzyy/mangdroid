@@ -1,34 +1,23 @@
 import { createTranscript } from "discord-html-transcripts";
-import { Collection, type Guild, type TextChannel, type User } from "discord.js";
+import { type Guild, type TextChannel, type User } from "discord.js";
 import { strings } from "@config/strings";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
-	addTicketMember,
 	claimTicket,
 	createTicket,
 	deleteTicket,
 	findOpenTicket,
-	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import {
-	claimTicketFor,
-	closeTicket,
-	lockTicket,
-	memberCandidates,
-	openTicket,
-	toggleTicketMember,
-} from "@lib/tickets/ticketFlow.util";
+import { claimTicketFor, closeTicket, lockTicket, openTicket } from "@lib/tickets/ticketFlow.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("discord-html-transcripts", () => ({ createTranscript: jest.fn(() => Promise.resolve("transcript")) }));
 jest.mock("@database/repositories/ticketRepository", () => ({
-	addTicketMember: jest.fn(() => Promise.resolve()),
 	claimTicket: jest.fn(() => Promise.resolve(true)),
 	createTicket: jest.fn(() => Promise.resolve({})),
 	deleteTicket: jest.fn(() => Promise.resolve()),
 	findOpenTicket: jest.fn(() => Promise.resolve(null)),
-	removeTicketMember: jest.fn(() => Promise.resolve()),
 	setTicketLocked: jest.fn(() => Promise.resolve()),
 }));
 
@@ -166,43 +155,6 @@ describe("claimTicketFor", () => {
 			"<@100000000000000003>",
 		);
 		await expect(claimTicketFor(ticket(), moderator.id)).rejects.toThrow("Somebody else has just claimed");
-	});
-});
-
-describe("memberCandidates", () => {
-	function guildOf(...people: { id: string; bot?: boolean; displayName: string }[]): Guild {
-		const members = new Collection(
-			people.map((person) => [
-				person.id,
-				{ id: person.id, displayName: person.displayName, user: { bot: person.bot === true } },
-			]),
-		);
-		return { members: { fetch: jest.fn(() => Promise.resolve(members)) } } as unknown as Guild;
-	}
-
-	it("offers people, never bots or the ticket's own owner", async () => {
-		const guild = guildOf(
-			{ id: OWNER, displayName: "Sam" },
-			{ id: "100000000000000004", displayName: "Robo", bot: true },
-			{ id: "100000000000000005", displayName: "Ada" },
-		);
-
-		await expect(memberCandidates(guild, ticket())).resolves.toEqual([{ id: "100000000000000005", name: "Ada" }]);
-	});
-});
-
-describe("toggleTicketMember", () => {
-	const GUEST = "100000000000000005";
-
-	it("shows somebody already on it out again", async () => {
-		const channel = ticketChannel();
-
-		await expect(
-			toggleTicketMember(channel as unknown as TextChannel, ticket({ memberIds: [GUEST] }), GUEST),
-		).resolves.toBe("removed");
-		expect(channel.permissionOverwrites.delete).toHaveBeenCalledWith(GUEST);
-		expect(removeTicketMember).toHaveBeenCalledWith(CHANNEL, GUEST);
-		expect(addTicketMember).not.toHaveBeenCalled();
 	});
 });
 

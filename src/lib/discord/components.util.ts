@@ -5,6 +5,7 @@ import {
 	ChannelSelectMenuBuilder,
 	ChannelType,
 	LabelBuilder,
+	MentionableSelectMenuBuilder,
 	type MessageActionRowComponentBuilder,
 	ModalBuilder,
 	RoleSelectMenuBuilder,
@@ -115,6 +116,30 @@ export function roleSelect(options: {
 
 	if (options.placeholder !== undefined) builder.setPlaceholder(truncate(options.placeholder, CAPS.placeholder));
 	if (options.defaultRoleIds !== undefined) builder.setDefaultRoles(options.defaultRoleIds);
+	return builder;
+}
+
+/** Searches the whole server for people and roles; pre-ticked, it is the list itself. */
+export function mentionableSelect(options: {
+	id: string;
+	placeholder?: string;
+	minValues?: number;
+	maxValues?: number;
+	defaultUserIds?: string[];
+	defaultRoleIds?: string[];
+}): MentionableSelectMenuBuilder {
+	const builder = new MentionableSelectMenuBuilder()
+		.setCustomId(options.id)
+		.setMinValues(options.minValues ?? 1)
+		.setMaxValues(options.maxValues ?? 1);
+
+	if (options.placeholder !== undefined) builder.setPlaceholder(truncate(options.placeholder, CAPS.placeholder));
+	if (options.defaultUserIds !== undefined && options.defaultUserIds.length > 0) {
+		builder.addDefaultUsers(options.defaultUserIds);
+	}
+	if (options.defaultRoleIds !== undefined && options.defaultRoleIds.length > 0) {
+		builder.addDefaultRoles(options.defaultRoleIds);
+	}
 	return builder;
 }
 

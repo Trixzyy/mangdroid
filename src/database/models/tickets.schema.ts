@@ -37,6 +37,8 @@ export interface TicketRecord {
 	guildId: string;
 	ownerId: string;
 	memberIds: string[];
+	/** Roles added to the ticket; missing on tickets opened before roles could be added. */
+	roleIds?: string[];
 	ticketId: string;
 	channelId: string;
 	isLocked: boolean;
@@ -51,6 +53,7 @@ const ticketSchema = new Schema<TicketRecord>(
 		guildId: { type: String, required: true },
 		ownerId: { type: String, required: true },
 		memberIds: { type: [String], required: true, default: [] },
+		roleIds: { type: [String], default: undefined },
 		ticketId: { type: String, required: true },
 		channelId: { type: String, required: true, unique: true },
 		isLocked: { type: Boolean, required: true, default: false },

@@ -4,6 +4,8 @@ import { dispatch } from "@core/command";
 import { getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
 import { createMockClient, createMockGuild, createMockInteraction, mockCollection } from "@tests/helpers/mocks";
 
+beforeEach(() => jest.clearAllMocks());
+
 jest.mock("@database/repositories/ticketRepository", () => ({
 	getTicketSetup: jest.fn(() => Promise.resolve(null)),
 	saveTicketSetup: jest.fn(() => Promise.resolve({})),
@@ -32,4 +34,24 @@ it("takes a staff role members cannot ping only from somebody with Mention Every
 	jest.mocked(getTicketSetup).mockResolvedValue({ handlerRoleId: QUIET.id } as never);
 	await expect(settingUp([PermissionFlagsBits.ManageGuild])).rejects.toThrow(/channel I can post the panel in/);
 	expect(saveTicketSetup).not.toHaveBeenCalled();
+});
+
+/** Anybody may now see /ticket so staff can run add and remove; the setup itself must still ask for Manage Server. */
+it("asks for Manage Server on setup, status and disable, and leaves add and remove to the staff role", () => {
+	const asks = Object.fromEntries(
+		(ticket.subcommands ?? []).map((sub) => [
+			sub.name,
+			sub.permissions?.includes(PermissionFlagsBits.ManageGuild) === true,
+		]),
+	);
+
+	expect(asks).toEqual({ setup: true, status: true, disable: true, add: false, remove: false });
+	expect(ticket.permissions).toBeUndefined();
+});
+
+it("refuses /ticket add naming neither a member nor a role, before reading anything", async () => {
+	const interaction = createMockInteraction({ subcommand: "add", overrides: { member: { guild: {} } } as never });
+
+	await expect(dispatch(interaction, ticket, createMockClient())).rejects.toThrow("Name a member, a role, or both.");
+	expect(getTicketSetup).not.toHaveBeenCalled();
 });
