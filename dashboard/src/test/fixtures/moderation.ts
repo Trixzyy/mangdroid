@@ -20,6 +20,7 @@ import {
 	type OwnAppeals,
 	type Paged,
 	type RaidOverview,
+	type StaffOverview,
 	type ServerChangesPage,
 	type WarnLadder,
 	type WarningAdded,
@@ -240,6 +241,27 @@ export const raidOverview: RaidOverview = {
 	canSend: true,
 	canHold: true,
 	canPing: true,
+};
+
+export const staffOverview: StaffOverview = {
+	enabled: true,
+	levels: { helper: [], moderator: ["300000000000000002"], senior: [], admin: [] },
+	actions: {
+		warn: "helper",
+		timeout: "helper",
+		cases: "helper",
+		purge: "moderator",
+		nickname: "moderator",
+		kick: "moderator",
+		lock: "moderator",
+		slowmode: "moderator",
+		ban: "senior",
+		unban: "senior",
+		softban: "senior",
+		roles: "admin",
+	},
+	aboveBot: [],
+	stillHolding: [{ roleId: "300000000000000002", permissions: ["BanMembers"] }],
 };
 
 export const casePage: CasePage = {

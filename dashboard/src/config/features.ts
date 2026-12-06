@@ -28,6 +28,7 @@ import {
 	ShieldCheck,
 	Scale,
 	Siren,
+	UserCog,
 	Smile,
 	Sparkles,
 	Star,
@@ -163,6 +164,11 @@ const LOOKS: Record<string, FeatureLook> = {
 		icon: Siren,
 		tint: "text-hue-red",
 		path: (guildId) => `/guilds/${guildId}/raid-protection`,
+	},
+	staff: {
+		icon: UserCog,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/staff`,
 	},
 	"word-filter": {
 		icon: Filter,

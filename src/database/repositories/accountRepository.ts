@@ -34,6 +34,7 @@ import { RoleMenu } from "@database/models/roleMenu.schema";
 import { RouletteRound } from "@database/models/rouletteRound.schema";
 import { ScheduledPost } from "@database/models/scheduledMessage.schema";
 import { ShopRoleEntry } from "@database/models/shopRole.schema";
+import { StaffSettingsConfig } from "@database/models/staff.schema";
 import { StarboardSettingsConfig, StarPost } from "@database/models/starboard.schema";
 import { TempChannel, TempVoiceSettingsConfig } from "@database/models/tempVoice.schema";
 import { Ticket } from "@database/models/tickets.schema";
@@ -96,6 +97,7 @@ export const ERASURE = {
 	noticereaders: { userId: "delete" },
 	Profile: { userId: "delete" },
 	raidsettings: { updatedBy: "anonymise" },
+	staffsettings: { updatedBy: "anonymise" },
 	reminders: { userId: "delete" },
 	servertheme: { updatedBy: "anonymise" },
 	servertuning: { updatedBy: "anonymise" },
@@ -228,6 +230,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		ModmailSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		MusicSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		RaidSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		StaffSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		RoleMenu.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ScheduledPost.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		StarboardSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

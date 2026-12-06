@@ -189,7 +189,9 @@
 		"access": "Acceso al panel",
 		"accessHint": "Quién más puede usar el panel de este servidor, y qué pantallas",
 		"wordFilter": "Filtro de palabras",
-		"wordFilterHint": "Detecta insultos y palabras prohibidas en el chat"
+		"wordFilterHint": "Detecta insultos y palabras prohibidas en el chat",
+		"staff": "Niveles del equipo",
+		"staffHint": "Los moderadores actúan a través del bot, no con banear y expulsar de Discord"
 	},
 	"account": {
 		"title": "Tu cuenta",
@@ -3767,5 +3769,39 @@
 		"botMissing": "{{bot}} necesita estos permisos para lo que está activado: {{permissions}}.",
 		"customEmpty": "Añade algunas palabras antes de activar esta lista.",
 		"exemptHint": "Solo los omite esta lista."
+	},
+	"staff": {
+		"title": "Niveles del equipo",
+		"subtitle": "Deja que tus moderadores usen los comandos de {{bot}} sin los permisos propios de Discord de banear, expulsar y gestionar roles, para poder frenar una cuenta hackeada.",
+		"summaryOn": "Los niveles del equipo están activados, así que tus roles del equipo moderan a través de {{bot}} en lugar de con los permisos de Discord.",
+		"summaryOff": "Los niveles del equipo están desactivados, así que cada comando de moderación pide el permiso propio de Discord.",
+		"enabled": "Usar niveles del equipo",
+		"enabledHint": "El equipo podrá usar los comandos de moderación sin el permiso de Discord correspondiente.",
+		"enabledHintNothing": "Primero da un rol a al menos un nivel.",
+		"visibility": "Discord oculta un comando de barra a quien no tiene su permiso. Para mostrar los comandos a tu equipo, abre Ajustes del servidor → Integraciones, elige {{bot}} y añade tus roles del equipo a cada comando de moderación. Los comandos con prefijo funcionan de inmediato.",
+		"levels": "Quién es del equipo",
+		"levelsBody": "Un miembro toma el nivel más alto que tenga cualquiera de sus roles. Cada rol tiene un nivel, así que darle otro lo mueve.",
+		"levelHelper": "Ayudante",
+		"levelModerator": "Moderador",
+		"levelSenior": "Moderador sénior",
+		"levelAdmin": "Admin",
+		"actions": "Qué puede hacer cada nivel",
+		"actionsBody": "Cada acción está abierta al nivel que elijas y a todos los superiores. Los propietarios y administradores siempre pueden hacerlo todo, y nadie puede actuar sobre alguien cuyo rol más alto sea igual o superior al suyo.",
+		"andUp": "{{level}} y superiores",
+		"actionWarn": "Advertir",
+		"actionTimeout": "Aislar",
+		"actionCases": "Leer casos",
+		"actionPurge": "Borrar mensajes",
+		"actionNickname": "Cambiar apodos",
+		"actionKick": "Expulsar",
+		"actionLock": "Bloquear canales",
+		"actionSlowmode": "Poner modo lento",
+		"actionBan": "Banear",
+		"actionUnban": "Desbanear",
+		"actionSoftban": "Softban",
+		"actionRoles": "Dar y quitar roles",
+		"aboveBot": "{{roles}} están en o por encima del rol de {{bot}}, así que no puede actuar contra quien los tenga. Sube el rol de {{bot}} por encima en Ajustes del servidor → Roles.",
+		"stillHolding": "{{roles}} aún tienen los permisos de moderación propios de Discord, que se saltan las comprobaciones de {{bot}}. Quítaselos cuando tu equipo use los comandos.",
+		"deletedRole": "un rol eliminado"
 	}
 }

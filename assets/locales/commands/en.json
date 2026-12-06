@@ -372,6 +372,7 @@
 	"softban remove": "Lift a softban immediately.",
 	"softban remove --user-id": "Pick the softbanned member, or paste their ID.",
 	"softban list": "List the active softbans in this server.",
+	"staff": "Lets staff roles moderate through the bot without Discord's own moderation permissions.",
 	"starboard": "Sets up the starboard, where messages with enough ⭐ are reposted.",
 	"sticky-message": "Keeps a message pinned to the bottom of a channel.",
 	"sticky-message setup": "Set the sticky message for a channel.",

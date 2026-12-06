@@ -1,0 +1,26 @@
+---
+id: staff-levels
+title: Staff levels
+topic: moderation
+keywords: staff, staff levels, staff roles, helper, senior moderator, mod levels, anti nuke, antinuke, rogue moderator
+questions: What are staff levels? | How do I give moderators the ban command without Ban Members? | Can helpers use the moderation commands?
+commands: staff
+related: moderation, bot-permissions
+---
+Staff levels let your moderators use {bot}'s moderation commands without holding Discord's own moderation permissions. Every action then goes through {bot}, so it can be limited and stopped if a moderator's account is stolen. Nothing changes until an administrator turns it on.
+
+### The four levels
+Each level is one or more of your roles: **Helper**, **Moderator**, **Senior moderator** and **Admin**. A member takes the highest level any of their roles holds. By default helpers can warn, time out and read cases; moderators add removing members, clearing messages, nicknames, locks and slowmode; senior moderators add bans, unbans and softbans; admins can also hand out roles. You can move any action to another level.
+
+### Setting it up
+Run `/staff`, which needs Administrator, or open your server on the dashboard and pick **Staff levels** under Moderation. Pick the roles for each level, then turn it on.
+
+### Showing the commands to staff
+Discord hides a slash command from anybody without its permission. Open **Server Settings → Integrations**, pick {bot}, and add your staff roles to each moderation command they should see. Prefix commands such as `{prefix}ban` work straight away.
+
+### What still applies
+- Owners and administrators always pass.
+- A staff member still cannot act on somebody whose highest role is at or above theirs, or above {bot}'s.
+- A role that can moderate or manage the server can only be handed out by somebody with Discord's own Manage Roles.
+
+> Once your staff use the commands, remove Discord's moderation permissions and Administrator from their roles. {bot} warns you about any staff role that still has them.

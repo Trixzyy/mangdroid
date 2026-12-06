@@ -26,6 +26,7 @@ export const FEATURE_PLACES = {
 	modmail: { reach: "channel" },
 	invites: { reach: "channel" },
 	"raid-protection": { reach: "everywhere" },
+	staff: { reach: "everywhere" },
 	"word-filter": { reach: "everywhere" },
 	"anti-link": { reach: "everywhere" },
 	counting: { reach: "channel" },

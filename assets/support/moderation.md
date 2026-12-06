@@ -5,7 +5,7 @@ topic: moderation
 keywords: moderation, moderate, punish, discipline, mod commands, moderator tools, rule breakers
 questions: What moderation commands are there? | How do I moderate my server?
 commands: warn, mute, kick, ban, softban, case, clear, lock, slowmode
-related: warnings, timeouts, bans, moderation-cases, raid-protection, audit-log
+related: warnings, timeouts, bans, moderation-cases, raid-protection, staff-levels, audit-log
 ---
 {bot}'s moderation commands each need the matching Discord permission, and the bot needs it too.
 

@@ -110,6 +110,7 @@ const ASKS_MORE = new Set([
 	"PUT /shop-roles/:roleId",
 	"DELETE /shop-roles/:roleId",
 	"PATCH /settings/nickname",
+	"PATCH /staff",
 	"PUT /settings/auto-roles",
 	"POST /temp-voice/lobby",
 	"GET /warnings",

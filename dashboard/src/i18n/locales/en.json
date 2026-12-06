@@ -188,7 +188,9 @@
 		"access": "Dashboard access",
 		"accessHint": "Who else may use this server’s dashboard, and which screens",
 		"wordFilter": "Word filter",
-		"wordFilterHint": "Catch slurs and banned words in chat"
+		"wordFilterHint": "Catch slurs and banned words in chat",
+		"staff": "Staff levels",
+		"staffHint": "Moderators act through the bot, not Discord’s Ban and Kick"
 	},
 	"account": {
 		"title": "Your account",
@@ -3670,5 +3672,39 @@
 		"botMissing": "{{bot}} needs these permissions for what is switched on: {{permissions}}.",
 		"customEmpty": "Add some words before turning this list on.",
 		"exemptHint": "Left alone by this list only."
+	},
+	"staff": {
+		"title": "Staff levels",
+		"subtitle": "Let your moderators use {{bot}}’s commands without Discord’s own Ban, Kick and Manage Roles, so a hacked account can be stopped.",
+		"summaryOn": "Staff levels are on, so your staff roles moderate through {{bot}} rather than with Discord’s own permissions.",
+		"summaryOff": "Staff levels are off, so every moderation command asks for Discord’s own permission.",
+		"enabled": "Use staff levels",
+		"enabledHint": "Staff can then run the moderation commands without Discord’s permission for them.",
+		"enabledHintNothing": "Give at least one level a role first.",
+		"visibility": "Discord hides a slash command from anybody without its permission. To show the commands to your staff, open Server Settings → Integrations, pick {{bot}} and add your staff roles to each moderation command. Prefix commands work straight away.",
+		"levels": "Who is staff",
+		"levelsBody": "A member takes the highest level any of their roles holds. Each role holds one level, so giving it another moves it.",
+		"levelHelper": "Helper",
+		"levelModerator": "Moderator",
+		"levelSenior": "Senior moderator",
+		"levelAdmin": "Admin",
+		"actions": "What each level can do",
+		"actionsBody": "Each action is open to the level you choose and every level above it. Owners and administrators can always do everything, and nobody can act on somebody whose highest role is at or above their own.",
+		"andUp": "{{level}} and up",
+		"actionWarn": "Warn",
+		"actionTimeout": "Time out",
+		"actionCases": "Read cases",
+		"actionPurge": "Clear messages",
+		"actionNickname": "Change nicknames",
+		"actionKick": "Kick",
+		"actionLock": "Lock channels",
+		"actionSlowmode": "Set slowmode",
+		"actionBan": "Ban",
+		"actionUnban": "Unban",
+		"actionSoftban": "Softban",
+		"actionRoles": "Give and take roles",
+		"aboveBot": "{{roles}} sit at or above {{bot}}’s role, so it cannot act against anybody holding them. Move {{bot}}’s role above them in Server Settings → Roles.",
+		"stillHolding": "{{roles}} still hold Discord’s own moderation permissions, which skip {{bot}}’s checks. Take them away once your staff use the commands.",
+		"deletedRole": "a deleted role"
 	}
 }

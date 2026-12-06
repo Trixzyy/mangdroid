@@ -50,6 +50,7 @@ const CONFIGURABLE: Record<string, Screen> = {
 	warn: inServer("warnings", "warnings.title"),
 	case: inServer("cases", "cases.title"),
 	"raid-protection": inServer("raid-protection", "raid.title"),
+	staff: inServer("staff", "staff.title"),
 	kick: inServer("members", "members.title"),
 	ban: inServer("members", "members.title"),
 	softban: inServer("members", "members.title"),

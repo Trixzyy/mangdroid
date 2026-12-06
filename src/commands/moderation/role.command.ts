@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild, roleOption, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { isPowerful } from "@lib/roles";
 
 export default defineCommand({
 	name: "role",
@@ -45,6 +46,13 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 
 	if (moderator.id !== guild.ownerId && role.position >= moderator.roles.highest.position) {
 		throw new UserFacingError("That role is equal to or higher than your own.");
+	}
+
+	// Staff acting through a level rather than Manage Roles never hand out a role that could moderate in its turn.
+	if (!moderator.permissions.has(PermissionFlagsBits.ManageRoles) && isPowerful(role)) {
+		throw new UserFacingError(
+			"That role can moderate or manage the server, so only somebody with Discord's own Manage Roles can give or take it.",
+		);
 	}
 
 	const me = guild.members.me;

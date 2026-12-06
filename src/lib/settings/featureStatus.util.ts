@@ -16,6 +16,7 @@ import { getModmailSettings } from "@database/repositories/modmailRepository";
 import { getRaidSettings } from "@database/repositories/raidRepository";
 import { listRoleMenus } from "@database/repositories/roleMenuRepository";
 import { listSchedules } from "@database/repositories/scheduledMessageRepository";
+import { getStaffSettings } from "@database/repositories/staffRepository";
 import { getStarboardSettings } from "@database/repositories/starboardRepository";
 import { listSticky } from "@database/repositories/stickyRepository";
 import { getTempVoiceSettings } from "@database/repositories/tempVoiceRepository";
@@ -28,6 +29,7 @@ import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { ageOnDisk } from "@lib/raid/raidActions.util";
+import { normaliseStaff } from "@lib/staff/staffAccess.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
 import {
 	type BotFeature,
@@ -42,6 +44,7 @@ import {
 	overviewIsOff,
 	type Place,
 	type PlaceRole,
+	STAFF_LEVELS,
 	WORD_TIERS,
 } from "@testify/shared";
 
@@ -163,6 +166,19 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: on,
 				detail: on ? (age > 0 ? { kind: "holding", minutes: age } : { kind: "watching" }) : null,
 				places: at("logs", raid?.alertChannelId),
+			};
+		},
+	},
+	{
+		key: "staff",
+		label: "Staff levels",
+		async read(guild) {
+			const staff = normaliseStaff(await getStaffSettings(guild.id));
+			const roles = STAFF_LEVELS.reduce((total, level) => total + staff.levels[level].length, 0);
+			return {
+				enabled: staff.enabled,
+				detail: staff.enabled ? { kind: "count", what: "roles", count: roles } : null,
+				places: [],
 			};
 		},
 	},

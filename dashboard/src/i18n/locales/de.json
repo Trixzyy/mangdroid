@@ -188,7 +188,9 @@
 		"access": "Dashboard-Zugang",
 		"accessHint": "Wer dieses Server-Dashboard sonst nutzen darf, und welche Seiten",
 		"wordFilter": "Wortfilter",
-		"wordFilterHint": "Beleidigungen und gesperrte Wörter im Chat abfangen"
+		"wordFilterHint": "Beleidigungen und gesperrte Wörter im Chat abfangen",
+		"staff": "Teamstufen",
+		"staffHint": "Moderatoren handeln über den Bot, nicht mit Discords Bannen und Kicken"
 	},
 	"account": {
 		"title": "Dein Konto",
@@ -3670,5 +3672,39 @@
 		"botMissing": "{{bot}} braucht für die aktiven Einstellungen diese Berechtigungen: {{permissions}}.",
 		"customEmpty": "Füge erst Wörter hinzu, bevor du diese Liste einschaltest.",
 		"exemptHint": "Nur von dieser Liste ausgenommen."
+	},
+	"staff": {
+		"title": "Teamstufen",
+		"subtitle": "Lass deine Moderatoren die Befehle von {{bot}} ohne Discords eigenes Bannen, Kicken und Rollen verwalten nutzen, damit ein gehacktes Konto gestoppt werden kann.",
+		"summaryOn": "Teamstufen sind an, also moderieren deine Teamrollen über {{bot}} statt mit Discords eigenen Berechtigungen.",
+		"summaryOff": "Teamstufen sind aus, also verlangt jeder Moderationsbefehl Discords eigene Berechtigung.",
+		"enabled": "Teamstufen verwenden",
+		"enabledHint": "Das Team kann die Moderationsbefehle dann ohne Discords Berechtigung dafür ausführen.",
+		"enabledHintNothing": "Gib zuerst mindestens einer Stufe eine Rolle.",
+		"visibility": "Discord blendet einen Slash-Befehl für alle ohne seine Berechtigung aus. Um die Befehle deinem Team zu zeigen, öffne Servereinstellungen → Integrationen, wähle {{bot}} und füge deine Teamrollen zu jedem Moderationsbefehl hinzu. Präfixbefehle funktionieren sofort.",
+		"levels": "Wer zum Team gehört",
+		"levelsBody": "Ein Mitglied erhält die höchste Stufe, die eine seiner Rollen hat. Jede Rolle hat eine Stufe, eine andere zu vergeben verschiebt sie.",
+		"levelHelper": "Helfer",
+		"levelModerator": "Moderator",
+		"levelSenior": "Leitender Moderator",
+		"levelAdmin": "Admin",
+		"actions": "Was jede Stufe darf",
+		"actionsBody": "Jede Aktion steht der gewählten Stufe und jeder höheren offen. Eigentümer und Administratoren dürfen immer alles, und niemand kann gegen jemanden vorgehen, dessen höchste Rolle gleich hoch oder höher ist als die eigene.",
+		"andUp": "{{level}} und höher",
+		"actionWarn": "Verwarnen",
+		"actionTimeout": "Timeout geben",
+		"actionCases": "Fälle lesen",
+		"actionPurge": "Nachrichten löschen",
+		"actionNickname": "Spitznamen ändern",
+		"actionKick": "Kicken",
+		"actionLock": "Kanäle sperren",
+		"actionSlowmode": "Slowmode setzen",
+		"actionBan": "Bannen",
+		"actionUnban": "Entbannen",
+		"actionSoftban": "Softbannen",
+		"actionRoles": "Rollen geben und nehmen",
+		"aboveBot": "{{roles}} stehen auf oder über der Rolle von {{bot}}, also kann er nicht gegen ihre Inhaber vorgehen. Schiebe die Rolle von {{bot}} unter Servereinstellungen → Rollen darüber.",
+		"stillHolding": "{{roles}} haben noch Discords eigene Moderationsberechtigungen, die die Prüfungen von {{bot}} umgehen. Entferne sie, sobald dein Team die Befehle nutzt.",
+		"deletedRole": "eine gelöschte Rolle"
 	}
 }

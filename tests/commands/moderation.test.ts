@@ -1,4 +1,6 @@
+import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import nickname from "@commands/moderation/nickname.command";
+import role from "@commands/moderation/role.command";
 import softban from "@commands/moderation/softban.command";
 import unmute from "@commands/moderation/unmute.command";
 import automod from "@commands/settings/automod.command";
@@ -112,4 +114,34 @@ it("fits a softban's reason within Discord's 512 characters", async () => {
 
 	const sent = (ban.mock.calls[0] as unknown as [string, { reason: string }] | undefined)?.[1].reason ?? "";
 	expect([sent.length > 0, sent.length <= 512]).toEqual([true, true]);
+});
+
+/** A staff level hands out roles without Manage Roles, so it must never hand out a role that can moderate in turn. */
+it("refuses a role that moderates to somebody without Discord's own Manage Roles", async () => {
+	const add = jest.fn();
+	const target = createMockMember({ id: TARGET.id, user: TARGET, roles: { cache: mockCollection(), add } } as never);
+	const bot = createMockMember({ id: "700000000000000007", roles: { highest: { position: 20 } } } as never);
+	const staffRole = {
+		id: "300000000000000005",
+		name: "Mods",
+		position: 2,
+		managed: false,
+		permissions: new PermissionsBitField([PermissionFlagsBits.KickMembers]),
+	};
+	const guild = createMockGuild({
+		members: { fetch: jest.fn(() => Promise.resolve(target)), me: bot },
+		roles: { cache: mockCollection([[staffRole.id, staffRole]]) },
+	} as never);
+	const moderator = createMockMember({
+		guild,
+		permissions: new PermissionsBitField(),
+		roles: { highest: { position: 5 } },
+	} as never);
+	const interaction = createMockInteraction({
+		options: { user: TARGET, role: staffRole as never },
+		overrides: { guild, member: moderator },
+	});
+
+	await expect(role.subcommands?.[0]?.run?.(interaction, createMockClient())).rejects.toThrow(/Manage Roles/);
+	expect(add).not.toHaveBeenCalled();
 });

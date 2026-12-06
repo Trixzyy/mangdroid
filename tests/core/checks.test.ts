@@ -20,6 +20,15 @@ const findBlacklistEntry = jest.fn<Promise<{ reason: string; createdAt?: Date } 
 	Promise.resolve(null),
 );
 
+jest.mock("@database/repositories/staffRepository", () => ({
+	getStaffSettings: jest.fn(() =>
+		Promise.resolve({
+			enabled: true,
+			levels: { helper: ["300000000000000001"], senior: ["300000000000000003"] },
+			actions: {},
+		}),
+	),
+}));
 jest.mock("@database/repositories/blacklistRepository", () => ({
 	findBlacklistEntry: () => findBlacklistEntry(),
 	clearBlacklistCache: jest.fn(),
@@ -195,6 +204,26 @@ describe("runChecks", () => {
 		const refusal = await runChecks(interaction, command, createMockClient());
 
 		expect(refusal).toContain("ban members");
+	});
+
+	/** Staff levels exist so a moderator can ban through the bot without holding Discord's own Ban Members. */
+	it("lets a staff level stand in for the one permission its action covers, and no further", async () => {
+		const ban = { ...plain, name: "ban", permissions: [PermissionFlagsBits.BanMembers] };
+		const announce = { ...plain, name: "announce", permissions: [PermissionFlagsBits.ManageGuild] };
+		const asStaff = (roleId: string) =>
+			createMockInteraction({
+				overrides: {
+					member: { permissions: "0", roles: [roleId] } as never,
+					memberPermissions: new PermissionsBitField(0n),
+				},
+			});
+
+		expect(await runChecks(asStaff("300000000000000003"), ban, createMockClient())).toBeNull();
+		expect(await runChecks(asStaff("300000000000000001"), ban, createMockClient())).toContain("ban members");
+		expect(await runChecks(asStaff("300000000000000003"), announce, createMockClient())).toContain("manage guild");
+
+		const switchedOff = createMockClient({ featuresOff: new Set(["anti-nuke"]) } as never);
+		expect(await runChecks(asStaff("300000000000000003"), ban, switchedOff)).toContain("ban members");
 	});
 
 	/** A role's permission was enough even where the channel takes it away, so the bot did what Discord would not. */
