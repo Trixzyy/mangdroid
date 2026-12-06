@@ -1,6 +1,6 @@
 import i18next from "i18next";
 
-type Unit = "byte" | "kilobyte" | "megabyte" | "millisecond" | "second" | "minute" | "hour" | "day";
+type Unit = "byte" | "kilobyte" | "megabyte" | "millisecond" | "second" | "minute" | "hour" | "day" | "week";
 
 /** English is written the British way, `30 Jul 2026` and `1,234`, which no reader can misread as a month first. */
 export function formattingLocale(): string {

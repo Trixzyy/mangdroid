@@ -166,6 +166,7 @@ export const ACTION_LABELS: Record<AutomaticAction, TranslationKey> = {
 	schedule_post: "owner.usageSections.actionSchedule",
 	birthday_post: "owner.usageSections.actionBirthday",
 	raid_hold: "owner.usageSections.actionRaidHold",
+	word_filtered: "owner.usageSections.actionWordFiltered",
 };
 
 /** A key the table knows, translated; anything newer than the page is shown as the server sent it. */

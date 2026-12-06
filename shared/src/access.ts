@@ -20,6 +20,7 @@ export const ACCESS_AREAS = [
 	"sticky",
 	"auto-responders",
 	"automod",
+	"word-filter",
 	"raid-protection",
 	"warnings",
 	"cases",

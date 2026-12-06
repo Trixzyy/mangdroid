@@ -44,6 +44,7 @@ import {
 	type LucideIcon,
 	Gauge,
 	Hash,
+	Filter,
 	Gavel,
 	History,
 	Inbox,
@@ -187,6 +188,7 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 					icon: Gavel,
 					items: [
 						{ to: at("/automod"), labelKey: "nav.automod", icon: ShieldAlert, hintKey: "nav.automodHint" },
+						{ to: at("/word-filter"), labelKey: "nav.wordFilter", icon: Filter, hintKey: "nav.wordFilterHint" },
 						{ to: at("/raid-protection"), labelKey: "nav.raid", icon: Siren, hintKey: "nav.raidHint" },
 						{ to: at("/staff"), labelKey: "nav.staff", icon: UserCog, hintKey: "nav.staffHint" },
 						{ to: at("/warnings"), labelKey: "nav.warnings", icon: TriangleAlert, hintKey: "nav.warningsHint" },

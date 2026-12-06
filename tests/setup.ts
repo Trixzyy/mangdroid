@@ -18,6 +18,8 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@lib/staff/staffLimits.util", "clearStaffCounts"],
 	["@database/repositories/themeRepository", "clearThemeCache"],
 	["@database/repositories/tuningRepository", "clearTuningCache"],
+	["@database/repositories/wordFilterRepository", "clearWordFilterCache"],
+	["@lib/wordFilter/wordFilterActions.util", "resetWordFilterWarnings"],
 	["@jobs/passiveIncome.util", "resetIncomePass"],
 	["@lib/appeals/appealActions.util", "clearListedBans"],
 	["@lib/invites/inviteTracker.util", "clearInviteSnapshots"],

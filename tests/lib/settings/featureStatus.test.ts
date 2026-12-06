@@ -53,6 +53,9 @@ jest.mock("@database/repositories/raidRepository", () => ({
 jest.mock("@database/repositories/staffRepository", () => ({
 	getStaffSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/wordFilterRepository", () => ({
+	getWordFilter: jest.fn(() => Promise.resolve(jest.requireActual("@testify/shared").WORD_FILTER_DEFAULTS)),
+}));
 jest.mock("@database/repositories/autoRoleRepository", () => ({
 	getAutoRoles: jest.fn(),
 }));
@@ -108,11 +111,11 @@ const byKey = async (): Promise<Map<string, FeatureStatus>> =>
 beforeEach(fresh);
 
 describe("featuresOf", () => {
-	/** A server that has set nothing up must read as off everywhere, never as on with nothing to show. */
-	it("reports a fresh server as off, with nothing to describe", async () => {
+	/** A server that has set nothing up must read as off everywhere but the slur filter, which is on by default. */
+	it("reports a fresh server as off but for the slur filter, with nothing to describe", async () => {
 		const features = await featuresOf(guild);
 
-		expect(features.filter((feature) => feature.enabled)).toEqual([]);
+		expect(features.filter((feature) => feature.enabled).map((feature) => feature.key)).toEqual(["word-filter"]);
 		expect(features.filter((feature) => feature.detail !== null)).toEqual([]);
 	});
 

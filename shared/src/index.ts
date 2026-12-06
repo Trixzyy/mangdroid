@@ -71,4 +71,5 @@ export * from "./verification";
 export * from "./warnings";
 export * from "./week";
 export * from "./welcome";
+export * from "./wordFilter";
 export * from "./theme";

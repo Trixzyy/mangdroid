@@ -57,6 +57,7 @@ import {
 	modmailConversations,
 	modmailSettings,
 	ownAppeals,
+	wordFilterSettings,
 } from "@/test/fixtures/moderation";
 import {
 	blacklistRows,
@@ -157,6 +158,8 @@ export const handlers = [
 	http.delete("/api/guilds/:guildId/staff/suspensions/:userId", () =>
 		HttpResponse.json({ ...staffOverview, suspended: [] }),
 	),
+	http.get("/api/guilds/:guildId/word-filter", () => HttpResponse.json(wordFilterSettings)),
+	http.patch("/api/guilds/:guildId/word-filter", () => HttpResponse.json(wordFilterSettings)),
 	http.get("/api/guilds/:guildId/bans", () => HttpResponse.json(banPage)),
 	http.get("/api/guilds/:guildId/appeals/settings", () => HttpResponse.json(appealSettings)),
 	http.patch("/api/guilds/:guildId/appeals/settings", () => HttpResponse.json(appealSettings)),

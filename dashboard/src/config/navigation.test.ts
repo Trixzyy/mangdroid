@@ -115,6 +115,7 @@ describe("navigationFor", () => {
 				"/warnings",
 				"/week",
 				"/welcome",
+				"/word-filter",
 			].sort(),
 		);
 	});
@@ -146,6 +147,7 @@ describe("navigationFor", () => {
 				"/staff",
 				"/tickets",
 				"/warnings",
+				"/word-filter",
 			],
 			"nav.stats": ["/bot-stats", "/insights", "/invites", "/member-count"],
 			"nav.economy": ["/casino", "/economy", "/lottery", "/treasure"],

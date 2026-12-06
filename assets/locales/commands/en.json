@@ -462,6 +462,7 @@
 	"welcome test": "Send yourself the greeting a new member would get.",
 	"withdraw": "Moves money from the bank into your wallet.",
 	"withdraw --amount": "An amount, or `all`. Leave blank to pick from buttons.",
+	"word-filter": "Sets up the word filter: slurs, profanity and your own words, each with what happens.",
 	"work": "Works a shift for money.",
 	"menu: Add to starboard": "Add to starboard",
 	"menu: Report message": "Report message",
