@@ -176,7 +176,7 @@
 "giveaway delete": "Lösche ein Gewinnspiel.",
 "giveaway delete --message-id": "Die Nachrichten-ID des Gewinnspiels.",
 "heist": "Startet einen Gruppencoup, dem andere Mitglieder beitreten können.",
-"heist --stake": "Wie viel jedes Mitglied einsetzt (mindestens 200).",
+"heist --stake": "Wie viel jedes Mitglied einsetzt (mindestens 100).",
 "help": "Alles, was der Bot kann, nach Kategorien.",
 "help --query": "Ein Befehl oder eine Kategorie.",
 "how": "Berechnet, wie viel von etwas du bist. Die Ergebnisse sind garantiert genau.",

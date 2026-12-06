@@ -1,7 +1,7 @@
 import { type ColorResolvable } from "discord.js";
 import { CATEGORIES, type Category } from "@config/categories";
-import { resolvedTheme } from "@core/theme";
 import { loadInstanceConfig } from "@config/instance";
+import { resolvedTheme } from "@core/theme";
 
 export const theme = {
 	author: "Kkermit",

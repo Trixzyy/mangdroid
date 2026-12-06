@@ -36,3 +36,6 @@ Thumbs.db
 
 # Binaries `npm run music:setup` fetches. Platform-specific and ~30MB, so never committed.
 bin/
+
+# A local copy of the env file, never committed.
+dev.env.copy

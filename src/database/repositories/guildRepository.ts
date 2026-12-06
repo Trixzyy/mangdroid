@@ -27,11 +27,11 @@ import { purgeShopRoles } from "@database/repositories/shopRoleRepository";
 import { purgeStarboard } from "@database/repositories/starboardRepository";
 import { purgeSticky } from "@database/repositories/stickyRepository";
 import { purgeTempVoice } from "@database/repositories/tempVoiceRepository";
+import { purgeTheme } from "@database/repositories/themeRepository";
 import { purgeTreasure } from "@database/repositories/treasureRepository";
 import { purgeTuning } from "@database/repositories/tuningRepository";
 import { purgeVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { purgeWelcome } from "@database/repositories/welcomeRepository";
-import { purgeTheme } from "@database/repositories/themeRepository";
 
 /** Deletes every per-guild document when the bot is removed from a server. */
 export async function purgeGuild(guildId: string): Promise<void> {

@@ -91,13 +91,9 @@ export async function awardVoiceXp(guildId: string, userId: string, amount: numb
 	const level = levelFromXp(updated.xp);
 	let record = updated;
 	if (level !== updated.level) {
-		record = ((await UserLevel.findOneAndUpdate(
-			{ guildId, userId },
-			{ $set: { level } },
-			LEAN,
-		)
+		record = (await UserLevel.findOneAndUpdate({ guildId, userId }, { $set: { level } }, LEAN)
 			.lean<UserLevelRecord>()
-			.exec()) ?? { ...updated, level });
+			.exec()) ?? { ...updated, level };
 	}
 
 	return { record, levelledUp: level > previousLevel, previousLevel };

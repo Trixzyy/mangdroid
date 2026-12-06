@@ -57,7 +57,7 @@ describe("the general tab", () => {
 		);
 		renderPage();
 
-		const toggle = await screen.findByRole("switch", { name: /members earn xp/i });
+		const toggle = await screen.findByRole("switch", { name: /^members earn xp(?! in voice)/i });
 		await user.click(toggle);
 
 		expect(toggle).not.toBeChecked();
@@ -69,7 +69,7 @@ describe("the general tab", () => {
 		refuseWith("patch", "", "missing_manage_guild", "You need Manage Server in that server.");
 
 		renderPage();
-		const toggle = await screen.findByRole("switch", { name: /members earn xp/i });
+		const toggle = await screen.findByRole("switch", { name: /^members earn xp(?! in voice)/i });
 
 		await user.click(toggle);
 
@@ -197,7 +197,7 @@ describe("the ignores tab", () => {
 describe("LevellingPage accessibility", () => {
 	it("has no automatically detectable violations", async () => {
 		const { container } = renderPage();
-		await screen.findByRole("switch", { name: /members earn xp/i });
+		await screen.findByRole("switch", { name: /^members earn xp(?! in voice)/i });
 
 		await expectNoViolations(container);
 	});

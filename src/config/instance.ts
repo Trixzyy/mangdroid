@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { hexColour, THEME_COLOUR_KEYS, themeOf, type ResolvedTheme, type ThemeOverrides } from "@testify/shared";
 import { repoRoot } from "@core/paths";
+import { hexColour, THEME_COLOUR_KEYS, themeOf, type ResolvedTheme, type ThemeOverrides } from "@testify/shared";
 
 export const instanceSchema = z
 	.object({

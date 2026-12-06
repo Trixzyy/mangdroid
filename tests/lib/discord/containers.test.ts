@@ -1,4 +1,5 @@
-import { ComponentType, MessageFlags } from "discord.js";
+import { type ColorResolvable, ComponentType, MessageFlags, resolveColor } from "discord.js";
+import { hostTheme } from "@config/instance";
 import { button } from "@lib/discord/components.util";
 import { container, containerMessage, sectionWithButton, text } from "@lib/discord/containers.util";
 
@@ -32,7 +33,9 @@ describe("sectionWithButton", () => {
 describe("container", () => {
 	/** A colour is never worth failing a message over. */
 	it("falls back rather than throwing on a colour it cannot read", () => {
-		expect(json(container({ accent: "NotAColour" as never, parts: [text("x")] })).accent_color).toBe(0x5865f2);
+		expect(json(container({ accent: "NotAColour" as never, parts: [text("x")] })).accent_color).toBe(
+			resolveColor(hostTheme().brand as ColorResolvable),
+		);
 	});
 
 	it("colours itself by category, so V2 matches the embeds beside it", () => {

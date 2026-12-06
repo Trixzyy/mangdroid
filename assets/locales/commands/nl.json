@@ -176,7 +176,7 @@
 "giveaway delete": "Verwijder een winactie.",
 "giveaway delete --message-id": "Het berichtid van de winactie.",
 "heist": "Start een overval in groep waaraan andere leden mee kunnen doen.",
-"heist --stake": "Hoeveel elk lid inlegt (minstens 200).",
+"heist --stake": "Hoeveel elk lid inlegt (minstens 100).",
 "help": "Alles wat de bot kan, per categorie.",
 "help --query": "Een opdracht of categorie.",
 "how": "Berekent hoeveel je van iets bent. De uitkomsten kloppen zeker.",

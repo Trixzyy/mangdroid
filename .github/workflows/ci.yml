@@ -16,6 +16,9 @@ jobs:
   check:
     name: Typecheck, lint, format
     runs-on: ubuntu-latest
+    # The type-aware lint holds both workspaces' programs at once, past Node's default heap on a runner.
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@v7
 

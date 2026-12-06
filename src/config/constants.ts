@@ -65,6 +65,8 @@ export const CACHE = {
 	guildSettingsTtlMs: 5 * MINUTE_MS,
 	guildSettingsMaxEntries: 5_000,
 	blacklistTtlMs: MINUTE_MS,
+	/** How long a command waits for its server's theme before drawing in the host's. */
+	themeReadMs: 750,
 } as const;
 
 export const LIMITS = {

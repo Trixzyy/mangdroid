@@ -38,7 +38,7 @@ export async function saveServerTheme(
 		const $unset = Object.fromEntries(THEME_COLOUR_KEYS.filter((key) => patch[key] === null).map((key) => [key, 1]));
 		await ServerTheme.updateOne(
 			{ guildId },
-			{ $set: { ...set, updatedBy }, ...($unset && Object.keys($unset).length > 0 ? { $unset } : {}) },
+			{ $set: { ...set, updatedBy }, ...(Object.keys($unset).length > 0 ? { $unset } : {}) },
 			{ upsert: true, setDefaultsOnInsert: true },
 		).exec();
 	} finally {

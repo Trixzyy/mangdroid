@@ -25,7 +25,8 @@ export const DEFAULT_LEVEL_CONFIG: LevelConfig = {
 
 const CURRENT_CHANNEL = "current";
 
-type AddedLater = "boosts" | "rewards" | "stackRewards" | "announce" | "voiceXp" | "ignoredChannelIds" | "ignoredRoleIds";
+type AddedLater =
+	"boosts" | "rewards" | "stackRewards" | "announce" | "voiceXp" | "ignoredChannelIds" | "ignoredRoleIds";
 
 /** What a stored document can actually look like, as opposed to what the schema declares. */
 export type StoredLevelSettings = Omit<LevelSettings, AddedLater> & Partial<Pick<LevelSettings, AddedLater>>;

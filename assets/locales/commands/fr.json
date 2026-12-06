@@ -176,7 +176,7 @@
 "giveaway delete": "Supprimez un concours.",
 "giveaway delete --message-id": "L’id du message du concours.",
 "heist": "Lance un braquage en groupe que d’autres membres peuvent rejoindre.",
-"heist --stake": "La mise de chaque membre (200 minimum).",
+"heist --stake": "La mise de chaque membre (100 minimum).",
 "help": "Tout ce que le bot sait faire, catégorie par catégorie.",
 "help --query": "Une commande ou une catégorie.",
 "how": "Calcule à quel point vous êtes quelque chose. Les résultats sont forcément exacts.",

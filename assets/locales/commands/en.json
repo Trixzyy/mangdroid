@@ -176,7 +176,7 @@
 	"giveaway delete": "Delete a giveaway.",
 	"giveaway delete --message-id": "The giveaway message id.",
 	"heist": "Starts a group heist that other members can join.",
-	"heist --stake": "How much each member puts in (min 200).",
+	"heist --stake": "How much each member puts in (min 100).",
 	"help": "Everything the bot can do, category by category.",
 	"help --query": "A command or category name.",
 	"how": "Calculates how much of something you are. Results are definitely accurate.",
