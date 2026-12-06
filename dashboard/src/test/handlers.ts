@@ -45,6 +45,7 @@ import {
 	channelTools,
 	raidOverview,
 	staffOverview,
+	antiNukeHealth,
 	antiNukeOverview,
 	guildWarnings,
 	inviteOverview,
@@ -154,6 +155,7 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/cases", () => HttpResponse.json(casePage)),
 	http.get("/api/guilds/:guildId/raid-protection", () => HttpResponse.json(raidOverview)),
 	http.get("/api/guilds/:guildId/anti-nuke", () => HttpResponse.json(antiNukeOverview)),
+	http.get("/api/guilds/:guildId/anti-nuke/health", () => HttpResponse.json(antiNukeHealth)),
 	http.patch("/api/guilds/:guildId/anti-nuke", () => HttpResponse.json(antiNukeOverview)),
 	http.get("/api/guilds/:guildId/anti-nuke/incidents/:incidentId/plan", () =>
 		HttpResponse.json({

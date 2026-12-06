@@ -1,6 +1,7 @@
 import {
 	ANTI_NUKE_LIMITS,
 	type AntiNukeIncident,
+	type HealthCheck,
 	type AntiNukeOverview,
 	type AntiNukePatch,
 	type AntiNukeTier,
@@ -12,6 +13,7 @@ import {
 	type UndoPlan,
 } from "@testify/shared";
 import { type TFunction } from "i18next";
+import { permissionLabel } from "@/features/commands/permissions.labels";
 import { type TranslationKey } from "@/i18n";
 
 export const TIER_LABELS: Readonly<Record<AntiNukeTier, TranslationKey>> = {
@@ -112,4 +114,43 @@ export function lostItems(plan: UndoPlan, t: TFunction): string[] {
 		...(plan.pruned ? [t("antiNuke.lostPruned")] : []),
 		...(plan.roles.length + plan.channels.length > 0 ? [t("antiNuke.lostIds")] : []),
 	];
+}
+
+/** One health check in the reader's words; `roleName` names a role id, or says it is unknown. */
+export function healthText(check: HealthCheck, t: TFunction, roleName: (id: string) => string): string {
+	const separator = t("common.listSeparator");
+	const roles = check.roleIds.map(roleName).join(separator);
+	const permissions = check.permissions.map((flag) => permissionLabel(flag, t)).join(separator);
+	switch (check.key) {
+		case "botRole":
+			return check.level === "ok" ? t("antiNuke.healthBotRoleOk") : t("antiNuke.healthBotRoleBad", { roles });
+		case "botPermissions":
+			return check.level === "ok"
+				? t("antiNuke.healthBotPermissionsOk")
+				: t("antiNuke.healthBotPermissionsBad", { permissions });
+		case "watchdog":
+			return check.level === "ok" ? t("antiNuke.healthWatchdogOk") : t("antiNuke.healthWatchdogOff");
+		case "alerts":
+			return check.level === "ok" ? t("antiNuke.healthAlertsOk") : t("antiNuke.healthAlertsOwnerOnly");
+		case "everyone":
+			return check.level === "ok" ? t("antiNuke.healthEveryoneOk") : t("antiNuke.healthEveryoneBad", { permissions });
+		case "staff":
+			return check.level === "ok" ? t("antiNuke.healthStaffOn") : t("antiNuke.healthStaffOff");
+		case "powerfulRoles":
+			if (check.level === "warn") return t("antiNuke.healthStaffRolesHold", { roles });
+			return check.roleIds.length === 0 ? t("antiNuke.healthPowerfulNone") : t("antiNuke.healthPowerful", { roles });
+		case "commandsHidden":
+			if (check.level === "info") return t("antiNuke.healthCommandsUnread");
+			if (check.level === "ok") return t("antiNuke.healthCommandsOk");
+			return t("antiNuke.healthCommandsHidden", {
+				list: check.hidden
+					.map((each) =>
+						t("antiNuke.healthCommandsRole", {
+							role: roleName(each.roleId),
+							commands: each.commands.map((name) => `/${name}`).join(separator),
+						}),
+					)
+					.join(separator),
+			});
+	}
 }

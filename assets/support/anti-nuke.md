@@ -2,8 +2,8 @@
 id: anti-nuke
 title: Anti-nuke
 topic: moderation
-keywords: anti nuke, antinuke, nuke, nuked, server wiped, channels deleted, roles deleted, watchdog, compromised admin, hacked moderator, undo attack, restore channels, put back roles, server-wide alarm, stand down
-questions: What is anti-nuke? | How do I stop somebody nuking my server? | Someone deleted all our channels, can {bot} stop that? | Why did {bot} take my roles away? | Can I get deleted channels back after an attack?
+keywords: anti nuke, antinuke, nuke, nuked, server wiped, channels deleted, roles deleted, watchdog, compromised admin, hacked moderator, undo attack, restore channels, put back roles, server-wide alarm, stand down, health check, setup check, bot role position
+questions: What is anti-nuke? | How do I stop somebody nuking my server? | Someone deleted all our channels, can {bot} stop that? | Why did {bot} take my roles away? | Can I get deleted channels back after an attack? | Is anti-nuke set up properly?
 commands: staff
 related: staff-levels, raid-protection
 ---
@@ -31,6 +31,9 @@ An attack can be spread over several accounts so that no one person reaches thei
 
 ### Who it never acts against
 The owner, anybody on its trusted list, and anybody whose highest role sits at or above {bot}'s. For them it only tells you. Keep {bot}'s role near the top and give it the permissions its panel asks for, or it can see an attack and not stop it.
+
+### Checking it is set up
+Press **Health check** on its panel, or read the card on the dashboard. It checks {bot}'s role position and permissions, the alert channel, @everyone, and whether staff can see their commands, and says where to fix each.
 
 ### Changing it
 Run `/staff` and press **Anti-nuke**, or open your server on the dashboard and pick **Anti-nuke** under Moderation. Both need Administrator.

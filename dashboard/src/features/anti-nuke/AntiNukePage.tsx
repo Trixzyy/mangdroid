@@ -18,6 +18,7 @@ import {
 } from "@/components/form";
 import { Button, Card, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { antiNukeSummary, TIER_LABELS, tierDescription, trustedIdFrom } from "@/features/anti-nuke/antiNuke.utils";
+import { HealthCard } from "@/features/anti-nuke/components/HealthCard";
 import { IncidentList } from "@/features/anti-nuke/components/IncidentList";
 import { useAntiNuke, useStandDown, useUpdateAntiNuke } from "@/features/anti-nuke/useAntiNuke";
 import { permissionLabel } from "@/features/commands/permissions.labels";
@@ -213,6 +214,8 @@ export function AntiNukePage(): React.JSX.Element {
 			)}
 
 			<Refusal error={save.error} />
+
+			<HealthCard guildId={guildId} />
 
 			<IncidentList guildId={guildId} incidents={settings.incidents} mayUndo={!blocked} />
 		</>

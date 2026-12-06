@@ -12,6 +12,12 @@ jest.mock("@lib/antiNuke", () => ({
 	...jest.requireActual<object>("@lib/antiNuke"),
 	applyAntiNukeSettings: jest.fn(),
 	readAntiNukeOverview: jest.fn(),
+	readAntiNukeHealth: jest.fn(() =>
+		Promise.resolve({
+			worst: "warn",
+			checks: [{ key: "alerts", level: "warn", roleIds: [], permissions: [], hidden: [] }],
+		}),
+	),
 	standDown: jest.fn(() => Promise.resolve(true)),
 }));
 jest.mock("@lib/staff", () => ({ ...jest.requireActual<object>("@lib/staff"), readStaffOverview: jest.fn() }));
@@ -134,5 +140,17 @@ describe("the anti-nuke panel", () => {
 		expect(buttonsOf(back.update.mock.calls[0]?.[0] as never).some((button) => button.label === "Anti-nuke")).toBe(
 			true,
 		);
+	});
+
+	it("opens the health check and returns to the settings", async () => {
+		const health = pressed("button");
+		await antiNukeButton.run(health as never, context("health"));
+		expect(textOf(health.update.mock.calls[0]?.[0] as never)).toContain("only reach the owner");
+
+		const settings = pressed("button");
+		await antiNukeButton.run(settings as never, context("settings"));
+		expect(
+			buttonsOf(settings.update.mock.calls[0]?.[0] as never).some((button) => button.label === "Health check"),
+		).toBe(true);
 	});
 });

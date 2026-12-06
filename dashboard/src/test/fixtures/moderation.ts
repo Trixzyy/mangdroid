@@ -1,4 +1,5 @@
 import {
+	type AntiNukeHealth,
 	type AntiNukeOverview,
 	type AppealRow,
 	type AppealSettings,
@@ -286,6 +287,26 @@ export const antiNukeOverview: AntiNukeOverview = {
 			counts: { ban: 5, channel: 1 },
 			undoneByName: null,
 			result: [],
+		},
+	],
+};
+
+export const antiNukeHealth: AntiNukeHealth = {
+	worst: "bad",
+	checks: [
+		{ key: "botRole", level: "bad", roleIds: ["300000000000000003"], permissions: [], hidden: [] },
+		{ key: "botPermissions", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "watchdog", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "alerts", level: "warn", roleIds: [], permissions: [], hidden: [] },
+		{ key: "everyone", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "staff", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "powerfulRoles", level: "info", roleIds: [], permissions: [], hidden: [] },
+		{
+			key: "commandsHidden",
+			level: "warn",
+			roleIds: [],
+			permissions: [],
+			hidden: [{ roleId: "300000000000000002", commands: ["ban", "kick"] }],
 		},
 	],
 };
