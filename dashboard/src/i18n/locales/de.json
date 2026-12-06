@@ -354,7 +354,9 @@
 		"subtitle": "Diese Adresse gehört zu keiner Seite dieses Dashboards.",
 		"emptyTitle": "Hier ist nichts",
 		"emptyBody": "Prüfe die Adresse auf einen Tippfehler oder fange bei deinen Servern neu an. Wenn ein Link im Dashboard dich hierher geführt hat, ist das eine Meldung wert.",
-		"toServers": "Zu deinen Servern"
+		"toServers": "Zu deinen Servern",
+		"transcriptTitle": "Dieser Transkript-Link hat den Bot nicht erreicht",
+		"transcriptBody": "Transkript-Links beantwortet der Bot selbst, nicht die Dateien des Dashboards. Was vor dem Bot steht, muss Adressen, die mit /t/ beginnen, an ihn weitergeben, so wie es das schon für /api/ tut."
 	},
 	"help": {
 		"title": "Erste Schritte",

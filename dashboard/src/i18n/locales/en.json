@@ -354,7 +354,9 @@
 		"subtitle": "That address does not match any screen in this dashboard.",
 		"emptyTitle": "Nothing lives here",
 		"emptyBody": "Check the address for a typo, or start again from your servers. If a link inside the dashboard brought you here, that is worth reporting.",
-		"toServers": "Go to your servers"
+		"toServers": "Go to your servers",
+		"transcriptTitle": "This transcript link did not reach the bot",
+		"transcriptBody": "Transcript links are answered by the bot itself, not by the dashboard’s files. Whatever sits in front of the bot needs to pass addresses starting /t/ to it, as it already does for /api/."
 	},
 	"help": {
 		"title": "Getting started",

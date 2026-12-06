@@ -360,7 +360,9 @@
 		"subtitle": "Esa dirección no corresponde a ninguna pantalla de este panel.",
 		"emptyTitle": "Aquí no hay nada",
 		"emptyBody": "Comprueba si hay una errata en la dirección, o empieza de nuevo desde tus servidores. Si un enlace del propio panel te ha traído aquí, vale la pena comunicarlo.",
-		"toServers": "Ir a tus servidores"
+		"toServers": "Ir a tus servidores",
+		"transcriptTitle": "Este enlace de transcripción no llegó al bot",
+		"transcriptBody": "Los enlaces de transcripción los responde el propio bot, no los archivos del panel. Lo que esté delante del bot tiene que pasarle las direcciones que empiezan por /t/, como ya hace con /api/."
 	},
 	"help": {
 		"title": "Primeros pasos",

@@ -354,7 +354,9 @@
 		"subtitle": "Dat adres hoort bij geen enkel scherm in dit dashboard.",
 		"emptyTitle": "Hier is niets",
 		"emptyBody": "Controleer het adres op een typfout, of begin opnieuw bij je servers. Bracht een link in het dashboard je hier, meld dat dan.",
-		"toServers": "Naar je servers"
+		"toServers": "Naar je servers",
+		"transcriptTitle": "Deze transcriptlink heeft de bot niet bereikt",
+		"transcriptBody": "Transcriptlinks worden door de bot zelf beantwoord, niet door de bestanden van het dashboard. Wat voor de bot staat, moet adressen die met /t/ beginnen aan hem doorgeven, zoals het al doet voor /api/."
 	},
 	"help": {
 		"title": "Aan de slag",

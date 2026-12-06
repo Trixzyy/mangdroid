@@ -360,7 +360,9 @@
 		"subtitle": "Cette adresse ne correspond à aucun écran de ce tableau de bord.",
 		"emptyTitle": "Il n’y a rien ici",
 		"emptyBody": "Vérifiez l’adresse, ou repartez de vos serveurs. Si un lien du tableau de bord vous a amené ici, cela mérite d’être signalé.",
-		"toServers": "Voir vos serveurs"
+		"toServers": "Voir vos serveurs",
+		"transcriptTitle": "Ce lien de transcription n’a pas atteint le bot",
+		"transcriptBody": "Les liens de transcription sont servis par le bot lui-même, pas par les fichiers du tableau de bord. Ce qui se trouve devant le bot doit lui transmettre les adresses commençant par /t/, comme il le fait déjà pour /api/."
 	},
 	"help": {
 		"title": "Pour commencer",

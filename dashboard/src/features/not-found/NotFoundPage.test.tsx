@@ -11,6 +11,14 @@ describe("the not-found page", () => {
 		expect(screen.getByText("/guilds/123/typo")).toBeInTheDocument();
 	});
 
+	/** A proxy that forwards only `/api` hands the bot's transcript links to the page, which then looked like a dead link. */
+	it("says a transcript link did not reach the bot, and what has to forward it", () => {
+		renderWithProviders(<NotFoundPage />, { path: "/t/:token", route: "/t/AAAAAAAAAAAAAAAAAAAAAA" });
+
+		expect(screen.getByText(/transcript link did not reach the bot/i)).toBeInTheDocument();
+		expect(screen.getByText(/starting \/t\//)).toBeInTheDocument();
+	});
+
 	it("has no automatically detectable accessibility violations", async () => {
 		const { container } = renderWithProviders(<NotFoundPage />, { path: "/nope", route: "/nope" });
 
