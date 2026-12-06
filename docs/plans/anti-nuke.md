@@ -43,24 +43,64 @@ The brief is right about the core constraint. Five more things about how the bot
 
 **How other bots do it**
 
-- **Wick** ([features](https://docs.wickbot.com/intro/features)) watches channel and role creates and deletes,
-  bans, kicks, webhooks, dangerous permissions and vanity URL changes. An offender is **quarantined**: their roles
-  are stripped and the owners told. Restoring uses periodic server snapshots ("Imaging"). Without snapshots it
-  rebuilds from memory and the audit log, which its own docs call "finicky". It also has a lockdown mode during an
-  attack.
-- **Security** ([listing](https://top.gg/bot/651095740390834176)) limits the same kinds of action per user, with a
-  punishment per action (kick, ban or clear roles), whitelists for users, roles and channels, and an owner alert.
-  `/scan` reviews admin roles and settings and suggests fixes, which is close to the setup check the brief asks
-  for. It lists no rollback.
-- **Beemo** ([docs](https://github.com/beemobot/docs.beemo.gg/blob/main/index.md)) does anti-raid only (userbot
-  join floods), with no settings. That is what raid protection already covers here, so nothing to borrow.
-- **Zeppelin** ([mod actions](https://selfhosting-n497rou17-hangar.vercel.app/config/moderation/mod_actions))
-  maps roles to numeric levels and gives each command a `can_ban`/`can_kick` flag per level. This is the model
-  for staff levels. Its docs mention no rate limits on moderators.
-- **Carl-bot** lets admins choose which roles may use moderation commands, again independent of Discord's
-  permissions.
+Read from each bot's own documentation on 6 December 2026. Numbers are their documented defaults or advice; where a
+bot publishes none, the cell says so.
 
-The gap none of them fill well is the brief's: **rate-limiting moderators acting through the bot, with a second
+|                                  | Wick                                                                                                  | Security                                                                                                                                                                                                         | SCNX anti-nuke                                                                                    | greed / bleed-style                                          | Zeppelin, Carl-bot                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Counts                           | per person                                                                                            | per person, plus a server-wide score (Beast Mode)                                                                                                                                                                | per person                                                                                        | per person                                                   | n/a (no anti-nuke)                                                                              |
+| Window                           | tuned by hand, none published                                                                         | 10 minutes, every trigger                                                                                                                                                                                        | per trigger, 30 s to 120 s                                                                        | per module, no window published                              | n/a                                                                                             |
+| Example limits                   | none published                                                                                        | "2 or 3 bans per 10 minutes" suits most servers                                                                                                                                                                  | 3 channel deletes a minute, 5 bans in 2 minutes, 2 permission escalations in 2 minutes            | none published                                               | n/a                                                                                             |
+| On first offence (no limit)      | dangerous permission added to any role, vanity change                                                 | bot added (bot kicked too), prune, dangerous role given, dangerous permission added                                                                                                                              | none                                                                                              | none                                                         | n/a                                                                                             |
+| Default response                 | quarantine role (strip roles, see nothing), DM owners                                                 | your choice: clear roles, kick, ban                                                                                                                                                                              | strip all roles                                                                                   | strip, kick or ban                                           | n/a                                                                                             |
+| Exemptions                       | owner; "Trusted Admins" fully immune, and Wick says do **not** add any                                | owner, anyone above the bot, whitelist per trigger (Roles: Ban, Users: Kick…)                                                                                                                                    | owner, exempt list, and a **temporary** whitelist that expires (30m, 2h, 1d) and still logs       | whitelist (bypass) separate from trust (may change settings) | n/a                                                                                             |
+| Attack spread over many accounts | lockdown                                                                                              | Beast Mode: every risky action adds to one score; past it, everything is punished at once for 1 to 2 hours                                                                                                       | no                                                                                                | no                                                           | n/a                                                                                             |
+| Restore                          | snapshots ("Imaging") on a timer, everything except messages and member roles; without them "finicky" | backups every 6 h to weekly, keep 1 to 14; deleted items kept 90 days; preview before restore; safety backup first; backups pause 2 h after an attack; can undo all a punished member deleted in the last 30 min | Undo button on the alert; 30-day snapshots; reports an "Incomplete Nuke Response" after a restart | none                                                         | n/a                                                                                             |
+| Lockdown                         | Panic Mode: only owner and bot keep power                                                             | no                                                                                                                                                                                                               | no                                                                                                | no                                                           | n/a                                                                                             |
+| Moderation through the bot       | no                                                                                                    | grant single commands to a member by ID, no Discord permission needed; those commands count towards the anti-nuke limits                                                                                         | no                                                                                                | no                                                           | Zeppelin: numbered levels per role or user, `can_ban`/`can_kick` per level; Carl-bot: mod roles |
+| Setup advice                     | bot role at the top, quarantine role right under it; no dangerous permission on member roles          | start low; whitelist a busy role rather than raise everyone's limit                                                                                                                                              | bot role above everyone it must act on, or responses fail silently                                | whitelist and trust staff and bots first                     | n/a                                                                                             |
+
+Discord itself now has **Activity Alerts** and **Security Actions**: it warns staff about unusual joins or DMs and
+lets them pause invites and DMs for a while. That covers raids, not a rogue admin, so it complements this rather than
+replacing it.
+
+Sources: [Wick features](https://docs.wickbot.com/intro/features/), [Wick setup](https://docs.wickbot.com/setup/),
+[Security anti-nuke](https://docs.securitybot.gg/protection/anti-nuke.md),
+[Security whitelists](https://docs.securitybot.gg/access/whitelists.md),
+[Security Beast Mode](https://docs.securitybot.gg/protection/beast-mode.md),
+[Security recovery](https://docs.securitybot.gg/settings/recovery.md),
+[Security moderation](https://docs.securitybot.gg/access/moderation.md),
+[SCNX anti-nuke](https://docs.scnx.xyz/docs/custom-bot/modules/moderation/anti-nuke/),
+[greed anti-nuke](https://docs.greed.best/security/antinuke),
+[Zeppelin mod actions](https://selfhosting-n497rou17-hangar.vercel.app/config/moderation/mod_actions),
+[Discord Activity Alerts](https://support.discord.com/hc/en-us/articles/17439993574167).
+Beemo does anti-raid only, which raid protection already covers here.
+
+**What they agree on, and what this design takes from it**
+
+1. **Count per person in a window, and make the window long.** A 1-minute window misses a patient nuker; Security
+   counts everything over 10 minutes. The tiers below now use 10 minutes.
+2. **Some actions trip on the first one.** Adding a bot, pruning, and giving a dangerous permission to a role or to
+   @everyone are instant triggers in Security and Wick, because there is no innocent burst of them. Balanced and
+   Strict now treat them that way.
+3. **Strip roles by default, ban only by choice.** Every bot defaults to taking power away and leaving the person in
+   the server so a human can look. Containment here does the same.
+4. **The exemption list is the weak spot.** Wick tells servers not to use its fully immune list at all. So the
+   trusted list here is per action (trusted for bans is not trusted for deletes), can expire like SCNX's, and trusted
+   people are still logged and still count towards the server-wide alarm. Trust to change the settings is a separate
+   thing from being exempt, as greed splits it.
+5. **Catch attacks spread across accounts.** Beast Mode is the one idea here not in the first draft: a server-wide
+   score, so five accounts deleting one channel each still trips. Added as its own PR.
+6. **Restore is a preview, not a reflex.** Security shows every change first, takes a safety backup, and pauses its
+   own backups for two hours so a damaged server never overwrites a good snapshot. SCNX puts an Undo button on the
+   alert and reports a response a restart cut short. All four are taken.
+7. **Moderation through the bot is rare, and nobody gates it.** Only Security lets a member run single commands
+   without the Discord permission, and it counts those towards the same limits. Nobody asks a second moderator past
+   a limit. That part of the brief has no prior art to copy, so it is built carefully and opt-in.
+8. **Everything depends on the bot's role being on top.** Every bot's setup says so first, and SCNX notes responses
+   fail silently otherwise. The health check makes it the first, red line.
+
+The gap none of them fill is the brief's: **rate-limiting moderators acting through the bot, with a second
 moderator's approval past the limit.** Every anti-nuke bot only reacts after Discord has carried out the action.
 
 ## 3. Options
@@ -117,17 +157,24 @@ moderator's approval past the limit.** Every anti-nuke bot only reacts after Dis
 - **Watched, per person, from the audit log:** bans (counting each user of a bulk ban), kicks, prunes, channel
   deletes, role deletes, roles given Administrator, Ban, Kick, Manage Server, Manage Roles or Manage Channels,
   @everyone given any of those, webhook creation, and bots added.
-- **Thresholds per server, as a count in a window.** The tier you choose sets the defaults:
+- **Thresholds per server, counted per person over 10 minutes.** The tier you choose sets the defaults, and each
+  number can be changed:
 
-  | Tier     | Bans or kicks | Channel or role deletes | Dangerous grants | Webhooks or bots |
-  | -------- | ------------- | ----------------------- | ---------------- | ---------------- |
-  | Relaxed  | 10 a minute   | 5 a minute              | alert only       | alert only       |
-  | Balanced | 5 a minute    | 3 a minute              | 2 a minute       | 3 a minute       |
-  | Strict   | 3 a minute    | 2 a minute              | 1 (any)          | 1 (any)          |
+  | Tier     | Bans or kicks | Channel or role deletes | Webhooks created | Bot added, prune, dangerous grant |
+  | -------- | ------------- | ----------------------- | ---------------- | --------------------------------- |
+  | Relaxed  | 10            | 5                       | 5                | alert only                        |
+  | Balanced | 5             | 3                       | 3                | the first one                     |
+  | Strict   | 3             | 2                       | 1                | the first one                     |
 
+- **A server-wide alarm** (Security's Beast Mode): every watched action from anyone adds points to one score for the
+  server. Past it, every watched action is contained at once for an hour, so an attack spread over many accounts
+  still trips. Off on Relaxed, on for Balanced and Strict.
+- **Bans and kicks made through the bot count** towards the person who ran the command, not towards the bot, as
+  Security counts its own moderation commands.
 - **The server owner is immune but always alerted.** The bot itself is skipped. There is a trusted list of users and
-  roles (at most 25 each) whose actions are still logged but never punished. Another trusted bot (a backup bot,
-  say) goes there.
+  roles (at most 25 each), trusted **per action** rather than for everything, optionally until a time (30 minutes, a
+  day). Trusted people are still logged and still add to the server-wide alarm. Another trusted bot (a backup bot,
+  say) goes there. Being trusted never lets anybody change these settings; only Administrator does.
 - **Responses, in order:**
   1. **Contain.** Strip every role from the offender that carries a dangerous permission (all their roles if they
      are a bot) and remove any dangerous permission just granted to @everyone. On Strict, also time the offender out
@@ -146,6 +193,9 @@ moderator's approval past the limit.** Every anti-nuke bot only reacts after Dis
   settings that pointed at the old IDs.
 - **Undo is queued and rate-limited.** It runs one request at a time within Discord's route limits, so a big undo
   cannot get the bot temporarily blocked.
+- **Undo shows its plan first** (what comes back, what cannot), and the snapshot pauses for two hours after an
+  attack so a damaged server never overwrites the good one. A response a restart cut short is reported in the alert
+  channel when the bot comes back.
 
 ### d. Setup screen and `/staff`
 
@@ -173,7 +223,8 @@ moderator's approval past the limit.** Every anti-nuke bot only reacts after Dis
 2. **feature-09 rate limits and approvals:** counting, approval requests, suspensions.
 3. **feature-10 watchdog:** detection, containment, alerts and cases.
 4. **feature-11 undo:** the role snapshot, unban, recreate, rewrite the bot's own settings.
-5. **feature-12 health check and setup guide.**
+5. **feature-12 server-wide alarm:** the shared score and the hour of instant containment.
+6. **feature-13 health check and setup guide.**
 
 Each comes with tests using the existing harness. The watchdog gets a simulated nuke (a burst of audit entries,
 bulk-ban shaped) that must be contained within one entry of the threshold, plus tests that the owner, the bot and
@@ -195,7 +246,9 @@ the trusted list are never punished.
 
 ## 7. Questions for you
 
-1. **How strict should the watchdog be by default?** I recommend **Balanced**.
+1. **How strict should the watchdog be by default?** I recommend **Balanced**: per person over 10 minutes, 5 bans or
+   kicks, 3 deletes, and the first bot added or dangerous grant. That sits between Security's advice (2 or 3 bans in
+   10 minutes) and SCNX's defaults (5 bans in 2 minutes).
 2. **Should undo be automatic or need approval?** I recommend **approval**: containment is automatic, and the undo
    waits for an admin's press.
 3. **Staff levels on by default, or opt-in?** I recommend **opt-in**, so no server's moderation changes on deploy.
