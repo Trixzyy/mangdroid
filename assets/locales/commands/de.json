@@ -462,6 +462,7 @@
 "welcome test": "Schick dir die Begrüßung, die ein neues Mitglied bekäme.",
 "withdraw": "Holt Geld von der Bank in deine Geldbörse.",
 "withdraw --amount": "Ein Betrag oder `all`. Leer lassen, um über Buttons zu wählen.",
+"word-filter": "Richtet den Wortfilter ein: Beleidigungen, Schimpfwörter und eigene Wörter.",
 "work": "Arbeitet eine Schicht für Geld.",
 "menu: Add to starboard": "Zum Starboard hinzufügen",
 "menu: Report message": "Nachricht melden",

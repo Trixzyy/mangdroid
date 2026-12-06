@@ -56,6 +56,9 @@ jest.mock("@database/repositories/antiNukeRepository", () => ({
 jest.mock("@database/repositories/staffRepository", () => ({
 	getStaffSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/wordFilterRepository", () => ({
+	getWordFilter: jest.fn(() => Promise.resolve(jest.requireActual("@testify/shared").WORD_FILTER_DEFAULTS)),
+}));
 jest.mock("@database/repositories/autoRoleRepository", () => ({
 	getAutoRoles: jest.fn(),
 }));
@@ -111,17 +114,16 @@ const byKey = async (): Promise<Map<string, FeatureStatus>> =>
 beforeEach(fresh);
 
 describe("featuresOf", () => {
-	/** A server that has set nothing up reads as off everywhere but anti-nuke, which watches every server from the start. */
-	it("reports a fresh server as off, with nothing to describe, but anti-nuke watching", async () => {
+	/** A server that has set nothing up reads as off everywhere but anti-nuke and the slur filter, which are on from the start. */
+	it("reports a fresh server as off but for anti-nuke and the slur filter", async () => {
 		const features = await featuresOf(guild);
-		const others = features.filter((feature) => feature.key !== "anti-nuke");
 
-		expect(others.filter((feature) => feature.enabled)).toEqual([]);
-		expect(others.filter((feature) => feature.detail !== null)).toEqual([]);
-		expect(features.find((feature) => feature.key === "anti-nuke")).toMatchObject({
-			enabled: true,
-			detail: { kind: "watching" },
-		});
+		expect(features.filter((feature) => feature.enabled).map((feature) => feature.key)).toEqual([
+			"anti-nuke",
+			"word-filter",
+		]);
+		expect(features.filter((feature) => feature.detail !== null).map((feature) => feature.key)).toEqual(["anti-nuke"]);
+		expect(features.find((feature) => feature.key === "anti-nuke")).toMatchObject({ detail: { kind: "watching" } });
 	});
 
 	it("describes what a configured feature is doing", async () => {

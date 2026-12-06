@@ -41,11 +41,12 @@ describe("the dashboard access screen", () => {
 		await user.type(await screen.findByLabelText(/their user id/i), `<@${helper.userId}>`);
 		await user.click(screen.getByRole("checkbox", { name: "Moderation" }));
 		await user.click(screen.getByRole("checkbox", { name: "AutoMod" }));
-		await user.click(screen.getByRole("button", { name: /give access to 10 screens/i }));
+		await user.click(screen.getByRole("button", { name: /give access to 11 screens/i }));
 
 		expect(sent).toEqual({
 			userId: helper.userId,
 			areas: [
+				"word-filter",
 				"raid-protection",
 				"warnings",
 				"cases",

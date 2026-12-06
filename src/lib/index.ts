@@ -36,3 +36,4 @@ export * from "./support";
 export * from "./tempVoice";
 export * from "./tickets";
 export * from "./welcome";
+export * from "./wordFilter";
