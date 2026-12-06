@@ -4,7 +4,7 @@ import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { actionEmbed, assertModeratable, banUser, DEFAULT_REASON, moderatorOf } from "@lib/moderation";
+import { actionEmbed, assertModeratable, banUser, DEFAULT_REASON, dmOutcomeText, moderatorOf } from "@lib/moderation";
 
 export default defineCommand({
 	name: "ban",
@@ -37,14 +37,7 @@ export default defineCommand({
 		const member = await guild.members.fetch(target.id).catch(() => null);
 		if (member) assertModeratable(interaction, member);
 
-		const { notified: delivered } = await banUser(
-			guild,
-			target,
-			member,
-			moderatorOf(interaction.user),
-			reason,
-			deleteDays,
-		);
+		const { dm } = await banUser(guild, target, member, moderatorOf(interaction.user), reason, deleteDays);
 
 		await reply(interaction, {
 			embeds: [
@@ -61,7 +54,7 @@ export default defineCommand({
 							value: deleteDays === 0 ? "None" : `The last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
 							inline: true,
 						},
-						{ name: "Notified", value: delivered ? "Yes" : "No", inline: true },
+						{ name: "Notified", value: dmOutcomeText(dm), inline: true },
 					],
 				}),
 			],

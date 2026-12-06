@@ -15,9 +15,11 @@ import { listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, formatDurationLong } from "@lib/format/format.util";
+import { dmOutcomeText } from "@lib/moderation/moderationActions.util";
 import {
 	type CaseAction,
 	CASE_LIMITS,
+	type DmOutcome,
 	type CasePage,
 	type CaseSettings,
 	DELETED_USER_ID,
@@ -43,6 +45,7 @@ interface CaseInput {
 	moderator: { id: string; name: string };
 	reason: string;
 	durationMs?: number | null;
+	dm?: DmOutcome | null;
 }
 
 function toModCase(stored: StoredCase): ModCase {
@@ -55,6 +58,7 @@ function toModCase(stored: StoredCase): ModCase {
 		moderatorName: stored.moderatorName,
 		reason: stored.reason,
 		durationMs: stored.durationMs ?? null,
+		dm: stored.dm ?? null,
 		at: new Date(stored.createdAt).toISOString(),
 	};
 }
@@ -77,6 +81,7 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 				? []
 				: [{ name: "For", value: formatDurationLong(modCase.durationMs), inline: true }]),
 			{ name: "When", value: discordTime(new Date(modCase.at), "f"), inline: true },
+			...(modCase.dm === null ? [] : [{ name: "Told by DM", value: dmOutcomeText(modCase.dm), inline: true }]),
 			{ name: "Reason", value: modCase.reason.slice(0, 1_024), inline: false },
 		],
 	});
@@ -106,6 +111,7 @@ export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCas
 				moderatorName: input.moderator.name,
 				reason: input.reason,
 				durationMs: input.durationMs ?? null,
+				dm: input.dm ?? null,
 			}),
 		);
 		await postCase(guild, modCase).catch((error: unknown) => {
@@ -161,6 +167,7 @@ async function earlierWarnings(guildId: string, userId?: string): Promise<ModCas
 					moderatorName: warning.executorTag,
 					reason: warning.reason,
 					durationMs: null,
+					dm: null,
 					at: new Date(warning.timestamp).toISOString(),
 				})),
 		);

@@ -5,6 +5,7 @@ export default defineContextMenu({
 	name: "Report message",
 	description: "Sends a message, and what is wrong with it, to the server's mod mail channel.",
 	type: "message",
+	defer: false,
 	...REPORT_MENU,
 
 	async run(interaction) {

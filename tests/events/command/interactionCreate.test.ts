@@ -118,7 +118,7 @@ describe("a right-click action", () => {
 
 		await interactionCreate.run(client(), interaction as unknown as Interaction);
 
-		expect(run).toHaveBeenCalledWith(interaction, expect.anything());
+		expect(run).toHaveBeenCalledWith(expect.objectContaining({ commandName: "Warn" }), expect.anything());
 	});
 
 	/** The refusal goes to the person who clicked, and the action never starts. */

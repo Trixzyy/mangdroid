@@ -27,7 +27,7 @@ import {
 	Skeleton,
 	Summary,
 } from "@/components/primitives";
-import { ACTION_LABELS, ACTION_ORDER, durationText, isCaseAction } from "@/features/cases/cases.utils";
+import { ACTION_LABELS, ACTION_ORDER, DM_LABELS, durationText, isCaseAction } from "@/features/cases/cases.utils";
 import { useCases, useCaseSettings, useUpdateCaseSettings } from "@/features/cases/useCases";
 import { NeedsPermissionPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -214,6 +214,7 @@ function CaseRow({ guildId, modCase }: { guildId: string; modCase: ModCase }): R
 			<p className="text-muted-foreground text-xs">
 				{t("cases.by", { name: personName(modCase.moderatorName, t), when: dateAndTime(modCase.at) })}
 				{modCase.durationMs !== null && ` · ${t("cases.for", { length: durationText(modCase.durationMs) })}`}
+				{modCase.dm !== null && ` · ${t(DM_LABELS[modCase.dm])}`}
 			</p>
 		</li>
 	);

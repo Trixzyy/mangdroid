@@ -13,9 +13,10 @@ import {
 import { embed } from "@lib/discord/embeds.util";
 import { formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
+import { auditReason, dmEmbed, dmOutcomeText, sendNotice } from "@lib/moderation/moderationActions.util";
 import {
 	countsSince,
+	type DmOutcome,
 	expiryOf,
 	type GuildWarning,
 	type GuildWarningsPage,
@@ -142,6 +143,8 @@ export interface Issued {
 	entry: WarnEntry;
 	outcome: WarnOutcome;
 	notified: boolean;
+	/** Null for a warning given without telling the member, as the link filter's are. */
+	dm: DmOutcome | null;
 }
 
 function consequenceLine(outcome: WarnOutcome): string {
@@ -154,14 +157,14 @@ function consequenceLine(outcome: WarnOutcome): string {
 }
 
 /** What `/warn create` and the Warn action answer with, so the two cannot describe one warning differently. */
-export function warnedEmbed(target: User, reason: string, { entry, outcome, notified }: Issued): EmbedBuilder {
+export function warnedEmbed(target: User, reason: string, { entry, outcome, dm }: Issued): EmbedBuilder {
 	return embed({
 		category: "moderation",
 		title: `${theme.emoji.warning} Member warned`,
 		fields: [
 			{ name: "User", value: `${target}`, inline: true },
 			{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
-			{ name: "Notified", value: notified ? "Yes" : "No", inline: true },
+			{ name: "Notified", value: dm === null ? "No" : dmOutcomeText(dm), inline: true },
 			{ name: "Reason", value: reason },
 			{ name: `Warning ${String(outcome.count)}`, value: consequenceLine(outcome) },
 		],
@@ -189,19 +192,13 @@ export async function issueWarning(options: {
 		reason,
 		countsSince(ladder.expireAfterDays),
 	);
-	const byModerator = { id: moderator.id, name: moderator.tag };
-	const recorded = await recordCase(guild, { action: "warn", user, moderator: byModerator, reason });
-	if (recorded !== null && recorded.number !== null) {
-		await setWarningCase(guild.id, user.id, entry.warnId, recorded.number);
-		entry.caseNumber = recorded.number;
-	}
 	const step = stepFor(ladder.steps, count);
 
 	// Sent before the step, because a member who has been kicked or banned can no longer be reached.
-	const notified =
+	const dm =
 		options.notify === false
-			? false
-			: await notifyTarget(
+			? null
+			: await sendNotice(
 					user,
 					dmEmbed({
 						action: `warned in ${guild.name}`,
@@ -225,6 +222,14 @@ export async function issueWarning(options: {
 						],
 					}),
 				);
+
+	// Recorded once the message is sent, so the case and its log post say whether the member was told.
+	const byModerator = { id: moderator.id, name: moderator.tag };
+	const recorded = await recordCase(guild, { action: "warn", user, moderator: byModerator, reason, dm });
+	if (recorded !== null && recorded.number !== null) {
+		await setWarningCase(guild.id, user.id, entry.warnId, recorded.number);
+		entry.caseNumber = recorded.number;
+	}
 
 	const problem = await applyWarnStep(
 		guild,
@@ -251,7 +256,7 @@ export async function issueWarning(options: {
 		entry.stepProblem = problem;
 	}
 
-	return { entry, outcome: { count, step, problem }, notified };
+	return { entry, outcome: { count, step, problem }, notified: dm === "sent", dm };
 }
 
 /** Every warning in a server, newest first, flattened out of the per-member records they are stored in. */

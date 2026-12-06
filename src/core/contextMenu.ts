@@ -20,6 +20,8 @@ interface MenuBase {
 	botPermissions?: PermissionResolvable[];
 	/** The command whose switch, pause and blacklist gate this, so turning `/warn` off turns Warn off too. */
 	switchedBy: string;
+	/** `false` for an action that answers with a form, which has to be its first answer. */
+	defer?: boolean;
 }
 
 export interface UserMenu extends MenuBase {

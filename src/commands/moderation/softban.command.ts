@@ -12,7 +12,7 @@ import {
 	DEFAULT_REASON,
 	dmEmbed,
 	moderatorOf,
-	notifyTarget,
+	sendNotice,
 	recordCase,
 	revokeSoftban,
 } from "@lib/moderation";
@@ -58,7 +58,7 @@ export default defineCommand({
 				const expiresAt = new Date(Date.now() + durationMs);
 				const readable = formatDurationLong(durationMs);
 
-				await notifyTarget(
+				const dm = await sendNotice(
 					target,
 					dmEmbed({
 						action: `temporarily banned from ${guild.name}`,
@@ -86,6 +86,7 @@ export default defineCommand({
 					moderator: moderatorOf(interaction.user),
 					reason,
 					durationMs,
+					dm,
 				});
 
 				await reply(interaction, {

@@ -4,7 +4,14 @@ import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { actionEmbed, assertModeratable, DEFAULT_REASON, kickMember, moderatorOf } from "@lib/moderation";
+import {
+	actionEmbed,
+	assertModeratable,
+	DEFAULT_REASON,
+	dmOutcomeText,
+	kickMember,
+	moderatorOf,
+} from "@lib/moderation";
 
 export default defineCommand({
 	name: "kick",
@@ -27,7 +34,7 @@ export default defineCommand({
 		if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
 
 		assertModeratable(interaction, member);
-		const { notified: delivered } = await kickMember(guild, member, moderatorOf(interaction.user), reason);
+		const { dm } = await kickMember(guild, member, moderatorOf(interaction.user), reason);
 
 		await reply(interaction, {
 			embeds: [
@@ -38,7 +45,7 @@ export default defineCommand({
 					target,
 					moderator: interaction.user,
 					reason,
-					extra: [{ name: "Notified", value: delivered ? "Yes" : "No", inline: true }],
+					extra: [{ name: "Notified", value: dmOutcomeText(dm), inline: true }],
 				}),
 			],
 		});

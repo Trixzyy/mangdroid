@@ -49,4 +49,45 @@ describe("ReadCache", () => {
 
 		expect(cache.size).toBeLessThanOrEqual(3);
 	});
+
+	/** Every five minutes each server's first command waited on MongoDB again, which on a slow day was past 3 seconds. */
+	it("answers just past an entry's time with the old value while a fresh one is read", async () => {
+		jest.useFakeTimers();
+		const cache = new ReadCache<string>(1_000);
+		await cache.read("guild", () => Promise.resolve("old"));
+		jest.advanceTimersByTime(1_500);
+
+		const fresh = deferred<string>();
+		const answered = await cache.read("guild", () => fresh.promise);
+		fresh.resolve("new");
+		await Promise.resolve();
+		await Promise.resolve();
+		const after = await cache.read("guild", () => Promise.resolve("unused"));
+
+		jest.advanceTimersByTime(5_000);
+		const longGone = await cache.read("guild", () => Promise.resolve("read again"));
+		jest.useRealTimers();
+
+		expect([answered, after, longGone]).toEqual(["old", "new", "read again"]);
+	});
+
+	it("reads once for a burst of commands, and keeps the old value when the fresh read fails", async () => {
+		const cache = new ReadCache<string>();
+		const slow = deferred<string>();
+		const load = jest.fn(() => slow.promise);
+
+		const burst = Promise.all([cache.read("guild", load), cache.read("guild", load), cache.read("guild", load)]);
+		slow.resolve("stored");
+
+		expect(await burst).toEqual(["stored", "stored", "stored"]);
+		expect(load).toHaveBeenCalledTimes(1);
+
+		jest.useFakeTimers();
+		const short = new ReadCache<string>(1_000);
+		await short.read("guild", () => Promise.resolve("kept"));
+		jest.advanceTimersByTime(1_500);
+		const failing = await short.read("guild", () => Promise.reject(new Error("Atlas is down")));
+		jest.useRealTimers();
+		expect(failing).toBe("kept");
+	});
 });

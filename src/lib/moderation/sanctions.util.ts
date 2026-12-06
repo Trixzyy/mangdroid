@@ -8,12 +8,19 @@ import { deactivateSoftban, getActiveSoftban } from "@database/repositories/mode
 import { appealLink } from "@lib/appeals/appealLink.util";
 import { formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
+import { auditReason, dmEmbed, sendNotice } from "@lib/moderation/moderationActions.util";
+import { type DmOutcome } from "@testify/shared";
 
 /** Kicking, banning and timing out, shared by the commands and the dashboard so each checks, notifies and records the same way. */
 
 interface Sanctioned {
 	notified: boolean;
+	/** Why the member was or was not told, which the case keeps. */
+	dm: DmOutcome;
+}
+
+function sanctioned(dm: DmOutcome): Sanctioned {
+	return { notified: dm === "sent", dm };
 }
 
 export interface Moderator {
@@ -37,7 +44,7 @@ export async function kickMember(
 ): Promise<Sanctioned> {
 	if (!member.kickable) throw new UserFacingError(strings.moderation.notModeratable);
 
-	const notified = await notifyTarget(
+	const dm = await sendNotice(
 		member.user,
 		dmEmbed({
 			action: `kicked from ${guild.name}`,
@@ -49,9 +56,9 @@ export async function kickMember(
 	);
 
 	await member.kick(auditReason(`${moderator.name}: ${reason}`));
-	await recordCase(guild, { action: "kick", user: member.user, moderator, reason });
+	await recordCase(guild, { action: "kick", user: member.user, moderator, reason, dm });
 
-	return { notified };
+	return sanctioned(dm);
 }
 
 /** Works on somebody who has already left, which is the one case a kick cannot cover. */
@@ -69,10 +76,10 @@ export async function banUser(
 	if (existing !== null) throw new UserFacingError(`${user.username} is already banned.`);
 
 	const appeal = member === null ? null : await appealLink(guild.client as TestifyClient, guild.id);
-	const notified =
+	const dm: DmOutcome =
 		member === null
-			? false
-			: await notifyTarget(
+			? "notMember"
+			: await sendNotice(
 					user,
 					dmEmbed({
 						action: `banned from ${guild.name}`,
@@ -90,9 +97,9 @@ export async function banUser(
 		reason: auditReason(`${moderator.name}: ${reason}`),
 		deleteMessageSeconds: deleteDays * 86_400,
 	});
-	await recordCase(guild, { action: "ban", user, moderator, reason });
+	await recordCase(guild, { action: "ban", user, moderator, reason, dm });
 
-	return { notified };
+	return sanctioned(dm);
 }
 
 /** The user the ban was on, which a lookup by id is the only way to name once they are gone. */
@@ -117,7 +124,7 @@ export async function timeoutMember(
 	if (durationMs > MAX_TIMEOUT_MS) throw new UserFacingError("Discord only allows timeouts of up to 28 days.");
 	if (!member.moderatable) throw new UserFacingError(strings.moderation.notModeratable);
 
-	const notified = await notifyTarget(
+	const dm = await sendNotice(
 		member.user,
 		dmEmbed({
 			action: `timed out in ${guild.name}`,
@@ -130,9 +137,9 @@ export async function timeoutMember(
 	);
 
 	await member.timeout(durationMs, auditReason(`${moderator.name}: ${reason}`));
-	await recordCase(guild, { action: "timeout", user: member.user, moderator, reason, durationMs });
+	await recordCase(guild, { action: "timeout", user: member.user, moderator, reason, durationMs, dm });
 
-	return { notified };
+	return sanctioned(dm);
 }
 
 export async function removeTimeout(
@@ -147,7 +154,7 @@ export async function removeTimeout(
 	if (!member.moderatable) throw new UserFacingError(strings.moderation.notModeratable);
 
 	await member.timeout(null, auditReason(`${moderator.name}: ${reason}`));
-	const notified = await notifyTarget(
+	const dm = await sendNotice(
 		member.user,
 		dmEmbed({
 			headline: `Your timeout in ${guild.name} was lifted`,
@@ -157,9 +164,9 @@ export async function removeTimeout(
 			reason,
 		}),
 	);
-	await recordCase(guild, { action: "untimeout", user: member.user, moderator, reason });
+	await recordCase(guild, { action: "untimeout", user: member.user, moderator, reason, dm });
 
-	return { notified };
+	return sanctioned(dm);
 }
 
 /** Lifts a softban early: the Discord ban first, because the record is what the sweep job reads. */

@@ -820,7 +820,11 @@
 		"kick": "Kick",
 		"ban": "Ban",
 		"softban": "Softban",
-		"unban": "Ban opgeheven"
+		"unban": "Ban opgeheven",
+		"dmSent": "via DM ingelicht",
+		"dmClosed": "niet ingelicht: DM’s naar de bot staan uit",
+		"dmNotMember": "niet ingelicht: niet in de server",
+		"dmFailed": "niet ingelicht: Discord heeft het bericht niet bezorgd"
 	},
 	"bans": {
 		"summary_other": "{{count, number}} accounts zijn uit deze server verbannen.",
