@@ -186,7 +186,9 @@
 		"backup": "Back-up en kopiëren",
 		"backupHint": "Sla de instellingen van deze server op, of kopieer die van een andere",
 		"access": "Toegang tot het dashboard",
-		"accessHint": "Wie het dashboard van deze server nog meer mag gebruiken, en welke schermen"
+		"accessHint": "Wie het dashboard van deze server nog meer mag gebruiken, en welke schermen",
+		"staff": "Stafniveaus",
+		"staffHint": "Moderators handelen via de bot, niet met Discords Bannen en Verwijderen"
 	},
 	"account": {
 		"title": "Je account",
@@ -3612,5 +3614,39 @@
 		"remove": "Toegang afnemen",
 		"removed": "Toegang van {{name}} afgenomen",
 		"serverGroup": "Server"
+	},
+	"staff": {
+		"title": "Stafniveaus",
+		"subtitle": "Laat je moderators de commando’s van {{bot}} gebruiken zonder Discords eigen Bannen, Verwijderen en Rollen beheren, zodat een gehackt account gestopt kan worden.",
+		"summaryOn": "Stafniveaus staan aan, dus je stafrollen modereren via {{bot}} in plaats van met Discords eigen rechten.",
+		"summaryOff": "Stafniveaus staan uit, dus elk moderatiecommando vraagt om Discords eigen recht.",
+		"enabled": "Stafniveaus gebruiken",
+		"enabledHint": "De staf kan dan de moderatiecommando’s gebruiken zonder Discords recht daarvoor.",
+		"enabledHintNothing": "Geef eerst minstens één niveau een rol.",
+		"visibility": "Discord verbergt een slash-commando voor iedereen zonder het bijbehorende recht. Om de commando’s aan je staf te tonen, open je Serverinstellingen → Integraties, kies je {{bot}} en voeg je je stafrollen toe aan elk moderatiecommando. Prefixcommando’s werken meteen.",
+		"levels": "Wie bij de staf hoort",
+		"levelsBody": "Een lid krijgt het hoogste niveau dat een van zijn rollen heeft. Elke rol heeft één niveau, dus een ander niveau geven verplaatst hem.",
+		"levelHelper": "Helper",
+		"levelModerator": "Moderator",
+		"levelSenior": "Senior moderator",
+		"levelAdmin": "Admin",
+		"actions": "Wat elk niveau mag",
+		"actionsBody": "Elke actie staat open voor het gekozen niveau en elk niveau erboven. Eigenaren en beheerders mogen altijd alles, en niemand kan optreden tegen iemand wiens hoogste rol even hoog of hoger is dan de eigen.",
+		"andUp": "{{level}} en hoger",
+		"actionWarn": "Waarschuwen",
+		"actionTimeout": "Time-out geven",
+		"actionCases": "Zaken lezen",
+		"actionPurge": "Berichten wissen",
+		"actionNickname": "Bijnamen wijzigen",
+		"actionKick": "Verwijderen",
+		"actionLock": "Kanalen vergrendelen",
+		"actionSlowmode": "Slowmode instellen",
+		"actionBan": "Bannen",
+		"actionUnban": "Ban opheffen",
+		"actionSoftban": "Softban",
+		"actionRoles": "Rollen geven en afnemen",
+		"aboveBot": "{{roles}} staan op of boven de rol van {{bot}}, dus die kan niet optreden tegen wie ze heeft. Zet de rol van {{bot}} erboven via Serverinstellingen → Rollen.",
+		"stillHolding": "{{roles}} hebben nog Discords eigen moderatierechten, die de controles van {{bot}} overslaan. Haal ze weg zodra je staf de commando’s gebruikt.",
+		"deletedRole": "een verwijderde rol"
 	}
 }

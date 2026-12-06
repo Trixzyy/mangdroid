@@ -1,0 +1,68 @@
+import { getStaffSettings, type StoredStaffSettings } from "@database/repositories/staffRepository";
+import { STAFF_COMMANDS } from "@lib/staff/staff.constants";
+import {
+	DEFAULT_STAFF,
+	isStaffLevel,
+	levelReaches,
+	STAFF_ACTION_PERMISSION,
+	STAFF_ACTIONS,
+	STAFF_LEVELS,
+	type StaffAction,
+	staffLevelOf,
+	type StaffSettings,
+} from "@testify/shared";
+
+/** A record missing a level or an action, or holding one no list offers, reads as the default for it. */
+export function normaliseStaff(stored: StoredStaffSettings | null): StaffSettings {
+	const levels = Object.fromEntries(
+		STAFF_LEVELS.map((level) => [level, [...(stored?.levels[level] ?? [])]]),
+	) as StaffSettings["levels"];
+	const actions = Object.fromEntries(
+		STAFF_ACTIONS.map((action) => {
+			const stored_ = stored?.actions[action];
+			return [action, isStaffLevel(stored_) ? stored_ : DEFAULT_STAFF.actions[action]];
+		}),
+	) as StaffSettings["actions"];
+
+	return { enabled: stored?.enabled ?? DEFAULT_STAFF.enabled, levels, actions };
+}
+
+export async function readStaffSettings(guildId: string): Promise<StaffSettings> {
+	return normaliseStaff(await getStaffSettings(guildId));
+}
+
+/** The action a command run stands for, a subcommand's own entry first. */
+export function staffActionFor(command: string, subcommand?: string | null): StaffAction | null {
+	const own = subcommand ? STAFF_COMMANDS[`${command} ${subcommand}`] : undefined;
+	return own ?? STAFF_COMMANDS[command] ?? null;
+}
+
+/** What is still missing once a staff level stands in for the one permission its action covers. */
+export function stillMissing(
+	settings: StaffSettings,
+	roleIds: readonly string[],
+	action: StaffAction | null,
+	missing: readonly string[],
+): string[] {
+	if (!settings.enabled || action === null) return [...missing];
+
+	const held = staffLevelOf(roleIds, settings.levels);
+	if (held === null || !levelReaches(held, settings.actions[action])) return [...missing];
+
+	return missing.filter((permission) => permission !== STAFF_ACTION_PERMISSION[action]);
+}
+
+/** Whether a staff level covers every permission this member lacks for this command, in this server. */
+export async function staffCovers(options: {
+	guildId: string | null;
+	roleIds: readonly string[];
+	command: string;
+	subcommand?: string | null | undefined;
+	missing: readonly string[];
+}): Promise<boolean> {
+	const action = staffActionFor(options.command, options.subcommand);
+	if (options.guildId === null || action === null || options.missing.length === 0) return false;
+
+	const settings = await readStaffSettings(options.guildId);
+	return stillMissing(settings, options.roleIds, action, options.missing).length === 0;
+}

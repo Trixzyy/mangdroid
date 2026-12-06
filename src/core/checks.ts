@@ -15,6 +15,7 @@ import { CASINO_COMMAND, CASINO_SETTINGS_SUBCOMMAND, CASINO_STATS_SUBCOMMAND } f
 import { casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
+import { staffActionFor, staffCovers } from "@lib/staff/staffAccess.util";
 import { type CasinoGame, isAlwaysEnabled, isCasinoGame, type RefusalReason } from "@testify/shared";
 
 interface TitledRefusal {
@@ -108,7 +109,10 @@ export async function checkCommand(
 	if (needed.length > 0 && member !== null) {
 		// The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away.
 		const missing = (interaction.memberPermissions ?? permissionsOf(member)).missing(new PermissionsBitField(needed));
-		if (missing.length > 0) {
+		if (
+			missing.length > 0 &&
+			!(await coveredByStaff(client, interaction.guildId, member, command.name, subcommand?.name, missing))
+		) {
 			return refused("you_lack", lacking(language, "youNeed", missing));
 		}
 	}
@@ -198,6 +202,7 @@ export async function checkContextMenu(
 		locale?: string;
 		memberPermissions: Readonly<PermissionsBitField>;
 		appPermissions: Readonly<PermissionsBitField>;
+		member?: CommandInput["member"];
 	},
 	menu: { switchedBy: string; permissions?: PermissionResolvable[]; botPermissions?: PermissionResolvable[] },
 ): Promise<CheckFailure> {
@@ -207,7 +212,13 @@ export async function checkContextMenu(
 
 	const language = readerLanguage(who);
 	const missing = interaction.memberPermissions.missing(new PermissionsBitField(menu.permissions ?? []));
-	if (missing.length > 0) return lacking(language, "youNeed", missing);
+	const member = interaction.member ?? null;
+	if (
+		missing.length > 0 &&
+		!(await coveredByStaff(client, interaction.guildId, member, menu.switchedBy, null, missing))
+	) {
+		return lacking(language, "youNeed", missing);
+	}
 
 	const botMissing = interaction.appPermissions.missing(new PermissionsBitField(menu.botPermissions ?? []));
 	return botMissing.length > 0 ? lacking(language, "iNeed", botMissing) : null;
@@ -274,6 +285,20 @@ function permissionsOf(member: NonNullable<CommandInput["member"]>): Permissions
 	return typeof member.permissions === "string"
 		? new PermissionsBitField(BigInt(member.permissions))
 		: new PermissionsBitField(member.permissions);
+}
+
+/** A staff level stands in for the one Discord permission its action covers, unless a host switched anti-nuke off. */
+async function coveredByStaff(
+	client: TestifyClient,
+	guildId: string | null,
+	member: CommandInput["member"],
+	command: string,
+	subcommand: string | null | undefined,
+	missing: readonly string[],
+): Promise<boolean> {
+	if (client.featuresOff.has("anti-nuke") || member === null || staffActionFor(command, subcommand) === null)
+		return false;
+	return staffCovers({ guildId, roleIds: roleIdsOf(member), command, subcommand, missing });
 }
 
 /** A slash interaction hands roles back as a manager; a raw API member hands back the ids themselves. */

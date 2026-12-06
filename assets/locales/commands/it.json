@@ -372,6 +372,7 @@
 	"softban remove": "Togli subito un ban temporaneo.",
 	"softban remove --user-id": "Scegli il membro bannato temporaneamente o incolla il suo ID.",
 	"softban list": "Elenca i ban temporanei attivi di questo server.",
+	"staff": "Lascia moderare i ruoli dello staff tramite il bot senza i permessi di moderazione di Discord.",
 	"starboard": "Configura la bacheca delle stelle, dove si ripubblicano i messaggi con abbastanza ⭐.",
 	"sticky-message": "Tiene un messaggio fisso in fondo a un canale.",
 	"sticky-message setup": "Imposta il messaggio fisso di un canale.",

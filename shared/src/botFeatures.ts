@@ -20,6 +20,7 @@ export const BOT_FEATURE_KEYS = [
 	"temp-voice",
 	"birthdays",
 	"invites",
+	"anti-nuke",
 ] as const;
 
 export type BotFeature = (typeof BOT_FEATURE_KEYS)[number];
@@ -242,6 +243,15 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		screens: [guild("invites")],
 		articles: ["invite-tracking"],
 		overview: ["invites"],
+	},
+	"anti-nuke": {
+		label: "Staff levels and anti-nuke",
+		commands: ["staff"],
+		buttons: ["staff"],
+		routes: [guild("staff")],
+		screens: [guild("staff")],
+		articles: ["staff-levels"],
+		overview: ["staff"],
 	},
 };
 

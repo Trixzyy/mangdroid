@@ -372,6 +372,7 @@
 "softban remove": "Levanta un baneo temporal ahora mismo.",
 "softban remove --user-id": "Elige al miembro baneado temporalmente o pega su ID.",
 "softban list": "Muestra los baneos temporales activos de este servidor.",
+	"staff": "Deja que los roles del equipo moderen con el bot sin los permisos de moderación de Discord.",
 "starboard": "Configura el tablón de estrellas, donde se reenvían los mensajes con suficientes ⭐.",
 "sticky-message": "Mantiene un mensaje fijo al final de un canal.",
 "sticky-message setup": "Fija el mensaje fijo de un canal.",

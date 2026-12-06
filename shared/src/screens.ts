@@ -30,6 +30,7 @@ export const SCREEN_ROUTES = [
 	"/guilds/:guildId/birthdays",
 	"/guilds/:guildId/cases",
 	"/guilds/:guildId/raid-protection",
+	"/guilds/:guildId/staff",
 	"/guilds/:guildId/bans",
 	"/guilds/:guildId/appeals",
 	"/guilds/:guildId/modmail",

@@ -113,6 +113,7 @@ describe("which commands answer privately", () => {
 				"shardlens",
 				"shop",
 				"softban list",
+				"staff",
 				"starboard",
 				"schedule add",
 				"schedule list",

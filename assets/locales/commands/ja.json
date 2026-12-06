@@ -372,6 +372,7 @@
 "softban remove": "一時 BAN をすぐに解除します。",
 "softban remove --user-id": "一時 BAN 中のメンバーを選ぶか、ID を貼り付けます。",
 "softban list": "このサーバーの有効な一時 BAN を一覧にします。",
+	"staff": "Discord自身のモデレーション権限なしで、スタッフロールにBotを通してモデレーションさせます。",
 "starboard": "⭐ が十分に集まったメッセージを再投稿するスターボードを設定します。",
 "sticky-message": "チャンネルの一番下にメッセージを固定します。",
 "sticky-message setup": "チャンネルの固定メッセージを設定します。",

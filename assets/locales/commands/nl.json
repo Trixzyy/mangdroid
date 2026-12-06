@@ -372,6 +372,7 @@
 "softban remove": "Hef een tijdelijke ban meteen op.",
 "softban remove --user-id": "Kies het tijdelijk verbannen lid, of plak het ID.",
 "softban list": "Toon de lopende tijdelijke bans van deze server.",
+	"staff": "Laat stafrollen modereren via de bot zonder Discords eigen moderatierechten.",
 "starboard": "Stelt het sterrenbord in, waar berichten met genoeg ⭐ opnieuw worden geplaatst.",
 "sticky-message": "Houdt een bericht vast onderaan een kanaal.",
 "sticky-message setup": "Stel het vaste bericht voor een kanaal in.",

@@ -372,6 +372,7 @@
 "softban remove": "Levez un bannissement temporaire tout de suite.",
 "softban remove --user-id": "Choisissez le membre banni temporairement, ou collez son ID.",
 "softban list": "Liste les bannissements temporaires actifs de ce serveur.",
+	"staff": "Laisse les rôles de l'équipe modérer via le bot sans les permissions de modération de Discord.",
 "starboard": "Configure le tableau des étoiles, où les messages avec assez de ⭐ sont republiés.",
 "sticky-message": "Garde un message épinglé en bas d’un salon.",
 "sticky-message setup": "Définissez le message épinglé d’un salon.",

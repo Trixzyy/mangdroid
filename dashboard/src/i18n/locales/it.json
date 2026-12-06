@@ -187,7 +187,9 @@
 		"backup": "Backup e copia",
 		"backupHint": "Salva le impostazioni di questo server o copia quelle di un altro",
 		"access": "Accesso al pannello",
-		"accessHint": "Chi altro può usare il pannello di questo server, e quali schermate"
+		"accessHint": "Chi altro può usare il pannello di questo server, e quali schermate",
+		"staff": "Livelli dello staff",
+		"staffHint": "I moderatori agiscono tramite il bot, non con Bannare ed Espellere di Discord"
 	},
 	"account": {
 		"title": "Il tuo account",
@@ -3709,5 +3711,39 @@
 		"remove": "Togli l’accesso",
 		"removed": "Accesso di {{name}} tolto",
 		"serverGroup": "Server"
+	},
+	"staff": {
+		"title": "Livelli dello staff",
+		"subtitle": "Lascia che i tuoi moderatori usino i comandi di {{bot}} senza i permessi Discord Bannare, Espellere e Gestire i ruoli, così un account violato può essere fermato.",
+		"summaryOn": "I livelli dello staff sono attivi, quindi i tuoi ruoli dello staff moderano tramite {{bot}} invece che con i permessi di Discord.",
+		"summaryOff": "I livelli dello staff sono disattivati, quindi ogni comando di moderazione chiede il permesso di Discord.",
+		"enabled": "Usa i livelli dello staff",
+		"enabledHint": "Lo staff potrà usare i comandi di moderazione senza il relativo permesso di Discord.",
+		"enabledHintNothing": "Prima dai un ruolo ad almeno un livello.",
+		"visibility": "Discord nasconde un comando slash a chi non ha il suo permesso. Per mostrare i comandi al tuo staff, apri Impostazioni server → Integrazioni, scegli {{bot}} e aggiungi i ruoli dello staff a ogni comando di moderazione. I comandi con prefisso funzionano subito.",
+		"levels": "Chi fa parte dello staff",
+		"levelsBody": "Un membro prende il livello più alto tra quelli dei suoi ruoli. Ogni ruolo ha un solo livello, quindi dargliene un altro lo sposta.",
+		"levelHelper": "Aiutante",
+		"levelModerator": "Moderatore",
+		"levelSenior": "Moderatore senior",
+		"levelAdmin": "Admin",
+		"actions": "Cosa può fare ogni livello",
+		"actionsBody": "Ogni azione è aperta al livello scelto e a tutti quelli superiori. Proprietari e amministratori possono sempre fare tutto, e nessuno può agire su qualcuno il cui ruolo più alto è pari o superiore al proprio.",
+		"andUp": "{{level}} e superiori",
+		"actionWarn": "Avvisare",
+		"actionTimeout": "Mettere in timeout",
+		"actionCases": "Leggere i casi",
+		"actionPurge": "Cancellare messaggi",
+		"actionNickname": "Cambiare nickname",
+		"actionKick": "Espellere",
+		"actionLock": "Bloccare canali",
+		"actionSlowmode": "Impostare la modalità lenta",
+		"actionBan": "Bannare",
+		"actionUnban": "Rimuovere il ban",
+		"actionSoftban": "Softban",
+		"actionRoles": "Dare e togliere ruoli",
+		"aboveBot": "{{roles}} sono allo stesso livello del ruolo di {{bot}} o sopra, quindi non può agire contro chi li ha. Sposta il ruolo di {{bot}} sopra in Impostazioni server → Ruoli.",
+		"stillHolding": "{{roles}} hanno ancora i permessi di moderazione di Discord, che saltano i controlli di {{bot}}. Toglili quando il tuo staff usa i comandi.",
+		"deletedRole": "un ruolo eliminato"
 	}
 }
