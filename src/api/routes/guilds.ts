@@ -46,6 +46,7 @@ import { treasure } from "@api/routes/treasure";
 import { verification } from "@api/routes/verification";
 import { warnings } from "@api/routes/warnings";
 import { welcome } from "@api/routes/welcome";
+import { wordFilter } from "@api/routes/wordFilter";
 import { parseParams, parseQuery } from "@api/validate";
 import { markAccessSeen } from "@database/repositories/dashboardAccessRepository";
 import {
@@ -100,6 +101,7 @@ guilds.route("/:guildId/announcements", announcements);
 guilds.route("/:guildId/raid-protection", raid);
 guilds.route("/:guildId/staff", staff);
 guilds.route("/:guildId/anti-nuke", antiNuke);
+guilds.route("/:guildId/word-filter", wordFilter);
 guilds.route("/:guildId/sticky", sticky);
 guilds.route("/:guildId/auto-responders", autoResponders);
 guilds.route("/:guildId/scheduled-messages", scheduledMessages);

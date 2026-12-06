@@ -16,6 +16,7 @@ const FEATURE_LABELS: Record<string, TranslationKey> = {
 	"raid-protection": "raid.title",
 	staff: "staff.title",
 	"anti-nuke": "antiNuke.title",
+	"word-filter": "wordFilter.title",
 	"anti-link": "settings.linkTitle",
 	counting: "settings.countingTitle",
 	"auto-roles": "settings.autoRoleTitle",
