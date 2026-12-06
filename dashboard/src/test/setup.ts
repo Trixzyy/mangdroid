@@ -11,7 +11,7 @@ export const server = setupServer(...handlers);
 
 // "error" rather than "warn": a request nothing handles is a test lying about what the API does.
 beforeAll(() => {
-	server.listen({ onUnhandledRequest: "error" });
+	server.listen({ onUnhandledFrame: "error" });
 });
 
 afterEach(() => {
@@ -42,6 +42,15 @@ globalThis.ResizeObserver = class {
 };
 
 Element.prototype.scrollIntoView = jest.fn();
+
+// jsdom loads no stylesheet, so an accessible name joins flex items and block spans with no space where a browser
+// puts one; these are the display rules a name depends on.
+const displayRules = document.createElement("style");
+displayRules.textContent = [
+	".block, :is(.flex, .inline-flex, .grid, .inline-grid) > * { display: block; }",
+	".flex { display: flex; } .inline-flex { display: inline-flex; } .grid { display: grid; }",
+].join("\n");
+document.head.append(displayRules);
 
 // Node's fetch demands an absolute URL where a browser resolves against the document, so the harness supplies the origin.
 const nodeFetch = globalThis.fetch;

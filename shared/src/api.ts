@@ -1,4 +1,5 @@
 import { type AccessArea, type AccessPerson } from "./access";
+import { type AnalyticsProblem } from "./analytics";
 
 export interface ApiErrorBody {
 	error: {
@@ -24,7 +25,8 @@ export interface BotIdentity {
 	bannerUrl: string | null;
 	/** The profile accent as a CSS hex, when the application has set one. */
 	accentColour: string | null;
-	supportUrl: string;
+	/** Null when the host has no support server, so nothing links to somebody else's. */
+	supportUrl: string | null;
 	repositoryUrl: string;
 }
 
@@ -209,10 +211,14 @@ export interface OwnerGuildRow {
 	memberCount: number;
 	joinedAt: string | null;
 	configured: string[];
-	/** Commands run there in the last 30 days. */
-	commands: number;
-	/** Dashboard screens its managers opened in the last 30 days. */
-	dashboardViews: number;
+	/** Commands run there in the last 30 days; null while analytics cannot be read. */
+	commands: number | null;
+	/** Dashboard screens its managers opened in the last 30 days; null while analytics cannot be read. */
+	dashboardViews: number | null;
+}
+
+export interface OwnerGuildPage extends Paged<OwnerGuildRow> {
+	analytics: AnalyticsProblem | null;
 }
 
 export interface Paged<T> {

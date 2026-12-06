@@ -1,56 +1,94 @@
 {
-	"$schema": "http://json-schema.org/draft-07/schema#",
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "testify.config.json",
+	"description": "What makes this copy of the bot your own. Every setting is optional; docs/customising.md lists them.",
 	"type": "object",
-	"additionalProperties": false,
 	"properties": {
+		"$schema": { "type": "string" },
+		"repository": {
+			"description": "Your copy's GitHub repository. The website's source browser shows it, and the bot's Source code buttons open it.",
+			"type": "string",
+			"maxLength": 200,
+			"pattern": "^https:\\/\\/[^\\s<>\"]+$"
+		},
+		"supportServer": {
+			"anyOf": [{ "type": "null" }, { "type": "string", "maxLength": 200, "pattern": "^https:\\/\\/[^\\s<>\"]+$" }],
+			"description": "Where the bot's Support buttons lead, such as a Discord invite. null hides them."
+		},
+		"developer": { "description": "Who /bot info names as the developer.", "type": "string" },
+		"operator": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"name": { "description": "A person or an organisation.", "type": "string" },
+						"contact": { "type": "string", "maxLength": 200, "description": "An email address or an https:// page." }
+					},
+					"required": ["name", "contact"],
+					"additionalProperties": false
+				},
+				{ "type": "null" }
+			],
+			"description": "Who runs this copy and how to reach them, shown on the privacy notice and the terms."
+		},
+		"defaultPrefix": {
+			"description": "The prefix a server starts with until it picks its own. Up to 8 characters, with no spaces.",
+			"type": "string"
+		},
+		"greetInviter": {
+			"type": "boolean",
+			"description": "Sends whoever adds the bot to a server a direct message on how to get started."
+		},
 		"theme": {
 			"type": "object",
-			"additionalProperties": false,
 			"properties": {
 				"brand": {
+					"description": "The main colour of cards, panels and themed embeds.",
 					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
+					"pattern": "^#[0-9a-fA-F]{6}$"
 				},
 				"highlight": {
+					"description": "Accents: progress, highlights and links on cards.",
 					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
+					"pattern": "^#[0-9a-fA-F]{6}$"
 				},
 				"backgroundFrom": {
+					"description": "Where a card's background gradient starts.",
 					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
+					"pattern": "^#[0-9a-fA-F]{6}$"
 				},
 				"backgroundTo": {
+					"description": "Where a card's background gradient ends.",
 					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
+					"pattern": "^#[0-9a-fA-F]{6}$"
 				},
 				"surface": {
+					"description": "Panels drawn on top of the background.",
 					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
+					"pattern": "^#[0-9a-fA-F]{6}$"
 				},
 				"track": {
+					"description": "The empty part of a progress bar.",
 					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
+					"pattern": "^#[0-9a-fA-F]{6}$"
 				},
-				"text": {
-					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
-				},
-				"muted": {
-					"type": "string",
-					"pattern": "^#[0-9A-Fa-f]{6}$"
-				},
+				"text": { "description": "Text on cards.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+				"muted": { "description": "Quieter text on cards.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
 				"embedColours": {
 					"type": "string",
 					"enum": ["theme", "category"],
-					"default": "theme"
+					"description": "Whether embeds take the theme's colour or each command category's own."
 				},
 				"scrimOpacity": {
 					"type": "number",
 					"minimum": 0,
 					"maximum": 0.8,
-					"default": 0.55
+					"description": "How dark the shade over a custom welcome background is, from 0 to 0.8."
 				}
-			}
+			},
+			"additionalProperties": false,
+			"description": "The default look of every server that has not picked its own on the dashboard."
 		}
-	}
+	},
+	"additionalProperties": false
 }

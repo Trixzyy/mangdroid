@@ -341,24 +341,31 @@ It asks for each value, checks it as you type, and writes the file for you. Requ
 will not let you skip them. Prefer doing it by hand? Copy `.env.development.example` to `.env.development` (or
 `.env.example` to `.env`) and fill it in.
 
-| Variable                     | Required | What it is                                                                                       |
-| ---------------------------- | :------: | ------------------------------------------------------------------------------------------------ |
-| `DISCORD_TOKEN`              |    ✅    | The token from step 2                                                                            |
-| `DISCORD_CLIENT_ID`          |    ✅    | **General Information → Application ID** in the Developer Portal                                 |
-| `DISCORD_OWNER_IDS`          |    ✅    | Your Discord user ID. Comma-separate for several owners                                          |
-| `MONGODB_URI`                |    ✅    | The connection string from step 4                                                                |
-| `DISCORD_DEV_GUILD_ID`       |    —     | A test server ID. Commands register there only, so a half-built one stays off every other server |
-| `LOG_LEVEL`                  |    —     | `trace`, `debug`, `info` (default), `warn`, `error` or `fatal`                                   |
-| `DISABLED_FEATURES`          |    —     | Features to run without, such as `music,casino`. [Which ones](#-switching-features-off)          |
-| `CHANNEL_ERROR_LOG`          |    —     | Where command failures are reported, each with a reference the user is also given                |
-| `CHANNEL_GUILD_LOG`          |    —     | Where server joins and leaves are reported                                                       |
-| `CHANNEL_DM_LOG`             |    —     | Where DMs to the bot are logged, with a button to reply as the bot                               |
-| `CHANNEL_SLASH_COMMAND_LOG`  |    —     | Where every slash command is logged: which one, by whom, where, and whether it worked            |
-| `CHANNEL_PREFIX_COMMAND_LOG` |    —     | The same for every prefix command                                                                |
-| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/bug-report` lands                                                                        |
-| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/suggest` lands                                                                           |
-| `CHANNEL_EVAL_LOG`           |    —     | Every `/eval` run with its code, and anyone else trying an owner command. Else the error channel |
-| `SUPPORT_AI_API_KEY`         |    —     | Lets `/ask` use Claude to pick the right help article. Without it, search alone answers          |
+| Variable                     | Required | What it is                                                                                            |
+| ---------------------------- | :------: | ----------------------------------------------------------------------------------------------------- |
+| `DISCORD_TOKEN`              |    ✅    | The token from step 2                                                                                 |
+| `DISCORD_CLIENT_ID`          |    ✅    | **General Information → Application ID** in the Developer Portal                                      |
+| `DISCORD_OWNER_IDS`          |    ✅    | Your Discord user ID. Comma-separate for several owners                                               |
+| `MONGODB_URI`                |    ✅    | The connection string from step 4                                                                     |
+| `DISCORD_DEV_GUILD_ID`       |    —     | A test server ID. Commands register there only, so a half-built one stays off every other server      |
+| `LOG_LEVEL`                  |    —     | `trace`, `debug`, `info` (default), `warn`, `error` or `fatal`                                        |
+| `DISABLED_FEATURES`          |    —     | Features to run without, such as `music,casino`. [Which ones](#-switching-features-off)               |
+| `CHANNEL_ERROR_LOG`          |    —     | Where command failures are reported, each with a reference the user is also given                     |
+| `CHANNEL_GUILD_LOG`          |    —     | Where server joins and leaves are reported                                                            |
+| `CHANNEL_DM_LOG`             |    —     | Where DMs to the bot are logged, with a button to reply as the bot                                    |
+| `CHANNEL_SLASH_COMMAND_LOG`  |    —     | Where every slash command is logged: which one, by whom, where, and whether it worked                 |
+| `CHANNEL_PREFIX_COMMAND_LOG` |    —     | The same for every prefix command                                                                     |
+| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/bug-report` lands                                                                             |
+| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/suggest` lands                                                                                |
+| `CHANNEL_EVAL_LOG`           |    —     | Every `/eval` run with its code, and anyone else trying an owner command. Else the error channel      |
+| `SUPPORT_AI_API_KEY`         |    —     | Lets `/ask` use Claude to pick the right help article. Without it, search alone answers               |
+| `SHARDLENS_MONGODB`          |    —     | `true` runs [Shardlens](docs/analytics.md) analytics inside the bot, kept in its own MongoDB          |
+| `SHARDLENS_PORT`             |    —     | Where that collector answers the owner console, on the bot's machine only. Blank is 8080              |
+| `SHARDLENS_AUDIT_KEY`        |    —     | For who ran what inside the bot: `openssl rand -base64 32`. Keep a copy of it                         |
+| `SHARDLENS_URL`              |    —     | Or a collector you run elsewhere, for a bigger bot. Ignored while `SHARDLENS_MONGODB` is true         |
+| `SHARDLENS_INGEST_KEY`       |    —     | That collector's ingest key, `slk_ingest_…`, from the `bot.env` its `init` writes. Never its read key |
+| `SHARDLENS_READ_KEY`         |    —     | Its read key, `slk_read_…`, for the owner console's usage. Kept by the bot, never sent to a browser   |
+| `SHARDLENS_ACTIVITY_KEY`     |    —     | Its activity key, `slk_activity_…`, for who ran what in the owner console. Collector 1.2+, audit mode |
 
 Leave any optional value blank and that feature simply stays off. Nothing breaks. The music and dashboard
 variables are covered in their own sections below.
@@ -546,6 +553,25 @@ Each feature is declared once, in [`shared/src/botFeatures.ts`](shared/src/botFe
 button, event, job, route, screen and help article it owns. The test suite checks that declaration against the bot, so
 a new part that belongs to a feature has to be listed there.
 
+## 🎨 Making it your own
+
+The bot takes its name and picture from your Discord application, so renaming it is done in the Developer Portal.
+Your links, who runs your copy and the default prefix go in `testify.config.json`, beside `.env` — copy
+`testify.config.example.json`, or answer "Make it your own?" at the end of `npm run setup`:
+
+```json
+{
+	"$schema": "./testify.config.schema.json",
+	"repository": "https://github.com/you/your-fork",
+	"supportServer": null,
+	"operator": { "name": "Your name", "contact": "privacy@example.com" },
+	"defaultPrefix": "!"
+}
+```
+
+Every key is optional, and nothing in it is secret. [Make it your own](docs/customising.md) covers each setting,
+what takes code, the message the bot sends whoever adds it to a server, and how to keep a fork up to date.
+
 ## 🛠️ Adding your own command
 
 Create one file. The loader finds it, `/help` lists it, and it works as a slash **and** a prefix command
@@ -649,7 +675,7 @@ Sign out and Delete my data.
 <td valign="top"><img alt="The appearance screen: theme, twelve accents and a colour of your own" src="docs/dashboard/screenshots/appearance.png"><br><sub><b>Appearance</b> — theme, an accent or your own colour, motion and language</sub></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img alt="The owner console's usage tab" src="docs/dashboard/screenshots/owner-console.png" width="80%"><br><sub><b>Owner console</b> — usage by command and server, and who ran what for 30 days; visible only to the bot's owners</sub></td>
+<td colspan="2" align="center"><img alt="The owner console's usage tab" src="docs/dashboard/screenshots/owner-console.png" width="80%"><br><sub><b>Owner console</b> — usage by command and server, read from Shardlens; visible only to the bot's owners</sub></td>
 </tr>
 </table>
 
@@ -862,16 +888,17 @@ The colours and links live in `src/config/theme.ts`.
 
 ## 🩺 Troubleshooting
 
-| Symptom                                          | Fix                                                                                                  |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `Your .env file needs attention`                 | The message lists exactly which values are wrong. Optional ones can be left blank                    |
-| `querySrv ECONNREFUSED`                          | Your DNS cannot resolve the Atlas address. Try another network, or use the non-SRV connection string |
-| `MongoServerError: bad auth`                     | Wrong database password, or `<password>` was left in the connection string                           |
-| `Maximum number of application commands reached` | You are over Discord's limit of 100. Group commands under a shared parent — the error explains how   |
-| `Used disallowed intents`                        | Turn the privileged intents on in the Developer Portal                                               |
-| `EBADENGINE` during install                      | Your Node is older than 24.11. Run `nvm use`                                                         |
-| Cards render with no text on them                | You are in a container without fonts — use this repository's `Dockerfile`                            |
-| `Sign in to confirm you're not a bot`            | YouTube is refusing the host. Update yt-dlp, or set `/play` to SoundCloud only                       |
+| Symptom                                          | Fix                                                                                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `Your .env file needs attention`                 | The message lists exactly which values are wrong. Optional ones can be left blank                       |
+| `querySrv ECONNREFUSED`                          | Your DNS cannot resolve the Atlas address. Try another network, or use the non-SRV connection string    |
+| `MongoServerError: bad auth`                     | Wrong database password, or `<password>` was left in the connection string                              |
+| `Maximum number of application commands reached` | You are over Discord's limit of 100. Group commands under a shared parent — the error explains how      |
+| `Used disallowed intents`                        | Turn the privileged intents on in the Developer Portal                                                  |
+| `EBADENGINE` during install                      | Your Node is older than 24.11. Run `nvm use`                                                            |
+| Cards render with no text on them                | You are in a container without fonts — use this repository's `Dockerfile`                               |
+| `Sign in to confirm you're not a bot`            | YouTube is refusing the host. Update yt-dlp, or set `/play` to SoundCloud only                          |
+| `ECANCELED`, or the dev bot restarts on its own  | The project is in a synced folder, such as an iCloud Desktop. Move it, or rename it to end in `.nosync` |
 
 Still stuck? [Ask in Discord](https://discord.gg/xcMVwAVjSD) or
 [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).

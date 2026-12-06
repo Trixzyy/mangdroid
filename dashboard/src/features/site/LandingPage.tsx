@@ -1,5 +1,5 @@
 import commandList from "@repo/docs/commands.md?raw";
-import { inviteUrl } from "@testify/shared";
+import { DEFAULT_PREFIX, inviteUrl } from "@testify/shared";
 import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -42,7 +42,8 @@ export function LandingPage(): React.JSX.Element {
 	const features = FEATURES.filter((card) => card.feature === undefined || !featuresOff.has(card.feature));
 	const name = bot.data?.name ?? rememberedBotName() ?? "";
 	const invite = bot.data === undefined ? null : inviteUrl(bot.data.id);
-	const erased = (useLocation().state as { erased?: boolean } | null)?.erased === true;
+	const state: unknown = useLocation().state;
+	const erased = typeof state === "object" && state !== null && "erased" in state && state.erased === true;
 
 	return (
 		<div className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
@@ -83,7 +84,7 @@ export function LandingPage(): React.JSX.Element {
 					)}
 				</div>
 
-				<Composer palette={palette} featuresOff={featuresOff} />
+				<Composer palette={palette} featuresOff={featuresOff} prefix={site.data?.defaultPrefix ?? DEFAULT_PREFIX} />
 			</section>
 
 			<section aria-labelledby="landing-features" className="flex flex-col gap-6 py-10">

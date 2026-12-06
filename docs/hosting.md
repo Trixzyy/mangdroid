@@ -35,6 +35,12 @@ docker compose up -d
 docker compose logs -f bot
 ```
 
+Your own links, who runs your copy and the default prefix go in `testify.config.json`, beside `.env`. It is
+optional: copy `testify.config.example.json` to start one, and [Make it your own](customising.md) explains each
+setting. The compose file mounts the folder it runs from into the container, read-only, and the bot reads the file
+from there, so a missing one simply means the defaults. It mounts the folder rather than the file because Docker,
+asked to mount a file that does not exist, creates an empty folder in its place.
+
 Three variables have no sensible default and compose refuses to start without them, naming the one it wants:
 `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and `DISCORD_OWNER_IDS`. Everything else falls back to the same defaults
 the bot uses when run from source.
@@ -63,7 +69,7 @@ and `.env` beside each other:
 docker compose -f docker-compose.yml -f docker-compose.image.yml up -d
 ```
 
-It follows the newest release. `TESTIFY_TAG=2.4.0` in `.env` pins one, and updating is the same command after a
+Put `testify.config.json` in the same folder if you want one. It follows the newest release. `TESTIFY_TAG=2.4.0` in `.env` pins one, and updating is the same command after a
 `pull`:
 
 ```bash
@@ -71,7 +77,8 @@ docker compose -f docker-compose.yml -f docker-compose.image.yml pull
 docker compose -f docker-compose.yml -f docker-compose.image.yml up -d
 ```
 
-Data lives in the `mongo-data` volume and survives `docker compose down`. `docker compose down -v` deletes it.
+Data lives in the `mongo-data` volume and survives `docker compose down`, the analytics included when
+`SHARDLENS_MONGODB=true` runs them inside the bot. `docker compose down -v` deletes it.
 
 ---
 
@@ -102,7 +109,15 @@ Discord's end rather than yours.
 
 When you do put one in front, set `DASHBOARD_TRUST_PROXY=true` — without it every request looks like it comes
 from the proxy, and the rate limiter buckets them all together. With it and _no_ proxy, anyone can forge their
-own bucket by setting a header. Set it if and only if something is genuinely terminating TLS in front.
+own bucket by setting a header. Set it if and only if something is genuinely terminating TLS in front. The bot reads
+the **last** address in `X-Forwarded-For`, the one the proxy nearest it added, because a proxy appends to whatever the
+caller sent. With two proxies in a row, have the inner one pass on the outer one's view (nginx's `real_ip` module), or
+every visitor is counted as the outer proxy.
+
+**The bot answers only to the public name in `DASHBOARD_BASE_URL`**, beside addresses, one-word names like a Docker
+service's and `.local` or `.internal` ones. Anything else gets `421`, and the log names it once. A proxy that passes on
+the visitor's `Host`, or rewrites it to the bot's own address, needs nothing; if the dashboard answers 421 at a second
+domain, make that one `DASHBOARD_BASE_URL`.
 
 ---
 
@@ -160,6 +175,27 @@ blank. If a host builds with Nixpacks instead of the `Dockerfile`, add `ffmpeg` 
 Vercel is worth being explicit about, because people ask: it can host Discord _HTTP interaction_ endpoints —
 webhook-delivered slash commands — but not a gateway client, and a serverless function cannot hold a voice
 connection open. There is no configuration that makes this bot run there.
+
+### Your settings on Railway
+
+`.env`'s variables go in the service's **Variables** tab. `testify.config.json` is a file, and Railway has no folder
+beside them to put it in, so it gets there one of two ways:
+
+- **Building from your fork:** commit it. It is gitignored so that nobody commits their settings by accident, and
+  `git add -f testify.config.json` adds it anyway; once it is tracked, git keeps tracking it. The image copies it to
+  `/app`, where the bot looks, so a change is a push and Railway's rebuild.
+- **Running the published image:** attach a volume to the service, put the file on it with Railway's volume file
+  browser, and set `TESTIFY_CONFIG` to its path there, such as `/data/testify.config.json`. A change needs only a
+  restart.
+
+Without either, the bot runs with the built-in settings, exactly as a copy with no file does.
+
+### Analytics on Railway
+
+`SHARDLENS_MONGODB=true` runs the Shardlens collector inside the bot service and keeps everything in the bot's own
+MongoDB, so a push upgrades both at once and there is no volume to attach. The database must be MongoDB 7.0 or newer,
+which Atlas is. [The analytics guide](analytics.md#-on-railway) has the rest, and a collector of your own beside the
+bot.
 
 ---
 
