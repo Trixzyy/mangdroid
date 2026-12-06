@@ -26,7 +26,7 @@ export const WORD_FILTER_LIMITS = {
 } as const;
 
 /** The bot permissions a tier's actions need, by Discord's flag name. */
-export const WORD_FILTER_NEEDS = ["ManageMessages", "ModerateMembers", "ManageNicknames"] as const;
+export const WORD_FILTER_NEEDS = ["ManageMessages", "ModerateMembers", "ManageNicknames", "ManageGuild"] as const;
 export type WordFilterNeed = (typeof WORD_FILTER_NEEDS)[number];
 
 /** One tier as the bot reads it; stored and sent flat, `slursActions` and so on, so a backup can carry it. */

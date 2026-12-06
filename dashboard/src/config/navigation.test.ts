@@ -114,6 +114,7 @@ describe("navigationFor", () => {
 				"/warnings",
 				"/week",
 				"/welcome",
+				"/word-filter",
 			].sort(),
 		);
 	});
@@ -144,6 +145,7 @@ describe("navigationFor", () => {
 				"/raid-protection",
 				"/tickets",
 				"/warnings",
+				"/word-filter",
 			],
 			"nav.stats": ["/bot-stats", "/insights", "/invites", "/member-count"],
 			"nav.economy": ["/casino", "/economy", "/lottery", "/treasure"],

@@ -5,6 +5,7 @@ import {
 	Code2,
 	Coins,
 	Dices,
+	Filter,
 	Gauge,
 	Gavel,
 	Gift,
@@ -162,6 +163,11 @@ const LOOKS: Record<string, FeatureLook> = {
 		icon: Siren,
 		tint: "text-hue-red",
 		path: (guildId) => `/guilds/${guildId}/raid-protection`,
+	},
+	"word-filter": {
+		icon: Filter,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/word-filter`,
 	},
 	moderation: { icon: Shield, tint: "text-hue-red" },
 	automod: {

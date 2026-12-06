@@ -1,9 +1,11 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
-import { getWordFilter } from "@database/repositories/wordFilterRepository";
+import { getWordFilter, saveWordFilter } from "@database/repositories/wordFilterRepository";
 import { timeoutMember } from "@lib/moderation/sanctions.util";
 import { issueWarning } from "@lib/moderation/warnActions.util";
+import { syncNativeRule } from "@lib/wordFilter/nativeRule.util";
 import { MODERATED_NAME } from "@lib/wordFilter/wordFilter.constants";
 import {
+	applyWordFilterSettings,
 	filterMessage,
 	filterName,
 	namesChanged,
@@ -34,6 +36,7 @@ jest.mock("@lib/moderation/warnActions.util", () => ({ issueWarning: jest.fn(() 
 jest.mock("@lib/discord/channels.util", () => ({
 	missingToPost: jest.fn((channel: { id: string }) => (channel.id === "missing" ? ["SendMessages"] : [])),
 }));
+jest.mock("@lib/wordFilter/nativeRule.util", () => ({ syncNativeRule: jest.fn(() => Promise.resolve("made")) }));
 jest.mock("@lib/moderation/sanctions.util", () => ({ timeoutMember: jest.fn(() => Promise.resolve({})) }));
 
 const SLUR = rot13("avttre");
@@ -234,5 +237,25 @@ describe("namesChanged", () => {
 
 		expect(namesChanged({ nickname: "n", user }, after)).toBe(false);
 		expect(namesChanged({ nickname: "m", user }, after)).toBe(true);
+	});
+});
+
+describe("applying a change", () => {
+	/** A rule Discord refused must not read as on, or the panel would claim AutoMod blocks what it does not. */
+	it("keeps the AutoMod copy in step, and turns the switch back off when Discord refuses the rule", async () => {
+		jest.mocked(getWordFilter).mockResolvedValue(fields({ nativeSync: true }));
+		const guild = createMockGuild();
+
+		await applyWordFilterSettings(guild, { checkEdits: false }, "1");
+		expect(syncNativeRule).not.toHaveBeenCalled();
+
+		await applyWordFilterSettings(guild, { allowWords: ["Scunthorpe"] }, "1");
+		expect(syncNativeRule).toHaveBeenCalledTimes(1);
+
+		jest.mocked(syncNativeRule).mockResolvedValueOnce("refused");
+		await expect(applyWordFilterSettings(guild as never, { nativeSync: true }, "1")).rejects.toThrow(
+			"six keyword rules",
+		);
+		expect(saveWordFilter).toHaveBeenLastCalledWith(guild.id, { nativeSync: false }, "1");
 	});
 });

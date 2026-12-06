@@ -24,6 +24,7 @@ const NEED_TEXT = {
 	ManageMessages: "Manage Messages, to delete messages",
 	ModerateMembers: "Timeout Members, to time members out",
 	ManageNicknames: "Manage Nicknames, to rename members",
+	ManageGuild: "Manage Server, to keep the AutoMod rule",
 } as const;
 
 const CHANNEL_TYPES = [
@@ -94,6 +95,13 @@ function generalPanel(settings: WordFilterSettings, ownerId: string, note?: stri
 				label: "Check edited messages",
 				value: yesNo(settings.checkEdits),
 				action: { action: "edits", label: settings.checkEdits ? "Stop" : "Start" },
+			},
+			{
+				label: "Also block slurs in Discord's AutoMod",
+				value: settings.nativeSync
+					? "On — plain spellings are blocked before anyone sees them."
+					: "Off — uses one of the server's six keyword rules.",
+				action: { action: "native", label: settings.nativeSync ? "Stop" : "Start" },
 			},
 			{
 				label: "Allowed words",

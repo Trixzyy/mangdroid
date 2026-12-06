@@ -25,6 +25,7 @@ const AuditLogPage = page(async () => import("@/features/audit-log/AuditLogPage"
 const LegalPage = page(async () => import("@/features/legal/LegalPage"), "LegalPage");
 const SettingsPage = page(async () => import("@/features/settings/SettingsPage"), "SettingsPage");
 const AutomodPage = page(async () => import("@/features/automod/AutomodPage"), "AutomodPage");
+const WordFilterPage = page(async () => import("@/features/word-filter/WordFilterPage"), "WordFilterPage");
 const StickyPage = page(async () => import("@/features/sticky/StickyPage"), "StickyPage");
 const CasesPage = page(async () => import("@/features/cases/CasesPage"), "CasesPage");
 const BirthdaysPage = page(async () => import("@/features/birthdays/BirthdaysPage"), "BirthdaysPage");
@@ -145,6 +146,7 @@ export const routes = [
 									{ path: "/guilds/:guildId/audit-log", element: lazily(<AuditLogPage />) },
 									{ path: "/guilds/:guildId/settings", element: lazily(<SettingsPage />) },
 									{ path: "/guilds/:guildId/automod", element: lazily(<AutomodPage />) },
+									{ path: "/guilds/:guildId/word-filter", element: lazily(<WordFilterPage />) },
 									{ path: "/guilds/:guildId/sticky", element: lazily(<StickyPage />) },
 									{ path: "/guilds/:guildId/auto-responders", element: lazily(<AutoRespondersPage />) },
 									{ path: "/guilds/:guildId/birthdays", element: lazily(<BirthdaysPage />) },

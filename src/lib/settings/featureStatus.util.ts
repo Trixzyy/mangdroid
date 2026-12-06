@@ -22,6 +22,7 @@ import { getTempVoiceSettings } from "@database/repositories/tempVoiceRepository
 import { getVerifyConfig } from "@database/repositories/verificationRepository";
 import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
+import { getWordFilter } from "@database/repositories/wordFilterRepository";
 import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
@@ -41,6 +42,7 @@ import {
 	overviewIsOff,
 	type Place,
 	type PlaceRole,
+	WORD_TIERS,
 } from "@testify/shared";
 
 /** What the overview says about each feature and where it works: one read each, through the repositories the panels use. */
@@ -161,6 +163,18 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: on,
 				detail: on ? (age > 0 ? { kind: "holding", minutes: age } : { kind: "watching" }) : null,
 				places: at("logs", raid?.alertChannelId),
+			};
+		},
+	},
+	{
+		key: "word-filter",
+		label: "Word filter",
+		async read(guild) {
+			const filter = await getWordFilter(guild.id);
+			return {
+				enabled: WORD_TIERS.some((tier) => filter[tier]),
+				detail: filter.alertChannelId === null ? null : posting(filter.alertChannelId),
+				places: at("logs", filter.alertChannelId),
 			};
 		},
 	},
