@@ -48,6 +48,7 @@ verification.patch("/", async (context) => {
 		channelId: patch.channelId ?? stored.channelId,
 		roleId: patch.roleId ?? stored.roleId,
 		message: patch.message ?? stored.message,
+		rejoin: patch.rejoin ?? stored.rejoin,
 		// A panel posted in the old channel is not the panel in the new one, so the id cannot carry over.
 		messageId: patch.channelId !== undefined && patch.channelId !== stored.channelId ? null : stored.messageId,
 	};
@@ -69,6 +70,7 @@ verification.patch("/", async (context) => {
 		roleId: next.roleId,
 		message: next.message,
 		messageId: next.messageId,
+		rejoin: next.rejoin,
 	});
 
 	return answer(context, guild, patch, before);
@@ -94,6 +96,7 @@ function summarise(patch: VerificationPatch): string {
 	if (patch.channelId !== undefined) parts.push("Changed the verification channel");
 	if (patch.roleId !== undefined) parts.push("Changed the verified role");
 	if (patch.message !== undefined) parts.push("Edited what the panel says");
+	if (patch.rejoin !== undefined) parts.push("Changed what a returning member is offered");
 	if (patch.publish === true) parts.push("Posted the verification panel");
 
 	return parts.length === 0 ? "Changed the verification settings" : parts.join(", ");

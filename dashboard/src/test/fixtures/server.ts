@@ -57,6 +57,8 @@ export const verificationConfig: VerificationConfigResponse = {
 	posted: true,
 	verifiedCount: 42,
 	roleTooHigh: false,
+	roleMissing: false,
+	rejoin: "again",
 };
 
 export const guildNickname: GuildNickname = { nickname: "Testy", canChange: true };

@@ -2,7 +2,7 @@
 id: verification
 title: Verifying new members
 topic: setup
-keywords: verify, verification, captcha, gate, new members, verified role, unverified, raid, bots, code, explainer
+keywords: verify, verification, rejoin, left and came back, captcha, gate, new members, verified role, unverified, raid, bots, code, explainer
 questions: How do I set up verification? | How do I stop bots joining? | How does the verify button work?
 commands: verify
 related: role-order, auto-role
@@ -19,5 +19,8 @@ Verification makes new members prove they are a person before they get a role.
 - **On the dashboard:** open your server's **Settings** and find **Verification**.
 
 Choose the panel channel and the verified role. For it to keep people out, stop @everyone seeing your other channels, and let the verified role see them.
+
+### When somebody leaves and comes back
+Having the verified role is what counts. A member who comes back without it is asked to verify again, unless the server chose to give the role back as they join. Change it on the panel or on the dashboard.
 
 > **Tip:** The bot needs **Manage Roles**, and its role must sit above the verified role.

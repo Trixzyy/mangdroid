@@ -60,7 +60,7 @@ const WORDS: { [Action in RestorableAction]: { noun: string; fields: Record<Labe
 	"cases.settings": { noun: "moderation cases", fields: { logChannelId: "log channel" } },
 	"verification.update": {
 		noun: "verification",
-		fields: { channelId: "channel", roleId: "role", message: "message" },
+		fields: { channelId: "channel", roleId: "role", message: "message", rejoin: "what a returning member is offered" },
 	},
 	"music.update": { noun: "the music system", fields: { djRoleIds: "DJ roles" } },
 	"treasure.update": {

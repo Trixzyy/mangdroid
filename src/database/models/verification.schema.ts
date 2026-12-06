@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { VERIFY_REJOIN, type VerifyRejoin } from "@testify/shared";
 
 export interface VerifySettings {
 	guildId: string;
@@ -7,6 +8,7 @@ export interface VerifySettings {
 	messageId: string | null;
 	message?: string;
 	verifiedIds: string[];
+	rejoin?: VerifyRejoin;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -19,6 +21,8 @@ const verifySchema = new Schema<VerifySettings>(
 		messageId: { type: String, default: null },
 		message: { type: String, default: null },
 		verifiedIds: { type: [String], required: true, default: [] },
+		// No default: a record written before this field existed reads as "again" in `normaliseVerify`.
+		rejoin: { type: String, enum: VERIFY_REJOIN },
 	},
 	{ timestamps: true },
 );

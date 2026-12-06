@@ -51,6 +51,7 @@ export const RESTORE_FIELD_LABELS: {
 		channelId: "settings.verifyIn",
 		roleId: "settings.verifyRole",
 		message: "settings.verifyPanel",
+		rejoin: "settings.verifyRejoin",
 	},
 	"music.update": { enabled: "music.enable", djRoleIds: "music.djRoles" },
 	"treasure.update": {

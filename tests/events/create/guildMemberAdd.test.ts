@@ -10,7 +10,10 @@ jest.mock("@lib/info", () => ({ countMove: jest.fn() }));
 jest.mock("@lib/invites", () => ({ trackJoin: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/moderation", () => ({ writeAuditLog: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/raid", () => ({ guardJoin: jest.fn(() => Promise.resolve()) }));
-jest.mock("@lib/settings", () => ({ syncVoiceCounters: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/settings", () => ({
+	syncVoiceCounters: jest.fn(() => Promise.resolve()),
+	regrantOnJoin: jest.fn(() => Promise.resolve()),
+}));
 
 /** Roles on join go to everybody who joins, so one given Kick Members after it was chosen made every newcomer a moderator. */
 it("gives a role on join only while it carries no moderation or admin permissions", async () => {
