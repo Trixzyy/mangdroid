@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🐳 Running Testify in Docker
+# 🐳 Running mangdroid in Docker
 
 **The bot and a MongoDB, brought up together with one command — the same on Linux, macOS and Windows.**
 
@@ -61,7 +61,7 @@ docker compose build && docker compose up -d
 ### Or run the published image
 
 Every release is built for `amd64` and `arm64` and published as
-[`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify), so nothing has to be
+[`ghcr.io/trixzyy/mangdroid`](https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid), so nothing has to be
 built on the server, which a Raspberry Pi or a small cloud machine will thank you for. With the two compose files
 and `.env` beside each other:
 

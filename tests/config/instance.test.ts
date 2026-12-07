@@ -137,7 +137,7 @@ describe("what a host sets in the file", () => {
 			.filter((path) => path !== OWNED_BY_THE_CONFIG)
 			.filter((path) => {
 				const text = readFileSync(path, "utf8");
-				return /discord\.gg\/xcMVwAVjSD|github\.com\/Kkkermit\/Testify|\bDEFAULT_PREFIX\b/.test(text);
+				return /github\.com\/Trixzyy\/mangdroid|\bDEFAULT_PREFIX\b/.test(text);
 			})
 			.map((path) => relative(ROOT, path));
 

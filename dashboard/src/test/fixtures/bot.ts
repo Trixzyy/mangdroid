@@ -93,7 +93,7 @@ function catalogueEntry(
 
 export const supportIndex: SupportIndex = {
 	articles: [
-		catalogueEntry("add-the-bot", "Adding Testify to your server", "getting-started", true, ["invite", "add"]),
+		catalogueEntry("add-the-bot", "Adding the bot to your server", "getting-started", true, ["invite", "add"]),
 		catalogueEntry("levelling", "Setting up levelling", "setup", true, ["xp", "level"]),
 		catalogueEntry("tickets", "Setting up tickets", "setup", false, ["ticket panel", "support ticket"]),
 		catalogueEntry("role-order", "The bot cannot give or remove a role", "troubleshooting", false, ["role hierarchy"]),

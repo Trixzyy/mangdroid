@@ -147,7 +147,7 @@ describe("the bot's own identity", () => {
 		expect(await screen.findByRole("button", { name: /sign in with discord/i })).toBeInTheDocument();
 		expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
 		// A bot called something else was named "Testify" for as long as it took to connect.
-		expect(screen.queryByText(/Testify/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/mangdroid/)).not.toBeInTheDocument();
 	});
 });
 

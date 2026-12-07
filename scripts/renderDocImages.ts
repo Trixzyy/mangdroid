@@ -77,7 +77,7 @@ async function main(): Promise<void> {
 			await renderBoardImage({
 				theme: "money",
 				title: "Richest members",
-				subtitle: "Testify HQ · Ranked by wallet and bank together",
+				subtitle: "mangdroid HQ · Ranked by wallet and bank together",
 				rows: PEOPLE.map((person, index) => ({
 					rank: index + 1,
 					displayName: person.name,
@@ -100,7 +100,7 @@ async function main(): Promise<void> {
 			await renderWelcomeCard({
 				displayName: "Juniper",
 				avatarUrl: PEOPLE[1].avatar,
-				serverName: "Testify HQ",
+				serverName: "mangdroid HQ",
 				memberCount: 1_284,
 				background: gradient(1024, 450, "#1e1b4b", "#0f766e"),
 			}),
