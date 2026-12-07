@@ -12,6 +12,7 @@ export async function eraseAccount(client: TestifyClient, userId: string): Promi
 	activity.forget(userId);
 	forgetNoticeHint(userId);
 	logRing.forget(userId);
+	client.auditMedia.forgetUser(userId);
 	const [posts] = await Promise.all([
 		eraseUserData(userId),
 		forgetInLogs(userId),

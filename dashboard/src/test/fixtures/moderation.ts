@@ -6,6 +6,8 @@ import {
 	type AppealRow,
 	type AppealSettings,
 	type AuditLogConfigResponse,
+	AUDIT_MEDIA_DEFAULTS,
+	type AuditMediaResponse,
 	type AutomodRules,
 	type BanPage,
 	type CasePage,
@@ -33,6 +35,13 @@ export const auditLogConfig: AuditLogConfigResponse = {
 	channelId: "400000000000000001",
 	events: ["messageDelete", "banAdd"],
 	all: false,
+};
+
+export const auditMedia: AuditMediaResponse = {
+	available: true,
+	media: AUDIT_MEDIA_DEFAULTS,
+	uploadMb: 10,
+	hostAllows: true,
 };
 
 export const automodRules: AutomodRules = {

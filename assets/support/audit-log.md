@@ -2,8 +2,8 @@
 id: audit-log
 title: Logging server events
 topic: setup
-keywords: audit log, logging, logs, log channel, record events, message deleted, edited messages, deleted images, attachments, bulk delete, purge, joins, leaves, bans, track changes
-questions: How do I set up logging? | How do I log deleted messages? | How do I see who changed something?
+keywords: audit log, media copies, deleted pictures, deleted images copy, re-post, logging, logs, log channel, record events, message deleted, edited messages, deleted images, attachments, bulk delete, purge, joins, leaves, bans, track changes
+questions: How do I set up logging? | How do I log deleted messages? | How do I see who changed something? | Can the log keep a copy of a deleted picture?
 commands: audit-logging
 related: moderation
 ---
@@ -15,5 +15,12 @@ Deleted and edited messages, including what they held besides text: attachments 
 ### Setting it up
 - **In Discord:** run `/audit-logging`.
 - **On the dashboard:** open your server, then **Audit log** under Moderation. Tick the events you want, or a whole group at once, pick a channel and press **Save**.
+
+### Copies of deleted media
+Discord removes a file once its message is deleted, so the log can only name it. Turn on **Media copies** and {bot} holds a copy of each picture, GIF and voice message (videos and audio if you tick them) for a time you pick, from 15 minutes to a day. If the message is deleted or the file removed in that time, the copy is posted with the log entry; otherwise it is thrown away.
+- Copies are held in memory only, so a restart forgets them, and each file is kept only up to the size your server can upload.
+- Pick which channels are copied: all, only some, or all but some.
+- Copies from an age-restricted channel are only posted if the log channel is age-restricted too.
+- Find it under **Media copies** in `/audit-logging` or on the dashboard's Audit log page. It is off until you turn it on.
 
 > **Tip:** Choose a channel only moderators can read, because the log names who did what.

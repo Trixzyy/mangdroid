@@ -19,6 +19,7 @@ export default defineEvent({
 				{ name: "Content", value: shownContent(logged.content, 1_000) },
 				...mediaFields(logged),
 			],
+			media: client.auditMedia.take(message.id),
 		});
 	},
 });

@@ -4,7 +4,7 @@ import { button, channelSelect, option, row, select, selectRow } from "@lib/disc
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { AUDIT_EVENT_LABELS } from "@lib/moderation/auditLabels.util";
-import { AUDIT_PANEL_ID } from "@lib/moderation/moderation.constants";
+import { AUDIT_MEDIA_PANEL_ID, AUDIT_PANEL_ID } from "@lib/moderation/moderation.constants";
 import { type AuditDraft, type AuditPanelState } from "@lib/moderation/moderation.types";
 import { AUDIT_EVENTS, type AuditEvent, collapseEnabled, isAuditEvent, resolveEnabled } from "@testify/shared";
 
@@ -138,6 +138,15 @@ export function auditPanel(state: AuditPanelState, ownerId: string): ContainerMe
 						disabled: noChannel,
 					}),
 				),
+				row(
+					button({
+						id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId),
+						label: "Media copies",
+						emoji: "🖼️",
+						// Copies hang off a saved log, so a draft not yet saved has nowhere for them to go.
+						disabled: noChannel || state.dirty === true,
+					}),
+				),
 			],
 		}),
 	);
@@ -169,6 +178,7 @@ export function auditSavedPanel(state: AuditPanelState, ownerId: string): Contai
 		divider(),
 		row(
 			button({ id: controlId("edit", state, ownerId), label: "Edit", style: ButtonStyle.Primary }),
+			button({ id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId), label: "Media copies", emoji: "🖼️" }),
 			button({ id: controlId("off", state, ownerId), label: "Turn off", style: ButtonStyle.Danger }),
 		),
 	);

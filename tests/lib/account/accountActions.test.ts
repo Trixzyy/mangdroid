@@ -22,6 +22,7 @@ function clientWith(fetchChannel: (id: string) => Promise<unknown>): TestifyClie
 	return {
 		channels: { fetch: jest.fn(fetchChannel) },
 		logger: { debug: jest.fn(), info: jest.fn() },
+		auditMedia: { forgetUser: jest.fn() },
 	} as unknown as TestifyClient;
 }
 
@@ -42,6 +43,8 @@ describe("eraseAccount", () => {
 
 		expect(jest.mocked(eraseUserData)).toHaveBeenCalledWith(PERSON);
 		expect(deleted).toEqual(["500000000000000002"]);
+		// Media copies live only in memory, so the cache is the one place to drop theirs.
+		expect(jest.mocked(client.auditMedia.forgetUser)).toHaveBeenCalledWith(PERSON);
 	});
 
 	/** The collector holds their interactions under hashes of their id, which only the bot can work out. */

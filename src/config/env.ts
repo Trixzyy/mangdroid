@@ -94,6 +94,8 @@ const fields = z.object({
 	SHARDLENS_PORT: z.string().optional(),
 	// 32 random bytes in base64, for who ran what from the collector inside the bot.
 	SHARDLENS_AUDIT_KEY: z.string().optional(),
+	// The most memory the audit log's media copies may take across every server, in megabytes. 0 copies nothing.
+	AUDIT_MEDIA_MAX_MB: z.coerce.number().int().min(0).max(16_384).default(512),
 	// Where `testify.config.json` is, when it is not beside `.env`. Only docker-compose.yml sets it.
 	TESTIFY_CONFIG: z.string().min(1).optional(),
 });

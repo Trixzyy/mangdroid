@@ -1,5 +1,6 @@
 import { type TestifyClient } from "@core/client";
-import { AUDIT_EVENTS, writeAuditLog } from "@lib/moderation/auditLog.util";
+import { AUDIT_EVENTS, entryFiles, writeAuditLog } from "@lib/moderation/auditLog.util";
+import { type HeldMessage } from "@lib/moderation/mediaCache.util";
 import { createMockClient, createMockGuild } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({ getAuditLogConfig: jest.fn() }));
@@ -65,5 +66,55 @@ describe("writeAuditLog", () => {
 
 		await expect(writeAuditLog(client, createMockGuild(), entry)).resolves.toBeUndefined();
 		expect(client.logger.warn).toHaveBeenCalled();
+	});
+});
+
+describe("re-posted copies", () => {
+	const copy = (adultOnly: boolean, count = 1): HeldMessage => ({
+		guildId: "1",
+		authorId: "2",
+		adultOnly,
+		files: Array.from({ length: count }, (_, index) => ({
+			attachmentId: String(index),
+			name: `${String(index)}.png`,
+			data: Buffer.from("x"),
+			spoiler: index === 0,
+		})),
+		expiresAt: 0,
+	});
+
+	/** A spoiler stays one when re-posted, which Discord reads from the file's name. */
+	it("re-posts copies with the entry, a spoiler still marked as one, ten at most", () => {
+		const { files, heldBack } = entryFiles(
+			{ files: [{ name: "own.txt", data: Buffer.from("t") }], media: copy(false, 12) },
+			false,
+		);
+
+		expect(heldBack).toBeNull();
+		expect(files).toHaveLength(10);
+		expect(files.map((file) => file.name).slice(0, 3)).toEqual(["own.txt", "SPOILER_0.png", "1.png"]);
+	});
+
+	/** Media from an age-restricted channel never lands in a log channel that is not one. */
+	it("holds back copies from an age-restricted channel unless the log is age-restricted too", () => {
+		expect(entryFiles({ media: copy(true) }, false)).toMatchObject({
+			files: [],
+			heldBack: { name: "Copies held back" },
+		});
+		expect(entryFiles({ media: copy(true) }, true).files).toHaveLength(1);
+		expect(entryFiles({ media: null }, false)).toEqual({ files: [], heldBack: null });
+	});
+
+	it("sends the copies and the held-back note with the entry", async () => {
+		const send = jest.fn((_payload: unknown) => Promise.resolve({}));
+		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"] });
+		const channel = { isTextBased: () => true, isSendable: () => true, nsfw: false, send };
+
+		await writeAuditLog(clientWith(send as never, channel), createMockGuild(), { ...entry, media: copy(false) });
+		await writeAuditLog(clientWith(send as never, channel), createMockGuild(), { ...entry, media: copy(true) });
+
+		expect(send.mock.calls[0]?.[0]).toMatchObject({ files: [{ name: "SPOILER_0.png" }] });
+		expect(send.mock.calls[1]?.[0]).not.toHaveProperty("files");
+		expect(JSON.stringify(send.mock.calls[1])).toContain("Copies held back");
 	});
 });
