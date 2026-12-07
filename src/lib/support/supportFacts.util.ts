@@ -2,6 +2,7 @@ import { PermissionsBitField } from "discord.js";
 import { AFK, DAY_MS, ECONOMY, ECONOMY_COOLDOWNS, HOUR_MS, LEVELLING, MINUTE_MS, TICKET } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
+import { BAG_STACKS, BAIT_PER_FIND, findTool } from "@lib/economy/gathering.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
@@ -57,6 +58,11 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"economy.heistPayMax": `${String(ECONOMY.heistPayMax)}×`,
 	"economy.sellBack": `${String(Math.round(ECONOMY.sellBackShare * 100))}%`,
 	"economy.passiveWindow": formatDurationLong(ECONOMY.passiveWindowMs),
+	"gather.rodUses": formatNumber(findTool("fishing_rod")?.uses ?? 0),
+	"gather.carbonUses": formatNumber(findTool("carbon_rod")?.uses ?? 0),
+	"gather.rifleUses": formatNumber(findTool("hunting_rifle")?.uses ?? 0),
+	"gather.bagStacks": formatNumber(BAG_STACKS),
+	"gather.baitPerFind": formatNumber(BAIT_PER_FIND),
 	"economy.robChance": `${String(Math.round(ECONOMY.robSuccessChance * 100))}%`,
 	"economy.robFine": `${String(Math.round(ECONOMY.robFinePercent * 100))}%`,
 	"economy.robMinWallet": formatNumber(ECONOMY.robMinTargetWallet),
@@ -71,6 +77,9 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"cooldown.rob": formatDurationLong(ECONOMY_COOLDOWNS.rob),
 	"cooldown.heist": formatDurationLong(ECONOMY_COOLDOWNS.heist),
 	"cooldown.beg": formatDurationLong(ECONOMY_COOLDOWNS.beg),
+	"cooldown.fish": formatDurationLong(ECONOMY_COOLDOWNS.fish),
+	"cooldown.hunt": formatDurationLong(ECONOMY_COOLDOWNS.hunt),
+	"cooldown.scout": formatDurationLong(ECONOMY_COOLDOWNS.scout),
 
 	"levelling.xpMin": formatNumber(LEVELLING.xpPerMessageMin),
 	"levelling.xpMax": formatNumber(LEVELLING.xpPerMessageMax),

@@ -10,6 +10,9 @@ export const ECONOMY_COOLDOWNS = {
 	rob: HOUR_MS,
 	heist: 3 * HOUR_MS,
 	beg: 10 * MINUTE_MS,
+	fish: 15 * MINUTE_MS,
+	hunt: 30 * MINUTE_MS,
+	scout: 20 * MINUTE_MS,
 } as const;
 
 export type EconomyCooldownKey = keyof typeof ECONOMY_COOLDOWNS;

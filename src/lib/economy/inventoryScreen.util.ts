@@ -5,6 +5,7 @@ import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { INVENTORY_PANEL_ID } from "@lib/economy/economy.constants";
+import { findTool, usesLeft } from "@lib/economy/gathering.util";
 import { findShopItem } from "@lib/economy/shop.util";
 import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 
@@ -17,13 +18,22 @@ interface InventoryEntry {
 	name: string;
 	emoji: string;
 	quantity: number;
+	uses?: number;
 }
+
+const TOOL_ACTION = { fish: "Cast", hunt: "Hunt" } as const;
 
 /** Only items still held; a quantity of zero is a leftover row, not a possession. */
 export function heldItems(account: EconomyAccount): InventoryEntry[] {
 	return account.inventory
 		.filter((item) => item.quantity > 0)
-		.map((item) => ({ itemId: item.itemId, name: item.name, emoji: item.emoji, quantity: item.quantity }));
+		.map((item) => ({
+			itemId: item.itemId,
+			name: item.name,
+			emoji: item.emoji,
+			quantity: item.quantity,
+			...(item.uses === undefined ? {} : { uses: item.uses }),
+		}));
 }
 
 export function inventoryScreen(
@@ -54,15 +64,20 @@ export function inventoryScreen(
 
 	for (const item of shown) {
 		const definition = findShopItem(item.itemId);
-		const usable = definition?.usable === true;
+		const tool = findTool(item.itemId);
+		const left = usesLeft(item);
+		const usable = tool !== undefined;
 
 		parts.push(
 			sectionWithButton(
 				`**${item.emoji} ${item.name}** ×${formatNumber(item.quantity)}\n` +
-					`${definition?.description ?? "​"}${usable ? "" : "\n-# Cannot be used directly"}`,
+					`${definition?.description ?? "​"}` +
+					(left === undefined
+						? "\n-# Cannot be used directly"
+						: `\n-# ${formatNumber(left)} use${left === 1 ? "" : "s"} left on the one in hand`),
 				button({
 					id: customId(INVENTORY_PANEL_ID, "use", item.itemId, current, ownerId),
-					label: "Use",
+					label: tool ? TOOL_ACTION[tool.activity] : "Use",
 					style: ButtonStyle.Success,
 					disabled: !usable || !own,
 				}),

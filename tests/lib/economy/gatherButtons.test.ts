@@ -1,0 +1,111 @@
+import { MessageFlags } from "discord.js";
+import gather from "@buttons/gather";
+import inventory from "@buttons/inventory";
+import { getOrCreateAccount, requireAccount } from "@database/repositories/economyRepository";
+import { type ContainerMessage } from "@lib/discord/discord.types";
+import { finishScout, sellBag, sellStack, useTool } from "@lib/economy/gatherActions.util";
+import { textOf } from "@tests/helpers/containers";
+
+jest.mock("@database/repositories/tuningRepository", () => ({
+	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, gatherRate: 100 })),
+}));
+jest.mock("@database/repositories/economyRepository", () => ({
+	getOrCreateAccount: jest.fn(),
+	requireAccount: jest.fn(),
+}));
+jest.mock("@lib/economy/gatherActions.util", () => ({
+	...jest.requireActual<object>("@lib/economy/gatherActions.util"),
+	finishScout: jest.fn(),
+	sellBag: jest.fn(),
+	sellStack: jest.fn(),
+	useTool: jest.fn(),
+}));
+
+const OWNER = "100000000000000001";
+const client = {} as never;
+const ACCOUNT = { wallet: 0, inventory: [], bag: [{ itemId: "tuna", quantity: 1 }], bait: 0 };
+
+function pressed() {
+	return {
+		guild: { id: "900000000000000001" },
+		user: { id: OWNER, username: "kermit" },
+		isButton: () => true,
+		update: jest.fn(() => Promise.resolve()),
+	};
+}
+
+const sent = (interaction: ReturnType<typeof pressed>): ContainerMessage =>
+	(interaction.update.mock.calls as unknown as [ContainerMessage][])[0]![0];
+
+beforeEach(() => {
+	jest.clearAllMocks();
+	jest.mocked(getOrCreateAccount).mockResolvedValue(ACCOUNT as never);
+	jest.mocked(requireAccount).mockResolvedValue(ACCOUNT as never);
+});
+
+describe("the bag's buttons", () => {
+	it("sells a stack, then redraws the bag with what it paid", async () => {
+		jest.mocked(sellStack).mockResolvedValue({ sold: 3, coins: 180 });
+		const interaction = pressed();
+
+		await gather.run(interaction as never, { client, action: "sell", args: ["sardine", "0", OWNER] });
+
+		expect(sellStack).toHaveBeenCalledWith("900000000000000001", OWNER, "sardine");
+		expect(sent(interaction).flags & MessageFlags.IsComponentsV2).toBeTruthy();
+		expect(textOf(sent(interaction))).toContain("Sold 3 for **180**");
+	});
+
+	it("sells everything with Sell all, and says when there was nothing", async () => {
+		jest.mocked(sellBag).mockResolvedValue({ sold: 0, coins: 0 });
+		const interaction = pressed();
+
+		await gather.run(interaction as never, { client, action: "sellall", args: [OWNER] });
+
+		expect(textOf(sent(interaction))).toContain("Nothing left to sell");
+	});
+
+	it("turns the page", async () => {
+		const interaction = pressed();
+		await gather.run(interaction as never, { client, action: "page", args: ["1", OWNER] });
+		expect(interaction.update).toHaveBeenCalled();
+	});
+});
+
+describe("a scouting choice", () => {
+	it("goes to the place pressed, for the trip it was offered with", async () => {
+		jest.mocked(finishScout).mockResolvedValue({
+			place: { id: "park", name: "the park", emoji: "🌳", risk: "safe" },
+			coins: 50,
+		});
+		const interaction = pressed();
+
+		await gather.run(interaction as never, { client, action: "go", args: ["park", "1800000000000", OWNER] });
+
+		expect(finishScout).toHaveBeenCalledWith(
+			"900000000000000001",
+			OWNER,
+			"park",
+			new Date(1_800_000_000_000),
+			expect.any(Function),
+		);
+		expect(textOf(sent(interaction))).toContain("**50** coins");
+	});
+
+	it("refuses a trip with no time on it", async () => {
+		await expect(
+			gather.run(pressed() as never, { client, action: "go", args: ["park", "soon", OWNER] }),
+		).rejects.toThrow(/expired/);
+	});
+});
+
+describe("the inventory's tool button", () => {
+	it("casts with the rod and shows the catch on the inventory", async () => {
+		jest.mocked(useTool).mockResolvedValue("🐟 You caught **Sardine**");
+		const interaction = pressed();
+
+		await inventory.run(interaction as never, { client, action: "use", args: ["fishing_rod", "0", OWNER] });
+
+		expect(useTool).toHaveBeenCalledWith("900000000000000001", OWNER, "fishing_rod", expect.any(Function));
+		expect(textOf(sent(interaction))).toContain("Sardine");
+	});
+});

@@ -3600,6 +3600,8 @@
 		"paceRateHint": "La durée de chaque temps de recharge de l’économie. 50 % va deux fois plus vite.",
 		"passiveRate": "Revenus passifs",
 		"passiveRateHint": "Ajuste ce que rapportent chaque heure les maisons, les entreprises et les animaux.",
+		"gatherRate": "Collecte",
+		"gatherRateHint": "Ajuste ce que rapportent la pêche, la chasse et l’exploration.",
 		"startingWallet": "Les nouveaux comptes commencent avec",
 		"startingWalletHint": "S’applique aux comptes ouverts à partir de maintenant.",
 		"walletRange": "Indiquez un nombre entier de 0 à {{max}}.",

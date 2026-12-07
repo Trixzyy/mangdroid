@@ -1,0 +1,99 @@
+import { randomInt } from "node:crypto";
+import { defineCommand, inGuild } from "@core/command";
+import { type CommandInput } from "@core/command";
+import { getOrCreateAccount } from "@database/repositories/economyRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
+import { embed, reply } from "@lib/discord";
+import { type Activity, bagScreen, gather, gatherText, scoutScreen, sellBag, startScout } from "@lib/economy";
+import { discordTime, formatNumber } from "@lib/format";
+
+const roll = (): number => randomInt(1_000_000) / 1_000_000;
+
+const TITLES: Record<Activity, string> = { fish: "🎣 Fishing", hunt: "🏹 Hunting" };
+
+async function goGathering(interaction: CommandInput, activity: Activity): Promise<void> {
+	const guild = inGuild(interaction);
+	const result = await gather(guild.id, interaction.user.id, activity, roll);
+	const { gatherRate } = await getTuning(guild.id);
+
+	await reply(interaction, {
+		embeds: [
+			embed({
+				category: "economy",
+				title: TITLES[activity],
+				description: `${gatherText(result, gatherRate)}\n\nNext: ${discordTime(result.readyAt, "R")}`,
+			}),
+		],
+	});
+}
+
+export default defineCommand({
+	name: "gather",
+	description: "Fish, hunt and scout for things to sell.",
+	category: "economy",
+	private: true,
+	guildOnly: true,
+	subcommands: [
+		{
+			name: "fish",
+			description: "Casts a line. Needs a rod.",
+			aliases: ["fish", "cast"],
+			async run(interaction) {
+				await goGathering(interaction, "fish");
+			},
+		},
+		{
+			name: "hunt",
+			description: "Goes hunting. Needs a rifle.",
+			aliases: ["hunt"],
+			async run(interaction) {
+				await goGathering(interaction, "hunt");
+			},
+		},
+		{
+			name: "scout",
+			description: "Picks one of three places to search. No tool needed.",
+			aliases: ["scout", "explore"],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const start = await startScout(guild.id, interaction.user.id, roll);
+				await reply(interaction, scoutScreen(start.places, start.offeredAt, interaction.user.id));
+			},
+		},
+		{
+			name: "bag",
+			description: "Shows what you have caught, to sell a kind at a time.",
+			aliases: ["bag"],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const account = await getOrCreateAccount(guild.id, interaction.user.id);
+				const { gatherRate } = await getTuning(guild.id);
+				await reply(
+					interaction,
+					bagScreen(account.bag, gatherRate, interaction.user.id, 0, undefined, account.bait ?? 0),
+				);
+			},
+		},
+		{
+			name: "sell",
+			description: "Sells everything in your bag.",
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const { sold, coins } = await sellBag(guild.id, interaction.user.id);
+
+				await reply(interaction, {
+					embeds: [
+						embed({
+							category: "economy",
+							title: "💰 Sold",
+							description:
+								sold === 0
+									? "Your bag is empty. `/gather fish` and `/gather hunt` fill it."
+									: `You sold **${formatNumber(sold)}** catch${sold === 1 ? "" : "es"} for **${formatNumber(coins)}**.`,
+						}),
+					],
+				});
+			},
+		},
+	],
+});

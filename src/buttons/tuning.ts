@@ -43,6 +43,11 @@ export default defineButton({
 				if (passiveRate !== undefined) {
 					await update({ passiveRate }, `Passive income is now ${String(passiveRate)}% of the usual.`);
 				}
+			} else if (context.action === "gather") {
+				const gatherRate = pick(TUNING_RATES, value);
+				if (gatherRate !== undefined) {
+					await update({ gatherRate }, `Gathering now pays ${String(gatherRate)}% of the usual.`);
+				}
 			} else if (context.action === "xp") {
 				const xpRate = pick(TUNING_RATES, value);
 				if (xpRate !== undefined) await update({ xpRate }, `XP is now ${String(xpRate)}% of the usual.`);
