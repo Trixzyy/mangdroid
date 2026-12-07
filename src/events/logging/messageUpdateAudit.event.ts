@@ -1,30 +1,40 @@
 import { Events, type Message, type PartialMessage } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { defineEvent } from "@core/event";
-import { truncate } from "@lib/format";
-import { writeAuditLog } from "@lib/moderation";
-
-/** Discord refuses an empty field, which is all a message of only an attachment or a sticker has. */
-function shown(content: string | null): string {
-	if (content === null) return "*Not cached.*";
-	return content === "" ? "*No text.*" : truncate(content, 900);
-}
+import {
+	describeAttachment,
+	listField,
+	loggedMessage,
+	removedAttachments,
+	shownContent,
+	writeAuditLog,
+} from "@lib/moderation";
 
 export default defineEvent({
 	name: Events.MessageUpdate,
 	async run(client: TestifyClient, before: Message | PartialMessage, after: Message | PartialMessage) {
 		if (!after.guild || after.author?.bot === true) return;
-		if (before.content === after.content) return;
+		const was = loggedMessage(before);
+		const now = loggedMessage(after);
+		// A partial "before" holds no attachments, so only a cached message can show one was taken away.
+		const removed = before.partial ? [] : removedAttachments(was.attachments, now.attachments);
+		const reworded = before.content !== after.content;
+		if (!reworded && removed.length === 0) return;
 
 		await writeAuditLog(client, after.guild, {
 			event: "messageUpdate",
-			title: "Message edited",
+			title: removed.length > 0 && !reworded ? "Attachment removed" : "Message edited",
 			tone: "updated",
 			fields: [
 				{ name: "Author", value: after.author ? `${after.author}` : "Unknown", inline: true },
 				{ name: "Channel", value: `<#${after.channelId}>`, inline: true },
-				{ name: "Before", value: shown(before.content) },
-				{ name: "After", value: shown(after.content) },
+				...(reworded
+					? [
+							{ name: "Before", value: shownContent(was.content, 900) },
+							{ name: "After", value: shownContent(now.content, 900) },
+						]
+					: []),
+				...(removed.length > 0 ? [{ name: "Removed", value: listField(removed.map(describeAttachment)) }] : []),
 			],
 		});
 	},

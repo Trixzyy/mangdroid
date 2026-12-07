@@ -2,7 +2,7 @@
 id: audit-log
 title: Logging server events
 topic: setup
-keywords: audit log, logging, logs, log channel, record events, message deleted, edited messages, joins, leaves, bans, track changes
+keywords: audit log, logging, logs, log channel, record events, message deleted, edited messages, deleted images, attachments, bulk delete, purge, joins, leaves, bans, track changes
 questions: How do I set up logging? | How do I log deleted messages? | How do I see who changed something?
 commands: audit-logging
 related: moderation
@@ -10,7 +10,7 @@ related: moderation
 The audit log posts server events to a channel you choose, so moderators can see what happened and who did it.
 
 ### What it can record
-Deleted and edited messages; channels, roles and threads being created, changed or deleted; members joining, leaving and changing; bans and unbans; emoji, invite and server changes; and voice channel activity.
+Deleted and edited messages, including what they held besides text: attachments with their names and sizes, stickers, how long a voice message was, and GIF links; messages deleted in bulk, sent as a text file with who deleted them; channels, roles and threads being created, changed or deleted; members joining, leaving and changing; bans and unbans; emoji, invite and server changes; and voice channel activity.
 
 ### Setting it up
 - **In Discord:** run `/audit-logging`.

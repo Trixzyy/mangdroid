@@ -21,4 +21,5 @@ export const AUDIT_EVENT_LABELS: Record<AuditEvent, { label: string; describes: 
 	inviteUpdate: { label: "Invites changed", describes: "An invite was created or deleted" },
 	threadUpdate: { label: "Threads changed", describes: "A thread was created, archived or deleted" },
 	voiceUpdate: { label: "Voice activity", describes: "Members joining or leaving voice channels" },
+	messageBulkDelete: { label: "Bulk message deletes", describes: "Many messages deleted at once, sent as a file" },
 };

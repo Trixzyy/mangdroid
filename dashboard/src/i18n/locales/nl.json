@@ -683,6 +683,8 @@
 		"memberLeaveAbout": "Iemand vertrok of werd verwijderd",
 		"memberUpdate": "Lid bijgewerkt",
 		"memberUpdateAbout": "Bijnaam of rollen gewijzigd",
+		"messageBulkDelete": "Bulkverwijderingen",
+		"messageBulkDeleteAbout": "Veel berichten tegelijk verwijderd, als bestand verstuurd",
 		"messageDelete": "Bericht verwijderd",
 		"messageDeleteAbout": "Iemands bericht werd verwijderd",
 		"messageUpdate": "Bericht bewerkt",
