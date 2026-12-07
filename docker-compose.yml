@@ -1,4 +1,4 @@
-# Testify and a MongoDB to keep its data in.
+# mangdroid and a MongoDB to keep its data in.
 #
 #   cp .env.example .env    # fill it in, or run `npm run setup`
 #   cp testify.config.example.json testify.config.json   # optional: your links, who runs it, the prefix

@@ -1,4 +1,4 @@
-# AGENTS.md — working on Testify
+# AGENTS.md — working on mangdroid
 
 Everything needed to work on this repo: how the bot is built, how to run and test it, the conventions, and the
 rules that have been agreed over time. Read this first. It is written so that anyone — a person or a coding agent —
@@ -46,8 +46,8 @@ here, so every agent reads the same rules.
 
 ## 1. What this project is
 
-**Testify v2** — a multi-purpose Discord bot, written as a full TypeScript rewrite of the original JavaScript
-bot. discord.js v14, MongoDB via Mongoose, Node ≥ 24.11.
+**mangdroid** — a multi-purpose Discord bot, forked from Testify v2, which is a full TypeScript rewrite of the
+original JavaScript bot. discord.js v14, MongoDB via Mongoose, Node ≥ 24.11.
 
 The defining architectural decision: **one command object serves both the slash and the prefix surface.** The
 original had two near-duplicate implementations of every command; here a command is written once against the
@@ -873,7 +873,7 @@ IDs) and its default.
 - **The bot's name is its Discord username, and nothing sets it.** There is no `BOT_NAME`: a name in `.env` was
   a second place to rename the bot, and it drifted from the one Discord shows. `resolveBotName` in
   `shared/src/brand.ts` takes the username and falls back to `DEFAULT_BOT_NAME` only before Discord has said — the
-  only place the word "Testify" is written as a name. The bot calls `botName()` from `@core/brand`, which reads the
+  only place the word "mangdroid" is written as a name. The bot calls `botName()` from `@core/brand`, which reads the
   username live, so an embed footer with no client to ask still gets it right. **The name is known before the
   gateway is ready:** while it connects, `botIdentity` reads the bot's own user over REST with the token
   (`client.restName`), so `/api/bot` answers from the start rather than 503-ing the sign-in screen into showing the
@@ -1358,12 +1358,12 @@ under enough load. A schedule only takes effect from `main`, so a change to it w
 needs:
 
 - **`release` tags and publishes it.** It reads the version from `package.json` and, when `release/v<version>` does
-  not exist yet, creates the tag and a GitHub Release named `v<version> Testify` on the pushed commit. The text is
+  not exist yet, creates the tag and a GitHub Release named `v<version> mangdroid` on the pushed commit. The text is
   the merged release pull request's `## Release notes` section, up to the next level-two heading, so a release pull
   request is written with that section; without one GitHub's generated notes stand in. A push whose version is
   already tagged releases nothing, so **bumping the version is what makes a release**, and the bump pull request is
   what has to merge before the release pull request.
-- **`image` publishes `ghcr.io/kkkermit/testify`** for `linux/amd64` and `linux/arm64`, tagged with the version,
+- **`image` publishes `ghcr.io/trixzyy/mangdroid`** for `linux/amd64` and `linux/arm64`, tagged with the version,
   `latest` and `sha-<commit>`, with layers cached in GitHub's cache. A pull request into `main` builds the `amd64`
   image without publishing it, so a broken `Dockerfile` fails the release pull request rather than the release. The
   `Dockerfile`'s first stage runs on `$BUILDPLATFORM`, since everything it hands on is JavaScript and CSS, so only
@@ -1778,7 +1778,7 @@ is what makes it safe, so four things about it are load-bearing:
   anything else, and any failure, refusal or unknown id falls back to search. The default model gets Anthropic's
   server-side fallbacks; another one gets a plain request. At most `MODEL_CALLS_PER_HOUR` (120) questions reach
   it, identical questions are answered from a ten-minute cache, and each call is recorded against the Anthropic
-  API on the status page. Without a key it answers by BM25 search alone and contacts nobody, which keeps "Testify
+  API on the status page. Without a key it answers by BM25 search alone and contacts nobody, which keeps "mangdroid
   never phones home" true by default.
 - **Nothing secret can leave, checked three times.** `findLeak` refuses a text holding any configured secret
   value, the password inside `MONGODB_URI`, a token or key shape, an email, a Discord id, an IP address, an
@@ -2357,7 +2357,7 @@ collections beside the bot's. These things about it are load-bearing:
   `SHARDLENS_MONGODB=true` makes `startInBotCollector` in `mongoCollector.util.ts` start
   `@shardlens/collector/mongodb` on `MONGODB_URI` with `DISCORD_CLIENT_ID` as the application, so there is no volume,
   no folder and no second service, and the history survives every redeploy; it is a dynamic `import()` because nothing
-  else should load a web server for an install that never asked. It needs MongoDB 7.0 or newer. Testify starts it
+  else should load a web server for an install that never asked. It needs MongoDB 7.0 or newer. mangdroid starts it
   itself rather than through the SDK's `mongodb` option, because only `startMongoCollector` hands back the read and
   activity keys the owner console reads with: the SDK sends through the collector's in-process `fetch`, with the
   placeholder address and key Shardlens's own runner uses (`IN_PROCESS`), and `said` names MongoDB where the SDK
@@ -3254,7 +3254,7 @@ Four things it does not catch, all built deliberately:
   screen reader gets no signal that an SPA changed page at all.
 - **Role colours are swatches.** `RoleSwatch` puts the colour on a bordered dot and leaves the name at full
   contrast — a role set to `#1a1a1a` as text is invisible on this background.
-- **Sidebar groups are labelled lists, not headings.** A heading there would put "Testify HQ" into the page's
+- **Sidebar groups are labelled lists, not headings.** A heading there would put "mangdroid HQ" into the page's
   heading outline twice; the `<ul aria-label>` names the group without competing with the page.
 - **`prefers-contrast: more`** swaps dividers for the interactive border and muted text for white.
 
@@ -4008,7 +4008,7 @@ wrote. Five things about the history are load-bearing:
   (`forgetInLogs`). The privacy notice says all of this (`legal.logConsoleP1`, `legal.retentionL22`) and
   `LegalPage.test.tsx` pins both numbers to `LOG_LIMITS`.
 
-**Testify never phones home.** The runtime tab reports the version it is running and links the releases page; it
+**mangdroid never phones home.** The runtime tab reports the version it is running and links the releases page; it
 does not check for a newer one. A self-hosted bot that contacts a server on a timer is not something to ship by
 default, and the tab says so in as many words.
 
@@ -4117,7 +4117,7 @@ that decides "slow" lives in `STATUS_LIMITS` in `shared/src/status.ts`. Seven th
   is itself the outage, and the page says so rather than showing an error.
 - **Outside services are recorded, never probed.** `fetchRaw` records every call it makes, `watchDiscordApi`
   listens to discord.js's own REST responses, and yt-dlp's requests are recorded against YouTube or SoundCloud.
-  Nothing is contacted just to check, which keeps "Testify never phones home" true. A 4xx, or a video that is
+  Nothing is contacted just to check, which keeps "mangdroid never phones home" true. A 4xx, or a video that is
   private or removed, is the service answering, so it does not count against it.
 - **Core and peripheral are different.** The gateway, the database, the event loop, memory and the Discord API
   can make the bot "down". A joke API or slow commands can only make it "degraded", because they cost features,

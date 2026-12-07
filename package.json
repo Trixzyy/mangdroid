@@ -8,16 +8,12 @@
 	"author": "Kkermit (https://github.com/Kkkermit)",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/Kkkermit/Testify.git"
+		"url": "git+https://github.com/Trixzyy/mangdroid.git"
 	},
 	"bugs": {
-		"url": "https://github.com/Kkkermit/Testify/issues"
+		"url": "https://github.com/Trixzyy/mangdroid/issues"
 	},
-	"homepage": "https://github.com/Kkkermit/Testify#readme",
-	"funding": {
-		"type": "buymeacoffee",
-		"url": "https://buymeacoffee.com/kkermit"
-	},
+	"homepage": "https://github.com/Trixzyy/mangdroid#readme",
 	"keywords": [
 		"discord",
 		"discord-bot",

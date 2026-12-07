@@ -33,6 +33,7 @@ import {
 } from "@testify/shared";
 import { http, HttpResponse } from "msw";
 import { overview } from "@/test/fixtures/server";
+import { botProfile } from "@/test/fixtures/session";
 
 /** A busy, made-up bot for looking round the owner console: every figure is invented, and the same on every reload. */
 
@@ -941,7 +942,7 @@ const collectorSetup: CollectorSetup = {
 	collector: COLLECTOR,
 	inBot: false,
 	app: {
-		name: "Testify",
+		name: "mangdroid",
 		mode: "audit",
 		saltPeriod: "month",
 		timezone: "UTC",
@@ -1182,6 +1183,15 @@ function unknownCommand(names: (string | null)[]): Response | null {
 const daysIn = (request: Request): number => windowOf(new URL(request.url).searchParams.get("days"));
 
 export const showcaseHandlers = [
+	http.get("/api/bot", () =>
+		HttpResponse.json({
+			...botProfile,
+			name: "mangdroid",
+			username: "mangdroid",
+			supportUrl: null,
+			repositoryUrl: "https://github.com/Trixzyy/mangdroid",
+		}),
+	),
 	http.get("/api/auth/me", () => HttpResponse.json(me)),
 	http.get("/api/commands", () => HttpResponse.json(catalogue)),
 	http.post("/api/screens", () => new HttpResponse(null, { status: 204 })),

@@ -103,7 +103,7 @@ describe("the general tab", () => {
 		});
 	});
 
-	/** Saving a channel Testify cannot post in is a configuration that silently does nothing. */
+	/** Saving a channel mangdroid cannot post in is a configuration that silently does nothing. */
 	it("marks a channel the bot cannot post in as unusable", async () => {
 		renderPage();
 		await screen.findByLabelText(/announce level-ups in/i);
@@ -119,7 +119,7 @@ describe("the rewards tab", () => {
 		await screen.findByLabelText("Role");
 
 		expect(screen.queryByRole("option", { name: "Admin" })).toBeNull();
-		expect(await screen.findByText(/above testify/i)).toBeInTheDocument();
+		expect(await screen.findByText(/above mangdroid/i)).toBeInTheDocument();
 	});
 
 	it("refuses to add a second reward for a level that already has one", async () => {
