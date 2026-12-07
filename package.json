@@ -147,7 +147,7 @@
 		"@swc/core": "1.16.22",
 		"@swc/jest": "0.2.39",
 		"@types/jest": "30.0.0",
-		"@types/node": "24.19.2",
+		"@types/node": "26.6.11",
 		"@types/prompts": "2.4.9",
 		"better-npm-audit": "4.2.1",
 		"cross-env": "10.1.0",
