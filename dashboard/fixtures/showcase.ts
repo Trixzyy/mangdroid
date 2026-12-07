@@ -90,7 +90,6 @@ const COMMAND_SPECS: Spec[] = [
 	["daily", "economy", "Collects your daily coins.", 80],
 	["work", "economy", "Works a shift for coins.", 70],
 	["help", "info", "Lists what the bot can do.", 60],
-	["casino", "casino", "Plays a casino game.", 55],
 	["music", "music", "Controls the music player.", 50],
 	["leaderboard", "economy", "Shows the top ten.", 45],
 	["balance", "economy", "Shows a wallet and bank.", 44],
@@ -159,14 +158,14 @@ interface Server {
 const SERVERS: Server[] = [
 	["Pixel Harbour", 48_210, 410, 0.24, ["levelling", "welcome", "tickets", "music"]],
 	["Night Owls Study Hall", 21_904, 380, 0.16, ["levelling", "reminders", "starboard"]],
-	["Cozy Craft SMP", 12_455, 300, 0.12, ["economy", "casino", "levelling"]],
+	["Cozy Craft SMP", 12_455, 300, 0.12, ["economy", "lottery", "levelling"]],
 	["Synthwave Lounge", 9_870, 250, 0.1, ["music", "starboard"]],
 	["The Speedrun Archive", 7_301, 220, 0.08, ["levelling", "audit-log"]],
 	["Tabletop Tuesdays", 4_532, 190, 0.07, ["giveaways", "birthdays"]],
 	["Indie Dev Corner", 3_118, 150, 0.06, ["ideas", "tickets"]],
 	["Ramen Appreciation Society", 2_047, 120, 0.05, ["welcome"]],
 	["Lofi & Sketches", 1_260, 90, 0.04, ["music"]],
-	["Weekend Raid Squad", 860, 60, 0.03, ["casino", "economy"]],
+	["Weekend Raid Squad", 860, 60, 0.03, ["lottery", "economy"]],
 	["Language Exchange Café", 512, 30, 0.02, []],
 	["Quiet Library", 211, 12, 0.02, []],
 	["Brand New Server", 34, 1, 0.01, []],
@@ -294,7 +293,7 @@ function usageReport(days: number): UsageReport {
 			.slice(0, 18)
 			.map((row) => {
 				const slowMs =
-					row.command === "play" || row.command === "casino"
+					row.command === "play" || row.command === "leaderboard"
 						? between(random, 2_400, 4_800)
 						: between(random, 180, 1_900);
 				return {
@@ -567,29 +566,11 @@ const BUTTONS: [string, [string, number][]][] = [
 		],
 	],
 	[
-		"roulette",
-		[
-			["red", 1_100],
-			["black", 1_050],
-			["number", 640],
-			["spin", 300],
-		],
-	],
-	[
 		"shop",
 		[
 			["buy", 820],
 			["page", 610],
 			["sell", 140],
-		],
-	],
-	[
-		"casino",
-		[
-			["again", 1_200],
-			["hit", 730],
-			["stand", 690],
-			["double", 120],
 		],
 	],
 	[
@@ -715,7 +696,7 @@ function activity(days: number): BotActivityReport {
 				["economy-basics", 64],
 				["welcome-messages", 41],
 				["dashboard-sign-in", 33],
-				["casino", 30],
+				["lottery", 30],
 			]),
 		},
 		refusals: {
@@ -728,7 +709,6 @@ function activity(days: number): BotActivityReport {
 				["guild_only", 95],
 				["bot_lacks", 70],
 				["music", 46],
-				["casino", 30],
 				["owner_only", 22],
 				["paused", 12],
 				["blacklisted", 9],
@@ -741,7 +721,7 @@ function activity(days: number): BotActivityReport {
 				["warn", 110],
 				["play", 96],
 				["ban", 60],
-				["casino", 44],
+				["leaderboard", 44],
 			]),
 		},
 		automatic: AUTOMATIC_ACTIONS.map((action, index) => ({
@@ -1071,7 +1051,7 @@ const RUN_SHAPES: { kind: string; command: string | null; sub: string | null; ha
 	{ kind: "chat_input", command: "play", sub: null, handler: null },
 	{ kind: "chat_input", command: "daily", sub: null, handler: null },
 	{ kind: "message_command", command: "work", sub: null, handler: null },
-	{ kind: "chat_input", command: "casino", sub: "roulette", handler: null },
+	{ kind: "chat_input", command: "leaderboard", sub: "economy", handler: null },
 	{ kind: "button", command: null, sub: null, handler: "shop:buy" },
 	{ kind: "button", command: null, sub: null, handler: "music:pause" },
 	{ kind: "chat_input", command: "warn", sub: "create", handler: null },

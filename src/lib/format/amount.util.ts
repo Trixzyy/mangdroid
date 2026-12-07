@@ -1,7 +1,7 @@
 import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 
-/** Parses the amount argument shared by deposit, withdraw, transfer and every casino bet. */
+/** Parses the amount argument shared by deposit, withdraw, transfer and every other money command. */
 export function resolveAmount(input: string, available: number): number {
 	const normalised = input.trim().toLowerCase().replace(/[,_]/g, "");
 

@@ -39,14 +39,20 @@ describe("loadEnv", () => {
 
 	/** A misspelt name would switch nothing off, so every unknown one is refused beside the real names. */
 	it("reads the features to switch off in any case, and refuses a name the bot does not have", () => {
-		setEnv({ ...VALID, DISABLED_FEATURES: " Music, casino ," });
-		expect(loadEnv().DISABLED_FEATURES).toEqual(["music", "casino"]);
+		setEnv({ ...VALID, DISABLED_FEATURES: " Music, lottery ," });
+		expect(loadEnv().DISABLED_FEATURES).toEqual(["music", "lottery"]);
 
-		setEnv({ ...VALID, DISABLED_FEATURES: "musik,casino" });
+		setEnv({ ...VALID, DISABLED_FEATURES: "musik,lottery" });
 		expect(() => loadEnv()).toThrow(/DISABLED_FEATURES names musik, which this bot does not have[\s\S]*music, economy/);
 
 		setEnv({ ...VALID, DISABLED_FEATURES: "" });
 		expect(loadEnv().DISABLED_FEATURES).toEqual([]);
+	});
+
+	/** The casino was removed, and a host who had switched it off must not find the bot refusing to start. */
+	it("accepts a feature the bot no longer has, and switches nothing off for it", () => {
+		setEnv({ ...VALID, DISABLED_FEATURES: "casino,music" });
+		expect(loadEnv().DISABLED_FEATURES).toEqual(["music"]);
 	});
 
 	it("splits several owner IDs", () => {

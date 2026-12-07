@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 94](https://img.shields.io/badge/commands-94-8b5cf6?style=for-the-badge) ![subcommands: 157](https://img.shields.io/badge/subcommands-157-0ea5e9?style=for-the-badge) ![prefix aliases: 108](https://img.shields.io/badge/prefix%20aliases-108-16a34a?style=for-the-badge)
+![commands: 93](https://img.shields.io/badge/commands-93-8b5cf6?style=for-the-badge) ![subcommands: 148](https://img.shields.io/badge/subcommands-148-0ea5e9?style=for-the-badge) ![prefix aliases: 100](https://img.shields.io/badge/prefix%20aliases-100-16a34a?style=for-the-badge)
 
 </div>
 
@@ -16,7 +16,6 @@
 | ----------------------------- | :------: | :---------: |
 | [👥 Community](#-community)   |    11    |     17      |
 | [💰 Economy](#-economy)       |    20    |     27      |
-| [🎰 Casino](#-casino)         |    1     |      9      |
 | [🎮 Fun](#-fun)               |    2     |     15      |
 | [🎯 Games](#-games)           |    1     |      6      |
 | [📚 Info](#-info)             |    15    |     12      |
@@ -68,12 +67,6 @@
 | `/treasure`     | Configures random money drops in chat.            | `configure`, `status`                                 | —                           | Manage guild               |
 | `/withdraw`     | Moves money from the bank into your wallet.       | —                                                     | `t?with`                    | —                          |
 | `/work`         | Works a shift for money.                          | —                                                     | —                           | —                          |
-
-## 🎰 Casino
-
-| Command   | Description                                                   | Subcommands                                                                               | Prefix aliases                                                                               | Needs        |
-| --------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------ |
-| `/casino` | Roulette, blackjack, slots and more, played with your wallet. | `roulette`, `blackjack`, `slots`, `hilo`, `coinflip`, `dice`, `info`, `stats`, `settings` | `t?roulette`, `t?blackjack`, `t?bj`, `t?slots`, `t?hilo`, `t?coinflip`, `t?gamble`, `t?dice` | Manage guild |
 
 ## 🎮 Fun
 

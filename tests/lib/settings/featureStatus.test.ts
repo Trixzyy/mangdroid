@@ -9,7 +9,6 @@ import { getStarboardSettings } from "@database/repositories/starboardRepository
 import { getTempVoiceSettings } from "@database/repositories/tempVoiceRepository";
 import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
-import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { FEATURE_SOURCES, featuresOf, placesOf } from "@lib/settings/featureStatus.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
@@ -83,7 +82,6 @@ jest.mock("@database/repositories/tempVoiceRepository", () => ({ getTempVoiceSet
 jest.mock("@database/repositories/verificationRepository", () => ({
 	getVerifyConfig: jest.fn(() => Promise.resolve(null)),
 }));
-jest.mock("@lib/casino/casinoSettings.util", () => ({ readCasinoSettings: jest.fn() }));
 jest.mock("@lib/economy/lotteryActions.util", () => ({ readLottery: jest.fn() }));
 jest.mock("@lib/economy/treasureActions.util", () => ({
 	readTreasure: jest.fn(() => Promise.resolve({ enabled: false, configured: false, minAmount: 0, maxAmount: 0 })),
@@ -93,7 +91,6 @@ jest.mock("@lib/tickets/ticketActions.util", () => ({
 }));
 
 const guild = { id: "900000000000000001" } as Guild;
-const allGames = { roulette: true, blackjack: true, slots: false, hilo: true, coinflip: true, dice: true };
 
 function fresh(): void {
 	jest.mocked(getWelcome).mockResolvedValue(null);
@@ -105,7 +102,6 @@ function fresh(): void {
 	jest.mocked(getStarboardSettings).mockResolvedValue(null);
 	jest.mocked(getTempVoiceSettings).mockResolvedValue(null);
 	jest.mocked(readLottery).mockResolvedValue({ enabled: false, frozen: false, ticketsSold: 0 } as never);
-	jest.mocked(readCasinoSettings).mockResolvedValue({ enabled: false, games: allGames } as never);
 }
 
 const byKey = async (): Promise<Map<string, FeatureStatus>> =>
@@ -138,7 +134,6 @@ describe("featuresOf", () => {
 		jest
 			.mocked(getTempVoiceSettings)
 			.mockResolvedValue({ enabled: true, lobbyChannelId: "400000000000000003" } as never);
-		jest.mocked(readCasinoSettings).mockResolvedValue({ enabled: true, games: allGames } as never);
 
 		const features = await byKey();
 
@@ -153,7 +148,6 @@ describe("featuresOf", () => {
 			channelId: "400000000000000002",
 		});
 		expect(features.get("temp-voice")?.detail).toEqual({ kind: "lobby", channelId: "400000000000000003" });
-		expect(features.get("casino")?.detail).toEqual({ kind: "casino", open: 5, total: 6 });
 	});
 
 	/** A frozen lottery takes no tickets, so the overview must not call it running. */
@@ -174,9 +168,9 @@ describe("placesOf", () => {
 
 	/** The overview, the channel pages and the inbox all read this list, so a feature the bot no longer runs leaves all three. */
 	it("leaves out a feature the host has switched off for the whole bot", async () => {
-		const keys = (await placesOf(guild, new Set(["casino", "levelling"]))).map((feature) => feature.key);
+		const keys = (await placesOf(guild, new Set(["lottery", "levelling"]))).map((feature) => feature.key);
 
-		expect(keys).not.toContain("casino");
+		expect(keys).not.toContain("lottery");
 		expect(keys).not.toContain("levelling");
 		expect(keys).toContain("welcome");
 	});

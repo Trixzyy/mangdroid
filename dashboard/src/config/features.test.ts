@@ -21,7 +21,6 @@ describe("tintFor", () => {
 const CATEGORIES = [
 	"community",
 	"economy",
-	"casino",
 	"fun",
 	"games",
 	"info",

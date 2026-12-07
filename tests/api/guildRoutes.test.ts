@@ -21,9 +21,6 @@ jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	findAccess: jest.fn(() => Promise.resolve(null)),
 	markAccessSeen: jest.fn(() => Promise.resolve()),
 }));
-jest.mock("@database/repositories/casinoRepository", () => ({
-	getCasinoSettings: jest.fn(() => Promise.resolve(null)),
-}));
 jest.mock("@database/repositories/antiLinkRepository", () => ({
 	getAntiLink: jest.fn(() => Promise.resolve(null)),
 }));

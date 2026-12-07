@@ -126,11 +126,6 @@ const LOOKS: Record<string, FeatureLook> = {
 		tint: "text-hue-amber",
 		path: (guildId) => `/guilds/${guildId}/treasure`,
 	},
-	casino: {
-		icon: Dices,
-		tint: "text-hue-amber",
-		path: (guildId) => `/guilds/${guildId}/casino`,
-	},
 	music: {
 		icon: Music,
 		tint: "text-hue-pink",

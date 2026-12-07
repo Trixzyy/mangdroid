@@ -8,7 +8,6 @@ export * from "./autoResponders";
 export * from "./birthdays";
 export * from "./bot";
 export * from "./canvas";
-export * from "./casino";
 export * from "./discord";
 export * from "./economy";
 export * from "./format";

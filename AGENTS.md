@@ -247,7 +247,6 @@ src/
 │   ├── bot/              runtime, identity, pause/shut down, usage, status, command catalogue and runner
 │   ├── infra/            outbound HTTP, what it learns about each service, and the secret box
 │   ├── support/          the help desk: articles, search, the leak guard and the optional model picker
-│   ├── casino/           the games' rules, the wallet flow, the card hands and every casino message
 │   ├── roles/            role menus, and who may have the bot hand out which role
 │   └── economy/ levelling/ moderation/ music/ settings/ welcome/ giveaways/ tickets/ info/ games/
 │       reminders/ ideas/ starboard/ tempVoice/ afk/ polls/ autoResponders/ scheduledMessages/ birthdays/ raid/
@@ -257,7 +256,7 @@ src/
 │   ├── models/           51 Mongoose schemas, one file per feature
 │   ├── repositories/     52 query layers, one per feature. Commands never touch a model directly.
 │   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares
-├── jobs/                 11 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
+├── jobs/                 11 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino refunds, reminders,
 │                         scheduled messages, join-to-create channels, birthdays, music download folders)
 └── api/                  The website's and the dashboard's HTTP API — see §24.
 
@@ -272,7 +271,7 @@ docs/                     Every document except this one. Start at docs/README.m
 └── dashboard/            The dashboard's guide and the README's screenshots (§24)
 ```
 
-**Categories:** `community`, `economy`, `casino`, `fun`, `games`, `info`, `levelling`, `moderation`, `settings`,
+**Categories:** `community`, `economy`, `fun`, `games`, `info`, `levelling`, `moderation`, `settings`,
 `music`, `tickets`, `giveaway`, `developer`, `owner`. Defined `as const` in `src/config/categories.ts` with a derived
 union type, so a mistyped category is a **compile error**. Adding a category there is all that is needed for
 `/help` to pick it up.
@@ -309,32 +308,27 @@ union type, so a mistyped category is a **compile error**. Adding a category the
 | Share logic between a command and a button | `src/lib/<domain>/*Actions.util.ts` (e.g. `economyActions.util.ts`)                 |
 | Change what a music control does or says   | `src/lib/music/musicControls.util.ts` — `/music` and the buttons share it           |
 | Change how a ticket opens or closes        | `src/lib/tickets/ticketFlow.util.ts` — the button handler only answers              |
-| Change a casino game's odds or payouts     | `src/lib/casino/<game>.util.ts` — pure rules, randomness passed in                  |
-| Draw a casino animation                    | `src/lib/canvas/*.util.ts`, encoded by `gif.util.ts`                                |
 | Cache a read that many callers share       | `src/lib/infra/timedCache.util.ts`; a setting read per message: `ReadCache`         |
 
 ### The panel renderers in `src/lib`
 
 Each is a pure state→message function paired with a handler in `src/buttons/`. Copy the closest one.
 
-| Renderer                      | Handler                        | Pattern it demonstrates                                    |
-| ----------------------------- | ------------------------------ | ---------------------------------------------------------- |
-| `shopScreen.util.ts`          | `buttons/shop.ts`              | Paged catalogue, per-item buttons, confirm step            |
-| `auditPanel.util.ts`          | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
-| `levelPanel.util.ts`          | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
-| `balancePanel.util.ts`        | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
-| `moneyPanel.util.ts`          | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
-| `inventoryScreen.util.ts`     | `buttons/inventory.ts`         | Per-row action button, paging in the custom ID             |
-| `settingsPanel.util.ts`       | —                              | Generic settings rows + pre-filled modal editors           |
-| `musicPanel.util.ts`          | `buttons/music.ts`             | Live state: re-reads the session on every press            |
-| `musicSystemPanel.util.ts`    | `buttons/music.ts`             | A switch and a pre-ticked role select, applied immediately |
-| `casinoPanel.util.ts`         | `buttons/casino.ts`            | A picture per state, re-read from the database every press |
-| `casinoSettingsPanel.util.ts` | `buttons/casinoSettings.ts`    | A switch, a toggle per game and a pre-filled modal         |
-| `roulettePanel.util.ts`       | `buttons/roulette.ts`          | A shared post anybody presses, redrawn from the round      |
-| `roleMenuPanel.util.ts`       | `buttons/roleMenuAdmin.ts`     | A list of records, each opening its own editor             |
-| `ideaPanel.util.ts`           | `buttons/idea.ts`              | A public post anybody presses, with staff-only buttons     |
-| `tempVoicePanel.util.ts`      | `buttons/tempVoiceSettings.ts` | A setting with a button that makes the thing it points at  |
-| `autoResponderPanel.util.ts`  | `buttons/autoResponder.ts`     | Every record in one select menu, each opening its editor   |
+| Renderer                     | Handler                        | Pattern it demonstrates                                    |
+| ---------------------------- | ------------------------------ | ---------------------------------------------------------- |
+| `shopScreen.util.ts`         | `buttons/shop.ts`              | Paged catalogue, per-item buttons, confirm step            |
+| `auditPanel.util.ts`         | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
+| `levelPanel.util.ts`         | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
+| `balancePanel.util.ts`       | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
+| `moneyPanel.util.ts`         | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
+| `inventoryScreen.util.ts`    | `buttons/inventory.ts`         | Per-row action button, paging in the custom ID             |
+| `settingsPanel.util.ts`      | —                              | Generic settings rows + pre-filled modal editors           |
+| `musicPanel.util.ts`         | `buttons/music.ts`             | Live state: re-reads the session on every press            |
+| `musicSystemPanel.util.ts`   | `buttons/music.ts`             | A switch and a pre-ticked role select, applied immediately |
+| `roleMenuPanel.util.ts`      | `buttons/roleMenuAdmin.ts`     | A list of records, each opening its own editor             |
+| `ideaPanel.util.ts`          | `buttons/idea.ts`              | A public post anybody presses, with staff-only buttons     |
+| `tempVoicePanel.util.ts`     | `buttons/tempVoiceSettings.ts` | A setting with a button that makes the thing it points at  |
+| `autoResponderPanel.util.ts` | `buttons/autoResponder.ts`     | Every record in one select menu, each opening its editor   |
 
 Image cards are the other half of the UI: `canvas.util.ts` holds the primitives, `rankCard.util.ts` draws
 `/rank`, `boardCard.util.ts` draws both leaderboards, and `welcomeCard.util.ts` the join card. Each keeps its
@@ -592,7 +586,7 @@ reply, deferral and follow-up goes out ephemeral. A message cannot be private, s
 reply and the message that ran it after `PRIVATE_TIDY_MS` (20 seconds), with a `<t:…:R>` countdown saying so. The
 prefix side drops only the ephemeral flag: dropping every flag took Components V2 with it, and Discord refused every
 panel run with the prefix. `tests/core/privateCommands.test.ts` pins the list. Anything the bot edits through the
-channel later — the music panel, the casino's card tables — stays public, because a private message can only be
+channel later — the music panel, a heist's post — stays public, because a private message can only be
 edited through its own interaction.
 
 **Discord caps top-level commands at 100.** When close to it, group: move the file into a `subcommands/` folder
@@ -847,7 +841,7 @@ Rules:
    levelling system's old single `roleId`/`multiplier` pair is folded into the `boosts` array, so no other file
    knows the old shape existed. **Migrate on read, in one place, with a test per field.**
 8. **A setting read on every message or command is cached in a `ReadCache`** (`src/database/readCache.util.ts`):
-   the prefix, the blacklist, the casino, music, tuning, toggles, raid, invites, mod mail, auto-responders, notices
+   the prefix, the blacklist, music, tuning, toggles, raid, invites, mod mail, auto-responders, notices
    and away notes. A repository calls `set` or `forget` **after** its write, never before, and a read that a write
    overtook is answered but not kept, so a save can never be undone by a slow read putting the old value back.
    `isDuplicateKey` and `recordIn` (one record in one server) beside it are the other two helpers every repository
@@ -1838,100 +1832,30 @@ and needs no blank line before a heading or a list, because Discord needs none e
 it is a dashboard path or `https` to a host in `SUPPORT_LINK_HOSTS`. `{bot}`, `{prefix}`, `{repository}` and
 `{fact:…}` are filled per reader. Add a paraphrase to the eval, then run the suite.
 
-### The casino takes the stake first, and the picture shows what already happened
+### The casino was removed, and what it held is handed back
 
-`/casino` holds six games: roulette, blackjack, slots, hi-lo, coinflip and dice. It replaced `/gamble` and
-`/game blackjack` rather than sitting beside them, which is anti-pattern 21; `t?gamble` and `t?bj` are aliases into
-it. Five things about it are load-bearing:
+The casino was always switched off on this bot, so it was taken out whole: its command, buttons, jobs, dashboard
+screen, help article and the canvas files only it drew with. Three things about the removal are load-bearing:
 
-- **The money moves before anything is drawn.** `takeStake` checks the table's limits, then debits with the
-  conditional `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. The game is
-  then settled and paid in the same request, before the reply is even deferred, and only after that is the
-  animation rendered. A crash between the payout and the picture, or an interaction that expired, costs a picture,
-  never a stake or a win.
-- **The animation is replaced by the result, not trusted to stop.** A GIF is written to play once (`repeat: -1`),
-  but a client that loops it would spin the wheel for ever, so `playInstant` edits the message to the settled
-  still once the animation has had `durationMs` plus `CASINO_TIMING.revealMarginMs` to run. The wheel is static and
-  only the ball and the turret move, and `gif.util.ts` sends each frame's unchanged pixels as the transparent slot:
-  that is what keeps a 66-frame spin near 220 KB and a second to render.
-- **A card hand lives in the database, not in memory.** `casinohands` holds one row per player per game, with a
-  unique index, so two starts cannot both open a hand and the loser is refunded. Every press moves the hand with
-  `advanceHand` from the version it read, and a hand is settled by `claimHand`, which deletes it; whoever gets the
-  row back is the one who pays, so a double click cannot pay twice. A double down takes its second stake first and
-  hands it back if the press loses the race.
-- **Nothing a player walks away from is lost.** `settleIdleHands` runs every minute and plays out anything idle past
-  `CASINO_TIMING.handIdleMs`: blackjack stands, hi-lo cashes out, and the table message is edited to say so.
-- **The odds are real and tested.** Roulette is single-zero; blackjack pays 3 to 2 and stands on every 17; the slot
-  machine's exact return is computed over every line it can show and pinned between 94% and 97%; hi-lo pays each
-  call's odds less 3% and caps the pot. Change a paytable and `rules.test.ts` says what it did to the edge.
-
-**Roulette is a shared round, and the table waits for its first bet.** `/casino roulette` posts a board anybody in the
-channel can bet on, through `buttons/roulette.ts` — a handler that is deliberately **not** `ownerOnly`, and runs
-every press through `checkCasinoPlay`. There is a button per outside bet, a **Number…** form that takes one number or
-several, chip-size buttons and **Clear mine**. The countdown starts on
-the first bet, not on the post: `startClock` sets `closesAt` only while it is null, so only the call that started it
-sets the spin's timer, and later bets never push it back. The command asks for no amount: the table opens at
-`openingChip` (100, moved inside the server's bet limits) and each player picks their own size from
-`ROULETTE_ROUND.chips` or **Other…**. A chip the wallet cannot cover is refused as it is picked, and a bet as it is
-pressed, each naming the balance, because the buttons are the same for everybody. Its one option,
-`table`, is public by default; a **private** table is still posted in the channel, since the timers edit it through
-the channel, but `openTable` refuses every bet but the host's, and its New round carries the host's id so it stays
-theirs. Its host also gets **Spin now** once a chip is down: `spinNow` stops the countdown's timer and spins through
-the same claim, so a timer that fired anyway would find the round already taken. Every message on the table says
-which it is (`accessLine`). The result groups players by where they finished
-overall — winners, broke even, losers — so a player whose one winning bet was outweighed by the rest is a loser; each
-entry leads with the profit or loss, then the stake, what came back and a line per spot with its odds. Six things about it are load-bearing:
-
-- **A round lives in `rouletterounds`, because stakes leave the wallet as each chip lands.** A press takes the stake
-  with `takeStake`, then `addBets` pushes it with the open status, the close and the player's room all in the
-  update's filter, so ten presses cannot land eleven bets; a push that fails hands the stake straight back.
-- **One spin, one payout.** `claimRound` turns the round from betting to spinning with its pocket in the same update,
-  and only the call that gets the round back pays, so a timer and the sweep arriving together cannot both pay.
-- **A restart cannot strand a stake.** The timer is in memory, so `spinOverdueRounds` runs every minute and spins any
-  round still open `overdueMs` past its close.
-- **Play again opens a fresh round on the same message**, and a partial unique index on `messageId` for open rounds
-  means two presses cannot start two there.
-- **Every player's chips are drawn in their own colour** (`SEAT_COLOURS`, in the order they sat down), stacked with
-  the spot's total on top. Rows are 72px so a chip can be big enough to read at the width Discord shows it, and
-  `chipSpot` keeps each chip inside its own spot — pinned by tests.
-- **The wheel and the table are stacked, not side by side**, so neither is shrunk to half the width.
-- **The last spins come from settled rounds in the same channel**, newest first (`recentPockets`), drawn as a strip
-  of coloured discs above the table and written under it for a screen reader. A round nobody bet on is settled
-  with its pocket cleared (`finishRound(id, false)`), so a table that never really spun never shows as a spin.
-  `spinRound` reads the history before it settles, so the result puts this spin first without a second query.
-
-**Play again edits the message it sits on** for every game, rather than stacking a new one under the old.
-
-**Every settled game is counted once, after it is paid.** `casinostats` holds one row per server, player and game,
-added to with `$inc` and `$max` through `recordCasinoPlays` wherever a game settles — `playInstant`, the blackjack and
-hi-lo settlements (a double down counts both stakes) and `spinRound`, one play per roulette player. A press that
-loses the race to settle plays nothing, so it records nothing. A win is a play that came out ahead, a push one that
-broke even. `/casino stats` reads it with one `$facet` aggregation (`readCasinoStats`) for the whole casino or one
-game, with the reader's own record beside the server's; like `/casino settings` it is reachable while the casino is
-closed, since it only looks back.
-
-**The switch works like the music system's.** `casinosettings` stores `enabled`, the games switched off (so a game
-added later starts open) and the bet limits. `checks.ts` refuses every `/casino` subcommand while the casino is
-closed except `/casino settings`, the way back in, and a Play again button passes the same gates through
-`checkCasinoPlay`. A hand already dealt may always finish, closed or not, because its stake has already left the
-wallet. The dashboard's `/guilds/:id/casino` screen writes through the same `applyCasinoSettings`.
-
-**A settled message leads with what the money did.** `resultHeadline` is its first line, in Discord's largest
-type — a win congratulates by the profit, a loss names what it cost — and `container({ accent })` turns the stripe
-green, red, or yellow for a bet that came back even. Only a settled message is coloured; a spin or a live hand keeps
-the casino's own colour, because nothing has been decided yet.
+- **A stake it was still holding goes back.** `refundRetiredCasino` in `retiredCasinoRepository.ts` runs once, ten
+  seconds after start-up (`casino-refunds`): each open hand is deleted and its `staked` paid back, and each round still
+  betting or spinning is settled with every player's bets refunded. Both claim the record in the update that refunds
+  it, so two starts cannot pay twice.
+- **Its collections are left on disk**, untouched apart from that, so no data is lost. `purgeGuild` and Delete my
+  data still reach them by name (`purgeRetiredCasino`, `eraseRetiredCasino`), with no model.
+- **`DISABLED_FEATURES=casino` still starts.** `RETIRED_FEATURES` names it, so the setting is accepted and ignored
+  rather than refused as an unknown feature.
 
 **Every piece of canvas text goes through `drawText` in `src/lib/canvas/text.util.ts`, never `fillText` with a
 family name.** Skia resolves a family through the host, which gave one host a serif board and a Windows host a
-blackjack table with grey digits and no letters at all, and it never falls back per character, so a single character
+card with grey digits and no letters at all, and it never falls back per character, so a single character
 the font lacked — the `ツ` in a name — became a box. `wrapLines` wraps with the same fonts it will draw in.
 `text.test.ts` fails on `fillText`, `strokeText`, a `.font =` or `sans-serif` anywhere else in `src`. The helper draws in Inter and Space Grotesk from
 `assets/fonts` (OFL, licences beside them) and hands any character they lack to an installed font that has it,
 emoji fonts first for pictographs and flags; a missing glyph is recognised by measuring exactly like U+FFFF.
 
-**Everything is drawn, nothing is a glyph.** The container ships only DejaVu Sans, which has no card suits worth
-using and no star, so suits, slot symbols and the pips are paths. A `★` in a title rendered as a missing-glyph box
-and is why the slot machine draws its stars.
+**Everything is drawn, nothing is a glyph.** The container ships only DejaVu Sans, which has no star or symbol worth
+using, so a card's symbols are paths. A `★` in a title rendered as a missing-glyph box.
 
 ### Role menus hand out only what the person making them could, and nothing that moderates
 
@@ -1995,7 +1919,7 @@ are load-bearing:
   form, since a role can change while the form is open.
 
 `checkOpenControl` in `checks.ts` is the gate every control anybody may press passes; the role menu's button, the
-idea board's and `checkMusicControl` and `checkCasinoPlay` all start with it.
+idea board's and `checkMusicControl` all start with it.
 
 ### The starboard reposts without pinging, and only once
 
@@ -2381,8 +2305,8 @@ Three things about it are load-bearing:
 
 ### A host switches a feature off with one setting, and each feature is declared once
 
-`DISABLED_FEATURES=music,casino` runs the bot without them. `BOT_FEATURES` in `shared/src/botFeatures.ts` is the one
-place that says what each of the seventeen owns: its commands (or `command subcommand`, for `/leaderboard`, `/give`
+`DISABLED_FEATURES=music,lottery` runs the bot without them. `BOT_FEATURES` in `shared/src/botFeatures.ts` is the one
+place that says what each feature owns: its commands (or `command subcommand`, for `/leaderboard`, `/give`
 and `/reset`, which two features share), buttons, right-click actions, message handlers, events by file name, jobs by
 timer name, API routes, dashboard screens, help articles and overview rows. Six things about it are load-bearing:
 
@@ -2402,7 +2326,7 @@ timer name, API routes, dashboard screens, help articles and overview rows. Six 
   sidebar, quick search, the help page and the access picker — `RequireGuild`, which draws a notice for an off screen
   and asks the API nothing, backups, the boards, the owner console's music card, the landing page and the docs'
   command list (`withoutSwitchedOff`) all follow it.
-- **A feature that needs another goes with it.** Casino, lottery and treasure take their money from the economy, so
+- **A feature that needs another goes with it.** The lottery and treasure take their money from the economy, so
   `switchedOff` adds them and the start-up log names each. An unknown name fails start-up with the list of real ones.
   The setting names what is off rather than what is on, so a feature added in a later release is on for an install
   that never mentioned it.
@@ -2755,7 +2679,6 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/bot-stats`           | The self-updating statistics message: post, move, remove                                    |
 | `/guilds/:id/member-count`        | People, bots and recent joins, counted at most once a minute                                |
 | `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                  |
-| `/guilds/:id/casino`              | Open or close it, switch single games off, and the bet limits                               |
 | `/guilds/:id/giveaways`           | Start, end early, reroll and delete — each keyed to its own row                             |
 | `/guilds/:id/members`             | Everybody, searched and filtered, acted on one at a time or 25 at once; the boards a tab    |
 | `…/members/:userId`               | One member: standing, roles, nickname, warnings, timeout, softban, kick, ban                |
@@ -3620,7 +3543,7 @@ six collapsible sections, each holding only the screens it names: **Community** 
 menus, the idea board, the starboard, join to create), **Messages** (announcements, scheduled messages, sticky
 messages, auto-responders), **Moderation** (AutoMod, raid protection, warnings, cases, bans, appeals, mod mail, channel
 tools, tickets, the audit log, changes), **Stats** (insights, invites, member count, bot statistics), **Economy** (economy settings, treasure,
-the lottery, the casino) and **Entertainment** (music, giveaways). There is no catch-all section: a feature is found under what it is
+the lottery) and **Entertainment** (music, giveaways). There is no catch-all section: a feature is found under what it is
 for, and `navigation.test.ts` pins each section's screens so moving one is a decision rather than a drift.
 `NavGroup.sections` holds the sections and `SidebarSection` renders one. The sidebar once listed the server's channels,
 with a count beside each and features dragged onto them, and both were taken out after review: a real server's

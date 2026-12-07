@@ -79,6 +79,6 @@ export const strings = {
 	site: {
 		/** The landing page's own sentence, which a pasted link to the website unfurls with. */
 		preview: (bot: string): string =>
-			`${bot} brings moderation, levels, music, tickets and a casino to Discord. Type a command, or set the same things up in your browser.`,
+			`${bot} brings moderation, levels, music, tickets and an economy to Discord. Type a command, or set the same things up in your browser.`,
 	},
 } as const;

@@ -38,7 +38,6 @@ export const ACCESS_AREAS = [
 	"economy",
 	"treasure",
 	"lottery",
-	"casino",
 	"music",
 	"giveaways",
 ] as const;

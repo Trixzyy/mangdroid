@@ -323,7 +323,6 @@ export const REFUSAL_REASONS = [
 	"feature_off",
 	"no_subcommand",
 	"music",
-	"casino",
 	"guild_only",
 	"nsfw_only",
 	"you_lack",

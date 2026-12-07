@@ -8,9 +8,6 @@ import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
 import { BotSettingsConfig } from "@database/models/botSettings.schema";
 import { FixedStats } from "@database/models/botStats.schema";
-import { CasinoHand } from "@database/models/casinoHand.schema";
-import { CasinoSettingsConfig } from "@database/models/casinoSettings.schema";
-import { CasinoStats } from "@database/models/casinoStats.schema";
 import { CommandToggleConfig } from "@database/models/commandToggles.schema";
 import { Counting } from "@database/models/counting.schema";
 import { DashboardAccess } from "@database/models/dashboardAccess.schema";
@@ -34,7 +31,6 @@ import { Profile } from "@database/models/profile.schema";
 import { RaidSettingsConfig } from "@database/models/raid.schema";
 import { Reminder } from "@database/models/reminder.schema";
 import { RoleMenu } from "@database/models/roleMenu.schema";
-import { RouletteRound } from "@database/models/rouletteRound.schema";
 import { ScheduledPost } from "@database/models/scheduledMessage.schema";
 import { ShopRoleEntry } from "@database/models/shopRole.schema";
 import { StaffSettingsConfig } from "@database/models/staff.schema";
@@ -47,6 +43,7 @@ import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
 import { WordFilterConfig } from "@database/models/wordFilter.schema";
+import { eraseRetiredCasino } from "@database/repositories/retiredCasinoRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** `delete` drops the record, `remove` takes the id off a list, `anonymise` swaps it for `DELETED_USER_ID` or null. */
@@ -68,9 +65,6 @@ export const ERASURE = {
 	blacklist: { userId: "keep" },
 	botnotices: { authorId: "anonymise" },
 	botsettings: { updatedBy: "anonymise" },
-	casinohands: { userId: "delete" },
-	casinosettings: { updatedBy: "anonymise" },
-	casinostats: { userId: "delete" },
 	commandtoggles: { updatedBy: "anonymise" },
 	countingSchema: { lastUserId: "anonymise" },
 	dashboardaccess: { userId: "delete", addedBy: "anonymise" },
@@ -113,7 +107,6 @@ export const ERASURE = {
 	servertuning: { updatedBy: "anonymise" },
 	shoproles: { updatedBy: "anonymise" },
 	rolemenus: { updatedBy: "anonymise" },
-	rouletterounds: { hostId: "anonymise", players: "remove" },
 	scheduledmessages: { updatedBy: "anonymise" },
 	SoftbanEntry: { userId: "keep", moderatorId: "anonymise" },
 	starboardsettings: { updatedBy: "anonymise" },
@@ -157,8 +150,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Appeal.deleteMany({ userId }).exec(),
 		StaffRequestModel.deleteMany({ requesterId: userId }).exec(),
 		SharedBirthday.deleteMany({ userId }).exec(),
-		CasinoHand.deleteMany({ userId }).exec(),
-		CasinoStats.deleteMany({ userId }).exec(),
+		eraseRetiredCasino(userId, gone, name),
 		DashboardAccess.deleteMany({ userId }).exec(),
 		mongoose.connection.db?.collection(OLD_RUN_LOG).deleteMany({ userId }),
 		DashboardSessions.deleteMany({ userId }).exec(),
@@ -222,19 +214,13 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		VerifyConfig.updateMany({ verifiedIds: userId }, { $pull: { verifiedIds: userId } }).exec(),
 		Giveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
 		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
-		RouletteRound.updateMany({ hostId: userId }, { $set: { hostId: gone, hostName: name } }).exec(),
 		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
 		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),
-		RouletteRound.updateMany(
-			{ [`players.${userId}`]: { $exists: true } },
-			{ $unset: { [`players.${userId}`]: 1 } },
-		).exec(),
 
 		AppealSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		AutoResponderEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		BirthdaySettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		BotSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
-		CasinoSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		CommandToggleConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		GoodbyeSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		IdeaSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

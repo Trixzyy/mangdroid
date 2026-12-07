@@ -12,8 +12,8 @@ import { server } from "@/test/setup";
 const OLDER: Notice = {
 	...musicNotice,
 	id: "b".repeat(24),
-	title: "Casino maintenance",
-	body: "Blackjack is back.",
+	title: "Lottery maintenance",
+	body: "The draw is back.",
 	tone: "fixed",
 	publishedAt: "2026-10-01T10:00:00.000Z",
 	updatedAt: "2026-10-03T10:00:00.000Z",
@@ -38,7 +38,7 @@ describe("the notifications page", () => {
 		const { container } = renderWithProviders(<NotificationsPage />, { path: "/notifications" });
 
 		const newest = (await screen.findByRole("heading", { name: "Music is down" })).closest("li");
-		const older = screen.getByRole("heading", { name: "Casino maintenance" }).closest("li");
+		const older = screen.getByRole("heading", { name: "Lottery maintenance" }).closest("li");
 		await waitFor(() => {
 			expect(seen.count).toBe(1);
 		});
@@ -82,7 +82,7 @@ describe("the notifications page", () => {
 
 		const { client } = renderWithProviders(<NotificationsPage />, { path: "/notifications" });
 
-		expect(await screen.findByRole("heading", { name: "Casino maintenance" })).toBeInTheDocument();
+		expect(await screen.findByRole("heading", { name: "Lottery maintenance" })).toBeInTheDocument();
 		expect(client.isMutating()).toBe(0);
 		expect(seen.count).toBe(0);
 	});

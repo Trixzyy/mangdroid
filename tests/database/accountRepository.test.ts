@@ -9,9 +9,6 @@ import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
 import { BotSettingsConfig } from "@database/models/botSettings.schema";
 import { FixedStats } from "@database/models/botStats.schema";
-import { CasinoHand } from "@database/models/casinoHand.schema";
-import { CasinoSettingsConfig } from "@database/models/casinoSettings.schema";
-import { CasinoStats } from "@database/models/casinoStats.schema";
 import { CommandToggleConfig } from "@database/models/commandToggles.schema";
 import { Counting } from "@database/models/counting.schema";
 import { DashboardAccess } from "@database/models/dashboardAccess.schema";
@@ -34,7 +31,6 @@ import { Profile } from "@database/models/profile.schema";
 import { RaidSettingsConfig } from "@database/models/raid.schema";
 import { Reminder } from "@database/models/reminder.schema";
 import { RoleMenu } from "@database/models/roleMenu.schema";
-import { RouletteRound } from "@database/models/rouletteRound.schema";
 import { ScheduledPost } from "@database/models/scheduledMessage.schema";
 import { ShopRoleEntry } from "@database/models/shopRole.schema";
 import { StarboardSettingsConfig, StarPost } from "@database/models/starboard.schema";
@@ -140,12 +136,17 @@ describe("what deleting somebody's data covers", () => {
 	});
 });
 
+/** The removed casino left its collections behind, and Delete my data still reaches them. */
+const retired = (name: string): { collection: mongoose.Collection } => ({
+	collection: mongoose.connection.collection(name),
+});
+
 const SETTINGS = [
 	AppealSettingsConfig,
 	AutoResponderEntry,
 	BirthdaySettingsConfig,
 	BotSettingsConfig,
-	CasinoSettingsConfig,
+	retired("casinosettings"),
 	CommandToggleConfig,
 	GoodbyeSettingsConfig,
 	IdeaSettingsConfig,
@@ -166,8 +167,8 @@ const THEIRS = [
 	AfkStatus,
 	Appeal,
 	SharedBirthday,
-	CasinoHand,
-	CasinoStats,
+	retired("casinohands"),
+	retired("casinostats"),
 	DashboardAccess,
 	DashboardSessions,
 	Economy,
@@ -289,7 +290,7 @@ describeWithMongo("eraseUserData", () => {
 				winnerIds: [PERSON, OTHER],
 				hostedBy: `<@${PERSON}>`,
 			}),
-			RouletteRound.collection.insertOne({
+			retired("rouletterounds").collection.insertOne({
 				guildId: GUILD,
 				hostId: PERSON,
 				hostName: "person",
@@ -405,7 +406,7 @@ describeWithMongo("eraseUserData", () => {
 		expect(giveaway).toMatchObject({ winnerIds: [DELETED_USER_ID, OTHER] });
 		expect(giveaway).not.toHaveProperty("hostedBy");
 
-		const round = await RouletteRound.collection.findOne({ guildId: GUILD });
+		const round = await retired("rouletterounds").collection.findOne({ guildId: GUILD });
 		expect(round).toMatchObject({ hostId: DELETED_USER_ID, hostName: DELETED_USER_NAME });
 		expect(Object.keys((round?.["players"] ?? {}) as object)).toEqual([OTHER]);
 	});

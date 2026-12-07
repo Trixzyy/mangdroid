@@ -42,7 +42,6 @@ export const theme = {
 const THEMED_CATEGORIES: ReadonlySet<Category> = new Set([
 	"community",
 	"economy",
-	"casino",
 	"fun",
 	"games",
 	"info",

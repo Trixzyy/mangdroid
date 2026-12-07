@@ -19,7 +19,7 @@
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
 
 <p align="center">
-<strong>91 commands and 150 subcommands</strong> — moderation, economy, a casino, levelling, music, tickets, giveaways
+<strong>91 commands and 150 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
 and games — plus a web dashboard. Every command works as <code>/ban</code> <strong>and</strong> as
 <code>t?ban</code>, because underneath it is one command, not two copies. Self-hosted, MIT-licensed, and one
 <code>docker compose</code> command from running.
@@ -116,27 +116,25 @@ Everything the old bot did is still here, apart from the integrations that neede
 </td>
 <td width="50%" valign="top">
 
-### 💰 Economy and levelling
+### 💰 Economy
 
 - **Wallet and bank** — work, daily, beg, rob, heists and transfers
 - **Shop, inventory and pets** that need feeding and walking, and server roles for sale
 - **Per-server rates** for pay, the starting wallet, robbing, XP and its cooldown
 - **Lottery and treasure drops** run by the server
 - **Leaderboards** by total, wallet or bank, for one server or every server
-- **Levelling** — XP, role rewards, boost roles and drawn rank cards
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### 🎰 Casino
+### 📈 Levelling
 
-- **Roulette** — a shared table anybody in the channel can bet on, on an animated single-zero wheel
-- **Blackjack** and **hi-lo** dealt on drawn card tables
-- **Slots** with spinning reels, plus **coinflip** and **dice**
-- The stake leaves the wallet first, so a restart never swallows a bet
-- Open it, close it, switch single games off and set bet limits per server
+- **XP for chatting**, with a cooldown and a rate each server sets
+- **Role rewards** handed out at the levels a server picks
+- **Boost roles** that earn XP faster, and channels or roles that earn none
+- **Drawn rank cards** and a levels leaderboard
 
 </td>
 <td valign="top">
@@ -203,15 +201,7 @@ come from the bot's own renderers — `npm run docs:images` redraws them with in
 </tr>
 <tr>
 <td align="center" valign="top"><img alt="The money leaderboard: the top ten with medals for the first three and the reader's own row outlined" src="docs/images/bot/leaderboard.png"><br><sub><b>/leaderboard</b> — the top ten, with your own row outlined</sub></td>
-<td align="center" valign="top"><img alt="A roulette wheel with the ball settled in 17" src="docs/images/bot/roulette-wheel.png" width="70%"><br><sub><b>Roulette</b> — the wheel, settled after the spin</sub><br><br><img alt="The roulette table: chips from four players in their own colours, and the last seven spins along the top" src="docs/images/bot/roulette-table.png"><br><sub>Everybody's chips, in their own colour</sub></td>
-</tr>
-<tr>
-<td align="center"><img alt="A blackjack table: the player has a natural blackjack against the dealer's 17" src="docs/images/bot/blackjack.png"><br><sub><b>Blackjack</b> — pays 3 to 2, dealer stands on 17</sub></td>
-<td align="center"><img alt="A hi-lo table: the current card, the cards called before it and the multiplier" src="docs/images/bot/hilo.png"><br><sub><b>Hi-lo</b> — call each card, cash out any time</sub></td>
-</tr>
-<tr>
-<td align="center"><img alt="A slot machine showing three sevens on the pay line" src="docs/images/bot/slots.png"><br><sub><b>Slots</b> — three reels, spun as an animation</sub></td>
-<td align="center"><img alt="Two dice showing six and four" src="docs/images/bot/dice.png"><br><sub><b>Dice</b> — under, over or exactly seven</sub></td>
+<td></td>
 </tr>
 </table>
 
@@ -349,7 +339,7 @@ will not let you skip them. Prefer doing it by hand? Copy `.env.development.exam
 | `MONGODB_URI`                |    ✅    | The connection string from step 4                                                                     |
 | `DISCORD_DEV_GUILD_ID`       |    —     | A test server ID. Commands register there only, so a half-built one stays off every other server      |
 | `LOG_LEVEL`                  |    —     | `trace`, `debug`, `info` (default), `warn`, `error` or `fatal`                                        |
-| `DISABLED_FEATURES`          |    —     | Features to run without, such as `music,casino`. [Which ones](#-switching-features-off)               |
+| `DISABLED_FEATURES`          |    —     | Features to run without, such as `music,lottery`. [Which ones](#-switching-features-off)              |
 | `CHANNEL_ERROR_LOG`          |    —     | Where command failures are reported, each with a reference the user is also given                     |
 | `CHANNEL_GUILD_LOG`          |    —     | Where server joins and leaves are reported                                                            |
 | `CHANNEL_DM_LOG`             |    —     | Where DMs to the bot are logged, with a button to reply as the bot                                    |
@@ -502,21 +492,20 @@ generated list.
 | 📈 Levelling  |     2     | Rank cards and the levelling settings                                        |
 | 💬 Feedback   |     2     | Suggestions and bug reports                                                  |
 | 🎵 Music      |     2     | Play by link or search, queue, loop, shuffle, skip, volume, DJ roles         |
-| 🎰 Casino     |     1     | Roulette, blackjack, slots, hi-lo, coinflip, dice, stats, bet limits         |
 | 🎯 Games      |     1     | Guess the number, Pokémon, fast type, RPS, 8ball                             |
 | 🎁 Giveaways  |     1     | Start, end, reroll, delete                                                   |
 | 🎫 Tickets    |     1     | Setup, status, disable                                                       |
 
-Some categories look small but hold a lot: `/casino`, `/game`, `/fun` and `/lookup` group many subcommands
+Some categories look small but hold a lot: `/game`, `/fun` and `/lookup` group many subcommands
 under one parent, which is how the bot stays under Discord's hard limit of 100 top-level commands.
 
 ## 🔌 Switching features off
 
-Not every server wants a casino. Set `DISABLED_FEATURES` to the features you want to run without, separated by
+Not every server wants music or a lottery. Set `DISABLED_FEATURES` to the features you want to run without, separated by
 commas, and restart:
 
 ```ini
-DISABLED_FEATURES=music,casino
+DISABLED_FEATURES=music,lottery
 ```
 
 An off feature is gone everywhere, not just refused. Its commands leave Discord's slash menu, `/help`, the prefix and
@@ -529,7 +518,6 @@ feature is off.
 | ------------ | ----------------------------------------------------------------- |
 | `music`      | `/play`, `/music` and their panel                                 |
 | `economy`    | Wallets, work, the shop, pets, heists and the money leaderboard   |
-| `casino`     | `/casino` and its six games                                       |
 | `lottery`    | `/lottery` and its draws                                          |
 | `treasure`   | Random money drops in chat                                        |
 | `levelling`  | XP, `/rank`, level rewards and the levels leaderboard             |
@@ -545,7 +533,7 @@ feature is off.
 | `birthdays`  | `/birthday` and its posts                                         |
 | `invites`    | Invite tracking                                                   |
 
-Casino, lottery and treasure take their money from the economy, so switching `economy` off switches them off as well,
+The lottery and treasure take their money from the economy, so switching `economy` off switches them off as well,
 and the start-up log says so. A misspelt name stops the bot at start-up with the list of real ones. Nothing is
 deleted: what a server set up is still in the database when the feature comes back on.
 
@@ -667,8 +655,8 @@ Sign out and Delete my data.
 <td valign="top"><img alt="The status page: uptime, response times, 30 days of heartbeats and the services the bot depends on" src="docs/dashboard/screenshots/status.png"><br><sub><b>Status</b> — 30 days of uptime, and every service it relies on</sub></td>
 </tr>
 <tr>
-<td valign="top"><img alt="Casino settings: the casino switch, a switch per game and the bet limits" src="docs/dashboard/screenshots/casino.png"><br><sub><b>Casino</b> — open it, switch games off, set bet limits</sub></td>
 <td valign="top"><img alt="Server settings as rows, each setting's name beside its control" src="docs/dashboard/screenshots/settings.png"><br><sub><b>Settings</b> — the switches with no screen of their own</sub></td>
+<td></td>
 </tr>
 <tr>
 <td valign="top"><img alt="The help page: ask a question, first steps and what each section is for" src="docs/dashboard/screenshots/help.png"><br><sub><b>Help</b> — answers from written articles, nothing made up</sub></td>
@@ -865,9 +853,9 @@ enough — treat anything ever pushed to GitHub as public forever.
 </details>
 
 <details>
-<summary><strong>Can I run it without music, the casino or the economy?</strong></summary>
+<summary><strong>Can I run it without music, the lottery or the economy?</strong></summary>
 
-Yes. Name them in `DISABLED_FEATURES`, for example `DISABLED_FEATURES=music,casino`, and restart. They vanish from
+Yes. Name them in `DISABLED_FEATURES`, for example `DISABLED_FEATURES=music,lottery`, and restart. They vanish from
 Discord's menu, `/help`, the dashboard and the docs. [Switching features off](#-switching-features-off) lists every
 feature that can go.
 

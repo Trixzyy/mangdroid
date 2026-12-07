@@ -963,7 +963,7 @@ while the accent stays the one colour for what can be pressed. The groups follow
 | `--color-hue-green`     | `#047857` | `#3ddc97` | Community: welcome, birthdays, levelling, role menus, ideas |
 | `--color-hue-blue`      | `#1d4ed8` | `#60a5fa` | Messages, stats and information: sticky, scheduled, `info`  |
 | `--color-hue-red`       | `#b91c1c` | `#f87171` | Moderation and support: automod, cases, tickets, `owner`    |
-| `--color-hue-amber`     | `#a16207` | `#fbbf24` | Money: the economy, the casino, the lottery, treasure       |
+| `--color-hue-amber`     | `#a16207` | `#fbbf24` | Money: the economy, the lottery and treasure                |
 | `--color-hue-pink`      | `#be185d` | `#f472b6` | Entertainment: music and giveaways                          |
 | `--color-hue-violet`    | `#6d28d9` | `#a78bfa` | Games: `fun` and `games`                                    |
 | `text-muted-foreground` | —         | —         | The bot's own settings: `settings`, `developer`             |

@@ -11,13 +11,11 @@ import { disabledGlobally, disabledInGuild } from "@database/repositories/comman
 import { getMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { reportOwnerAttempt } from "@lib/bot/ownerAudit.util";
 import { ownerContacts } from "@lib/bot/owners.util";
-import { CASINO_COMMAND, CASINO_SETTINGS_SUBCOMMAND, CASINO_STATS_SUBCOMMAND } from "@lib/casino/casino.constants";
-import { casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
 import { staffActionFor, staffCovers } from "@lib/staff/staffAccess.util";
 import { judgeStaffAction } from "@lib/staff/staffLimits.util";
-import { type CasinoGame, isAlwaysEnabled, isCasinoGame, type RefusalReason } from "@testify/shared";
+import { isAlwaysEnabled, type RefusalReason } from "@testify/shared";
 
 interface TitledRefusal {
 	title: string;
@@ -90,9 +88,6 @@ export async function checkCommand(
 
 	const musicOff = await checkMusicSystem(interaction, command, subcommand);
 	if (musicOff !== null) return refused("music", musicOff);
-
-	const casinoClosed = await checkCasino(interaction, command, subcommand);
-	if (casinoClosed !== null) return refused("casino", casinoClosed);
 
 	if (command.guildOnly && !interaction.guild) {
 		return refused("guild_only", say(language, "guildOnly"));
@@ -245,17 +240,6 @@ export async function checkMusicControl(
 	return musicGate(who.guildId, who.member);
 }
 
-export async function checkCasinoPlay(
-	client: TestifyClient,
-	who: { userId: string; guildId: string },
-	game: CasinoGame,
-): Promise<CheckFailure> {
-	const refused = await checkOpenControl(client, who, CASINO_COMMAND);
-	if (refused !== null) return refused;
-
-	return casinoRefusal(await readCasinoSettings(who.guildId), game);
-}
-
 /** Nobody bypasses a switch, the bot owner included. */
 async function checkSwitchedOff(name: string, guildId: string | null, language: BotLanguage): Promise<Refusal | null> {
 	if (isAlwaysEnabled(name)) return null;
@@ -368,23 +352,6 @@ async function checkMusicSystem(
 	if (subcommand?.name === MUSIC_SYSTEM_SUBCOMMAND) return null;
 
 	return musicGate(interaction.guildId, interaction.member);
-}
-
-/** The casino's switch and its per-game switches; settings and stats stay reachable while it is closed. */
-async function checkCasino(
-	interaction: CommandInput,
-	command: Command,
-	subcommand: Subcommand | null,
-): Promise<CheckFailure> {
-	if (command.name !== CASINO_COMMAND || interaction.guildId === null) return null;
-
-	const chosen = subcommand?.name ?? null;
-	if (chosen === CASINO_SETTINGS_SUBCOMMAND || chosen === CASINO_STATS_SUBCOMMAND) return null;
-
-	return casinoRefusal(
-		await readCasinoSettings(interaction.guildId),
-		chosen !== null && isCasinoGame(chosen) ? chosen : null,
-	);
 }
 
 function checkCooldown(
