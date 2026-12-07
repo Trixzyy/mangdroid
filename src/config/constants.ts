@@ -9,7 +9,7 @@ export const ECONOMY_COOLDOWNS = {
 	work: 3 * HOUR_MS,
 	rob: HOUR_MS,
 	heist: 3 * HOUR_MS,
-	beg: 5 * MINUTE_MS,
+	beg: 10 * MINUTE_MS,
 } as const;
 
 export type EconomyCooldownKey = keyof typeof ECONOMY_COOLDOWNS;
@@ -23,14 +23,30 @@ export const ECONOMY = {
 	dailyStreakCap: 30,
 	workMinPay: 150,
 	workMaxPay: 600,
-	begMin: 0,
-	begMax: 120,
+	begMin: 10,
+	begMax: 100,
+	/** Wallet plus bank at which begging stops paying, so it stays a lifeline for new players. */
+	begWealthLine: 25_000,
+	jobShiftsPerLevel: 10,
+	jobLevelCap: 10,
 	robMinTargetWallet: 100,
 	robSuccessChance: 0.4,
 	robFinePercent: 0.15,
 	heistMinPlayers: 2,
 	heistMaxPlayers: 5,
 	heistJoinWindowMs: 60 * SECOND_MS,
+	heistBaseChance: 0.3,
+	heistChancePerMember: 0.07,
+	heistChanceCap: 0.65,
+	heistPayMin: 1.3,
+	heistPayMax: 2.1,
+	/** Passive income keeps landing for this long after the owner's last economy command, then waits for them. */
+	passiveWindowMs: DAY_MS,
+	/** What a house or business sells back for, as a share of its price. */
+	sellBackShare: 0.6,
+	/** After the rebalance, a property bought before it sells back in full for this long. */
+	fullSellBackMs: 30 * DAY_MS,
+	bankUpgradeRefund: 10_000,
 	transferMin: 1,
 } as const;
 

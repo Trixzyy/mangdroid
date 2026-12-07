@@ -1,11 +1,15 @@
-import { HOUR_MS } from "@config/constants";
+import { DAY_MS, HOUR_MS } from "@config/constants";
 import { incomeEarners, payHourlyIncome } from "@database/repositories/economyRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
 import { payPassiveIncome } from "@jobs/passiveIncome.util";
 import { createMockClient, GUILD_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/economyRepository", () => ({
 	incomeEarners: jest.fn(),
 	payHourlyIncome: jest.fn(() => Promise.resolve(true)),
+}));
+jest.mock("@database/repositories/tuningRepository", () => ({
+	getTuning: jest.fn(() => Promise.resolve({ passiveRate: 100 })),
 }));
 jest.mock("@lib/economy/shop.util", () => ({
 	findHouse: jest.fn(() => ({ income: 100 })),
@@ -36,7 +40,7 @@ describe("passive income", () => {
 
 		await payPassiveIncome(createMockClient(), NOW);
 
-		expect(incomeEarners).toHaveBeenCalledWith(HOUR);
+		expect(incomeEarners).toHaveBeenCalledWith(HOUR, new Date(NOW - DAY_MS));
 		expect(jest.mocked(payHourlyIncome).mock.calls).toEqual([
 			[GUILD_ID, "a", HOUR - 1, HOUR, 125],
 			[GUILD_ID, "b", undefined, HOUR, 50],
@@ -54,7 +58,7 @@ describe("passive income", () => {
 		expect(incomeEarners).toHaveBeenCalledTimes(1);
 
 		await payPassiveIncome(createMockClient(), NOW + HOUR_MS);
-		expect(incomeEarners).toHaveBeenLastCalledWith(HOUR + 1);
+		expect(incomeEarners).toHaveBeenLastCalledWith(HOUR + 1, expect.any(Date));
 	});
 
 	it("tries the hour again on the next minute when a pass fails partway", async () => {
@@ -65,6 +69,15 @@ describe("passive income", () => {
 		await payPassiveIncome(createMockClient(), NOW + 60_000);
 
 		expect(payHourlyIncome).toHaveBeenCalledTimes(2);
+	});
+
+	it("pays at the server's passive income rate", async () => {
+		jest.mocked(getTuning).mockResolvedValueOnce({ passiveRate: 50 } as never);
+		jest.mocked(incomeEarners).mockReturnValue([{ guildId: GUILD_ID, userId: "a", house }] as never);
+
+		await payPassiveIncome(createMockClient(), NOW + 5 * HOUR_MS);
+
+		expect(jest.mocked(payHourlyIncome).mock.calls).toEqual([[GUILD_ID, "a", undefined, HOUR + 5, 50]]);
 	});
 
 	/** One old pet record with no feeding date threw out of every pass, so nobody after it was ever paid. */

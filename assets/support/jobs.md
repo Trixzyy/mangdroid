@@ -12,6 +12,9 @@ related: earning-money, shop
 ### Getting a job
 Open `/shop` and choose **Jobs**. Each job lists its pay and what it needs. Some, such as programmer and doctor, need a laptop from the shop first.
 
+### Job levels
+Every {fact:economy.jobShiftsPerLevel} shifts raise your job level by one, up to {fact:economy.jobLevelCap}. Each level adds 10% to your pay, and changing job keeps your level.
+
 Without a job, `/work` finds you odd jobs paying {fact:economy.workMin} to {fact:economy.workMax}.
 
 > **Tip:** `/economy-info account` shows your current job.

@@ -1,11 +1,10 @@
-import { randomInt } from "node:crypto";
 import {
 	type ActionRowBuilder,
 	ButtonStyle,
 	type EmbedBuilder,
 	type MessageActionRowComponentBuilder,
 } from "discord.js";
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { ECONOMY } from "@config/constants";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
@@ -27,11 +26,13 @@ import {
 	refundHeist,
 	takeFromCrew,
 } from "@database/repositories/heistRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { HEIST_ID } from "@lib/economy/economy.constants";
 import { type HeistView } from "@lib/economy/economy.types";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
+import { cooldownOf, heistChance, heistMultiplier } from "@lib/economy/rewards.util";
 import { discordTime, formatDuration, formatNumber } from "@lib/format/format.util";
 
 interface HeistPost {
@@ -111,7 +112,7 @@ export async function beginHeist(start: {
 }): Promise<HeistRecord> {
 	const now = start.now ?? Date.now();
 	const account = await findAccount(start.guildId, start.leaderId);
-	const readyAt = (account?.lastHeist?.getTime() ?? 0) + ECONOMY_COOLDOWNS.heist;
+	const readyAt = (account?.lastHeist?.getTime() ?? 0) + cooldownOf("heist", await getTuning(start.guildId));
 	if (now < readyAt) {
 		throw new UserFacingError(`The heat has not died down. Try again in **${formatDuration(readyAt - now)}**.`);
 	}
@@ -147,7 +148,7 @@ export async function joinHeist(guildId: string, userId: string, now = Date.now(
 	if (heist === null) return { kind: "finished" };
 
 	const account = await findAccount(guildId, userId);
-	const readyAt = (account?.lastHeist?.getTime() ?? 0) + ECONOMY_COOLDOWNS.heist;
+	const readyAt = (account?.lastHeist?.getTime() ?? 0) + cooldownOf("heist", await getTuning(guildId));
 	if (now < readyAt) return { kind: "cooldown", waitMs: readyAt - now };
 
 	if ((await debitWallet(guildId, userId, heist.stake)) === null) return { kind: "broke", stake: heist.stake };
@@ -265,11 +266,8 @@ export async function playHeist(
 	}
 
 	const crew = view.crew;
-	// More people means better odds, capped so a full crew is not a guaranteed win.
-	const chance = Math.min(0.75, 0.3 + crew.length * 0.08);
-	const succeeded = roll() < chance;
-	const pot = record.stake * crew.length;
-	const payout = succeeded ? Math.floor((pot * (1.5 + randomInt(0, 100) / 100)) / crew.length) : 0;
+	const succeeded = roll() < heistChance(crew.length);
+	const payout = succeeded ? Math.floor(record.stake * heistMultiplier(roll())) : 0;
 
 	const settled: string[] = [];
 	for (const userId of crew) {
@@ -304,7 +302,7 @@ export async function playHeist(
 					embed({
 						category: "economy",
 						title: "🚨 The heist failed",
-						description: `Security caught the crew, and the pot of **${formatNumber(pot)}** is gone.`,
+						description: `Security caught the crew, and the pot of **${formatNumber(record.stake * settled.length)}** is gone.`,
 						fields: [{ name: "Each member lost", value: formatNumber(record.stake), inline: true }, crewField],
 					}),
 				],

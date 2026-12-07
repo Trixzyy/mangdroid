@@ -35,6 +35,14 @@ export default defineButton({
 			if (context.action === "pay") {
 				const payRate = pick(TUNING_RATES, value);
 				if (payRate !== undefined) await update({ payRate }, `Pay is now ${String(payRate)}% of the usual.`);
+			} else if (context.action === "pace") {
+				const paceRate = pick(TUNING_RATES, value);
+				if (paceRate !== undefined) await update({ paceRate }, `Cooldowns now last ${String(paceRate)}% of the usual.`);
+			} else if (context.action === "passive") {
+				const passiveRate = pick(TUNING_RATES, value);
+				if (passiveRate !== undefined) {
+					await update({ passiveRate }, `Passive income is now ${String(passiveRate)}% of the usual.`);
+				}
 			} else if (context.action === "xp") {
 				const xpRate = pick(TUNING_RATES, value);
 				if (xpRate !== undefined) await update({ xpRate }, `XP is now ${String(xpRate)}% of the usual.`);

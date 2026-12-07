@@ -1,8 +1,10 @@
-import { ECONOMY_COOLDOWNS, type EconomyCooldownKey } from "@config/constants";
+import { type EconomyCooldownKey } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { requireAccount } from "@database/repositories/economyRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
+import { cooldownOf } from "@lib/economy";
 import { formatDuration } from "@lib/format";
 
 const TRACKED: {
@@ -29,11 +31,12 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 		const account = await requireAccount(guild.id, interaction.user.id);
+		const tuning = await getTuning(guild.id);
 		const now = Date.now();
 
 		const fields = TRACKED.map((entry) => {
 			const last = account[entry.field];
-			const readyAt = last instanceof Date ? last.getTime() + ECONOMY_COOLDOWNS[entry.key] : 0;
+			const readyAt = last instanceof Date ? last.getTime() + cooldownOf(entry.key, tuning) : 0;
 			const remaining = readyAt - now;
 
 			return {

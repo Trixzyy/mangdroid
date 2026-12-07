@@ -18,6 +18,7 @@ import { ackPlanOf } from "@core/command";
 import { runButton, runCommand, toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
+import { markEconomyActive } from "@database/repositories/economyRepository";
 import { logCommandUse, measured, recordCommandTime, recordRefusal } from "@lib/bot";
 import { errorEmbed, refusalEmbed } from "@lib/discord";
 import { mentionNoticesAfterCommand, NOTICE_COMMAND, noticeHint } from "@lib/notices";
@@ -167,6 +168,11 @@ async function answerCommand(
 		durationMs,
 		channelId: interaction.channelId,
 	});
+	if (command.category === "economy" && interaction.guildId !== null) {
+		markEconomyActive(interaction.guildId, interaction.user.id).catch((error: unknown) => {
+			client.logger.debug({ err: toError(error) }, "[ECONOMY] Could not note an economy command for passive income.");
+		});
+	}
 	mentionNoticesAfterCommand(interaction.user.id, client.logger, (unread) =>
 		interaction.followUp({ embeds: [noticeHint(unread, `/${NOTICE_COMMAND}`)], flags: MessageFlags.Ephemeral }),
 	);

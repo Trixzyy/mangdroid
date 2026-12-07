@@ -68,6 +68,14 @@ export interface EconomyAccount {
 	pet: Pet | null;
 	/** The clock hour of the last passive income payout; added later, so absent on older records. */
 	incomeHour?: number;
+	/** The last economy command they ran here; passive income lands for a day after it. Absent on older records. */
+	lastActive?: Date | null;
+	/** Which conversion this record has had (`ECONOMY_VERSION`); absent before the Stage 7 rebalance. */
+	economyVersion?: number;
+	/** When the record was converted, which starts the window for selling an older property back in full. */
+	convertedAt?: Date | null;
+	/** What the conversion paid into the bank for Bank Upgrades, shown once on the balance panel. */
+	upgradeRefund?: number;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -152,6 +160,10 @@ const economySchema = new Schema<EconomyAccount>(
 		lastBegged: { type: Date, default: null },
 		pet: { type: petSchema, default: null },
 		incomeHour: { type: Number },
+		lastActive: { type: Date, default: null },
+		economyVersion: { type: Number },
+		convertedAt: { type: Date, default: null },
+		upgradeRefund: { type: Number, default: 0 },
 	},
 	{ timestamps: true },
 );

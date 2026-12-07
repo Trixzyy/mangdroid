@@ -16,6 +16,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	fillSlot: jest.fn(() => Promise.resolve(false)),
 	emptySlot: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
+	removeBusiness: jest.fn(() => Promise.resolve(true)),
 	addInventoryItem: jest.fn(),
 	setFields: jest.fn(),
 	setCooldown: jest.fn(() => Promise.resolve()),
@@ -32,6 +33,8 @@ const repository = jest.requireMock("@database/repositories/economyRepository");
 
 const GUILD = "400000000000000004";
 const ACCOUNT = {
+	guildId: GUILD,
+	userId: USER_ID,
 	wallet: 10_000_000,
 	bank: 0,
 	job: "Unemployed",
@@ -104,8 +107,30 @@ describe("the shop", () => {
 
 		await expect(shopPress("sell-yes", "houses", "small_apartment")).rejects.toBeInstanceOf(UserFacingError);
 
-		expect(repository.emptySlot).toHaveBeenCalledWith(expect.any(String), USER_ID, "house", "small_apartment");
+		expect(repository.emptySlot).toHaveBeenCalledWith(GUILD, USER_ID, "house", "small_apartment");
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
+	});
+
+	/** A property bought before the rebalance sells back whole for a month, so nobody loses out to the new prices. */
+	it("sells a business back at 60%, or whole when it was bought before the account was converted", async () => {
+		const day = 86_400_000;
+		const owned = (purchasedAt: Date, convertedAt: Date | null) => ({
+			...ACCOUNT,
+			convertedAt,
+			businesses: [{ businessId: "coffee_shop", name: "Coffee shop", emoji: "☕", purchasedAt }],
+		});
+
+		repository.requireAccount.mockResolvedValue(owned(new Date(), null));
+		await shopPress("sell-yes", "businesses", "coffee_shop").catch(() => undefined);
+		const [, , newer] = repository.adjustWallet.mock.calls[0] ?? [];
+
+		jest.clearAllMocks();
+		repository.requireAccount.mockResolvedValue(owned(new Date(Date.now() - 3 * day), new Date(Date.now() - day)));
+		await shopPress("sell-yes", "businesses", "coffee_shop").catch(() => undefined);
+		const [, , older] = repository.adjustWallet.mock.calls[0] ?? [];
+
+		expect(repository.removeBusiness).toHaveBeenCalledWith(GUILD, USER_ID, "coffee_shop");
+		expect(newer).toBe(older * 0.6);
 	});
 });
 

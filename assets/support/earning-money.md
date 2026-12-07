@@ -9,13 +9,13 @@ related: jobs, robbing, heists, shop
 ---
 - `/daily`: {fact:economy.dailyBase} plus {fact:economy.dailyStreakBonus} for each day in your streak, up to {fact:economy.dailyMax}, then wait {fact:cooldown.daily}.
 - `/work`: your job's pay, or {fact:economy.workMin} to {fact:economy.workMax} for odd jobs without one, then wait {fact:cooldown.work}.
-- `/beg`: up to {fact:economy.begMax}, then wait {fact:cooldown.beg}.
+- `/beg`: up to {fact:economy.begMax}, then wait {fact:cooldown.beg}. Begging stops paying once your wallet and bank together reach {fact:economy.begWealthLine}.
 
 ### Keeping a streak
 Claim `/daily` again within two days of the last claim and the streak grows, up to {fact:economy.dailyStreakCap} days. Miss that and it starts again from 1.
 
 ### Riskier ways
-Gambling, robbing and heists can pay more, and can lose you money.
+Robbing and heists can pay more, and can lose you money.
 
 ### Passive income
-Houses, businesses and pets from the shop pay into your bank on the hour. A pet earns only while it is looked after: one that is starving or miserable earns nothing until you feed or walk it. `/economy-info account` shows what each one pays, the total per hour and per day, and when the next payout lands.
+Houses, businesses and pets from the shop pay into your bank on the hour. A pet earns only while it is looked after: one that is starving or miserable earns nothing until you feed or walk it. Income keeps landing for {fact:economy.passiveWindow} after your last economy command, then waits until you play again. `/economy-info account` shows what each one pays, the total per hour and per day, and when the next payout lands.
