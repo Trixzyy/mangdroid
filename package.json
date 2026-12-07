@@ -108,7 +108,6 @@
 		"esbuild": true,
 		"ffmpeg-static": true,
 		"fsevents": true,
-		"unrs-resolver": true,
 		"youtube-dl-exec": true
 	},
 	"dependencies": {
