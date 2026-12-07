@@ -1,13 +1,13 @@
 Contributions are welcome: code, translations, help articles, bug reports and ideas. Start with
-[`docs/contributing.md`](https://github.com/Kkkermit/Testify/blob/main/docs/contributing.md), then
-[`AGENTS.md`](https://github.com/Kkkermit/Testify/blob/main/AGENTS.md), which records how the code is built, the
+[`docs/contributing.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/contributing.md), then
+[`AGENTS.md`](https://github.com/Trixzyy/mangdroid/blob/main/AGENTS.md), which records how the code is built, the
 conventions, and the decisions already made. Both apply to people and coding agents alike.
 
 ## Getting set up
 
 ```bash
-git clone https://github.com/Kkkermit/Testify.git
-cd Testify
+git clone https://github.com/Trixzyy/mangdroid.git
+cd mangdroid
 nvm use                   # Node 24.11 or newer
 npm ci
 npm run setup -- --dev    # writes .env.development for a separate test bot
@@ -42,8 +42,8 @@ that server only.
 | A help article         | `assets/support/*.md`                                                           |
 | Configuration          | `src/config/env.ts`, both `.env*.example` files and `scripts/setupQuestions.ts` |
 
-[The codebase](https://testify.lol/docs/codebase) walks through the layout, and
-[Adding a command](https://testify.lol/docs/adding-a-command) shows a whole command.
+[The codebase](https://bot.mangospaws.com/docs/codebase) walks through the layout, and
+[Adding a command](https://bot.mangospaws.com/docs/adding-a-command) shows a whole command.
 
 ## Translating
 
@@ -51,12 +51,12 @@ that server only.
   key a language is missing.
 - **Discord's command menus** read `assets/locales/commands/<language>.json`. Run `npm run i18n:commands` after
   changing a command, and the suite names every string still to translate.
-- **A new language** is listed in [`docs/contributing.md`](https://github.com/Kkkermit/Testify/blob/main/docs/contributing.md#-translating-the-dashboard).
+- **A new language** is listed in [`docs/contributing.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/contributing.md#-translating-the-dashboard).
 
 ## Good to know
 
 - **Some files are generated.** Never edit `docs/commands.md` by hand: run `npm run docs:commands`.
 - **This wiki is generated too.** It's published from
-  [`docs/wiki/`](https://github.com/Kkkermit/Testify/tree/main/docs/wiki), so change it there with a pull request.
+  [`docs/wiki/`](https://github.com/Trixzyy/mangdroid/tree/main/docs/wiki), so change it there with a pull request.
   Edits made on GitHub's wiki pages are overwritten.
-- **Everybody is held to the [code of conduct](https://github.com/Kkkermit/Testify/blob/main/docs/code-of-conduct.md).**
+- **Everybody is held to the [code of conduct](https://github.com/Trixzyy/mangdroid/blob/main/docs/code-of-conduct.md).**

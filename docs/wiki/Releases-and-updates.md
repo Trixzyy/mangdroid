@@ -4,14 +4,14 @@
 - **A release is a pull request from `develop` into `main`.** Its **Release notes** section becomes the release's
   text.
 - **Merging into `main` publishes it automatically.** CI reads the version from `package.json`, tags it
-  `release/v<version>`, publishes a [GitHub Release](https://github.com/Kkkermit/Testify/releases) with those notes,
+  `release/v<version>`, publishes a [GitHub Release](https://github.com/Trixzyy/mangdroid/releases) with those notes,
   and pushes the Docker image.
 
 Watch the repository for **Releases only** on GitHub to hear about each one.
 
 ## Docker image tags
 
-[`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify) has three kinds of tag:
+[`ghcr.io/trixzyy/mangdroid`](https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid) has three kinds of tag:
 
 | Tag            | What it is                                  |
 | -------------- | ------------------------------------------- |
@@ -44,8 +44,8 @@ database aren't touched. A release that needs anything changed says so under **B
 
 ## Which version is running
 
-- The website's footer and the [status page](https://testify.lol/status) show the running version.
+- The website's footer and the [status page](https://bot.mangospaws.com/status) show the running version.
 - The owner console's **Runtime** tab shows it too, with a link to the releases. The bot never checks for updates
   by itself.
-- The source browser at [testify.lol/source-code](https://testify.lol/source-code) shows the code of the release that's
+- The source browser at [bot.mangospaws.com/source-code](https://bot.mangospaws.com/source-code) shows the code of the release that's
   running.

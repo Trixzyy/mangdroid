@@ -26,8 +26,8 @@ function renderApp() {
 			{
 				element: <Shell />,
 				children: [
-					{ path: "/", Component: screenTitled("First · Testify") },
-					{ path: "/second", Component: screenTitled("Second · Testify") },
+					{ path: "/", Component: screenTitled("First · mangdroid") },
+					{ path: "/second", Component: screenTitled("Second · mangdroid") },
 				],
 			},
 		],
@@ -40,7 +40,7 @@ function renderApp() {
 describe("pageTitle", () => {
 	/** Two tabs on the same screen in different servers are otherwise indistinguishable. */
 	it("puts the server between them when there is one", () => {
-		expect(pageTitle("Levelling", "Testify HQ")).toBe("Levelling · Testify HQ · Testify");
+		expect(pageTitle("Levelling", "Testify HQ")).toBe("Levelling · Testify HQ · mangdroid");
 	});
 });
 
@@ -67,7 +67,7 @@ describe("RouteAnnouncer", () => {
 		await router.navigate("/second");
 
 		await waitFor(() => {
-			expect(screen.getByRole("status", { hidden: true })).toHaveTextContent("Second · Testify");
+			expect(screen.getByRole("status", { hidden: true })).toHaveTextContent("Second · mangdroid");
 		});
 	});
 });

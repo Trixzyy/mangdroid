@@ -2,14 +2,14 @@
 
 # 🎨 Make it your own
 
-**Your copy of Testify, with your name, your links and your prefix, and still easy to update.**
+**Your copy of mangdroid, with your name, your links and your prefix, and still easy to update.**
 
 [What follows by itself](#-what-follows-the-bot-by-itself) · [`testify.config.json`](#️-testifyconfigjson) ·
 [What takes code](#️-what-takes-code) · [Keeping a fork up to date](#-keeping-a-fork-up-to-date)
 
 </div>
 
-Testify is meant to be copied. Most of what makes a copy yours needs no code at all: the bot's name and picture come
+mangdroid is meant to be copied. Most of what makes a copy yours needs no code at all: the bot's name and picture come
 from Discord, `.env` holds the secrets and the switches, and `testify.config.json` holds everything else that a
 person reading your bot sees, from the link to your source code to who people should ask about their data.
 
@@ -34,15 +34,15 @@ npm run setup                                          # answer "Make it your ow
 cp testify.config.example.json testify.config.json     # or copy the example and edit it
 ```
 
-| Key             | What it does                                                                            | When you leave it out         |
-| --------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
-| `repository`    | Your fork on GitHub. The website's source browser shows it; Source code buttons open it | The original repository       |
-| `supportServer` | Where Support buttons lead. `null` hides them, so nobody is sent to somebody else's     | The original's support server |
-| `developer`     | Who `/bot info` names as the developer                                                  | The original author           |
-| `operator`      | Who runs this copy and how to reach them, shown on the privacy notice and the terms     | Nobody is named               |
-| `defaultPrefix` | The prefix a server starts with until it picks its own                                  | `t?`                          |
-| `greetInviter`  | Whether whoever adds the bot to a server gets a getting-started message                 | `true`                        |
-| `theme`         | The default colours of cards and embeds, which a server can change on the dashboard     | The orange-and-gold palette   |
+| Key             | What it does                                                                            | When you leave it out       |
+| --------------- | --------------------------------------------------------------------------------------- | --------------------------- |
+| `repository`    | Your fork on GitHub. The website's source browser shows it; Source code buttons open it | The original repository     |
+| `supportServer` | Where Support buttons lead. `null` hides them, so nobody is sent to somebody else's     | mangdroid's support server  |
+| `developer`     | Who `/bot info` names as the developer                                                  | The original author         |
+| `operator`      | Who runs this copy and how to reach them, shown on the privacy notice and the terms     | Nobody is named             |
+| `defaultPrefix` | The prefix a server starts with until it picks its own                                  | `t?`                        |
+| `greetInviter`  | Whether whoever adds the bot to a server gets a getting-started message                 | `true`                      |
+| `theme`         | The default colours of cards and embeds, which a server can change on the dashboard     | The orange-and-gold palette |
 
 A filled-in one looks like this:
 
@@ -147,7 +147,7 @@ Every release is tagged `release/vX.Y.Z`, and `main` is always the newest releas
 never merge it into a copy people use.
 
 ```bash
-git remote add upstream https://github.com/Kkkermit/Testify.git   # once
+git remote add upstream https://github.com/Trixzyy/mangdroid.git   # once
 git fetch upstream --tags
 git merge release/v2.5.0                                          # the release you want
 npm ci && npm run check
@@ -158,7 +158,7 @@ Merging stays easy when your changes stay in a few places:
 - **Put your settings in `testify.config.json` rather than in code**, and your links never conflict at all.
 - **Add commands as new files** rather than editing the original ones; a new file cannot conflict.
 - **Keep visual changes to `theme.ts` and `index.css`**, so a conflict, when there is one, is in a file you know.
-- **Read a release's "Before you upgrade"** on the [releases page](https://github.com/Kkkermit/Testify/releases)
+- **Read a release's "Before you upgrade"** on the [releases page](https://github.com/Trixzyy/mangdroid/releases)
   before merging it.
 
 Running the published Docker image needs no fork at all: `.env` and `testify.config.json` beside the compose files
@@ -166,6 +166,6 @@ are the whole of your copy, and `TESTIFY_TAG` in `.env` pins the release you run
 
 ## ⚖️ The licence
 
-Testify is MIT-licensed. Use it, change it, rename it and run it as your own; the one condition is that
+mangdroid is MIT-licensed. Use it, change it, rename it and run it as your own; the one condition is that
 [`LICENSE`](../LICENSE), with its copyright notice, stays with every copy you share. Changing `developer` changes who
 `/bot info` names, and leaves that notice where it is.

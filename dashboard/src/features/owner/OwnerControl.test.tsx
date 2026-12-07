@@ -66,7 +66,7 @@ describe("the control tab", () => {
 		await user.click(screen.getByRole("button", { name: /^shut down$/i }));
 
 		expect(await screen.findByText("The host refused that.")).toBeInTheDocument();
-		expect(screen.queryByText(/testify is stopping/i)).toBeNull();
+		expect(screen.queryByText(/mangdroid is stopping/i)).toBeNull();
 	});
 
 	/** Notifications have a tab of their own, so this one stays about the bot itself. */
