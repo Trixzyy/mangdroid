@@ -1,6 +1,6 @@
 # Stage 7: economy rebalance and new content
 
-Status: **design note, waiting for approval.** Nothing here is built yet.
+Status: **approved on 7 December 2026, with Alber's additions in §9.** Nothing here is built yet.
 
 ## 1. The brief, checked against the code
 
@@ -150,6 +150,10 @@ These sit under a new **`/gather`** command, with `fish`, `hunt`, `scout`, `bag`
   Hunger and happiness fall 2 points an hour (they fall 1 today), so a pet wants attention about once a day.
 - **Feeding costs a fixed share of what the pet returns.** Food for a day costs around a tenth of a casual player's
   gain from that pet's boost, so no pet is ever a loss for someone who looks after it.
+- **Pets help a heist.** Each crew member's pet adds to the crew's chance of success while it is looked after:
+  half a percentage point for a common pet, up to 3 points for a legendary, scaled by care like the boost. The total
+  is capped at 70%, so a full crew of happy legendaries wins about +19% of the stake: still worth getting everyone
+  together, but no longer free money.
 - **Epic and legendary pets keep a small allowance** of 100–300 coins an hour, counted as passive income, so nobody
   who bought a Phoenix for its income loses all of it.
 
@@ -187,13 +191,14 @@ The existing pay rate, starting wallet and robbing switch stay as they are.
 | Crime-style command            | Skip      | `/rob` and `/heist` cover it, and it does not fit a family-friendly bot                                                       |
 | Crafting                       | Later     | Bait and treats from scouting give most of the value. Full recipes are a content project                                      |
 | Trading or a marketplace       | Later     | Alt-account farming and scams need moderation tools first. `/transfer` covers gifts                                           |
-| Bounties                       | Skip      | Built on robbery, so it rewards ganging up on one player                                                                      |
+| Bounties                       | **Build** | Asked for by Alber. Designed so a crew can take a share of a bank without picking on new players (§9.2)                       |
 | Seasonal events                | Later     | Needs someone to write content each season. The loot tables leave room for it                                                 |
 
-**Making room under 100 commands.** `/deposit` and `/withdraw` become `/bank deposit` and `/bank withdraw`, and
-`/cooldowns` becomes `/economy-info cooldowns`. The prefix forms (`t?deposit`, `t?dep`, `t?withdraw`,
-`t?cooldowns`) keep working as aliases. That frees two places for **`/gather`** and **`/quests`** (today's quests,
-achievements and prestige). The balance panel's Deposit and Withdraw buttons stay where they are.
+**Making room under 100 commands.** Removing the casino (§9.4) frees one place. `/deposit` and `/withdraw` become
+`/bank deposit` and `/bank withdraw`, and `/cooldowns` becomes `/economy-info cooldowns`, which frees two more. The
+prefix forms (`t?deposit`, `t?dep`, `t?withdraw`, `t?cooldowns`) keep working as aliases. The three places go to
+**`/gather`**, **`/quests`** (today's quests, achievements and prestige) and **`/bounty`**. The balance panel's Deposit
+and Withdraw buttons stay where they are.
 
 ### 5.7 Inflation controls, all together
 
@@ -252,5 +257,80 @@ Each step is its own PR, stacked in order:
    the pet is doing for you.
 4. **feature-19: goals.** `/quests` with daily quests, achievements and prestige, and the dashboard showing a
    member's prestige and achievements.
+5. **feature-20: bounties.** `/bounty`, the Vault Lock and the raid crew (§9.2).
+6. **feature-21: the casino removed** (§9.4). This one goes first if the command places are needed sooner.
+
+The furry pet names (§9.3) land with feature-18, and the changes post (§9.5) with the final stage.
 
 Every step ships with tests, per-server settings where it adds behaviour, and dashboard text in all eight languages.
+
+## 9. Alber's additions
+
+Added after approval, from Alber's reply on 7 December 2026.
+
+### 9.1 Pets boost heists
+
+See §5.3: each crew member's well-kept pet adds to the success chance, capped at 70%.
+
+### 9.2 Bounties
+
+A bounty lets players team up against one rich player's **bank**, which `/rob` never touches.
+
+- **Placing one.** `/bounty place @member amount` takes the amount from the poster's wallet at once (at least 5,000).
+  More bounties on the same person add to the same pot. `/bounty list` shows who is wanted and for how much. The
+  member is told by direct message, and the poster stays anonymous.
+- **Who can be targeted.** Only members worth at least 50,000, so new players are never a target, and nobody more
+  than once in 24 hours. Posters cannot target themselves, and they cannot join the raid on their own bounty.
+- **The raid.** `/bounty raid @member` opens a crew like a heist: 2–5 people for 60 seconds. The target is pinged
+  and has those 60 seconds to use a **Vault Lock**.
+- **Odds.** Success is 35% plus 8 points per crew member, plus the crew's pets, minus the target's guard pet, capped
+  at 75%.
+- **A win** takes 5–10% of the target's bank, capped at 3 times the bounty, split equally. The crew also share the
+  bounty pot.
+- **A loss** costs each raider 10% of their wallet, paid to the target. The pot goes back to the posters, less a 10%
+  fee that disappears, so bounties are a sink.
+- **Protection.** The **Vault Lock** (shop, 15,000) blocks one raid outright when used inside the warning window.
+  The guard pet perk also lowers the crew's chance. A member can hold at most two Vault Locks.
+- **Server control.** Bounties follow the server's existing robbing switch, plus a switch of their own (on by
+  default) on `/economy settings` and the dashboard. The bounty, the raid and the pay-outs are all atomic, like
+  heist stakes.
+
+### 9.3 Furry pet names
+
+The ids stay the same, so every stored pet keeps working. Only the name, emoji and description change. A pet still
+called its old species name (the stored name was never changed) takes the new one. A pet its owner renamed keeps
+its name.
+
+| Rarity    | Was                                           | Becomes                                                       |
+| --------- | --------------------------------------------- | ------------------------------------------------------------- |
+| Common    | Hamster, Goldfish, Guinea Pig, Budgie, Turtle | Fennec 🦊, Bunny 🐰, Raccoon 🦝, Otter 🦦, Red Panda 🐼       |
+| Uncommon  | Rabbit, Ferret, Cockatiel, Hedgehog, Gecko    | Fox 🦊, Skunk 🦨, Deer 🦌, Hyena 🐾, Kobold 🦎                |
+| Rare      | Cat, Dog, Parrot, Snake, Fox                  | Lynx 🐈, Husky 🐕, Gryphon 🦅, Naga 🐍, Kitsune 🦊            |
+| Epic      | Monkey, Penguin, Panda, Koala, Wolf           | Sergal 🦈, Avali 🐦, Snow Leopard 🐆, Wyvern 🐲, Dire Wolf 🐺 |
+| Legendary | Lion, Tiger, Dragon, Unicorn, Phoenix         | Lion 🦁, Protogen 🤖, Dragon 🐉, Kirin 🦄, Phoenix 🔥         |
+
+Protogen, Sergal and Avali are open species, which anyone may use. Closed species, whose creators control who uses
+them (Synths and Dutch Angel Dragons, for example), are left out on purpose.
+
+### 9.4 The casino goes
+
+The casino is switched off in production and will not be used, so it is removed entirely: `/casino`, its buttons,
+`src/lib/casino`, its animations, its dashboard screen, its help articles, its privacy lines and its feature entry.
+
+- **Money first.** Before the code goes, a one-off step at start-up refunds every stake still held in an open hand
+  or roulette round. Without it, those stakes would vanish.
+- **Collections left in place.** The four collections (`casinohands`, `casinostats`, `casinosettings` and
+  `rouletterounds`) are left alone, not dropped. `npm run db:wipe` lists them for anyone who wants them gone.
+- **The model barely moves.** The casino was a small sink (its 3–6% edge), and the bounty fee and tool wear more
+  than replace it.
+
+### 9.5 A changes post
+
+When Stage 7 is built, a page in `docs/` (and so on the website's docs) presents the changes two ways:
+
+- **A plain summary** of what is new and what changed for players and server owners.
+- **A nerd view** with every number: each command's payouts and cooldowns, each tool's uses and expected return,
+  each pet's boost, perk and food cost, each property's income and payback, the heist and bounty odds, and every
+  server setting with what it scales.
+
+The tables are generated from the constants by a script, so the page cannot drift from the code.
