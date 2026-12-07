@@ -1,4 +1,4 @@
-The dashboard is a website for setting Testify up without typing commands. There's a screen for nearly everything the
+The dashboard is a website for setting mangdroid up without typing commands. There's a screen for nearly everything the
 bot does, and every change there is the same change the matching command makes.
 
 ## Opening it
@@ -81,10 +81,10 @@ The dashboard is off by default, so a bot-only install needs none of this. It ta
 
 Add your base URL with `/api/auth/callback` on the end as a redirect on that same OAuth2 page. Before you put it on
 the internet, read
-[If you put it on the internet](https://github.com/Kkkermit/Testify/blob/main/README.md#if-you-put-it-on-the-internet):
+[If you put it on the internet](https://github.com/Trixzyy/mangdroid/blob/main/README.md#if-you-put-it-on-the-internet):
 the defaults assume it stays on your own machine. [Self-hosting](Self-hosting) covers the rest of the setup.
 
 ## Working on the dashboard's code
 
-[`docs/dashboard/guide.md`](https://github.com/Kkkermit/Testify/blob/main/docs/dashboard/guide.md) is the practical
+[`docs/dashboard/guide.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/dashboard/guide.md) is the practical
 guide: the layout, the components, and the edits a new screen takes. See [Contributing](Contributing) too.

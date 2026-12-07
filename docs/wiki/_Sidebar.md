@@ -2,7 +2,7 @@
 
 **Using it**
 
-- [Using Testify](Using-Testify)
+- [Using mangdroid](Using-mangdroid)
 - [The dashboard](The-dashboard)
 - [Commands](Commands)
 - [Help and troubleshooting](Help-and-troubleshooting)
@@ -22,5 +22,4 @@
 - [Website](https://testify.lol/)
 - [Dashboard](https://testify.lol/guilds)
 - [Status](https://testify.lol/status)
-- [Support server](https://discord.gg/xcMVwAVjSD)
-- [Releases](https://github.com/Kkkermit/Testify/releases)
+- [Releases](https://github.com/Trixzyy/mangdroid/releases)

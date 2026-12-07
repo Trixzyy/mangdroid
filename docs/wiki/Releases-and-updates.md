@@ -4,14 +4,14 @@
 - **A release is a pull request from `develop` into `main`.** Its **Release notes** section becomes the release's
   text.
 - **Merging into `main` publishes it automatically.** CI reads the version from `package.json`, tags it
-  `release/v<version>`, publishes a [GitHub Release](https://github.com/Kkkermit/Testify/releases) with those notes,
+  `release/v<version>`, publishes a [GitHub Release](https://github.com/Trixzyy/mangdroid/releases) with those notes,
   and pushes the Docker image.
 
 Watch the repository for **Releases only** on GitHub to hear about each one.
 
 ## Docker image tags
 
-[`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify) has three kinds of tag:
+[`ghcr.io/trixzyy/mangdroid`](https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid) has three kinds of tag:
 
 | Tag            | What it is                                  |
 | -------------- | ------------------------------------------- |

@@ -1,8 +1,8 @@
 {
 	"$schema": "./testify.config.schema.json",
-	"repository": "https://github.com/Kkkermit/Testify",
-	"supportServer": "https://discord.gg/xcMVwAVjSD",
-	"developer": "Kkermit",
+	"repository": "https://github.com/Trixzyy/mangdroid",
+	"supportServer": null,
+	"developer": "Trixzyy",
 	"operator": null,
 	"defaultPrefix": "t?",
 	"greetInviter": true

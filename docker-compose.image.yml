@@ -7,5 +7,5 @@
 services:
   bot:
     build: !reset null
-    image: ghcr.io/kkkermit/testify:${TESTIFY_TAG:-latest}
+    image: ghcr.io/trixzyy/mangdroid:${TESTIFY_TAG:-latest}
     pull_policy: always

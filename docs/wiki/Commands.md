@@ -1,6 +1,6 @@
 ## Every command, two ways
 
-Every Testify command works as a slash command and as a prefix command:
+Every mangdroid command works as a slash command and as a prefix command:
 
 ```text
 /ban user:@someone reason:spamming
@@ -17,7 +17,7 @@ t?ban @someone spamming
 
 - **In Discord:** `/help` lists every command by category, and `/help` with a command's name explains it.
 - **The full list:** [testify.lol/docs/commands](https://testify.lol/docs/commands), or
-  [`docs/commands.md`](https://github.com/Kkkermit/Testify/blob/main/docs/commands.md) in the repository. It's
+  [`docs/commands.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/commands.md) in the repository. It's
   generated from the code, so it always matches the bot.
 - **On the dashboard:** [Commands](https://testify.lol/commands), searchable, and each server's **Commands** screen,
   where single commands can be switched off.

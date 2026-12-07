@@ -5,11 +5,10 @@
    [Guides](https://testify.lol/docs/guides).
 2. **Check the status page.** [testify.lol/status](https://testify.lol/status) says whether the public bot is up, and
    shows 30 days of history.
-3. **Ask a person** in the [support server](https://discord.gg/xcMVwAVjSD).
-4. **Report a bug or ask for a feature** with `/bug-report` or `/suggest` in Discord, or
-   [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose) on GitHub.
-5. **Found a security problem?** Report it privately, as
-   [`docs/security.md`](https://github.com/Kkkermit/Testify/blob/main/docs/security.md) describes, never in a public
+3. **Report a bug or ask for a feature** with `/bug-report` or `/suggest` in Discord, or
+   [open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose) on GitHub.
+4. **Found a security problem?** Report it privately, as
+   [`docs/security.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/security.md) describes, never in a public
    issue.
 
 When something goes wrong unexpectedly, the bot's reply includes a short reference code. Put it in your report, so
@@ -40,9 +39,9 @@ the failure can be found in the logs.
 | Cards render with no text on them        | You're in a container without fonts: use the repository's `Dockerfile`               |
 | `Sign in to confirm you're not a bot`    | YouTube is refusing your host. Update yt-dlp, or set `/play` to SoundCloud only      |
 
-More in the README's [FAQ](https://github.com/Kkkermit/Testify/blob/main/README.md#-faq) and
-[troubleshooting table](https://github.com/Kkkermit/Testify/blob/main/README.md#-troubleshooting), and in
-[`docs/hosting.md`](https://github.com/Kkkermit/Testify/blob/main/docs/hosting.md).
+More in the README's [FAQ](https://github.com/Trixzyy/mangdroid/blob/main/README.md#-faq) and
+[troubleshooting table](https://github.com/Trixzyy/mangdroid/blob/main/README.md#-troubleshooting), and in
+[`docs/hosting.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/hosting.md).
 
 **Leaked a token?** Reset it straight away under **Developer Portal → your application → Bot → Reset Token**, then
 update your `.env`. Deleting a commit isn't enough: treat anything pushed to GitHub as public for good.

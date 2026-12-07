@@ -1,6 +1,6 @@
-Short write-ups of how parts of Testify are built and why, each with the code it describes. They're on the website's
+Short write-ups of how parts of mangdroid are built and why, each with the code it describes. They're on the website's
 docs under **How it works**, and in the repository under
-[`docs/articles/`](https://github.com/Kkkermit/Testify/tree/main/docs/articles).
+[`docs/articles/`](https://github.com/Trixzyy/mangdroid/tree/main/docs/articles).
 
 | Article                                                                                               | What it covers                                                                            |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -20,11 +20,11 @@ docs under **How it works**, and in the repository under
 - **Layers by job.** Commands and buttons answer people, `src/lib/` holds the rules, and
   `src/database/repositories/` holds every query.
 
-The README's [How it fits together](https://github.com/Kkkermit/Testify/blob/main/README.md#️-how-it-fits-together)
+The README's [How it fits together](https://github.com/Trixzyy/mangdroid/blob/main/README.md#️-how-it-fits-together)
 has the diagram, and [The codebase](https://testify.lol/docs/codebase) the full tour.
 
 ## Why it's built this way
 
-[`AGENTS.md`](https://github.com/Kkkermit/Testify/blob/main/AGENTS.md) records each decision and the reason for it:
+[`AGENTS.md`](https://github.com/Trixzyy/mangdroid/blob/main/AGENTS.md) records each decision and the reason for it:
 §21 lists the decisions already made, and §22 the defects in the original JavaScript bot that the conventions exist
 to prevent.

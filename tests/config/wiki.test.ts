@@ -5,7 +5,7 @@ import { INVITE_PERMISSIONS } from "@testify/shared";
 /** The wiki lives outside the repository once published, so nothing else would notice a link it carries go stale. */
 const ROOT = resolve(__dirname, "../..");
 const WIKI = join(ROOT, "docs/wiki");
-const REPOSITORY = /^https:\/\/github\.com\/Kkkermit\/Testify\/(?:blob|tree)\/main\/([^#]+)(?:#(.+))?$/;
+const REPOSITORY = /^https:\/\/github\.com\/Trixzyy\/mangdroid\/(?:blob|tree)\/main\/([^#]+)(?:#(.+))?$/;
 const SITE = /^https:\/\/testify\.lol(\/[^#]*)?$/;
 const INVITE = "https://discord.com/oauth2/authorize?";
 const WIKI_PAGE = /^([A-Za-z][\w-]*)?(?:#(.+))?$/;

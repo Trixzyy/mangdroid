@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# Testify — the bot, and the dashboard it serves from the same process.
-# Build:  docker build -t testify .
+# mangdroid — the bot, and the dashboard it serves from the same process.
+# Build:  docker build -t mangdroid .
 # Run:    docker compose up -d      (see docker-compose.yml and docs/hosting.md)
-# Or skip the build: every release is published as ghcr.io/kkkermit/testify for amd64 and arm64.
+# Or skip the build: every release is published as ghcr.io/trixzyy/mangdroid for amd64 and arm64.
 
 ARG NODE_VERSION=24-bookworm-slim
 

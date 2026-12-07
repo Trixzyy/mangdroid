@@ -1,19 +1,10 @@
-<!--     ████████╗███████╗███████╗████████╗██╗███████╗██╗   ██╗
-         ╚══██╔══╝██╔════╝██╔════╝╚══██╔══╝██║██╔════╝╚██╗ ██╔╝
-            ██║   █████╗  ███████╗   ██║   ██║█████╗   ╚████╔╝
-            ██║   ██╔══╝  ╚════██║   ██║   ██║██╔══╝    ╚██╔╝
-            ██║   ███████╗███████║   ██║   ██║██║        ██║
-            ╚═╝   ╚══════╝╚══════╝   ╚═╝   ╚═╝╚═╝        ╚═╝    -->
-
-<img align="center" alt="Testify: the all-in-one Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png">
+<img align="center" alt="mangdroid: the all-in-one Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png">
 
 <p align="center">
-  <a href="https://github.com/Kkkermit/Testify/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kkkermit/Testify/ci.yml?style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
-  <a href="https://github.com/Kkkermit/Testify/releases"><img alt="Latest release" src="https://img.shields.io/github/package-json/v/Kkkermit/Testify?style=for-the-badge&label=release&color=8b5cf6"></a>
+  <a href="https://github.com/Trixzyy/mangdroid/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Trixzyy/mangdroid/ci.yml?style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/Trixzyy/mangdroid/releases"><img alt="Latest release" src="https://img.shields.io/github/package-json/v/Trixzyy/mangdroid?style=for-the-badge&label=release&color=8b5cf6"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge"></a>
-  <a href="https://github.com/Kkkermit/Testify/pkgs/container/testify"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
-  <a href="https://github.com/Kkkermit/Testify/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Kkkermit/Testify?style=for-the-badge&logo=github"></a>
-  <a href="https://discord.gg/xcMVwAVjSD"><img alt="Support server on Discord" src="https://img.shields.io/badge/support-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+  <a href="https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
 </p>
 
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
@@ -31,16 +22,8 @@ and games — plus a web dashboard. Every command works as <code>/ban</code> <st
   <a href="#-see-it-in-discord"><strong>Screenshots</strong></a> ·
   <a href="#️-the-web-dashboard"><strong>Dashboard</strong></a> ·
   <a href="docs/README.md"><strong>Docs</strong></a> ·
-  <a href="docs/articles/README.md"><strong>How it works</strong></a> ·
-  <a href="https://discord.gg/xcMVwAVjSD"><strong>Support</strong></a>
+  <a href="docs/articles/README.md"><strong>How it works</strong></a>
 </p>
-
-<p align="center">
-  <a href="https://discord.com/oauth2/authorize?client_id=1211784897627168778&permissions=1374821936374&scope=bot+applications.commands"><img alt="Invite Testify to your server" src="https://img.shields.io/badge/Invite_Testify-to_your_server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://buymeacoffee.com/kkermit"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy_me_a_coffee-support_the_project-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
-</p>
-
-<p align="center"><sub>⭐ If Testify saves you time, a star on GitHub is the easiest way to help other people find it.</sub></p>
 
 <details>
 <summary><strong>📑 Table of contents</strong></summary>
@@ -63,14 +46,9 @@ and games — plus a web dashboard. Every command works as <code>/ban</code> <st
 - [🩺 Troubleshooting](#-troubleshooting)
 - [📚 Documentation](#-documentation)
 - [🤝 Contributing](#-contributing)
-- [💛 Support](#-support)
 - [⚖️ License](#️-license)
 
 </details>
-
-> [!TIP]
-> ⭐ **If Testify is useful to you, or you have borrowed any of its code, please leave a star.** It tells us the
-> project is worth continuing.
 
 ---
 
@@ -249,7 +227,7 @@ same gates and run the same code; the dashboard is a third surface onto the same
 | 25.x             | ✅ Supported       | Works, but not what CI runs                  |
 
 > [!IMPORTANT]
-> Testify requires **Node 24.11 or newer**. If you are stuck on an older version, use
+> mangdroid requires **Node 24.11 or newer**. If you are stuck on an older version, use
 > [nvm](https://github.com/nvm-sh/nvm) — the repo ships a `.nvmrc`, so `nvm use` picks the right version
 > automatically.
 
@@ -269,8 +247,8 @@ Already have Node 24 and a MongoDB connection string? You are five commands away
 > token ever reaches somewhere public, reset it immediately in the Developer Portal.
 
 ```bash
-git clone https://github.com/Kkkermit/Testify.git
-cd Testify
+git clone https://github.com/Trixzyy/mangdroid.git
+cd mangdroid
 npm ci                   # installs exactly what the lockfile says
 npm run setup -- --dev   # asks for your token, client ID, owner ID and database URL
 npm run dev              # starts the bot, restarting whenever you save a file
@@ -318,7 +296,7 @@ and `npm start`. No token or database yet? The next section walks through both f
 <details open>
 <summary><strong>4. Get a database</strong></summary>
 
-Testify keeps everything in MongoDB 7.0 or newer. The free tier is plenty.
+mangdroid keeps everything in MongoDB 7.0 or newer. The free tier is plenty.
 
 1. Sign up at [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register).
 2. Create a **free M0 cluster**.
@@ -412,7 +390,7 @@ If one is missing, `/music status` says which, and:
 npm run music:setup
 ```
 
-fetches yt-dlp into `bin/`. Testify looks in `MUSIC_YTDLP_PATH` / `MUSIC_FFMPEG_PATH`, then your `PATH`, then the
+fetches yt-dlp into `bin/`. mangdroid looks in `MUSIC_YTDLP_PATH` / `MUSIC_FFMPEG_PATH`, then your `PATH`, then the
 npm package, then `bin/` — and for yt-dlp **the newest copy that runs wins**, wherever it lives, because a stale
 extractor is the commonest way music breaks. Set the variables only to force a specific build.
 
@@ -449,7 +427,7 @@ lives in a named volume and survives a restart. FFmpeg and yt-dlp are installed 
 nothing to configure — on Railway too.
 
 **Or skip the build.** Every release is published for `amd64` and `arm64` as
-[`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify):
+[`ghcr.io/trixzyy/mangdroid`](https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.image.yml up -d
@@ -633,7 +611,7 @@ With the dashboard on, the landing page's main button signs you in, and one addr
 
 ## 🖥️ The web dashboard
 
-Testify ships an optional web dashboard with **a screen for nearly everything the bot does**, signed in with
+mangdroid ships an optional web dashboard with **a screen for nearly everything the bot does**, signed in with
 Discord and served **from inside the bot process** — no second service to deploy and no API key to manage.
 
 > [!NOTE]
@@ -900,13 +878,13 @@ The colours and links live in `src/config/theme.ts`.
 | `Sign in to confirm you're not a bot`            | YouTube is refusing the host. Update yt-dlp, or set `/play` to SoundCloud only                          |
 | `ECANCELED`, or the dev bot restarts on its own  | The project is in a synced folder, such as an iCloud Desktop. Move it, or rename it to end in `.nosync` |
 
-Still stuck? [Ask in Discord](https://discord.gg/xcMVwAVjSD) or
-[open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).
+Still stuck?
+[Open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose).
 
 ## 📚 Documentation
 
 Everything written down lives in [`docs/`](docs/README.md), which has an index pointing at the right file for
-what you are doing. The [wiki](https://github.com/Kkkermit/Testify/wiki) is a map of all of it: where to start, the
+what you are doing. The [wiki](https://github.com/Trixzyy/mangdroid/wiki) is a map of all of it: where to start, the
 dashboard's screens, and where each thing lives.
 
 | Document                                                | For                                                      |
@@ -933,29 +911,9 @@ npm run commit    # guided commit message in the project's format
 [`docs/contributing.md`](docs/contributing.md) has the full guide. New logic needs a test — the suite has a 75%
 coverage floor, and CI enforces it on every push.
 
-<p align="center">
-  <a href="https://github.com/Kkkermit/Testify/graphs/contributors">
-    <img alt="Everybody who has contributed to Testify" src="https://contrib.rocks/image?repo=Kkkermit/Testify" />
-  </a>
-  <br><sub>Thank you to everybody who has contributed to Testify.</sub>
-</p>
-
-## 💛 Support
-
-Join us on [Discord](https://discord.gg/xcMVwAVjSD) for help, questions, or just to say hello. If Testify has been
-useful to you, a [coffee](https://buymeacoffee.com/kkermit) keeps it going.
-
-<div align="center">
- <a href="https://www.star-history.com/#Kkkermit/Testify&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
-    <img alt="Star history chart" src="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
-  </picture>
- </a>
-</div>
-
 ## ⚖️ License
+
+mangdroid is built on [Testify](https://github.com/Kkkermit/Testify), the open-source bot by Kkermit.
 
 Copyright (c) 2024-2026 Kkermit (Kkermit on Discord, [Kkkermit](https://github.com/Kkkermit) on GitHub).
 

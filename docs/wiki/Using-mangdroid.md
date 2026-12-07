@@ -50,7 +50,7 @@ comes in the same eight. See [the bot in your language](https://testify.lol/docs
 ## Your data
 
 - **What's stored, and for how long:** the [privacy notice](https://testify.lol/privacy) and
-  [what Testify stores about you](https://testify.lol/docs/guides/privacy).
+  [what mangdroid stores about you](https://testify.lol/docs/guides/privacy).
 - **Delete it:** `/delete-my-data` in Discord, or **Your data** on your dashboard
   [account page](https://testify.lol/account). It deletes what the bot keeps about you in every server, straight
   away. Moderation records about you, such as warnings, are kept, because they protect the servers you're in.
