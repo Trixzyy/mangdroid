@@ -19,6 +19,10 @@ export interface ServerTuning {
 	robbing: boolean;
 	xpRate: TuningRate;
 	xpCooldownSeconds: XpCooldown;
+	/** How long every economy cooldown lasts, as a share of the bot's own: 50 is twice as fast. */
+	paceRate: TuningRate;
+	/** Houses, businesses and pet allowances. */
+	passiveRate: TuningRate;
 }
 
 /** The bot's own numbers, which a server with no record plays by. */
@@ -28,6 +32,8 @@ export const DEFAULT_TUNING: ServerTuning = {
 	robbing: true,
 	xpRate: 100,
 	xpCooldownSeconds: 60,
+	paceRate: 100,
+	passiveRate: 100,
 };
 
 const rate = z.union(TUNING_RATES.map((value) => z.literal(value)));
@@ -40,6 +46,8 @@ export const tuningPatch = z
 		robbing: z.boolean().optional(),
 		xpRate: rate.optional(),
 		xpCooldownSeconds: cooldown.optional(),
+		paceRate: rate.optional(),
+		passiveRate: rate.optional(),
 	})
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
 
@@ -60,6 +68,8 @@ export function tuningOf(stored: Partial<Record<keyof ServerTuning, unknown>> | 
 		robbing: typeof stored?.robbing === "boolean" ? stored.robbing : DEFAULT_TUNING.robbing,
 		xpRate: pick(TUNING_RATES, stored?.xpRate, DEFAULT_TUNING.xpRate),
 		xpCooldownSeconds: pick(XP_COOLDOWN_SECONDS, stored?.xpCooldownSeconds, DEFAULT_TUNING.xpCooldownSeconds),
+		paceRate: pick(TUNING_RATES, stored?.paceRate, DEFAULT_TUNING.paceRate),
+		passiveRate: pick(TUNING_RATES, stored?.passiveRate, DEFAULT_TUNING.passiveRate),
 	};
 }
 
@@ -67,4 +77,9 @@ export function tuningOf(stored: Partial<Record<keyof ServerTuning, unknown>> | 
 export function atRate(amount: number, rate: number): number {
 	if (amount <= 0) return amount;
 	return Math.max(1, Math.round((amount * rate) / 100));
+}
+
+/** A cooldown at a server's pace, in milliseconds. */
+export function atPace(ms: number, paceRate: number): number {
+	return Math.round((ms * paceRate) / 100);
 }

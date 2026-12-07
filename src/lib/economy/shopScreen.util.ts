@@ -1,4 +1,5 @@
 import { ButtonStyle } from "discord.js";
+import { ECONOMY } from "@config/constants";
 import { customId } from "@core/button";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
@@ -14,7 +15,8 @@ import {
 	type RoleForSale,
 } from "@lib/economy/economy.types";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
-import { BUSINESSES, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
+import { BUSINESSES, findBusiness, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
 import { capitalise, formatNumber } from "@lib/format/format.util";
 
 /** The shop, as a drill-down rather than a list of IDs to copy. */
@@ -104,6 +106,8 @@ export interface Entry {
 	/** Already yours, and sellable — the button becomes Sell rather than Buy. */
 	owned?: boolean;
 	refund?: number;
+	/** Sells back for its whole price, in the month after the rebalance. */
+	fullRefund?: boolean;
 }
 
 function petEntry(pet: PetSpecies, balances: Balances): Entry {
@@ -116,6 +120,12 @@ function petEntry(pet: PetSpecies, balances: Balances): Entry {
 		detail: `Feeding costs **${formatNumber(pet.feedCost)}** · Earns **${formatNumber(pet.incomeBonus)}**/hour while looked after`,
 		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
 	};
+}
+
+/** A property already theirs: offered for sale at what it sells back for, which is 60% unless the full month applies. */
+function ownedEntry(balances: Balances, id: string, fallback: number): Pick<Entry, "owned" | "refund" | "fullRefund"> {
+	const back = balances.sellBack?.[id];
+	return { owned: true, refund: back?.refund ?? fallback, ...(back?.full === true ? { fullRefund: true } : {}) };
 }
 
 /** Everything on sale in one section, already annotated with what you cannot buy. */
@@ -132,7 +142,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 					price: house.price,
 					description: house.description,
 					detail: `Passive income **${formatNumber(house.income)}/hour**`,
-					...(isMine ? { owned: true, refund: Math.floor(house.price / 2) } : {}),
+					...(isMine ? ownedEntry(balances, house.id, house.price) : {}),
 					...(balances.ownsHouse && !isMine ? { blocked: "You already own a house. Sell it first." } : {}),
 				};
 			});
@@ -145,7 +155,9 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 				price: business.price,
 				description: business.description,
 				detail: `Passive income **${formatNumber(business.income)}/hour**`,
-				...(balances.ownedBusinessIds.includes(business.id) ? { blocked: "You already own this." } : {}),
+				...(balances.ownedBusinessIds.includes(business.id)
+					? ownedEntry(balances, business.id, Math.floor(business.price * ECONOMY.sellBackShare))
+					: {}),
 			}));
 
 		case "jobs": {
@@ -341,15 +353,23 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 	);
 }
 
-/** Selling asks first, because it pays back half and cannot be undone. */
+/** Selling asks first, because it pays back less than it cost and cannot be undone. */
 export function sellConfirmScreen(
 	entry: Entry,
 	balances: Balances,
 	ownerId: string,
 	state: ShopState = { section: "houses" },
 ): ContainerMessage {
-	const houses: ShopState = { section: "houses", ...origin(state) };
+	const houses: ShopState = {
+		section: state.section === "businesses" ? "businesses" : "houses",
+		...(state.section === "businesses" ? { selectedId: entry.id } : {}),
+		...origin(state),
+	};
 	const refund = entry.refund ?? 0;
+	const share =
+		entry.fullRefund === true
+			? `the whole price, for ${String(DAYS_OF_FULL_SELL_BACK)} days after the economy update`
+			: `${String(Math.round(ECONOMY.sellBackShare * 100))}%`;
 
 	return containerMessage(
 		container({
@@ -357,7 +377,7 @@ export function sellConfirmScreen(
 			parts: [
 				text(
 					`## ${entry.emoji} Sell ${entry.name}?\n` +
-						`You paid **${formatNumber(entry.price)}** and get **${formatNumber(refund)}** back — half.\n` +
+						`It costs **${formatNumber(entry.price)}** and you get **${formatNumber(refund)}** back: ${share}.\n` +
 						`-# Wallet after selling: **${formatNumber(balances.wallet + refund)}**`,
 				),
 				divider(),
@@ -388,7 +408,24 @@ export function shopScreen(state: ShopState, balances: Balances, ownerId: string
 }
 
 /** What the shop needs to know about a person to price and enable its buttons; roles come from the server. */
-export function balancesOf(account: EconomyAccount, rolesForSale: RoleForSale[] = []): Balances {
+export function balancesOf(
+	account: EconomyAccount,
+	rolesForSale: RoleForSale[] = [],
+	now: number = Date.now(),
+): Balances {
+	const sellBacks: Record<string, SellBack> = {};
+	if (account.house !== null) {
+		sellBacks[account.house.houseId] = sellBack(
+			account.house.value,
+			account.house.purchasedAt,
+			account.convertedAt,
+			now,
+		);
+	}
+	for (const owned of account.businesses) {
+		const price = findBusiness(owned.businessId)?.price ?? 0;
+		sellBacks[owned.businessId] = sellBack(price, owned.purchasedAt, account.convertedAt, now);
+	}
 	return {
 		wallet: account.wallet,
 		ownsHouse: account.house !== null,
@@ -398,5 +435,6 @@ export function balancesOf(account: EconomyAccount, rolesForSale: RoleForSale[] 
 		job: account.job,
 		hasPet: account.pet !== null,
 		rolesForSale,
+		sellBack: sellBacks,
 	};
 }

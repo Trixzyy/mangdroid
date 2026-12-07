@@ -3,7 +3,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { findAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
-import { balancePanel, dailyReady } from "@lib/economy";
+import { balancePanel, dailyReadyIn } from "@lib/economy";
 
 export default defineCommand({
 	name: "balance",
@@ -38,7 +38,7 @@ export default defineCommand({
 					username: target.username,
 					avatarUrl: target.displayAvatarURL(),
 					own: target.id === interaction.user.id,
-					dailyReady: dailyReady(account.lastDaily),
+					dailyReady: await dailyReadyIn(guild.id, account.lastDaily),
 				},
 				interaction.user.id,
 			),

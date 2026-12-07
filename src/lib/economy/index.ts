@@ -12,6 +12,7 @@ export * from "./memberActions.util";
 export * from "./moneyPanel.util";
 export * from "./passiveIncome.util";
 export * from "./pets.util";
+export * from "./rewards.util";
 export * from "./robbery.util";
 export * from "./shop.util";
 export * from "./shopScreen.util";

@@ -43,15 +43,16 @@ describe("the tuning routes", () => {
 	/** Only the rates the panel offers can be stored, so a hand-written request cannot hand out 1,000% pay. */
 	it("refuses a rate no list offers, and a starting wallet past the cap", async () => {
 		expect((await patch({ payRate: 1_000 })).status).toBe(400);
+		expect((await patch({ paceRate: 10 })).status).toBe(400);
 		expect((await patch({ startingWallet: 1_000_000 })).status).toBe(400);
 		expect((await patch({})).status).toBe(400);
 		expect(saveTuning).not.toHaveBeenCalled();
 	});
 
 	it("saves a rate the list offers and answers with the whole record", async () => {
-		const response = await patch({ xpRate: 200 });
+		const response = await patch({ xpRate: 200, paceRate: 50, passiveRate: 150 });
 
 		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ ...DEFAULT_TUNING, xpRate: 200 });
+		expect(await response.json()).toEqual({ ...DEFAULT_TUNING, xpRate: 200, paceRate: 50, passiveRate: 150 });
 	});
 });

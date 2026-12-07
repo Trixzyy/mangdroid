@@ -50,6 +50,21 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 				control: rateSelect("pay", tuning.payRate, ownerId, (rate) => `${String(rate)}% of the usual pay`),
 			},
 			{
+				label: "Cooldowns",
+				hint: "How long every economy cooldown lasts. 50% is twice as fast.",
+				control: rateSelect("pace", tuning.paceRate, ownerId, (rate) => `${String(rate)}% of the usual wait`),
+			},
+			{
+				label: "Passive income",
+				hint: "Scales what houses, businesses and pets pay each hour.",
+				control: rateSelect(
+					"passive",
+					tuning.passiveRate,
+					ownerId,
+					(rate) => `${String(rate)}% of the usual passive income`,
+				),
+			},
+			{
 				label: "XP",
 				hint: "Scales the XP each message earns, before any boost role.",
 				control: rateSelect("xp", tuning.xpRate, ownerId, (rate) => `${String(rate)}% of the usual XP`),

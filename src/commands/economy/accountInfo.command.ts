@@ -1,5 +1,6 @@
 import { defineCommand, inGuild } from "@core/command";
 import { getGuildTotals, requireAccount } from "@database/repositories/economyRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { decayValue, incomeText, petStatus } from "@lib/economy";
 import { discordTime, formatNumber, mentionOf } from "@lib/format";
@@ -57,7 +58,6 @@ export default defineCommand({
 									value: `\u2705 ${account.heistSuccess} \u00b7 \u274c ${account.heistFailed}`,
 									inline: true,
 								},
-								{ name: "Times gambled", value: formatNumber(account.gambled), inline: true },
 								{
 									name: "House",
 									value: account.house ? `${account.house.emoji} ${account.house.name}` : "None",
@@ -69,7 +69,11 @@ export default defineCommand({
 									inline: true,
 								},
 								{ name: "Pet", value: petLine, inline: true },
-								{ name: "Passive income", value: incomeText(account), inline: false },
+								{
+									name: "Passive income",
+									value: incomeText(account, Date.now(), (await getTuning(guild.id)).passiveRate),
+									inline: false,
+								},
 								{
 									name: "Inventory",
 									value: account.inventory.length === 0 ? "Empty" : `${String(account.inventory.length)} kinds of item`,

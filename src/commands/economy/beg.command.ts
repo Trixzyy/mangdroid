@@ -1,5 +1,4 @@
-import { randomInt } from "node:crypto";
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import {
@@ -10,8 +9,8 @@ import {
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
+import { begPay, cooldownOf } from "@lib/economy";
 import { formatDuration, formatNumber } from "@lib/format";
-import { atRate } from "@testify/shared";
 
 export default defineCommand({
 	name: "beg",
@@ -23,10 +22,12 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
+		const tuning = await getTuning(guild.id);
+		const wait = cooldownOf("beg", tuning);
 		const now = Date.now();
 
 		if (account.lastBegged !== null) {
-			const readyAt = account.lastBegged.getTime() + ECONOMY_COOLDOWNS.beg;
+			const readyAt = account.lastBegged.getTime() + wait;
 			if (now < readyAt) {
 				throw new UserFacingError(`Give it a rest. Try again in **${formatDuration(readyAt - now)}**.`);
 			}
@@ -36,7 +37,8 @@ export default defineCommand({
 			throw new UserFacingError("You only just asked. Give it a few minutes.");
 		}
 
-		const amount = atRate(randomInt(ECONOMY.begMin, ECONOMY.begMax + 1), (await getTuning(guild.id)).payRate);
+		const wealthy = account.wallet + account.bank >= ECONOMY.begWealthLine;
+		const amount = begPay(account.wallet + account.bank, Math.random(), tuning.payRate);
 		if (amount > 0) await adjustWallet(guild.id, interaction.user.id, amount);
 		await incrementCounters(guild.id, interaction.user.id, { begged: 1 });
 
@@ -48,8 +50,10 @@ export default defineCommand({
 					description:
 						amount > 0
 							? `Someone took pity on you and handed over **${formatNumber(amount)}**.`
-							: "Nobody gave you anything. Better luck next time.",
-					footer: `You can beg again in ${formatDuration(ECONOMY_COOLDOWNS.beg)}.`,
+							: wealthy
+								? `Nobody gives spare change to someone with **${formatNumber(ECONOMY.begWealthLine)}** or more. Try \`/work\` instead.`
+								: "Nobody gave you anything. Better luck next time.",
+					footer: `You can beg again in ${formatDuration(wait)}.`,
 				}),
 			],
 		});

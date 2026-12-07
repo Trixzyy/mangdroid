@@ -1,6 +1,10 @@
 import { describeWithMongo } from "../helpers/mongo";
 import { ECONOMY } from "@config/constants";
+import { Economy } from "@database/models/economy.schema";
 import {
+	ECONOMY_VERSION,
+	incomeEarners,
+	markEconomyActive,
 	addBusiness,
 	adjustBank,
 	adjustWallet,
@@ -252,5 +256,68 @@ describeWithMongo("economyRepository", () => {
 			expect(await getEconomyRank(GUILD, BOB, "wallet")).toBe(1);
 			expect(await getEconomyRank(GUILD, ALICE, "wallet")).toBe(2);
 		});
+	});
+});
+
+describeWithMongo("the rebalance's conversion", () => {
+	/** An account from before the rebalance kept a Bank Upgrade the shop no longer sells, and a job level it never earned. */
+	it("refunds each Bank Upgrade into the bank and catches the job level up with shifts worked, once", async () => {
+		await Economy.collection.insertOne({
+			guildId: GUILD,
+			userId: ALICE,
+			wallet: 0,
+			bank: 500,
+			worked: 37,
+			inventory: [
+				{ itemId: "bank_upgrade", name: "Bank Upgrade", quantity: 2 },
+				{ itemId: "fishing_rod", name: "Fishing Rod", quantity: 1 },
+			],
+		});
+
+		const first = await findAccount(GUILD, ALICE);
+		const second = await findAccount(GUILD, ALICE);
+
+		expect(first).toMatchObject({
+			bank: 500 + 2 * ECONOMY.bankUpgradeRefund,
+			jobLevel: 3,
+			upgradeRefund: 2 * ECONOMY.bankUpgradeRefund,
+			economyVersion: ECONOMY_VERSION,
+		});
+		expect(first?.inventory.map((item) => item.itemId)).toEqual(["fishing_rod"]);
+		expect(second?.bank).toBe(first?.bank);
+	});
+
+	it("starts a new account already converted", async () => {
+		const account = await getOrCreateAccount(GUILD, BOB);
+
+		expect(account.economyVersion).toBe(ECONOMY_VERSION);
+		expect(account.convertedAt).toBeInstanceOf(Date);
+	});
+
+	/** Passive income only lands for a day after the owner last played, so the earners list must know who is active. */
+	it("lists only owners who played within the window as passive earners", async () => {
+		const now = Date.now();
+		await getOrCreateAccount(GUILD, ALICE);
+		await getOrCreateAccount(GUILD, BOB);
+		await fillSlot(GUILD, ALICE, "house", {
+			houseId: "small_apartment",
+			name: "Flat",
+			emoji: "🏠",
+			value: 1,
+			purchasedAt: new Date(),
+		});
+		await fillSlot(GUILD, BOB, "house", {
+			houseId: "small_apartment",
+			name: "Flat",
+			emoji: "🏠",
+			value: 1,
+			purchasedAt: new Date(),
+		});
+		await markEconomyActive(GUILD, ALICE, now);
+
+		const earners: string[] = [];
+		for await (const earner of incomeEarners(1, new Date(now - 60_000))) earners.push(earner.userId);
+
+		expect(earners).toEqual([ALICE]);
 	});
 });

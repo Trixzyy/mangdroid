@@ -1,4 +1,5 @@
 import { type BOARD_KINDS, type SHOP_SECTIONS, type PET_RARITIES } from "@lib/economy/economy.constants";
+import { type SellBack } from "@lib/economy/rewards.util";
 
 /** What the heist's own message shows; read afresh from the database before every edit. */
 export interface HeistView {
@@ -59,6 +60,8 @@ export interface Balances {
 	job: string;
 	hasPet: boolean;
 	rolesForSale: RoleForSale[];
+	/** What each house or business they own sells back for, by its id. */
+	sellBack?: Record<string, SellBack>;
 }
 
 /** Moving money into the bank, or out of it. */

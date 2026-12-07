@@ -1,12 +1,14 @@
+import { ECONOMY } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { incomeEarners, payHourlyIncome } from "@database/repositories/economyRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
 import { incomeOf, payoutHour } from "@lib/economy";
 
 /** The clock hour the last full pass finished, so a pass runs once an hour however often the job is asked. */
 let passedHour: number | null = null;
 
-/** Pays each house, business and looked-after pet its hourly income into the owner's bank, once per clock hour. */
+/** Pays each house, business and looked-after pet its hourly income at the server's rate, once per clock hour. */
 export async function payPassiveIncome(client: TestifyClient, now: number = Date.now()): Promise<void> {
 	const hour = payoutHour(now);
 	if (passedHour === hour) return;
@@ -14,11 +16,11 @@ export async function payPassiveIncome(client: TestifyClient, now: number = Date
 	let paid = 0;
 	let total = 0;
 	let failed = 0;
-	for await (const account of incomeEarners(hour)) {
+	for await (const account of incomeEarners(hour, new Date(now - ECONOMY.passiveWindowMs))) {
 		// A record the pass cannot read is skipped, so it never stops every account after it from being paid.
 		let amount: number;
 		try {
-			amount = incomeOf(account, now).perHour;
+			amount = incomeOf(account, now, (await getTuning(account.guildId)).passiveRate).perHour;
 		} catch (error) {
 			failed += 1;
 			if (failed === 1) {

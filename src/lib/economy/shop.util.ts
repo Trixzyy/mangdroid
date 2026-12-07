@@ -3,7 +3,7 @@ interface ShopItem {
 	name: string;
 	description: string;
 	price: number;
-	category: "tools" | "protection" | "upgrades";
+	category: "tools" | "protection";
 	emoji: string;
 	usable: boolean;
 	useDescription?: string;
@@ -75,16 +75,6 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		emoji: "🔒",
 		usable: false,
 	},
-	{
-		id: "bank_upgrade",
-		name: "Bank Upgrade",
-		description: "Increases your bank capacity by 50% (stackable)",
-		price: 10_000,
-		category: "upgrades",
-		emoji: "🏦",
-		usable: true,
-		useDescription: "Increases your bank capacity",
-	},
 ];
 
 export const HOUSES: readonly HouseItem[] = [
@@ -93,7 +83,7 @@ export const HOUSES: readonly HouseItem[] = [
 		name: "Small Apartment",
 		description: "A modest place to call home",
 		price: 25_000,
-		income: 100,
+		income: 60,
 		emoji: "🏢",
 	},
 	{
@@ -101,7 +91,7 @@ export const HOUSES: readonly HouseItem[] = [
 		name: "Suburban House",
 		description: "A comfortable home in the suburbs",
 		price: 75_000,
-		income: 250,
+		income: 160,
 		emoji: "🏡",
 	},
 	{
@@ -109,7 +99,7 @@ export const HOUSES: readonly HouseItem[] = [
 		name: "Beach House",
 		description: "A beautiful house with ocean views",
 		price: 150_000,
-		income: 500,
+		income: 300,
 		emoji: "🏖️",
 	},
 	{
@@ -117,7 +107,7 @@ export const HOUSES: readonly HouseItem[] = [
 		name: "Mansion",
 		description: "A luxury home with all amenities",
 		price: 500_000,
-		income: 1500,
+		income: 900,
 		emoji: "🏰",
 	},
 ];
@@ -128,7 +118,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 		name: "Coffee Shop",
 		description: "A small café that generates passive income",
 		price: 50_000,
-		income: 200,
+		income: 110,
 		emoji: "☕",
 	},
 	{
@@ -136,7 +126,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 		name: "Restaurant",
 		description: "A popular eatery that generates good passive income",
 		price: 150_000,
-		income: 750,
+		income: 300,
 		emoji: "🍽️",
 	},
 	{
@@ -144,7 +134,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 		name: "Supermarket",
 		description: "A large store with steady passive income",
 		price: 300_000,
-		income: 1200,
+		income: 550,
 		emoji: "🛒",
 	},
 	{
@@ -152,7 +142,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 		name: "Tech Company",
 		description: "A high-value business with significant passive income",
 		price: 1_000_000,
-		income: 5000,
+		income: 1_700,
 		emoji: "📱",
 	},
 ];

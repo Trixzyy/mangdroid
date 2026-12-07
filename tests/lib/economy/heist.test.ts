@@ -11,6 +11,9 @@ const wallets = new Map<string, number>();
 const heists = new Map<string, HeistRecord>();
 const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
+jest.mock("@database/repositories/tuningRepository", () => ({
+	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, payRate: 100 })),
+}));
 jest.mock("@core/checks", () => ({
 	...jest.requireActual<object>("@core/checks"),
 	checkOpenControl: jest.fn(() => Promise.resolve(null)),

@@ -2,10 +2,11 @@ import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { checkCommand } from "@core/checks";
 import { chosenSubcommand, givenOptions } from "@core/command";
-import { runCommand } from "@core/errors";
+import { runCommand, toError } from "@core/errors";
 import { readerLanguage, say } from "@core/language";
 import { defineMessageHandler } from "@core/message";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
+import { markEconomyActive } from "@database/repositories/economyRepository";
 import { getPrefixConfig } from "@database/repositories/prefixRepository";
 import { logCommandUse, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
 import { refusalEmbed, replyTemporarily } from "@lib/discord";
@@ -80,6 +81,11 @@ export default defineMessageHandler({
 			ok,
 			error,
 		});
+		if (command.category === "economy" && message.guildId !== null) {
+			markEconomyActive(message.guildId, message.author.id).catch((error: unknown) => {
+				client.logger.debug({ err: toError(error) }, "[ECONOMY] Could not note an economy command for passive income.");
+			});
+		}
 		// A message cannot be private, so the hint clears itself like a refusal.
 		mentionNoticesAfterCommand(message.author.id, client.logger, (unread) =>
 			replyTemporarily(client, message, noticeHint(unread, `${prefix}${NOTICE_COMMAND}`)),

@@ -6,9 +6,9 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { cooldownOf, dailyPay } from "@lib/economy/rewards.util";
 import { findShopItem } from "@lib/economy/shop.util";
 import { formatDuration, formatNumber } from "@lib/format/format.util";
-import { atRate } from "@testify/shared";
 
 /** Economy actions that more than one surface performs. */
 
@@ -27,20 +27,22 @@ const alreadyClaimed = (readyAt: number, now: number): DailyResult => ({
 
 export async function claimDaily(guildId: string, userId: string, now = Date.now()): Promise<DailyResult> {
 	const account = await getOrCreateAccount(guildId, userId);
+	const tuning = await getTuning(guildId);
+	const wait = cooldownOf("daily", tuning);
 	const lastDaily = account.lastDaily ?? null;
 
-	if (lastDaily !== null && now < lastDaily.getTime() + ECONOMY_COOLDOWNS.daily) {
-		return alreadyClaimed(lastDaily.getTime() + ECONOMY_COOLDOWNS.daily, now);
+	if (lastDaily !== null && now < lastDaily.getTime() + wait) {
+		return alreadyClaimed(lastDaily.getTime() + wait, now);
 	}
 
 	// A gap of more than two days breaks the streak.
-	const continues = lastDaily !== null && now - lastDaily.getTime() < ECONOMY_COOLDOWNS.daily * 2;
+	const continues = lastDaily !== null && now - lastDaily.getTime() < wait * 2;
 	const streak = continues ? Math.min(account.dailyStreak + 1, ECONOMY.dailyStreakCap) : 1;
-	const reward = atRate(ECONOMY.dailyBase + streak * ECONOMY.dailyStreakBonus, (await getTuning(guildId)).payRate);
+	const reward = dailyPay(streak, tuning.payRate);
 
 	// The claim is taken before the money moves, so a second press that read the same day is the one refused.
 	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak))) {
-		return alreadyClaimed(now + ECONOMY_COOLDOWNS.daily, now);
+		return alreadyClaimed(now + wait, now);
 	}
 	await adjustWallet(guildId, userId, reward);
 
@@ -52,14 +54,18 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 	};
 }
 
-export function dailyReady(lastDaily: Date | null, now = Date.now()): boolean {
-	return lastDaily === null || now >= lastDaily.getTime() + ECONOMY_COOLDOWNS.daily;
+export function dailyReady(lastDaily: Date | null, now = Date.now(), wait: number = ECONOMY_COOLDOWNS.daily): boolean {
+	return lastDaily === null || now >= lastDaily.getTime() + wait;
+}
+
+/** Whether Daily is ready at this server's pace, for the panels that grey the button out. */
+export async function dailyReadyIn(guildId: string, lastDaily: Date | null, now = Date.now()): Promise<boolean> {
+	return dailyReady(lastDaily, now, cooldownOf("daily", await getTuning(guildId)));
 }
 
 export const USE_OUTCOMES: Record<string, { verb: string; min: number; max: number }> = {
 	fishing_rod: { verb: "You cast a line and reeled in a decent haul", min: 100, max: 900 },
 	hunting_rifle: { verb: "You went hunting and came back with something worth selling", min: 250, max: 1_800 },
-	bank_upgrade: { verb: "You upgraded your bank and found some forgotten change inside", min: 0, max: 0 },
 };
 
 interface UseResult {

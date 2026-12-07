@@ -8,6 +8,9 @@ import { BALANCE_PANEL_ID, MONEY_PANEL_ID } from "@lib/economy/economy.constants
 import { claimDaily } from "@lib/economy/economyActions.util";
 import { idsOf, textOf } from "@tests/helpers/containers";
 
+jest.mock("@database/repositories/tuningRepository", () => ({
+	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, payRate: 100 })),
+}));
 jest.mock("@lib/economy/economyActions.util", () => ({
 	...jest.requireActual<object>("@lib/economy/economyActions.util"),
 	claimDaily: jest.fn(),

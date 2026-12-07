@@ -1,8 +1,10 @@
-import { DAY_MS, HOUR_MS } from "@config/constants";
+import { DAY_MS, ECONOMY, HOUR_MS } from "@config/constants";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { decayValue, findPet, petStatus } from "@lib/economy/pets.util";
+import { earnsPassively } from "@lib/economy/rewards.util";
 import { findBusiness, findHouse } from "@lib/economy/shop.util";
 import { discordTime, formatNumber } from "@lib/format/format.util";
+import { atRate } from "@testify/shared";
 
 /** What an account earns each hour and from what, shared by the hourly payout and `/economy-info account`. */
 
@@ -42,7 +44,8 @@ function petSource(pet: NonNullable<Earning["pet"]>, now: number): IncomeSource 
 	};
 }
 
-export function incomeOf(account: Earning, now: number = Date.now()): IncomeBreakdown {
+/** `passiveRate` is the server's, as a percentage of the bot's own rates. */
+export function incomeOf(account: Earning, now: number = Date.now(), passiveRate = 100): IncomeBreakdown {
 	const sources: IncomeSource[] = [];
 
 	const house = account.house ?? null;
@@ -60,8 +63,9 @@ export function incomeOf(account: Earning, now: number = Date.now()): IncomeBrea
 	const fromPet = pet === null ? null : petSource(pet, now);
 	if (fromPet !== null) sources.push(fromPet);
 
-	const perHour = sources.reduce((sum, source) => sum + source.perHour, 0);
-	return { sources, perHour, perDay: perHour * (DAY_MS / HOUR_MS) };
+	const scaled = sources.map((source) => ({ ...source, perHour: atRate(source.perHour, passiveRate) }));
+	const perHour = scaled.reduce((sum, source) => sum + source.perHour, 0);
+	return { sources: scaled, perHour, perDay: perHour * (DAY_MS / HOUR_MS) };
 }
 
 /** Payouts happen on the clock's hour, so a restart never pushes one back or pays one twice. */
@@ -75,9 +79,13 @@ export function nextPayoutAt(paidHour: number | undefined, now: number = Date.no
 	return paidHour !== undefined && paidHour >= hour ? new Date((hour + 1) * HOUR_MS) : null;
 }
 
-/** Per hour, per day, by source, and when it next lands in the bank. */
-export function incomeText(account: Earning & { incomeHour?: number }, now: number = Date.now()): string {
-	const income = incomeOf(account, now);
+/** Per hour, per day, by source, and when it next lands in the bank, which needs an economy command in the last day. */
+export function incomeText(
+	account: Earning & { incomeHour?: number; lastActive?: Date | null },
+	now: number = Date.now(),
+	passiveRate = 100,
+): string {
+	const income = incomeOf(account, now, passiveRate);
 	if (income.sources.length === 0) {
 		return "None yet. A house, a business or a pet from the shop pays into the bank every hour.";
 	}
@@ -87,10 +95,16 @@ export function incomeText(account: Earning & { incomeHour?: number }, now: numb
 			? `${source.emoji} ${source.name} · **${formatNumber(source.perHour)}**/hour`
 			: `${source.emoji} ${source.name} · nothing while ${source.pausedBecause}. Feed and walk it to start again.`,
 	);
+	lines.push(`**${formatNumber(income.perHour)}** an hour · **${formatNumber(income.perDay)}** a day, into the bank`);
+	if (!earnsPassively(account.lastActive, now)) {
+		lines.push("Paused: income lands for a day after your last economy command, so it starts again as you play.");
+		return lines.join("\n");
+	}
 	const next = nextPayoutAt(account.incomeHour, now);
+	const until = (account.lastActive?.getTime() ?? now) + ECONOMY.passiveWindowMs;
 	lines.push(
-		`**${formatNumber(income.perHour)}** an hour · **${formatNumber(income.perDay)}** a day, into the bank`,
 		next === null ? "Next payout: due now" : `Next payout: ${discordTime(next, "R")}`,
+		`Keeps paying until ${discordTime(until, "R")} unless you play again before then.`,
 	);
 	return lines.join("\n");
 }

@@ -1,5 +1,5 @@
 import { type ColorResolvable, type User } from "discord.js";
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { ECONOMY } from "@config/constants";
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
@@ -15,7 +15,7 @@ import {
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { planRobbery } from "@lib/economy";
+import { cooldownOf, planRobbery } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatDuration, formatNumber } from "@lib/format";
 
 interface Told {
@@ -60,10 +60,11 @@ export default defineCommand({
 		if (target.bot) throw new UserFacingError(strings.economy.botTarget);
 
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
+		const wait = cooldownOf("rob", await getTuning(guild.id));
 		const now = Date.now();
 
 		if (account.lastRobbed !== null) {
-			const readyAt = account.lastRobbed.getTime() + ECONOMY_COOLDOWNS.rob;
+			const readyAt = account.lastRobbed.getTime() + wait;
 			if (now < readyAt) {
 				throw new UserFacingError(`Lay low for **${formatDuration(readyAt - now)}** first.`);
 			}
@@ -78,7 +79,7 @@ export default defineCommand({
 		if (!(await claimCooldown(guild.id, interaction.user.id, "rob", account.lastRobbed, new Date(now)))) {
 			throw new UserFacingError("You are already in the middle of a robbery.");
 		}
-		const nextTry = now + ECONOMY_COOLDOWNS.rob;
+		const nextTry = now + wait;
 		const name = `**${escapeMarkdown(target.displayName)}**`;
 		const send = async (told: Told): Promise<void> => {
 			await reply(interaction, {

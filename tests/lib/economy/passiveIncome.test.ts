@@ -73,16 +73,25 @@ describe("the payout clock", () => {
 
 describe("incomeText", () => {
 	it("names each source, the totals and when the next payout lands", () => {
-		const text = incomeText({ pet: pet(fresh, fresh), incomeHour: payoutHour(NOW) }, NOW);
+		const text = incomeText({ pet: pet(fresh, fresh), incomeHour: payoutHour(NOW), lastActive: new Date(NOW) }, NOW);
 
 		expect(text).toContain("🐉 Ember · **500**/hour");
 		expect(text).toContain("**500** an hour · **12,000** a day, into the bank");
 		expect(text).toContain("Next payout: <t:");
+		expect(text).toContain("Keeps paying until <t:");
+	});
+
+	/** Income only lands for a day after the owner last played, so an abandoned account stops minting coins. */
+	it("says income is paused once a day has passed since the owner last played", () => {
+		const text = incomeText({ pet: pet(fresh, fresh), lastActive: new Date(NOW - 25 * 3_600_000) }, NOW);
+
+		expect(text).toContain("Paused:");
+		expect(text).not.toContain("Next payout");
 	});
 
 	it("says a neglected pet is earning nothing and how to start it again, and when nothing earns at all", () => {
 		expect(incomeText({ pet: pet(longAgo, fresh) }, NOW)).toContain("nothing while starving. Feed and walk it");
-		expect(incomeText({ pet: pet(longAgo, fresh) }, NOW)).toContain("Next payout: due now");
+		expect(incomeText({ pet: pet(longAgo, fresh), lastActive: new Date(NOW) }, NOW)).toContain("Next payout: due now");
 		expect(incomeText({}, NOW)).toMatch(/^None yet/);
 	});
 });

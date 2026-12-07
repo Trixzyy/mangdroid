@@ -19,4 +19,7 @@ A heist is a group job. Everybody who joins puts in the same stake.
 - If whoever started it presses **Call it off**, or too few people join, everybody gets their stake back.
 - If the bot restarts before a heist goes ahead, every stake is given back.
 
+### The odds
+A crew of {fact:economy.heistMin} wins {fact:economy.heistChanceMin} of the time, and each extra member adds to that, up to {fact:economy.heistChanceMax}. A win pays each member {fact:economy.heistPayMin} to {fact:economy.heistPayMax} their stake back; a loss keeps every stake.
+
 Everybody in the crew then waits {fact:cooldown.heist} before joining or starting another.
