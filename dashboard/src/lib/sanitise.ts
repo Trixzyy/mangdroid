@@ -32,6 +32,8 @@ function strip(value: string): string {
 			KEEP_CONTENT: true,
 			RETURN_DOM_FRAGMENT: true,
 		});
+		// DOMPurify answers null where it cannot run, and then nothing is known to be safe to keep.
+		if (fragment === null) return "";
 		const next = fragment.textContent;
 		if (next === current) return current;
 		current = next;

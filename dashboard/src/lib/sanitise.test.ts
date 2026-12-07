@@ -71,3 +71,14 @@ describe("markupWarning", () => {
 		}
 	});
 });
+
+/** DOMPurify answers null where it cannot run, and text it could not check must not pass through. */
+describe("sanitiseInput without a working DOMPurify", () => {
+	it("keeps nothing it could not check", async () => {
+		const purify = (await import("dompurify")).default;
+		const spy = jest.spyOn(purify, "sanitize").mockReturnValue(null as never);
+
+		expect(sanitiseInput("<b>hi</b>")).toBe("");
+		spy.mockRestore();
+	});
+});
