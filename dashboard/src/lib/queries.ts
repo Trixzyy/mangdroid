@@ -50,6 +50,7 @@ export const keys = {
 		channelTools: () => ["guild", id, "channel-tools"] as const,
 		banPage: (page: number, query: string) => ["guild", id, "bans", page, query] as const,
 		auditLog: () => ["guild", id, "audit-log"] as const,
+		auditMedia: () => ["guild", id, "audit-log", "media"] as const,
 		settings: () => ["guild", id, "settings"] as const,
 		verification: () => ["guild", id, "verification"] as const,
 		sticky: () => ["guild", id, "sticky"] as const,

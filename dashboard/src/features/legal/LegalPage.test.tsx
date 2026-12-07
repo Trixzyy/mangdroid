@@ -76,7 +76,7 @@ describe("the legal pages", () => {
 	it("says when the text last changed, and sums it up before the detail", () => {
 		renderWithProviders(<LegalPage document={TERMS} />, { path: "/terms" });
 
-		expect(screen.getByText("Last updated 6 Dec 2026")).toBeInTheDocument();
+		expect(screen.getByText("Last updated 7 Dec 2026")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { level: 2, name: "At a glance" })).toBeInTheDocument();
 		expect(screen.getByText(english("legal.termsGlanceCoinsV"))).toBeInTheDocument();
 	});
@@ -124,6 +124,10 @@ describe("the legal pages", () => {
 		expect(text).toMatch(/Anti-nuke: .* counts each person’s bans, kicks, deletions and webhooks in memory only/);
 		expect(botSource("src/database/repositories/accountRepository.ts")).toMatch(/staffsuspensions: \{ userId: "keep"/);
 		expect(text).toMatch(/Staff requests: one day after they are made\. Suspensions: until lifted, and kept/);
+		// `MediaCache` is held on the client in memory, capped by `keepMinutesChoices`, and `eraseAccount` calls `forgetUser`.
+		expect(botSource("src/lib/account/accountActions.util.ts")).toContain("auditMedia.forgetUser(userId)");
+		expect(botSource("shared/src/auditLog.ts")).toMatch(/keepMinutesChoices: \[[\d_, ]*1_440\]/);
+		expect(text).toMatch(/media copies .* in memory only, never on disk or in the database, .* up to 24 hours/);
 		// The support desk logs no question and keeps none; `supportDesk.test.ts` pins the log half in the bot.
 		expect(text).toMatch(/It is not stored, and it is not written to the log/);
 		expect(text).toMatch(/sent to Anthropic/);

@@ -1,10 +1,10 @@
-import { type AuditLogPut } from "@testify/shared";
+import { AUDIT_MEDIA_DEFAULTS, type AuditLogPut, type AuditMediaSettings } from "@testify/shared";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
 import { expectNoViolations } from "@/test/axe";
-import { auditLogConfig } from "@/test/fixtures/moderation";
+import { auditLogConfig, auditMedia } from "@/test/fixtures/moderation";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -126,5 +126,75 @@ describe("the audit log page", () => {
 		await screen.findByRole("switch", { name: /record server events/i });
 
 		await expectNoViolations(container);
+	});
+});
+
+describe("media copies on the audit log page", () => {
+	/** Each control writes on its own, because it is an independent choice like the Discord panel's. */
+	it("turns copies on with one press, sending the whole of the stored settings", async () => {
+		const user = userEvent.setup();
+		const captured: { body: unknown } = { body: undefined };
+		let stored = auditMedia;
+		server.use(
+			http.get("/api/guilds/:guildId/audit-log/media", () => HttpResponse.json(stored)),
+			http.put("/api/guilds/:guildId/audit-log/media", async ({ request }) => {
+				captured.body = await request.json();
+				stored = { ...auditMedia, media: captured.body as AuditMediaSettings };
+				return HttpResponse.json(stored);
+			}),
+		);
+
+		renderPage();
+		await user.click(await screen.findByRole("switch", { name: /keep copies of media/i }));
+
+		await waitFor(() => {
+			expect(captured.body).toEqual({ ...AUDIT_MEDIA_DEFAULTS, enabled: true });
+		});
+		expect(await screen.findByText(/copies up to 8\sMB are kept for 1\shour/i)).toBeInTheDocument();
+	});
+
+	it("shows a channel list only for a mode that needs one, and says who will see copies", async () => {
+		const user = userEvent.setup();
+		let stored = auditMedia;
+		server.use(
+			http.get("/api/guilds/:guildId/audit-log/media", () => HttpResponse.json(stored)),
+			http.put("/api/guilds/:guildId/audit-log/media", async ({ request }) => {
+				stored = { ...auditMedia, media: (await request.json()) as AuditMediaSettings };
+				return HttpResponse.json(stored);
+			}),
+		);
+
+		renderPage();
+		expect(await screen.findByText(/everyone who can see the log channel/i)).toBeInTheDocument();
+		expect(screen.queryByRole("group", { name: /keep copies from/i })).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /only these/i }));
+
+		expect(await screen.findByRole("group", { name: /keep copies from/i })).toBeInTheDocument();
+	});
+
+	it("says copies need an audit log first, and keeps the switch off", async () => {
+		server.use(
+			http.get("/api/guilds/:guildId/audit-log/media", () => HttpResponse.json({ ...auditMedia, available: false })),
+		);
+
+		renderPage();
+
+		expect(await screen.findByText(/turn audit logging on and save it first/i)).toBeInTheDocument();
+		expect(screen.getByRole("switch", { name: /keep copies of media/i })).toBeDisabled();
+	});
+
+	it("shows the server's refusal beside the copies", async () => {
+		const user = userEvent.setup();
+		server.use(
+			http.put("/api/guilds/:guildId/audit-log/media", () =>
+				HttpResponse.json({ error: { code: "bad_request", message: "No audit log here." } }, { status: 400 }),
+			),
+		);
+
+		renderPage();
+		await user.click(await screen.findByRole("switch", { name: /keep copies of media/i }));
+
+		expect(await screen.findByText("No audit log here.")).toBeInTheDocument();
 	});
 });

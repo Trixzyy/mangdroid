@@ -23,6 +23,7 @@ import {
 	toggleEvent,
 } from "@/features/audit-log/auditLog.utils";
 import { EventGroup } from "@/features/audit-log/components/EventGroup";
+import { MediaCopies } from "@/features/audit-log/components/MediaCopies";
 import { useAuditLog, useSaveAuditLog } from "@/features/audit-log/useAuditLog";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useChannels } from "@/features/levelling/useLevelling";
@@ -162,6 +163,8 @@ export function AuditLogPage(): React.JSX.Element {
 					<Refusal error={save.error} />
 				</div>
 			)}
+
+			<MediaCopies guildId={guildId} channels={channels.data ?? []} />
 		</>
 	);
 }

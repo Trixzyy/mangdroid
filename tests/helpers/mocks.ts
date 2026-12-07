@@ -11,6 +11,7 @@ import {
 } from "discord.js";
 import { settingsTarget, type TestifyClient } from "@core/client";
 import { createLogger } from "@core/logger";
+import { MediaCache, MEGABYTE } from "@lib/moderation/mediaCache.util";
 
 /** Mock factories, one per surface, with every method already stubbed. */
 
@@ -158,6 +159,7 @@ export function createMockClient(overrides: Overrides<TestifyClient> = {}): Test
 			logger: createLogger("fatal", false),
 			env: { DISCORD_OWNER_IDS: [OWNER_ID], DISABLED_FEATURES: [] },
 			featuresOff: new Set(),
+			auditMedia: new MediaCache(512 * MEGABYTE, 100 * MEGABYTE),
 			shardlens: null,
 			isOwner: jest.fn((id: string) => id === OWNER_ID),
 			user: {

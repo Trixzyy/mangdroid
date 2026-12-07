@@ -5,8 +5,14 @@ import {
 	type AuditLogConfigResponse,
 	type AuditLogPut,
 	auditEventsIn,
+	AUDIT_MEDIA_KINDS,
+	type AuditMediaChannelMode,
+	type AuditMediaKind,
+	type AuditMediaResponse,
 } from "@testify/shared";
 import { type TFunction } from "i18next";
+import { type TranslationKey } from "@/i18n";
+import { formatUnit } from "@/lib/intl";
 
 export type GroupState = "none" | "some" | "all";
 
@@ -54,4 +60,37 @@ export function auditSummary(
 	return saved.events.length === AUDIT_EVENTS.length
 		? t("auditLog.summaryAll", { channel })
 		: t("auditLog.summarySome", { count: saved.events.length, channel });
+}
+
+export const MEDIA_KIND_LABELS: Record<AuditMediaKind, TranslationKey> = {
+	image: "auditLog.mediaImage",
+	gif: "auditLog.mediaGif",
+	voice: "auditLog.mediaVoice",
+	video: "auditLog.mediaVideo",
+	audio: "auditLog.mediaAudio",
+};
+
+export const MEDIA_MODE_LABELS: Record<AuditMediaChannelMode, TranslationKey> = {
+	all: "auditLog.mediaModeAll",
+	only: "auditLog.mediaModeOnly",
+	except: "auditLog.mediaModeExcept",
+};
+
+export function mediaKinds(ids: string[]): AuditMediaKind[] {
+	return AUDIT_MEDIA_KINDS.filter((kind) => ids.includes(kind));
+}
+
+export function keepFor(minutes: number): string {
+	return minutes < 60
+		? formatUnit(minutes, "minute", { display: "long" })
+		: formatUnit(minutes / 60, "hour", { display: "long" });
+}
+
+/** One sentence saying what is kept right now, for the panel's description. */
+export function mediaSummary(state: AuditMediaResponse, t: TFunction): string {
+	if (!state.available || !state.media.enabled) return t("auditLog.mediaOff");
+	return t("auditLog.mediaOn", {
+		size: formatUnit(Math.min(state.media.maxMb, state.uploadMb), "megabyte"),
+		time: keepFor(state.media.keepMinutes),
+	});
 }

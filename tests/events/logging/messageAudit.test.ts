@@ -89,6 +89,26 @@ describe("the message audit entries", () => {
 	});
 });
 
+describe("re-posting copies", () => {
+	const copy = (id: string) => ({ attachmentId: id, name: `${id}.png`, data: Buffer.from(id), spoiler: false });
+
+	it("hands a deleted message's copies to the log, and an edit only the files it removed", async () => {
+		const client = createMockClient();
+		client.auditMedia.hold("100", {
+			guildId: "1",
+			authorId: "2",
+			adultOnly: false,
+			files: [copy("a"), copy("b")],
+			expiresAt: Date.now() + 60_000,
+		});
+		await edited.run(client, message("same", [picture("a"), picture("b")]), message("same", [picture("b")]));
+		await deleted.run(client, message("same", [picture("b")]));
+
+		expect(written.mock.calls[0]?.[2].media?.files.map((file) => file.name)).toEqual(["a.png"]);
+		expect(written.mock.calls[1]?.[2].media?.files.map((file) => file.name)).toEqual(["b.png"]);
+	});
+});
+
 describe("the bulk delete entry", () => {
 	it("sends a count, who deleted them and the messages as a file", async () => {
 		jest.mocked(findBulkDeleter).mockResolvedValue({ kind: "known", userId: "9" });

@@ -10,6 +10,7 @@ import {
 	collapseEnabled,
 	resolveEnabled,
 } from "@testify/shared";
+import { AUDIT_MEDIA_DEFAULTS, auditMediaCovers, auditMediaOf } from "@testify/shared";
 
 const saved: AuditLogConfigResponse = {
 	enabled: true,
@@ -66,5 +67,39 @@ describe("auditLogPutSchema", () => {
 
 	it("rejects a channel that is not a snowflake", () => {
 		expect(auditLogPutSchema.safeParse({ enabled: true, channelId: "nope", events: [] }).success).toBe(false);
+	});
+});
+
+describe("media copy settings", () => {
+	/** A record from before copies existed, or one edited by hand, reads as the defaults rather than as wider. */
+	it("reads anything no list offers as the default", () => {
+		expect(auditMediaOf(undefined)).toEqual(AUDIT_MEDIA_DEFAULTS);
+		expect(
+			auditMediaOf({
+				enabled: "yes",
+				kinds: ["image", "image", "malware"],
+				maxMb: 500,
+				channelMode: "some",
+				channelIds: ["123", "400000000000000001", 5],
+				keepMinutes: 99_999,
+			}),
+		).toEqual({ ...AUDIT_MEDIA_DEFAULTS, kinds: ["image"], channelIds: ["400000000000000001"] });
+		expect(auditMediaOf({ kinds: [] }).kinds).toEqual(AUDIT_MEDIA_DEFAULTS.kinds);
+		expect(
+			auditMediaOf({ channelIds: Array.from({ length: 30 }, () => "400000000000000001") }).channelIds,
+		).toHaveLength(25);
+	});
+
+	it("covers a channel by its mode, and nothing while off", () => {
+		const on = { ...AUDIT_MEDIA_DEFAULTS, enabled: true, channelIds: ["1"] };
+
+		expect([
+			auditMediaCovers(AUDIT_MEDIA_DEFAULTS, "1"),
+			auditMediaCovers(on, "2"),
+			auditMediaCovers({ ...on, channelMode: "only" }, "1"),
+			auditMediaCovers({ ...on, channelMode: "only" }, "2"),
+			auditMediaCovers({ ...on, channelMode: "except" }, "1"),
+			auditMediaCovers({ ...on, channelMode: "except" }, "2"),
+		]).toEqual([false, true, true, false, false, true]);
 	});
 });

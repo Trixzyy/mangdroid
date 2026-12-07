@@ -36,6 +36,13 @@ export default defineEvent({
 					: []),
 				...(removed.length > 0 ? [{ name: "Removed", value: listField(removed.map(describeAttachment)) }] : []),
 			],
+			media:
+				removed.length > 0
+					? client.auditMedia.take(
+							after.id,
+							removed.map((attachment) => attachment.id),
+						)
+					: null,
 		});
 	},
 });

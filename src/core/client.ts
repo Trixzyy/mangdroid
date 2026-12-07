@@ -8,7 +8,8 @@ import { type ContextMenu } from "@core/contextMenu";
 import { type Logger } from "@core/logger";
 import { type MessageHandler } from "@core/message";
 import { ErrorThrottle, reportSurvivable } from "@core/resilience";
-import { type BotFeature, switchedOff } from "@testify/shared";
+import { MediaCache, MEGABYTE } from "@lib/moderation/mediaCache.util";
+import { AUDIT_MEDIA_LIMITS, type BotFeature, switchedOff } from "@testify/shared";
 
 const intents = [
 	GatewayIntentBits.Guilds,
@@ -68,6 +69,8 @@ export class TestifyClient extends Client {
 	readonly featuresOff: ReadonlySet<BotFeature>;
 	readonly logger: Logger;
 	readonly timers: TimerRegistry;
+	/** Copies of media posted where a server asked for them, so the audit log can show them once deleted. */
+	readonly auditMedia: MediaCache;
 	readonly startedAt = Date.now();
 	/** The username read over REST while the gateway is still connecting, so the bot is named from the start. */
 	restName: string | undefined;
@@ -103,6 +106,7 @@ export class TestifyClient extends Client {
 		this.featuresOff = switchedOff(env.DISABLED_FEATURES).off;
 		this.logger = logger;
 		this.timers = new TimerRegistry(logger);
+		this.auditMedia = new MediaCache(env.AUDIT_MEDIA_MAX_MB * MEGABYTE, AUDIT_MEDIA_LIMITS.perServerMb * MEGABYTE);
 		this.lensTarget = settingsTarget(env);
 		nameBot(() => this.user?.username ?? this.restName);
 	}

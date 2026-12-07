@@ -7,6 +7,7 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@core/errors", "resetHiccups"],
 	["@lib/economy/heistRedraw.util", "resetHeistRedraws"],
 	["@database/repositories/afkRepository", "clearAfkCache"],
+	["@database/repositories/auditLogRepository", "clearAuditMediaCache"],
 	["@database/repositories/autoResponderRepository", "clearAutoResponderCache"],
 	["@database/repositories/blacklistRepository", "clearBlacklistCache"],
 	["@database/repositories/inviteRepository", "clearInviteCache"],

@@ -63,6 +63,7 @@ const NOT_A_PERSON = new Set([
 	"businessId",
 	"categoryId",
 	"channelId",
+	"channelIds",
 	"djRoleIds",
 	"everyoneRoleId",
 	"exemptChannelIds",
