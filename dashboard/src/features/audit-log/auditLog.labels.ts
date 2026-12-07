@@ -20,6 +20,7 @@ export const EVENT_LABELS: Record<AuditEvent, { label: TranslationKey; describes
 	inviteUpdate: { label: "auditLog.inviteUpdate", describes: "auditLog.inviteUpdateAbout" },
 	threadUpdate: { label: "auditLog.threadUpdate", describes: "auditLog.threadUpdateAbout" },
 	voiceUpdate: { label: "auditLog.voiceUpdate", describes: "auditLog.voiceUpdateAbout" },
+	messageBulkDelete: { label: "auditLog.messageBulkDelete", describes: "auditLog.messageBulkDeleteAbout" },
 };
 
 export const GROUP_LABELS: Record<AuditGroup, TranslationKey> = {

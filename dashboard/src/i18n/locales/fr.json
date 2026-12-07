@@ -704,6 +704,8 @@
 		"memberLeaveAbout": "Quelqu’un est parti ou a été exclu",
 		"memberUpdate": "Membre mis à jour",
 		"memberUpdateAbout": "Le pseudo ou les rôles ont changé",
+		"messageBulkDelete": "Suppressions en masse",
+		"messageBulkDeleteAbout": "Plusieurs messages supprimés d’un coup, envoyés dans un fichier",
 		"messageDelete": "Message supprimé",
 		"messageDeleteAbout": "Le message de quelqu’un a été supprimé",
 		"messageUpdate": "Message modifié",

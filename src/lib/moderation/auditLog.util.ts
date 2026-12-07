@@ -28,6 +28,8 @@ interface AuditEntry {
 	fields?: APIEmbedField[];
 	tone?: AuditTone;
 	thumbnail?: string;
+	/** Sent with the entry, such as a bulk delete's export. */
+	files?: { name: string; data: Buffer }[];
 }
 
 function isEnabled(enabled: string[], event: AuditEvent): boolean {
@@ -54,6 +56,9 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 					footer: entry.event,
 				}),
 			],
+			...(entry.files === undefined
+				? {}
+				: { files: entry.files.map((file) => ({ attachment: file.data, name: file.name })) }),
 		});
 	} catch (error) {
 		client.logger.warn(

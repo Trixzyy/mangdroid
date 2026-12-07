@@ -20,6 +20,7 @@ export const AUDIT_EVENTS = [
 	"inviteUpdate",
 	"threadUpdate",
 	"voiceUpdate",
+	"messageBulkDelete",
 ] as const;
 
 export type AuditEvent = (typeof AUDIT_EVENTS)[number];
@@ -47,6 +48,7 @@ export const AUDIT_EVENT_GROUP: Record<AuditEvent, AuditGroup> = {
 	inviteUpdate: "Server",
 	threadUpdate: "Channels",
 	voiceUpdate: "Members",
+	messageBulkDelete: "Messages",
 };
 
 export function isAuditEvent(value: string): value is AuditEvent {

@@ -662,6 +662,8 @@
 		"memberLeaveAbout": "誰かが退出した、または外された",
 		"memberUpdate": "メンバーを更新",
 		"memberUpdateAbout": "ニックネームやロールが変わった",
+		"messageBulkDelete": "メッセージの一括削除",
+		"messageBulkDeleteAbout": "まとめて削除されたメッセージをファイルで送信",
 		"messageDelete": "メッセージを削除",
 		"messageDeleteAbout": "誰かのメッセージが削除された",
 		"messageUpdate": "メッセージを編集",

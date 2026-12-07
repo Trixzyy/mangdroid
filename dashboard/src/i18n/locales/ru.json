@@ -725,6 +725,8 @@
 		"memberLeaveAbout": "Кто-то вышел или был удалён",
 		"memberUpdate": "Участник обновлён",
 		"memberUpdateAbout": "Изменились ник или роли",
+		"messageBulkDelete": "Массовое удаление",
+		"messageBulkDeleteAbout": "Много сообщений удалено сразу, отправляется файлом",
 		"messageDelete": "Сообщение удалено",
 		"messageDeleteAbout": "Чьё-то сообщение было удалено",
 		"messageUpdate": "Сообщение изменено",

@@ -683,6 +683,8 @@
 		"memberLeaveAbout": "Jemand ist gegangen oder wurde entfernt",
 		"memberUpdate": "Mitglied aktualisiert",
 		"memberUpdateAbout": "Spitzname oder Rollen haben sich geändert",
+		"messageBulkDelete": "Massenlöschungen",
+		"messageBulkDeleteAbout": "Viele Nachrichten auf einmal gelöscht, als Datei gesendet",
 		"messageDelete": "Nachricht gelöscht",
 		"messageDeleteAbout": "Die Nachricht einer Person wurde entfernt",
 		"messageUpdate": "Nachricht bearbeitet",
