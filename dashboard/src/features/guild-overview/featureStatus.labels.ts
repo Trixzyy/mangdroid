@@ -34,7 +34,6 @@ const FEATURE_LABELS: Record<string, TranslationKey> = {
 	treasure: "treasure.title",
 	tickets: "tickets.title",
 	lottery: "lottery.title",
-	casino: "casino.title",
 	"bot-stats": "botStats.title",
 };
 
@@ -94,7 +93,5 @@ export function describeDetail(detail: FeatureDetail, t: TFunction, channel: (id
 						? formatNumber(detail.min)
 						: `${formatNumber(detail.min)}–${formatNumber(detail.max)}`,
 			});
-		case "casino":
-			return t("overview.detailCasino", { open: detail.open, total: detail.total });
 	}
 }

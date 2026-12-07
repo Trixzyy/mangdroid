@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
-import { BOT_FEATURE_KEYS, isBotFeature } from "@testify/shared";
+import { BOT_FEATURE_KEYS, isBotFeature, RETIRED_FEATURES } from "@testify/shared";
 
 const id = z.string().regex(/^\d{17,20}$/, "should be a Discord ID (17-20 digits)");
 
@@ -37,7 +37,7 @@ const fields = z.object({
 	CHANNEL_SUGGESTION_LOG: id.optional(),
 	CHANNEL_EVAL_LOG: id.optional(),
 
-	// Features this bot runs without, such as `music,casino`. Blank runs every one.
+	// Features this bot runs without, such as `music,lottery`. Blank runs every one.
 	DISABLED_FEATURES: z
 		.string()
 		.transform((value) =>
@@ -47,7 +47,7 @@ const fields = z.object({
 				.filter(Boolean),
 		)
 		.superRefine((names, ctx) => {
-			const unknown = names.filter((name) => !isBotFeature(name));
+			const unknown = names.filter((name) => !isBotFeature(name) && !RETIRED_FEATURES.includes(name));
 			if (unknown.length > 0) {
 				ctx.addIssue({
 					code: "custom",

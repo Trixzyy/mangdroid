@@ -30,7 +30,7 @@ The sidebar groups a server's screens by what they're for. The addresses are `/g
 | **Messages**      | Announcements, Scheduled messages, Sticky messages, Auto-responders                                            |
 | **Moderation**    | AutoMod, Raid protection, Warnings, Cases, Bans, Appeals, Mod mail, Channel tools, Tickets, Audit log, Changes |
 | **Stats**         | Insights, Invites, Member count, Bot statistics                                                                |
-| **Economy**       | Economy settings, Treasure, Lottery, Casino                                                                    |
+| **Economy**       | Economy settings, Treasure, Lottery                                                                            |
 | **Entertainment** | Music, Giveaways                                                                                               |
 
 A few screens worth knowing first:

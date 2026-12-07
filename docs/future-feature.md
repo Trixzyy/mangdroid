@@ -86,12 +86,10 @@ Found in the November 2026 audit. Each says what is awkward today, what would be
   with a short cache, since `guild.bans.fetch` on every keystroke is heavy.
 - **Heists that survive a restart, and say they started.** A forming heist lives in memory, so a restart drops it
   (no money is lost), and after **Start now** its message still reads "starts in…" with only the buttons gone. Store
-  it like `rouletterounds`, with a sweep job, and redraw the post as under way. Build on `heistActions.util.ts`
-  (`heistForming`, `finishHeist`) and the roulette round's repository.
+  it in its own collection with a sweep job, and redraw the post as under way. Build on `heistActions.util.ts`
+  (`heistForming`, `finishHeist`).
 - **When the next daily is ready.** On `/balance`, Daily is only greyed out. Show "Daily `<t:…:R>`" and the streak
   instead. Build on `dailyReady`, `account.lastDaily`, `ECONOMY_COOLDOWNS.daily` and the streak `claimDaily` works out.
-- **Take one roulette chip back.** **Clear mine** refunds every chip at once. A select of the reader's own spots
-  would take back one. Build on `clearBets`/`addBets` in `rouletteRepository` and `betLines` in `roulettePanel.util.ts`.
 - **Search `/help`.** `/help` lists categories in pages of six. A `query` option, autocompleted by the same
   `SupportSearch` `/ask` uses, would open a command's page directly. Build on `supportDesk().suggest`, `commandEntries`
   and `commandPage`.
@@ -207,7 +205,7 @@ server, and each should be before it is relied on.
 - **A blocked account:** signing in to the blocked page, deleting its data there, and the block surviving the delete.
 - **The November 2026 audit's fixes**, each pinned by a test against mocks: `/heist`'s **Start now** playing the heist
   at once, `/giveaway` offering this server's giveaways by prize, two `/play`s on an idle player starting one track, a
-  volume change while a track opens, the casino paying before the reply is deferred, and every panel's coloured
+  volume change while a track opens, and every panel's coloured
   stripe as Discord's client draws it.
 - **The atomic database changes**, proved only by the MongoDB suites, which run on CI: a deposit or withdrawal as one
   update, the guarded pushes behind `addInventoryItem` and the lottery's `addEntry`, `recordWarning` counting from its

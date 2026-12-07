@@ -22,7 +22,6 @@ import {
 	ShieldHalf,
 	Pin,
 	SlidersHorizontal,
-	Dices,
 	ChartPie,
 	Coins,
 	MessagesSquare,
@@ -226,7 +225,6 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 						{ to: at("/economy"), labelKey: "nav.economyRates", icon: Wallet, hintKey: "nav.economyRatesHint" },
 						{ to: at("/treasure"), labelKey: "nav.treasure", icon: Gem, hintKey: "nav.treasureHint" },
 						{ to: at("/lottery"), labelKey: "nav.lottery", icon: Ticket, hintKey: "nav.lotteryHint" },
-						{ to: at("/casino"), labelKey: "nav.casino", icon: Dices, hintKey: "nav.casinoHint" },
 					],
 				},
 				{

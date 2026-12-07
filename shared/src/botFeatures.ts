@@ -5,7 +5,6 @@ import { type FeatureKey } from "./places";
 export const BOT_FEATURE_KEYS = [
 	"music",
 	"economy",
-	"casino",
 	"lottery",
 	"treasure",
 	"levelling",
@@ -103,17 +102,6 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 			"robbing",
 			"shop",
 		],
-	},
-	casino: {
-		label: "Casino",
-		commands: ["casino"],
-		buttons: ["casino", "casinoset", "roulette"],
-		jobs: ["casino-hands", "roulette-rounds"],
-		routes: [guild("casino")],
-		screens: [guild("casino")],
-		articles: ["casino"],
-		overview: ["casino"],
-		requires: ["economy"],
 	},
 	lottery: {
 		label: "Lottery",
@@ -271,6 +259,9 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 
 /** What a reader assumes when it is not told otherwise: every feature on. */
 export const NONE_OFF: ReadonlySet<BotFeature> = new Set();
+
+/** Features this bot once had: a host that still names one in `DISABLED_FEATURES` is left running rather than refused. */
+export const RETIRED_FEATURES: readonly string[] = ["casino"];
 
 export function isBotFeature(value: string): value is BotFeature {
 	return (BOT_FEATURE_KEYS as readonly string[]).includes(value);

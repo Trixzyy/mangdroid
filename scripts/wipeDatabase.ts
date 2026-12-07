@@ -8,6 +8,7 @@ import { createLogger } from "@core/logger";
 import { repoRoot } from "@core/paths";
 import { badge, painter, stepLine } from "@core/terminal";
 import { connectDatabase, disconnectDatabase } from "@database/connection";
+import { RETIRED_CASINO } from "@database/repositories/retiredCasinoRepository";
 import { describeDatabase } from "@lib/bot/startup.util";
 import { printStartupFailure } from "@lib/bot/startupFailure.util";
 
@@ -121,6 +122,9 @@ export function collectionTitle(collection: string, count: number, owner: ModelO
 	if (collection.startsWith("shardlens_")) return `Shardlens analytics · ${collection} · ${documents(count)}`;
 	if (EARLIER_COUNTS.has(collection)) {
 		return `Usage from before Shardlens · ${collection}, read until it expires · ${documents(count)}`;
+	}
+	if ((RETIRED_CASINO as readonly string[]).includes(collection)) {
+		return `The removed casino · ${collection}, kept so nothing was lost · ${documents(count)}`;
 	}
 	if (owner === undefined) return `${collection} · no model, left by an older version · ${documents(count)}`;
 	return `${owner.name} · ${collection} in ${owner.file} · ${documents(count)}`;

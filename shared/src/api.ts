@@ -109,8 +109,7 @@ export type FeatureDetail =
 	| { kind: "countingAt"; count: number }
 	| { kind: "starboard"; threshold: number; channelId: string }
 	| { kind: "lobby"; channelId: string }
-	| { kind: "treasure"; min: number; max: number }
-	| { kind: "casino"; open: number; total: number };
+	| { kind: "treasure"; min: number; max: number };
 
 export interface FeatureStatus {
 	key: string;

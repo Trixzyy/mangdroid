@@ -41,7 +41,6 @@ const AREA_ROUTES: Record<AccessArea, readonly { methods?: readonly string[]; pa
 	economy: [{ path: under("tuning", "shop-roles") }],
 	treasure: [{ path: under("treasure") }],
 	lottery: [{ path: under("lottery") }],
-	casino: [{ path: under("casino") }],
 	music: [{ path: under("music") }],
 	giveaways: [{ path: under("giveaways") }],
 };

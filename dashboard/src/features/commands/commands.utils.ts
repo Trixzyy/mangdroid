@@ -42,7 +42,6 @@ const CONFIGURABLE: Record<string, Screen> = {
 	"word-filter": inServer("word-filter", "wordFilter.title"),
 	treasure: inServer("treasure", "treasure.title"),
 	music: inServer("music", "music.title"),
-	casino: inServer("casino", "casino.title"),
 	ticket: inServer("tickets", "tickets.title"),
 	lottery: inServer("lottery", "lottery.title"),
 	giveaway: inServer("giveaways", "giveaways.title"),

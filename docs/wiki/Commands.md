@@ -33,7 +33,6 @@ t?ban @someone spamming
 | 👥 Community  | `/birthday`, `/poll`, `/remind`, `/idea`, `/starboard`, `/temp-voice`        |
 | 📈 Levelling  | `/rank`, `/levelling`                                                        |
 | 🎵 Music      | `/play`, `/music`                                                            |
-| 🎰 Casino     | `/casino`: roulette, blackjack, slots, hi-lo, coinflip and dice              |
 | 🎮 Fun, games | `/fun`, `/game`                                                              |
 | 🎁 Giveaways  | `/giveaway`                                                                  |
 | 🎫 Tickets    | `/ticket`                                                                    |

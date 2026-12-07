@@ -84,7 +84,6 @@ describe("navigationFor", () => {
 				"/birthdays",
 				"/bot-stats",
 				"/cases",
-				"/casino",
 				"/changes",
 				"/channel-tools",
 				"/commands",
@@ -152,7 +151,7 @@ describe("navigationFor", () => {
 				"/word-filter",
 			],
 			"nav.stats": ["/bot-stats", "/insights", "/invites", "/member-count"],
-			"nav.economy": ["/casino", "/economy", "/lottery", "/treasure"],
+			"nav.economy": ["/economy", "/lottery", "/treasure"],
 			"nav.entertainment": ["/giveaways", "/music"],
 		});
 	});
@@ -202,7 +201,7 @@ describe("navigation with features switched off", () => {
 		expect(before.filter((path) => !after.includes(path))).toEqual(
 			before.filter((path) => screenIsOff(off, path) !== null),
 		);
-		expect(after).not.toContain(`/guilds/${guild.id}/casino`);
+		expect(after).not.toContain(`/guilds/${guild.id}/lottery`);
 		expect(after).toContain(`/guilds/${guild.id}/levelling`);
 	});
 });

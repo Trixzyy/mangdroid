@@ -43,7 +43,6 @@ export const FEATURE_PLACES = {
 	treasure: { reach: "everywhere" },
 	tickets: { reach: "channel" },
 	lottery: { reach: "everywhere" },
-	casino: { reach: "everywhere" },
 	"bot-stats": { reach: "channel" },
 } as const satisfies Record<string, PlaceRule>;
 

@@ -82,7 +82,6 @@ export const keys = {
 		music: () => ["guild", id, "music"] as const,
 		starboard: () => ["guild", id, "starboard"] as const,
 		tempVoice: () => ["guild", id, "temp-voice"] as const,
-		casino: () => ["guild", id, "casino"] as const,
 		botStats: () => ["guild", id, "bot-stats"] as const,
 		memberCount: () => ["guild", id, "member-count"] as const,
 		warnings: (page: number, perPage: number, query: string) =>

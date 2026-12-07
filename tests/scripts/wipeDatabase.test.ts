@@ -102,6 +102,12 @@ describe("collectionTitle", () => {
 		);
 	});
 
+	it("names what the removed casino left behind", () => {
+		expect(collectionTitle("casinohands", 3, undefined)).toBe(
+			"The removed casino · casinohands, kept so nothing was lost · 3 documents",
+		);
+	});
+
 	it("says when a collection belongs to no model any more", () => {
 		expect(collectionTitle("oldthings", 1, undefined)).toBe(
 			"oldthings · no model, left by an older version · 1 document",

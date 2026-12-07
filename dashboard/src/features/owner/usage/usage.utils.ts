@@ -116,7 +116,6 @@ export const REFUSAL_LABELS: Record<RefusalReason, TranslationKey> = {
 	feature_off: "owner.usageSections.refusalFeatureOff",
 	no_subcommand: "owner.usageSections.refusalNoSubcommand",
 	music: "owner.usageSections.refusalMusic",
-	casino: "owner.usageSections.refusalCasino",
 	guild_only: "owner.usageSections.refusalGuildOnly",
 	nsfw_only: "owner.usageSections.refusalNsfwOnly",
 	you_lack: "owner.usageSections.refusalYouLack",

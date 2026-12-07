@@ -253,7 +253,7 @@ describe("what the SDK is started with", () => {
 	/** Audit mode names who ran each command once the collector agrees; only a value the bot itself wrote may leave. */
 	it("asks for audit mode, values only of fixed choices, and a spool of its own", async () => {
 		const { client } = clientWith(CONFIGURED);
-		client.commands.set("casino", CHOOSING);
+		client.commands.set("bets", CHOOSING);
 		running.push(client);
 		await startShardlens(client);
 
@@ -356,9 +356,9 @@ describe("recordEvent and recordAction", () => {
 
 /** A command with one fixed list, one typed amount, one name that is typed elsewhere and a private choice. */
 const CHOOSING = {
-	name: "casino",
+	name: "bets",
 	description: "Plays.",
-	category: "casino",
+	category: "games",
 	subcommands: [
 		{
 			name: "roulette",
@@ -491,7 +491,7 @@ describe("recordPrefixRun", () => {
 	/** A prefix run reads typed text, so a value goes only for a name that is a fixed choice wherever it is declared. */
 	it("sends the value of a fixed choice, and never one somebody typed or a private one", async () => {
 		const { client, said } = clientWith(CONFIGURED);
-		client.commands.set("casino", CHOOSING);
+		client.commands.set("bets", CHOOSING);
 		running.push(client);
 		await startShardlens(client);
 		await salted(client);
@@ -499,7 +499,7 @@ describe("recordPrefixRun", () => {
 		const handed = jest.spyOn(client.shardlens!, "trackMessageCommand");
 
 		recordPrefixRun(client, prefixMessage(client), {
-			command: "casino",
+			command: "bets",
 			subcommand: "roulette",
 			options: [
 				{ name: "bet", value: "red" },

@@ -11,8 +11,6 @@ import { purgeAutoRoles } from "@database/repositories/autoRoleRepository";
 import { purgeBirthdays } from "@database/repositories/birthdayRepository";
 import { purgeFixedStats } from "@database/repositories/botStatsRepository";
 import { purgeCaseSettings } from "@database/repositories/caseRepository";
-import { purgeCasino } from "@database/repositories/casinoRepository";
-import { purgeCasinoStats } from "@database/repositories/casinoStatsRepository";
 import { purgeCommandToggles } from "@database/repositories/commandToggleRepository";
 import { purgeCounting } from "@database/repositories/countingRepository";
 import { purgeDashboardAccess } from "@database/repositories/dashboardAccessRepository";
@@ -25,8 +23,8 @@ import { purgeModmail } from "@database/repositories/modmailRepository";
 import { purgeMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { purgePrefix } from "@database/repositories/prefixRepository";
 import { purgeRaidSettings } from "@database/repositories/raidRepository";
+import { purgeRetiredCasino } from "@database/repositories/retiredCasinoRepository";
 import { purgeRoleMenus } from "@database/repositories/roleMenuRepository";
-import { purgeRounds } from "@database/repositories/rouletteRepository";
 import { purgeSchedules } from "@database/repositories/scheduledMessageRepository";
 import { purgeShopRoles } from "@database/repositories/shopRoleRepository";
 import { purgeStaffSettings } from "@database/repositories/staffRepository";
@@ -78,9 +76,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeIdeas(guildId),
 		purgeStarboard(guildId),
 		purgeTempVoice(guildId),
-		purgeCasino(guildId),
-		purgeCasinoStats(guildId),
-		purgeRounds(guildId),
+		purgeRetiredCasino(guildId),
 		purgeWarnLadder(guildId),
 		purgeDashboardAccess(guildId),
 		purgeTheme(guildId),

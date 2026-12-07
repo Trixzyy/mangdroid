@@ -28,7 +28,6 @@
 		"music",
 		"tickets",
 		"giveaways",
-		"casino",
 		"dashboard",
 		"mongodb"
 	],
@@ -120,7 +119,6 @@
 		"discord.js": "14.28.1",
 		"dotenv": "18.0.10",
 		"figlet": "1.13.0",
-		"gifenc": "1.0.3",
 		"glob": "14.0.6",
 		"hono": "4.13.23",
 		"image-size": "2.1.0",

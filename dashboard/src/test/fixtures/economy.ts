@@ -1,5 +1,4 @@
 import {
-	type CasinoSettings,
 	DEFAULT_TUNING,
 	type LotterySettings,
 	type ServerTuning,
@@ -43,13 +42,5 @@ export const treasureSettings: TreasureSettings = {
 	minAmount: 10,
 	maxAmount: 500,
 	cooldownMs: 300_000,
-	configured: true,
-};
-
-export const casinoSettings: CasinoSettings = {
-	enabled: true,
-	games: { roulette: true, blackjack: true, slots: false, hilo: true, coinflip: true, dice: true },
-	minBet: 10,
-	maxBet: null,
 	configured: true,
 };

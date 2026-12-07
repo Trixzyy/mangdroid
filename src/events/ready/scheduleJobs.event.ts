@@ -2,7 +2,7 @@ import { Events } from "discord.js";
 import { HOUR_MS, INTERVALS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { defineEvent } from "@core/event";
 import { announceBirthdays } from "@jobs/birthdays.util";
-import { settleIdleHands } from "@jobs/casinoSweep.util";
+import { refundCasino } from "@jobs/casinoRefunds.util";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
 import { sweepMusicScratch } from "@jobs/musicScratchSweep.util";
 import { payPassiveIncome } from "@jobs/passiveIncome.util";
@@ -16,7 +16,6 @@ import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
 import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
 import { takeAntiNukeSnapshots } from "@lib/antiNuke";
 import { flushCommandLog, startEventLoopMonitor, watchDiscordApi } from "@lib/bot";
-import { CASINO_TIMING, spinOverdueRounds } from "@lib/casino";
 import { recoverHeists } from "@lib/economy";
 import { giveaways } from "@lib/giveaways";
 import { flushActivity } from "@lib/info";
@@ -48,8 +47,6 @@ export default defineEvent({
 		every("passive-income", INTERVALS.passiveIncomeMs, () => payPassiveIncome(client));
 		every("bot-stats", INTERVALS.fixedStatsRefreshMs, () => refreshBotStats(client));
 		every("insights", INTERVALS.insightsFlushMs, () => flushActivity(client.logger));
-		every("casino-hands", CASINO_TIMING.sweepEveryMs, () => settleIdleHands(client));
-		every("roulette-rounds", CASINO_TIMING.sweepEveryMs, () => spinOverdueRounds(client));
 		every("command-log", INTERVALS.commandLogFlushMs, () => flushCommandLog(client));
 		// Once soon after start-up for what emptied while the bot was away, then as a backstop.
 		after("temp-voice-first", 30 * SECOND_MS, () => sweepTempVoice(client));
@@ -59,6 +56,8 @@ export default defineEvent({
 		// The manager ends giveaways on its own timer, which only starts once something creates it.
 		// A heist's timer dies with the process, so whatever was forming is refunded once the bot is back.
 		after("heists", 5 * SECOND_MS, () => recoverHeists(client));
+		// The casino is gone, so a stake one of its hands or tables still held goes back to its player.
+		after("casino-refunds", 10 * SECOND_MS, () => refundCasino(client));
 		after("giveaways", 5 * SECOND_MS, () => {
 			giveaways(client);
 		});

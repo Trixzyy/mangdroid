@@ -116,7 +116,6 @@ describe("the feature declaration", () => {
 /** The src/lib folder only one feature uses, so a part importing it is that feature's. */
 const FOLDERS: Readonly<Record<string, BotFeature>> = {
 	music: "music",
-	casino: "casino",
 	tickets: "tickets",
 	giveaways: "giveaways",
 	modmail: "modmail",

@@ -26,7 +26,7 @@ Everything you change applies to the one server you have open, and its name sits
 - **Messages**: Announcements, Scheduled messages, Sticky and Auto-responders.
 - **Moderation**: AutoMod, Raid protection, Warnings, Cases, Bans, Appeals, Mod mail, Channel tools, Tickets, Audit log and Changes.
 - **Stats**: Insights, Invites, Member count and Bot statistics.
-- **Economy**: Economy settings, Treasure, Lottery and Casino.
+- **Economy**: Economy settings, Treasure and Lottery.
 - **Entertainment**: Music and Giveaways.
 
 > **Tip:** Sections fold away. The one holding the page you are on always opens itself.

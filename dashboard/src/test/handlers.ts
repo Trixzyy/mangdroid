@@ -32,7 +32,7 @@ import {
 	starboardSettings,
 	welcomeConfig,
 } from "@/test/fixtures/community";
-import { casinoSettings, lotterySettings, shopRoles, treasureSettings, tuning } from "@/test/fixtures/economy";
+import { lotterySettings, shopRoles, treasureSettings, tuning } from "@/test/fixtures/economy";
 import { giveawayList, musicSettings } from "@/test/fixtures/entertainment";
 import {
 	appealPage,
@@ -223,7 +223,6 @@ export const handlers = [
 	http.put("/api/guilds/:guildId/shop-roles/:roleId", () => HttpResponse.json(shopRoles)),
 	http.delete("/api/guilds/:guildId/shop-roles/:roleId", () => HttpResponse.json({ ...shopRoles, roles: [] })),
 	http.get("/api/guilds/:guildId/music", () => HttpResponse.json(musicSettings)),
-	http.get("/api/guilds/:guildId/casino", () => HttpResponse.json(casinoSettings)),
 	http.get("/api/guilds/:guildId/tickets", () => HttpResponse.json(ticketSettings)),
 	http.get("/api/guilds/:guildId/tickets/open", () => HttpResponse.json(openTickets)),
 	http.get("/api/guilds/:guildId/tickets/transcripts", () => HttpResponse.json(transcriptList)),
@@ -275,9 +274,6 @@ export const handlers = [
 	),
 	http.patch("/api/guilds/:guildId/treasure", () => HttpResponse.json(treasureSettings)),
 	http.patch("/api/guilds/:guildId/music", () => HttpResponse.json(musicSettings)),
-	http.patch("/api/guilds/:guildId/casino", async ({ request }) =>
-		HttpResponse.json({ ...casinoSettings, ...((await request.json()) as object) }),
-	),
 	http.get("/api/guilds/:guildId/bot-stats", () => HttpResponse.json(botStatsSettings)),
 	http.put("/api/guilds/:guildId/bot-stats", async ({ request }) => {
 		const { channelId } = (await request.json()) as { channelId: string };

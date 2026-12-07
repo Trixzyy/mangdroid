@@ -26,7 +26,6 @@ import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
 import { getWordFilter } from "@database/repositories/wordFilterRepository";
 import { normaliseAntiNuke } from "@lib/antiNuke/antiNukeSettings.util";
-import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
@@ -35,7 +34,6 @@ import { normaliseStaff } from "@lib/staff/staffAccess.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
 import {
 	type BotFeature,
-	CASINO_GAMES,
 	FEATURE_PLACES,
 	type FeatureCount,
 	type FeatureDetail,
@@ -418,19 +416,6 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: draw.enabled && !draw.frozen,
 				detail: draw.enabled ? counted("ticketsSold", draw.ticketsSold) : null,
 				places: at("posts", draw.announcementChannelId),
-			};
-		},
-	},
-	{
-		key: "casino",
-		label: "Casino",
-		async read(guild) {
-			const tables = await readCasinoSettings(guild.id);
-			const open = CASINO_GAMES.filter((game) => tables.games[game]).length;
-			return {
-				enabled: tables.enabled,
-				detail: tables.enabled ? { kind: "casino", open, total: CASINO_GAMES.length } : null,
-				places: [],
 			};
 		},
 	},
