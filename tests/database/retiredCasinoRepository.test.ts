@@ -42,9 +42,12 @@ const walletOf = async (userId: string, guildId = GUILD): Promise<unknown> =>
 	(await Economy.collection.findOne({ guildId, userId }))?.["wallet"];
 
 describeWithMongo("the removed casino's collections", () => {
-	afterEach(async () => {
+	// These collections have no model, so the shared harness does not empty them between suites.
+	const emptyAll = async (): Promise<void> => {
 		await Promise.all(RETIRED_CASINO.map(async (name) => raw(name).deleteMany({})));
-	});
+	};
+	beforeEach(emptyAll);
+	afterEach(emptyAll);
 
 	/** A stake left the wallet the moment it was bet, so a casino taken away mid-hand must hand it back exactly once. */
 	it("refunds every open hand and table once, and leaves a settled table alone", async () => {

@@ -113,11 +113,12 @@ describeWithMongo("useItem", () => {
 		expect(await wallet()).toBe(before + 101);
 	});
 
-	it("uses an item with nothing to pay out without paying", async () => {
+	/** The rebalance took Bank Upgrade off sale and refunds it, so a leftover one must not be spent for nothing. */
+	it("refuses a Bank Upgrade left in an inventory without taking it", async () => {
 		await holding("bank_upgrade", 1);
 		const before = await wallet();
 
-		expect(await useItem(GUILD, ALICE, "bank_upgrade", roll)).toMatchObject({ used: true, reward: 0 });
+		expect(await useItem(GUILD, ALICE, "bank_upgrade", roll)).toMatchObject({ used: false });
 		expect(await wallet()).toBe(before);
 	});
 });
