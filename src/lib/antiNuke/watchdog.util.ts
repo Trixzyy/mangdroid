@@ -105,26 +105,28 @@ export function classify(entry: Entry): Observed | null {
 /** `raised` is true only on the action that raised the server-wide alarm. */
 export type Verdict =
 	| { kind: "counted"; count: number; raised: boolean }
-	| { kind: "trip"; count: number; contain: boolean; raised: boolean };
+	| { kind: "trip"; count: number; contain: boolean; raised: boolean; byAlarm: boolean };
 
 /** Per person and kind, over the window, and per person for whether they were contained already. */
 export class Watch {
 	readonly #hits = new Map<string, number[]>();
 	readonly #tripped = new Map<string, number>();
 	/** Each server's score from everybody together, as points with when they were added. */
-	readonly #scores = new Map<string, { at: number; points: number }[]>();
+	readonly #scores = new Map<string, { at: number; points: number; by: string }[]>();
 	readonly #alarms = new Map<string, number>();
 
-	judge(guildId: string, seen: Observed, settings: AntiNukeSettings, now: number): Verdict {
+	/** `scores` is false for the owner and the trusted list, whose actions never add to the server-wide alarm. */
+	judge(guildId: string, seen: Observed, settings: AntiNukeSettings, now: number, scores = true): Verdict {
 		if (this.#hits.size > SWEEP_AT) this.#sweep(now);
 		const key = `${guildId}:${seen.executorId}:${seen.kind}`;
 		const recent = [...(this.#hits.get(key) ?? []).filter((at) => now - at < WINDOW_MS), now];
 		this.#hits.set(key, recent);
 
 		const tier = TIER_THRESHOLDS[settings.tier];
-		const raised = this.#score(guildId, seen, tier.alarmPoints, now);
+		const raised = scores && this.#score(guildId, seen, tier.alarmPoints, now);
 		const alarm = raised || this.alarmUntil(guildId, now) !== null;
-		const threshold = seen.kind === "instant" || alarm ? 1 : tier[seen.kind];
+		const own = seen.kind === "instant" ? 1 : tier[seen.kind];
+		const threshold = alarm ? 1 : own;
 		if (recent.length < threshold) return { kind: "counted", count: recent.length, raised };
 
 		// One response per person per window; whatever they do after is already in hand.
@@ -140,18 +142,20 @@ export class Watch {
 			count: recent.length,
 			contain: alarm || seen.kind !== "instant" || tier.containInstant,
 			raised,
+			byAlarm: recent.length < own,
 		};
 	}
 
 	/** Adds the action to the server's score, and answers whether this one raised the alarm. */
 	#score(guildId: string, seen: Observed, limit: number | null, now: number): boolean {
 		const scored = [...(this.#scores.get(guildId) ?? []).filter((each) => now - each.at < WINDOW_MS)];
-		scored.push({ at: now, points: ALARM_POINTS[seen.kind] });
+		scored.push({ at: now, points: ALARM_POINTS[seen.kind], by: seen.executorId });
 		this.#scores.set(guildId, scored);
 		if (limit === null || this.alarmUntil(guildId, now) !== null) return false;
 
 		const total = scored.reduce((sum, each) => sum + each.points, 0);
-		if (total < limit) return false;
+		const people = new Set(scored.map((each) => each.by)).size;
+		if (total < limit || people < ANTI_NUKE_LIMITS.alarmPeople) return false;
 		this.#alarms.set(guildId, now + ALARM_MS);
 		return true;
 	}

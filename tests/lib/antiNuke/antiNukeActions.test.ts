@@ -307,6 +307,22 @@ describe("the alarm", () => {
 		expect(pauseSnapshot).toHaveBeenCalled();
 	});
 
+	/** The owner deleting their own channels must not leave the next member's single deletion contained on sight. */
+	it("leaves the owner's actions out of the alarm, and words a trip the alarm alone caused", async () => {
+		const { client, guild, send } = scene();
+		const watch = new Watch();
+		const deleted = { ...ban, kind: "deletes" as const, detail: "deleted a channel" };
+		for (let n = 0; n < 6; n++) await respond(client, guild, { ...deleted, executorId: OWNER }, n, watch);
+		expect(watch.alarmUntil(GUILD, 6)).toBeNull();
+
+		for (let n = 0; n < 5; n++) {
+			await respond(client, guild, { ...deleted, executorId: `10000000000000010${String(n)}` }, 10 + n, watch);
+		}
+		send.mockClear();
+		await respond(client, guild, { ...deleted, executorId: ROGUE }, 20, watch);
+		expect(JSON.stringify(send.mock.calls[0])).toContain("while the server-wide alarm was up");
+	});
+
 	it("stands down only a raised alarm, and says who did", async () => {
 		const { client, guild, send } = scene();
 		expect(await standDown(client, guild, "kit")).toBe(false);
@@ -314,8 +330,8 @@ describe("the alarm", () => {
 
 		const strict = { ...DEFAULT_ANTI_NUKE, alertChannelId: ALERTS, tier: "strict" as const };
 		getSettings.mockResolvedValue(strict);
-		await respond(client, guild, { ...ban, executorId: OWNER, kind: "instant" }, Date.now());
-		await respond(client, guild, { ...ban, executorId: OWNER, kind: "instant" }, Date.now());
+		await respond(client, guild, { ...ban, executorId: "100000000000000301", kind: "instant" }, Date.now());
+		await respond(client, guild, { ...ban, executorId: "100000000000000302", kind: "instant" }, Date.now());
 		send.mockClear();
 
 		expect(await standDown(client, guild, "kit")).toBe(true);
@@ -349,5 +365,6 @@ describe("antiNukeAlert", () => {
 		expect(alert.allowedMentions).toEqual({ parse: [] });
 		expect(JSON.stringify(alert.embeds)).toContain("They own the server");
 		expect(JSON.stringify(antiNukeAlert(ban, "rogue", 5, "anyone", null).embeds)).toContain("without acting");
+		expect(JSON.stringify(antiNukeAlert(ban, "rogue", 1, "anyone", null).embeds)).toContain("banned a member once in");
 	});
 });

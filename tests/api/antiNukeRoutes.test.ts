@@ -171,7 +171,7 @@ describe("the anti-nuke routes", () => {
 			item: { type: "bot" as const, targetId: null, name: null, data: null },
 		};
 		watch.judge(GUILD, deleted, strict, Date.now());
-		watch.judge(GUILD, deleted, strict, Date.now());
+		watch.judge(GUILD, { ...deleted, executorId: "100000000000000302" }, strict, Date.now());
 		expect((await send("GET")).status).toBe(200);
 
 		const ended = await send("POST", undefined, "/alarm/end");

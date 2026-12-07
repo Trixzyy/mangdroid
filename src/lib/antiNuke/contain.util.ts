@@ -51,9 +51,14 @@ async function stripRoles(member: GuildMember, reason: string, result: Containme
 }
 
 /** Takes away what let somebody do it, never more: their dangerous roles, a bot itself, and on Strict a timeout. */
-export async function contain(guild: Guild, seen: Observed, settings: AntiNukeSettings): Promise<Containment> {
+export async function contain(
+	guild: Guild,
+	seen: Observed,
+	settings: AntiNukeSettings,
+	why = `${seen.detail} too fast`,
+): Promise<Containment> {
 	const result: Containment = { done: [], problems: [] };
-	const reason = auditReason(`Anti-nuke: ${seen.detail} too fast`);
+	const reason = auditReason(`Anti-nuke: ${why}`);
 
 	try {
 		await revertGrant(guild, seen, reason, result);
@@ -91,7 +96,7 @@ export async function contain(guild: Guild, seen: Observed, settings: AntiNukeSe
 				action: "contain",
 				user: { id: member.id, username: member.user.username },
 				moderator: { id: guild.client.user.id, name: botName() },
-				reason: `${seen.detail} too fast. ${result.done.join(" ")}`,
+				reason: `${why}. ${result.done.join(" ")}`,
 				source: "anti-nuke",
 			});
 		}

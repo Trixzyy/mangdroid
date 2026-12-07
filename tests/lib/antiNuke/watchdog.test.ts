@@ -92,7 +92,7 @@ describe("Watch", () => {
 		const watch = new Watch();
 		const verdicts = [0, 1, 2, 3, 4].map((second) => watch.judge(GUILD, ban, DEFAULT_ANTI_NUKE, second * 1_000));
 		expect(verdicts.map((verdict) => verdict.kind)).toEqual(["counted", "counted", "counted", "counted", "trip"]);
-		expect(verdicts[4]).toEqual({ kind: "trip", count: 5, contain: true, raised: false });
+		expect(verdicts[4]).toEqual({ kind: "trip", count: 5, contain: true, raised: false, byAlarm: false });
 	});
 
 	it("follows the tier, and forgets what is older than the window", () => {
@@ -110,7 +110,20 @@ describe("Watch", () => {
 			count: 1,
 			contain: false,
 			raised: false,
+			byAlarm: false,
 		});
+	});
+
+	/** One channel deleted on a quiet server was reported as containing somebody on the spot. */
+	it("never trips on one deletion on any tier, and trips on each tier's own line", () => {
+		const lines = { relaxed: 5, balanced: 3, strict: 2 } as const;
+		for (const [tier, line] of Object.entries(lines)) {
+			const watch = new Watch();
+			const settings = { ...DEFAULT_ANTI_NUKE, tier: tier as keyof typeof lines };
+			const deleted: Observed = { ...ban, kind: "deletes", detail: "deleted a channel" };
+			const kinds = Array.from({ length: line }, (_, n) => watch.judge(GUILD, deleted, settings, n).kind);
+			expect([tier, kinds]).toEqual([tier, [...Array<string>(line - 1).fill("counted"), "trip"]]);
+		}
 	});
 
 	it("answers once per person per window, except a fresh dangerous grant", () => {
@@ -168,6 +181,7 @@ describe("the server-wide alarm", () => {
 			count: 1,
 			contain: true,
 			raised: true,
+			byAlarm: true,
 		});
 		expect(watch.alarmUntil(GUILD, 4)).toBe(4 + 60 * MINUTE_MS);
 		expect(
@@ -195,5 +209,26 @@ describe("the server-wide alarm", () => {
 		expect(strict.endAlarm(GUILD)).toBe(true);
 		expect(strict.endAlarm(GUILD)).toBe(false);
 		expect(strict.judge(GUILD, deleteBy(3), tight, 3)).toMatchObject({ kind: "counted", raised: false });
+	});
+
+	/** The owner tidying up their own channels raised the alarm, and the next person's single deletion was contained. */
+	it("never counts the owner or the trusted list towards it", () => {
+		const watch = new Watch();
+		for (let n = 0; n < 6; n++) watch.judge(GUILD, deleteBy(0), DEFAULT_ANTI_NUKE, n, false);
+		expect(watch.alarmUntil(GUILD, 6)).toBeNull();
+		expect(watch.judge(GUILD, deleteBy(1), DEFAULT_ANTI_NUKE, 7)).toMatchObject({ kind: "counted", count: 1 });
+	});
+
+	/** One person already has a limit of their own; the alarm is for an attack spread over several accounts. */
+	it("needs more than one person, and says when the alarm alone made an action trip", () => {
+		const watch = new Watch();
+		const strict = { ...DEFAULT_ANTI_NUKE, tier: "strict" as const };
+		const bot: Observed = { ...ban, kind: "instant", detail: "added a bot" };
+		watch.judge(GUILD, bot, strict, 0);
+		watch.judge(GUILD, bot, strict, 1);
+		expect(watch.alarmUntil(GUILD, 2)).toBeNull();
+
+		expect(watch.judge(GUILD, { ...bot, executorId: "100000000000000300" }, strict, 2).raised).toBe(true);
+		expect(watch.judge(GUILD, deleteBy(5), strict, 3)).toMatchObject({ kind: "trip", count: 1, byAlarm: true });
 	});
 });
