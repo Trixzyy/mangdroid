@@ -44,8 +44,8 @@ database aren't touched. A release that needs anything changed says so under **B
 
 ## Which version is running
 
-- The website's footer and the [status page](https://testify.lol/status) show the running version.
+- The website's footer and the [status page](https://bot.mangospaws.com/status) show the running version.
 - The owner console's **Runtime** tab shows it too, with a link to the releases. The bot never checks for updates
   by itself.
-- The source browser at [testify.lol/source-code](https://testify.lol/source-code) shows the code of the release that's
+- The source browser at [bot.mangospaws.com/source-code](https://bot.mangospaws.com/source-code) shows the code of the release that's
   running.

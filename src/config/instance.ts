@@ -32,7 +32,7 @@ export interface InstanceConfig {
 
 export const INSTANCE_DEFAULTS: Readonly<InstanceConfig> = Object.freeze({
 	repository: "https://github.com/Trixzyy/mangdroid",
-	supportServer: null,
+	supportServer: "https://discord.gg/mangospaws",
 	developer: "Trixzyy",
 	operator: null,
 	defaultPrefix: DEFAULT_PREFIX,

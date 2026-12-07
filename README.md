@@ -5,6 +5,7 @@
   <a href="https://github.com/Trixzyy/mangdroid/releases"><img alt="Latest release" src="https://img.shields.io/github/package-json/v/Trixzyy/mangdroid?style=for-the-badge&label=release&color=8b5cf6"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge"></a>
   <a href="https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
+  <a href="https://discord.gg/mangospaws"><img alt="Support server on Discord" src="https://img.shields.io/badge/support-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
 </p>
 
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
@@ -22,7 +23,12 @@ and games — plus a web dashboard. Every command works as <code>/ban</code> <st
   <a href="#-see-it-in-discord"><strong>Screenshots</strong></a> ·
   <a href="#️-the-web-dashboard"><strong>Dashboard</strong></a> ·
   <a href="docs/README.md"><strong>Docs</strong></a> ·
-  <a href="docs/articles/README.md"><strong>How it works</strong></a>
+  <a href="docs/articles/README.md"><strong>How it works</strong></a> ·
+  <a href="https://discord.gg/mangospaws"><strong>Support</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://discord.com/oauth2/authorize?client_id=1570841136975712276&permissions=1374821936374&scope=bot+applications.commands"><img alt="Invite mangdroid to your server" src="https://img.shields.io/badge/Invite_mangdroid-to_your_server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
 </p>
 
 <details>
@@ -878,8 +884,8 @@ The colours and links live in `src/config/theme.ts`.
 | `Sign in to confirm you're not a bot`            | YouTube is refusing the host. Update yt-dlp, or set `/play` to SoundCloud only                          |
 | `ECANCELED`, or the dev bot restarts on its own  | The project is in a synced folder, such as an iCloud Desktop. Move it, or rename it to end in `.nosync` |
 
-Still stuck?
-[Open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose).
+Still stuck? [Ask in Discord](https://discord.gg/mangospaws) or
+[open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose).
 
 ## 📚 Documentation
 

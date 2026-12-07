@@ -42,8 +42,8 @@ that server only.
 | A help article         | `assets/support/*.md`                                                           |
 | Configuration          | `src/config/env.ts`, both `.env*.example` files and `scripts/setupQuestions.ts` |
 
-[The codebase](https://testify.lol/docs/codebase) walks through the layout, and
-[Adding a command](https://testify.lol/docs/adding-a-command) shows a whole command.
+[The codebase](https://bot.mangospaws.com/docs/codebase) walks through the layout, and
+[Adding a command](https://bot.mangospaws.com/docs/adding-a-command) shows a whole command.
 
 ## Translating
 

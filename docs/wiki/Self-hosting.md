@@ -62,7 +62,7 @@ reverse proxies, what's in the image and what isn't, which hosts can run a bot, 
 
 Everything is set in `.env`, and `npm run setup` writes it for you.
 [`.env.example`](https://github.com/Trixzyy/mangdroid/blob/main/.env.example) lists every variable with a comment, and
-[testify.lol/docs/configuration](https://testify.lol/docs/configuration) shows the same list as a table.
+[bot.mangospaws.com/docs/configuration](https://bot.mangospaws.com/docs/configuration) shows the same list as a table.
 
 | Variable               | Required | What it is                                                                            |
 | ---------------------- | :------: | ------------------------------------------------------------------------------------- |
@@ -90,7 +90,7 @@ DISABLED_FEATURES=music,casino
 Those features vanish from Discord's command menu, `/help`, the dashboard and the docs, and nothing in the database is
 deleted. The [README's list](https://github.com/Trixzyy/mangdroid/blob/main/README.md#-switching-features-off) has every
 feature that can go, and
-[Switching off a whole feature](https://testify.lol/docs/switching-features-off) explains how it works.
+[Switching off a whole feature](https://bot.mangospaws.com/docs/switching-features-off) explains how it works.
 
 ## Music
 

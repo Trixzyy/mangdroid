@@ -23,12 +23,13 @@ website, where they're checked against the code, so they don't go out of date.
 
 | What                         | Where                                                                                                                                            |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 🌐 Website                   | [testify.lol](https://testify.lol/): the landing page, the docs and the source code                                                              |
-| 🖥️ Dashboard                 | [testify.lol/guilds](https://testify.lol/guilds): sign in with Discord and pick a server                                                         |
-| ➕ Add the bot               | [Invite mangdroid](https://discord.com/oauth2/authorize?client_id=1211784897627168778&permissions=1374821936374&scope=bot+applications.commands) |
-| 📈 Status                    | [testify.lol/status](https://testify.lol/status): whether the bot is up, and 30 days of history                                                  |
-| 📖 Docs                      | [testify.lol/docs](https://testify.lol/docs), or the [README](https://github.com/Trixzyy/mangdroid/blob/main/README.md)                          |
-| 📋 Every command             | [testify.lol/docs/commands](https://testify.lol/docs/commands)                                                                                   |
+| 🌐 Website                   | [bot.mangospaws.com](https://bot.mangospaws.com/): the landing page, the docs and the source code                                                |
+| 🖥️ Dashboard                 | [bot.mangospaws.com/guilds](https://bot.mangospaws.com/guilds): sign in with Discord and pick a server                                           |
+| ➕ Add the bot               | [Invite mangdroid](https://discord.com/oauth2/authorize?client_id=1570841136975712276&permissions=1374821936374&scope=bot+applications.commands) |
+| 📈 Status                    | [bot.mangospaws.com/status](https://bot.mangospaws.com/status): whether the bot is up, and 30 days of history                                    |
+| 📖 Docs                      | [bot.mangospaws.com/docs](https://bot.mangospaws.com/docs), or the [README](https://github.com/Trixzyy/mangdroid/blob/main/README.md)            |
+| 📋 Every command             | [bot.mangospaws.com/docs/commands](https://bot.mangospaws.com/docs/commands)                                                                     |
+| 💬 Support server            | [discord.gg/mangospaws](https://discord.gg/mangospaws): ask the people who run the bot                                                           |
 | 🐳 Docker image              | [ghcr.io/trixzyy/mangdroid](https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid)                                                       |
 | 🏷️ Releases                  | [GitHub Releases](https://github.com/Trixzyy/mangdroid/releases)                                                                                 |
 | 🐛 Report a bug              | [Open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose)                                                                          |
@@ -37,7 +38,7 @@ website, where they're checked against the code, so they don't go out of date.
 ## The two ways to have mangdroid
 
 - **Use the public bot.** Invite it with the link above. Nothing to install: its owners keep it running and up to date,
-  and the dashboard at [testify.lol](https://testify.lol/) works with it straight away.
+  and the dashboard at [bot.mangospaws.com](https://bot.mangospaws.com/) works with it straight away.
 - **Run your own copy.** The code is MIT licensed, so you can host it yourself, change it, rename it and switch off
   what you don't want. It runs on Windows, macOS and Linux, or in Docker on x86 and ARM. Start at
   [Self-hosting](Self-hosting).

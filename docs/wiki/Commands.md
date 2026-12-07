@@ -16,10 +16,10 @@ t?ban @someone spamming
 ## Where to find them
 
 - **In Discord:** `/help` lists every command by category, and `/help` with a command's name explains it.
-- **The full list:** [testify.lol/docs/commands](https://testify.lol/docs/commands), or
+- **The full list:** [bot.mangospaws.com/docs/commands](https://bot.mangospaws.com/docs/commands), or
   [`docs/commands.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/commands.md) in the repository. It's
   generated from the code, so it always matches the bot.
-- **On the dashboard:** [Commands](https://testify.lol/commands), searchable, and each server's **Commands** screen,
+- **On the dashboard:** [Commands](https://bot.mangospaws.com/commands), searchable, and each server's **Commands** screen,
   where single commands can be switched off.
 
 ## What's there
@@ -60,4 +60,4 @@ Right-click a member or a message, then open **Apps**:
 ## Adding your own command
 
 One file in `src/commands/<category>/` makes a command that works both ways, and `/help` lists it straight away.
-[Adding a command](https://testify.lol/docs/adding-a-command) shows the whole file.
+[Adding a command](https://bot.mangospaws.com/docs/adding-a-command) shows the whole file.

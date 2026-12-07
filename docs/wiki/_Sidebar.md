@@ -19,7 +19,8 @@
 
 **Links**
 
-- [Website](https://testify.lol/)
-- [Dashboard](https://testify.lol/guilds)
-- [Status](https://testify.lol/status)
+- [Website](https://bot.mangospaws.com/)
+- [Dashboard](https://bot.mangospaws.com/guilds)
+- [Status](https://bot.mangospaws.com/status)
+- [Support server](https://discord.gg/mangospaws)
 - [Releases](https://github.com/Trixzyy/mangdroid/releases)

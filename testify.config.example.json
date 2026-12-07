@@ -1,7 +1,7 @@
 {
 	"$schema": "./testify.config.schema.json",
 	"repository": "https://github.com/Trixzyy/mangdroid",
-	"supportServer": null,
+	"supportServer": "https://discord.gg/mangospaws",
 	"developer": "Trixzyy",
 	"operator": null,
 	"defaultPrefix": "t?",

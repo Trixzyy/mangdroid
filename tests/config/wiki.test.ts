@@ -6,7 +6,7 @@ import { INVITE_PERMISSIONS } from "@testify/shared";
 const ROOT = resolve(__dirname, "../..");
 const WIKI = join(ROOT, "docs/wiki");
 const REPOSITORY = /^https:\/\/github\.com\/Trixzyy\/mangdroid\/(?:blob|tree)\/main\/([^#]+)(?:#(.+))?$/;
-const SITE = /^https:\/\/testify\.lol(\/[^#]*)?$/;
+const SITE = /^https:\/\/bot\.mangospaws\.com(\/[^#]*)?$/;
 const INVITE = "https://discord.com/oauth2/authorize?";
 const WIKI_PAGE = /^([A-Za-z][\w-]*)?(?:#(.+))?$/;
 

@@ -1,13 +1,14 @@
 ## Asking for help
 
-1. **Ask the bot.** `/ask` in Discord, or the [Help page](https://testify.lol/help) on the dashboard, answers from the
+1. **Ask the bot.** `/ask` in Discord, or the [Help page](https://bot.mangospaws.com/help) on the dashboard, answers from the
    bot's own help articles. Every article is also on the website, under
-   [Guides](https://testify.lol/docs/guides).
-2. **Check the status page.** [testify.lol/status](https://testify.lol/status) says whether the public bot is up, and
+   [Guides](https://bot.mangospaws.com/docs/guides).
+2. **Check the status page.** [bot.mangospaws.com/status](https://bot.mangospaws.com/status) says whether the public bot is up, and
    shows 30 days of history.
-3. **Report a bug or ask for a feature** with `/bug-report` or `/suggest` in Discord, or
+3. **Ask a person** in the [support server](https://discord.gg/mangospaws).
+4. **Report a bug or ask for a feature** with `/bug-report` or `/suggest` in Discord, or
    [open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose) on GitHub.
-4. **Found a security problem?** Report it privately, as
+5. **Found a security problem?** Report it privately, as
    [`docs/security.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/security.md) describes, never in a public
    issue.
 
@@ -16,15 +17,15 @@ the failure can be found in the logs.
 
 ## Using the bot
 
-| Problem                               | Where to look                                                                                                  |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Slash commands don't show up          | Reload Discord with Ctrl+R (⌘R on a Mac): [commands missing](https://testify.lol/docs/guides/commands-missing) |
-| Prefix commands do nothing            | [Prefix commands are not working](https://testify.lol/docs/guides/prefix-not-working)                          |
-| The bot doesn't answer at all         | [The bot is not answering](https://testify.lol/docs/guides/bot-not-responding)                                 |
-| "You need" or "I need" a permission   | [Missing permissions](https://testify.lol/docs/guides/missing-permissions)                                     |
-| The bot can't give or remove a role   | Move its role higher: [role order](https://testify.lol/docs/guides/role-order)                                 |
-| Music won't play                      | [Music is not playing](https://testify.lol/docs/guides/music-not-playing)                                      |
-| A change on the dashboard didn't save | [A change did not save](https://testify.lol/docs/guides/dashboard-changes-not-saving)                          |
+| Problem                               | Where to look                                                                                                         |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Slash commands don't show up          | Reload Discord with Ctrl+R (⌘R on a Mac): [commands missing](https://bot.mangospaws.com/docs/guides/commands-missing) |
+| Prefix commands do nothing            | [Prefix commands are not working](https://bot.mangospaws.com/docs/guides/prefix-not-working)                          |
+| The bot doesn't answer at all         | [The bot is not answering](https://bot.mangospaws.com/docs/guides/bot-not-responding)                                 |
+| "You need" or "I need" a permission   | [Missing permissions](https://bot.mangospaws.com/docs/guides/missing-permissions)                                     |
+| The bot can't give or remove a role   | Move its role higher: [role order](https://bot.mangospaws.com/docs/guides/role-order)                                 |
+| Music won't play                      | [Music is not playing](https://bot.mangospaws.com/docs/guides/music-not-playing)                                      |
+| A change on the dashboard didn't save | [A change did not save](https://bot.mangospaws.com/docs/guides/dashboard-changes-not-saving)                          |
 
 ## Running your own copy
 
