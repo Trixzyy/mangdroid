@@ -1,12 +1,15 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { badRequest } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { disableAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { applyAuditMedia, readAuditMedia } from "@lib/moderation";
 import {
 	AUDIT_EVENTS,
+	type AuditMediaResponse,
+	auditMediaPutSchema,
 	type AuditLogConfigResponse,
 	type AuditLogPut,
 	auditLogPutSchema,
@@ -46,6 +49,7 @@ auditLog.put("/", async (context) => {
 		await setAuditLogConfig(guildId, next.channelId, collapseEnabled(next.events));
 	} else {
 		await disableAuditLog(guildId);
+		context.get("client").auditMedia.forgetGuild(guildId);
 	}
 
 	const after = await configOf(guildId);
@@ -69,3 +73,32 @@ function summarise(before: AuditLogConfigResponse, next: AuditLogPut): string {
 
 	return parts.length === 0 ? "Changed the audit log settings" : parts.join(", ");
 }
+
+function mediaOf(context: Parameters<typeof guildOf>[0]): Promise<AuditMediaResponse> {
+	return readAuditMedia(context.get("client"), guildOf(context));
+}
+
+auditLog.get("/media", async (context) => context.json(await mediaOf(context)));
+
+auditLog.put("/media", async (context) => {
+	const guildId = guildIdOf(context);
+	const next = await parseBody(context, auditMediaPutSchema);
+	const before = await mediaOf(context);
+	if (!before.available) throw badRequest("Turn audit logging on before choosing what it keeps copies of.");
+
+	await applyAuditMedia(context.get("client"), guildId, { ...next, kinds: [...new Set(next.kinds)] });
+	const after = await mediaOf(context);
+	await auditChange(context, {
+		action: "audit-log.media",
+		summary:
+			before.media.enabled === after.media.enabled
+				? "Changed which media the audit log keeps copies of"
+				: after.media.enabled
+					? "Turned on media copies in the audit log"
+					: "Turned off media copies in the audit log",
+		before: before.media,
+		after: after.media,
+	});
+
+	return context.json(after);
+});

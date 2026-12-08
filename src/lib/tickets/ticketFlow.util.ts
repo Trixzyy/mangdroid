@@ -1,23 +1,24 @@
-import { createTranscript } from "discord-html-transcripts";
 import { ButtonStyle, ChannelType, type Guild, PermissionFlagsBits, type TextChannel, type User } from "discord.js";
 import { TICKET } from "@config/constants";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { UserFacingError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
-	addTicketMember,
 	claimTicket,
 	createTicket,
 	deleteTicket,
 	findOpenTicket,
-	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { button, row } from "@lib/discord/components.util";
+import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { transcriptDelivery, transcriptSettingsOf } from "@lib/tickets/ticketActions.util";
+import { addedTo } from "@lib/tickets/ticketMembers.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
+import { hostTranscript } from "@lib/tickets/transcript.util";
+import { type TranscriptSettings } from "@testify/shared";
 
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
 
@@ -56,8 +57,23 @@ function ticketControls() {
 	);
 }
 
+/** Tickets being opened, keyed `guildId:userId`, so a double press cannot make two channels for one person. */
+const opening = new Set<string>();
+
 /** One open ticket per person, in a private channel only they and the handler role can see. */
 export async function openTicket(guild: Guild, setup: TicketSetupRecord, owner: User): Promise<TextChannel> {
+	const key = `${guild.id}:${owner.id}`;
+	if (opening.has(key)) throw new UserFacingError(strings.ticket.alreadyExists);
+
+	opening.add(key);
+	try {
+		return await openTicketChannel(guild, setup, owner);
+	} finally {
+		opening.delete(key);
+	}
+}
+
+async function openTicketChannel(guild: Guild, setup: TicketSetupRecord, owner: User): Promise<TextChannel> {
 	if (await findOpenTicket(guild.id, owner.id)) throw new UserFacingError(strings.ticket.alreadyExists);
 
 	const channel = await guild.channels.create({
@@ -87,9 +103,14 @@ export async function openTicket(guild: Guild, setup: TicketSetupRecord, owner: 
 		],
 	});
 
-	await createTicket({ guildId: guild.id, ownerId: owner.id, channelId: channel.id });
+	// A channel with no record is one nothing can close, so it goes again if the record cannot be written.
+	await createTicket({ guildId: guild.id, ownerId: owner.id, channelId: channel.id }).catch(async (error: unknown) => {
+		await channel.delete("The ticket could not be recorded").catch(() => undefined);
+		throw error;
+	});
 	await channel.send({
 		content: `${owner.toString()} <@&${setup.handlerRoleId}>`,
+		allowedMentions: { users: [owner.id], roles: [setup.handlerRoleId] },
 		embeds: [
 			embed({
 				category: "tickets",
@@ -115,40 +136,67 @@ export async function lockTicket(channel: TextChannel, ticket: TicketRecord, loc
 
 export async function claimTicketFor(ticket: TicketRecord, moderatorId: string): Promise<void> {
 	if (!(await claimTicket(ticket.channelId, moderatorId))) {
-		throw new UserFacingError(`${strings.ticket.alreadyClaimed} <@${ticket.claimedById ?? "unknown"}>.`);
+		// Read before the claim, so a handler who won the race a moment ago is not named yet.
+		throw new UserFacingError(
+			ticket.claimedById === null
+				? "Somebody else has just claimed this ticket."
+				: `${strings.ticket.alreadyClaimed} <@${ticket.claimedById}>.`,
+		);
 	}
 }
 
-/** Whoever could be added to a ticket: people, not bots, and not the person who opened it. */
-export async function memberCandidates(guild: Guild, ticket: TicketRecord): Promise<{ id: string; name: string }[]> {
-	const candidates = await guild.members.fetch({ limit: 25 });
-	const people = candidates
-		.filter((candidate) => !candidate.user.bot && candidate.id !== ticket.ownerId)
-		.first(25)
-		.map((candidate) => ({ id: candidate.id, name: candidate.displayName }));
-
-	if (people.length === 0) throw new UserFacingError("There is nobody else to add.");
-	return people;
+/** The link a transcript's button opens; the dashboard is on whenever this is called, so the base address is set. */
+export function transcriptUrl(baseUrl: string, token: string): string {
+	return new URL(`/t/${token}`, baseUrl).toString();
 }
 
-/** Adds somebody who is not on the ticket and removes somebody who is. */
-export async function toggleTicketMember(
-	channel: TextChannel,
+/** Stores the hosted page when the server wants one, and answers with its link, or null to fall back to the file. */
+async function hostedLink(
+	client: TestifyClient,
+	settings: TranscriptSettings,
 	ticket: TicketRecord,
-	userId: string,
-): Promise<"added" | "removed"> {
-	if (ticket.memberIds.includes(userId)) {
-		await channel.permissionOverwrites.delete(userId);
-		await removeTicketMember(channel.id, userId);
-		return "removed";
-	}
+	setup: TicketSetupRecord,
+	channel: TextChannel,
+	closedBy: User,
+): Promise<string | null> {
+	const baseUrl = client.env.DASHBOARD_BASE_URL;
+	if (baseUrl === undefined) return null;
 
-	await channel.permissionOverwrites.edit(userId, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true });
-	await addTicketMember(channel.id, userId);
-	return "added";
+	try {
+		const owner = await client.users.fetch(ticket.ownerId).catch(() => null);
+		const added = addedTo(ticket);
+		const token = await hostTranscript({
+			channel,
+			settings,
+			record: {
+				guildId: ticket.guildId,
+				ticketId: ticket.ticketId,
+				ownerId: ticket.ownerId,
+				ownerName: owner?.username ?? "unknown",
+				memberIds: added.userIds,
+				roleIds: added.roleIds,
+				handlerRoleId: setup.handlerRoleId,
+				closedById: closedBy.id,
+				closedByName: closedBy.username,
+			},
+		});
+		if (token === null) {
+			client.logger.warn(
+				{ guildId: ticket.guildId, ticketId: ticket.ticketId },
+				"[TICKET] A transcript was too large to host, so it was attached as a file instead.",
+			);
+		}
+		return token === null ? null : transcriptUrl(baseUrl, token);
+	} catch (error) {
+		client.logger.warn(
+			{ err: toError(error), guildId: ticket.guildId, ticketId: ticket.ticketId },
+			"[TICKET] A transcript could not be hosted, so it was attached as a file instead.",
+		);
+		return null;
+	}
 }
 
-/** Returns without filing anything when the configured channel has gone or the bot can no longer post in it. */
+/** Hosts, attaches or both, as the server chose; a channel that has gone or refuses the bot still gets a hosted copy kept. */
 async function fileTranscript(
 	client: TestifyClient,
 	setup: TicketSetupRecord,
@@ -156,16 +204,42 @@ async function fileTranscript(
 	channel: TextChannel,
 	closedBy: User,
 ): Promise<void> {
+	const canHost = client.env.DASHBOARD_ENABLED;
+	const settings = transcriptSettingsOf(setup, canHost);
+	const delivery = transcriptDelivery(settings, canHost);
+	const link = delivery.hosted ? await hostedLink(client, settings, ticket, setup, channel, closedBy) : null;
+
+	if (link !== null && settings.dmOpener) {
+		const owner = await client.users.fetch(ticket.ownerId).catch(() => null);
+		await owner
+			?.send({
+				embeds: [
+					embed({
+						category: "tickets",
+						description: `Your ticket in **${channel.guild.name}** was closed. You can read it back for ${String(settings.keepDays)} days.`,
+					}),
+				],
+				components: [row(linkButton("View transcript", link))],
+			})
+			.catch(() => undefined);
+	}
+
 	const destination = await client.channels.fetch(setup.transcriptChannelId).catch(() => null);
 	if (destination?.isTextBased() !== true || !destination.isSendable()) return;
 
-	const transcript = await createTranscript(channel, { filename: `ticket-${ticket.ticketId}.html`, poweredBy: false });
+	const attach = delivery.file || link === null;
+	let files: Awaited<ReturnType<typeof createFileTranscript>>[] = [];
+	if (attach) files = [await createFileTranscript(channel, ticket)];
 
 	await destination.send({
 		embeds: [
 			embed({
 				category: "tickets",
 				title: `Ticket ${ticket.ticketId} closed`,
+				description:
+					link === null
+						? undefined
+						: `${readersOf(settings)} can open the transcript, after signing in. It is kept for ${String(settings.keepDays)} days.`,
 				fields: [
 					{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
 					{
@@ -177,8 +251,25 @@ async function fileTranscript(
 				],
 			}),
 		],
-		files: [transcript],
+		components: link === null ? [] : [row(linkButton("View transcript", link))],
+		files,
 	});
+}
+
+/** Who may open a hosted transcript, as one sentence's subject. */
+export function readersOf(settings: Pick<TranscriptSettings, "openerCanView" | "membersCanView">): string {
+	const others = [
+		settings.openerCanView ? "the person who opened it" : null,
+		settings.membersCanView ? "people added to it" : null,
+	].filter((who) => who !== null);
+	if (others.length === 0) return "Only staff";
+	return `Staff, ${others.join(" and ")}`;
+}
+
+async function createFileTranscript(channel: TextChannel, ticket: TicketRecord) {
+	// Loaded on first use: the transcript renderer takes half a second to load, and only a closing ticket needs it.
+	const { createTranscript } = await import("discord-html-transcripts");
+	return createTranscript(channel, { filename: `ticket-${ticket.ticketId}.html`, poweredBy: false });
 }
 
 /** Files the transcript, forgets the ticket, and deletes its channel after a pause so the closing note can be read. */

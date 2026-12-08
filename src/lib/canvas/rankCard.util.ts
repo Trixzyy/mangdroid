@@ -1,8 +1,8 @@
 import { type AttachmentBuilder } from "discord.js";
+import { resolvedTheme } from "@core/theme";
 import { createCanvas, drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { formatNumber, ordinal } from "@lib/format/format.util";
-import { resolvedTheme } from "@core/theme";
 
 /** The `/rank` card. */
 

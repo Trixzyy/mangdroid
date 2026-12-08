@@ -2,7 +2,6 @@
 export const CATEGORIES = {
 	community: { label: "Community", emoji: "👥", colour: "Green" },
 	economy: { label: "Economy", emoji: "💰", colour: "Gold" },
-	casino: { label: "Casino", emoji: "🎰", colour: "DarkGreen" },
 	fun: { label: "Fun", emoji: "🎮", colour: "Yellow" },
 	games: { label: "Games", emoji: "🎯", colour: "Orange" },
 	info: { label: "Info", emoji: "📚", colour: "Blurple" },
@@ -23,7 +22,7 @@ export const ALL_CATEGORIES = Object.keys(CATEGORIES) as Category[];
 export const HIDDEN_CATEGORIES: Category[] = ["owner"];
 
 export function isCategory(value: string): value is Category {
-	return value in CATEGORIES;
+	return Object.hasOwn(CATEGORIES, value);
 }
 
 export function categoryLabel(category: Category): string {

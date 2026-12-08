@@ -18,6 +18,7 @@ async function openPanel(interaction: CommandInput): Promise<void> {
 			{
 				config,
 				roleTooHigh: role !== undefined && me !== null && (role.managed || role.position >= me.roles.highest.position),
+				roleMissing: config.roleId !== null && role === undefined,
 			},
 			interaction.user.id,
 		),

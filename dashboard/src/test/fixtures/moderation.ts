@@ -1,7 +1,13 @@
 import {
+	type AntiNukeHealth,
+	type AntiNukeOverview,
+	WORD_FILTER_DEFAULTS,
+	type WordFilterSettings,
 	type AppealRow,
 	type AppealSettings,
 	type AuditLogConfigResponse,
+	AUDIT_MEDIA_DEFAULTS,
+	type AuditMediaResponse,
 	type AutomodRules,
 	type BanPage,
 	type CasePage,
@@ -18,6 +24,7 @@ import {
 	type OwnAppeals,
 	type Paged,
 	type RaidOverview,
+	type StaffOverview,
 	type ServerChangesPage,
 	type WarnLadder,
 	type WarningAdded,
@@ -28,6 +35,13 @@ export const auditLogConfig: AuditLogConfigResponse = {
 	channelId: "400000000000000001",
 	events: ["messageDelete", "banAdd"],
 	all: false,
+};
+
+export const auditMedia: AuditMediaResponse = {
+	available: true,
+	media: AUDIT_MEDIA_DEFAULTS,
+	uploadMb: 10,
+	hostAllows: true,
 };
 
 export const automodRules: AutomodRules = {
@@ -65,7 +79,7 @@ export const memberDetail: MemberDetail = {
 	nickname: null,
 	timedOutUntil: null,
 	roles: [{ id: "300000000000000001", name: "Regulars", colour: "#7c5cff" }],
-	economy: { wallet: 5_000, bank: 120, total: 5_120, rank: 2 },
+	economy: { wallet: 5_000, bank: 120, total: 5_120, rank: 2, prestige: 1, achievements: { earned: 3, total: 17 } },
 	levels: { level: 12, xp: 4_800, rank: 3 },
 	warnings: [
 		{
@@ -167,7 +181,12 @@ export const serverChanges: ServerChangesPage = {
 	truncated: false,
 };
 
-export const caseSettings: CaseSettings = { logChannelId: "400000000000000001", canSend: true };
+export const caseSettings: CaseSettings = {
+	logChannelId: "400000000000000001",
+	canSend: true,
+	outside: true,
+	canReadAudit: true,
+};
 
 export const memberRoles: MemberRoles = {
 	roles: [
@@ -235,6 +254,74 @@ export const raidOverview: RaidOverview = {
 	canPing: true,
 };
 
+export const staffOverview: StaffOverview = {
+	enabled: true,
+	levels: { helper: [], moderator: ["300000000000000002"], senior: [], admin: [] },
+	actions: {
+		warn: "helper",
+		timeout: "helper",
+		cases: "helper",
+		purge: "moderator",
+		nickname: "moderator",
+		kick: "moderator",
+		lock: "moderator",
+		slowmode: "moderator",
+		ban: "senior",
+		unban: "senior",
+		softban: "senior",
+		roles: "admin",
+	},
+	limits: { ban: 3, kick: 5, softban: 3, timeout: 10, roles: 10 },
+	requestChannelId: null,
+	aboveBot: [],
+	stillHolding: [{ roleId: "300000000000000002", permissions: ["BanMembers"] }],
+	suspended: [{ userId: "100000000000000004", username: "rook", at: "2026-12-06T12:00:00.000Z" }],
+};
+
+export const antiNukeOverview: AntiNukeOverview = {
+	enabled: true,
+	tier: "balanced",
+	alertChannelId: null,
+	trustedUserIds: ["100000000000000003"],
+	trustedRoleIds: [],
+	autoUndo: false,
+	alarmUntil: null,
+	botMissing: [],
+	incidents: [
+		{
+			id: "a".repeat(24),
+			executorId: "100000000000000005",
+			executorName: "rogue",
+			detail: "banned a member",
+			status: "contained",
+			at: "2026-12-06T12:00:00.000Z",
+			counts: { ban: 5, channel: 1 },
+			undoneByName: null,
+			result: [],
+		},
+	],
+};
+
+export const antiNukeHealth: AntiNukeHealth = {
+	worst: "bad",
+	checks: [
+		{ key: "botRole", level: "bad", roleIds: ["300000000000000003"], permissions: [], hidden: [] },
+		{ key: "botPermissions", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "watchdog", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "alerts", level: "warn", roleIds: [], permissions: [], hidden: [] },
+		{ key: "everyone", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "staff", level: "ok", roleIds: [], permissions: [], hidden: [] },
+		{ key: "powerfulRoles", level: "info", roleIds: [], permissions: [], hidden: [] },
+		{
+			key: "commandsHidden",
+			level: "warn",
+			roleIds: [],
+			permissions: [],
+			hidden: [{ roleId: "300000000000000002", commands: ["ban", "kick"] }],
+		},
+	],
+};
+
 export const casePage: CasePage = {
 	items: [
 		{
@@ -246,6 +333,8 @@ export const casePage: CasePage = {
 			moderatorName: "sam",
 			reason: "Raiding",
 			durationMs: 7 * 24 * 60 * 60 * 1_000,
+			dm: "closed",
+			source: "bot",
 			at: "2026-10-24T18:00:00.000Z",
 		},
 		{
@@ -257,10 +346,25 @@ export const casePage: CasePage = {
 			moderatorName: "sam",
 			reason: "Spam",
 			durationMs: null,
+			dm: null,
+			source: "bot",
 			at: "2026-01-02T09:00:00.000Z",
 		},
+		{
+			number: 1,
+			action: "ban",
+			userId: "100000000000000004",
+			username: "rex",
+			moderatorId: "100000000000000001",
+			moderatorName: "sam",
+			reason: "No reason was given in Discord.",
+			durationMs: null,
+			dm: null,
+			source: "discord",
+			at: "2025-12-30T09:00:00.000Z",
+		},
 	],
-	total: 2,
+	total: 3,
 	page: 1,
 	perPage: 10,
 };
@@ -392,3 +496,5 @@ export const inviteOverview: InviteOverview = {
 		},
 	],
 };
+
+export const wordFilterSettings: WordFilterSettings = { ...WORD_FILTER_DEFAULTS, botMissing: [], alertCanSend: true };

@@ -1,11 +1,11 @@
 <div align="center">
 
-# 🤝 Contributing to Testify
+# 🤝 Contributing to mangdroid
 
 **Issues and pull requests are both welcome — including from first-timers.**
 
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-8b5cf6?style=for-the-badge&logo=github)](https://github.com/Kkkermit/Testify/pulls)
-[![Target branch: develop](https://img.shields.io/badge/target_branch-develop-0ea5e9?style=for-the-badge&logo=git&logoColor=white)](https://github.com/Kkkermit/Testify/tree/develop)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-8b5cf6?style=for-the-badge&logo=github)](https://github.com/Trixzyy/mangdroid/pulls)
+[![Target branch: develop](https://img.shields.io/badge/target_branch-develop-0ea5e9?style=for-the-badge&logo=git&logoColor=white)](https://github.com/Trixzyy/mangdroid/tree/develop)
 [![Code style: Prettier](https://img.shields.io/badge/code_style-prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=black)](../.prettierrc)
 [![Commits: commitlint](https://img.shields.io/badge/commits-commitlint-000000?style=for-the-badge&logo=commitlint&logoColor=white)](../commitlint.config.mjs)
 
@@ -206,8 +206,9 @@ formatting, pagination, the levelling curve, a repository, a panel renderer — 
   handler.
 - **Name the behaviour,** not the implementation: `"disables Use on an item that cannot be used"`.
 - **A test must be able to fail.** If you add one that enforces a rule, break the rule once and watch it go red.
-- **Repository tests use an in-memory MongoDB.** Without one they report as _skipped_, never as passed — and CI
-  sets `REQUIRE_DB_TESTS=1`, so a runner that cannot start a database fails rather than going quietly green.
+- **Repository tests use an in-memory MongoDB.** The first test run downloads it once, so `npm ci` does not. Without one
+  they report as _skipped_, never as passed — and CI sets `REQUIRE_DB_TESTS=1`, so a runner that cannot start a
+  database fails rather than going quietly green.
 
 The coverage floor is **75%** of statements, lines, functions and branches, checked by `npm run test:coverage` in
 CI. A new test should cover something no other test does, or pin what coverage cannot see — a bug, a refusal, a
@@ -246,8 +247,8 @@ lint-staged runs ESLint and Prettier on the staged files only. There is no `pre-
 
 ## 🐛 Reporting a bug or asking for a feature
 
-Open an issue from the [templates](https://github.com/Kkkermit/Testify/issues/new/choose) — they ask for what is
-needed to act on it. For setup help, the [support server](https://discord.gg/xcMVwAVjSD) is quicker.
+Open an issue from the [templates](https://github.com/Trixzyy/mangdroid/issues/new/choose) — they ask for what is
+needed to act on it.
 
 > [!WARNING]
 > **Never report a security problem in a public issue.** See [`security.md`](security.md) for the private route.

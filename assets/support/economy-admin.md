@@ -19,10 +19,16 @@ These need **Administrator**.
 ### Pay and rates
 `/economy settings` needs **Manage Server** and changes how this server's economy and XP differ from {bot}'s own numbers:
 - **Pay** scales `/daily`, `/work` and `/beg`, from a quarter to three times the usual.
+- **Cooldowns** scales the wait between `/daily`, `/work`, `/beg`, `/rob`, `/heist` and `/gather`, from a quarter to three times the usual.
+- **Passive income** scales what houses, businesses and pet allowances pay each hour.
+- **Gathering** scales what fishing, hunting and scouting pay.
+- **Pet strength** scales every pet's boost, perks, heist bonus and allowance.
+- **Quests** scales what daily quests and achievements pay.
 - **New accounts start with** sets the starting wallet, for accounts opened from then on.
 - **Robbing** can be turned off, and `/rob` is then refused.
+- **Bounties** can be turned off, and `/bounty` is then refused. They are off whenever robbing is.
 - **XP** scales what each message earns before any boost role, and **XP cooldown** sets the wait between messages that earn it.
 
-On the dashboard the first three are **Pay and rates** under Economy, and the XP ones are on the Levelling page.
+On the dashboard the first nine are **Economy settings** under Economy, and the XP ones are on the Levelling page.
 
 > **Tip:** On the dashboard, a member's page can add or take money and XP too. It asks **Administrator**, just as `/give` does.

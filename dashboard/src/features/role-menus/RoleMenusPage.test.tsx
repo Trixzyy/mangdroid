@@ -23,7 +23,7 @@ describe("the role menus page", () => {
 
 		const admin = await screen.findByRole("checkbox", { name: /Admin/ });
 		expect(admin).toBeDisabled();
-		expect(screen.getByText("above Testify")).toBeInTheDocument();
+		expect(screen.getByText("above mangdroid")).toBeInTheDocument();
 	});
 
 	/** The post follows the change; a refusal says so beside the form rather than failing silently. */
@@ -42,6 +42,19 @@ describe("the role menus page", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
 		expect(await screen.findByText("Saved, but the post was not updated.")).toBeInTheDocument();
+	});
+
+	/** Without the roles every role on every menu was drawn as deleted, so a failed read looked like a broken server. */
+	it("offers a retry when the server's roles cannot be read", async () => {
+		server.use(
+			http.get(`/api/guilds/${GUILD}/roles`, () =>
+				HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 }),
+			),
+		);
+		renderPage();
+
+		expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
+		expect(screen.queryByText(/deleted role/i)).toBeNull();
 	});
 
 	it("stops offering a new menu at the limit", async () => {

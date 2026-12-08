@@ -33,6 +33,8 @@ interface ScreenPicker {
 	label: string;
 	/** A line of smaller text under the label, for anything worth explaining. */
 	hint?: string;
+	/** Draws the control alone, for a long list of selects whose options already say what they set. */
+	bare?: boolean;
 	control: ContainerPart;
 }
 
@@ -95,6 +97,10 @@ export function settingsScreen(options: SettingsScreenOptions): ContainerMessage
 		parts.push(divider());
 
 		for (const [index, picker] of pickers.entries()) {
+			if (picker.bare === true) {
+				parts.push(picker.control);
+				continue;
+			}
 			if (index > 0) parts.push(divider({ spacer: true }));
 
 			parts.push(text(`**${picker.label}**${picker.hint === undefined ? "" : `\n-# ${picker.hint}`}`), picker.control);

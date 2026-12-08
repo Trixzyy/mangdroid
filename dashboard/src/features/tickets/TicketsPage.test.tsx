@@ -137,4 +137,86 @@ describe("open tickets", () => {
 		});
 		expect(await screen.findByText("No tickets are open")).toBeInTheDocument();
 	});
+
+	/** Closing a ticket changes the count the settings carry, and that once threw away the panel's unsaved wording. */
+	it("keeps the panel's unsaved wording when a ticket is closed", async () => {
+		const user = userEvent.setup();
+		let open = ticketSettings.openTickets;
+		server.use(
+			http.get(`/api/guilds/${GUILD}/tickets`, () => HttpResponse.json({ ...ticketSettings, openTickets: open })),
+			http.post("/api/guilds/:guildId/tickets/open/:channelId/close", () => {
+				open -= 1;
+				return HttpResponse.json({ canClose: true, tickets: [] });
+			}),
+		);
+		renderPage();
+		await user.clear(await screen.findByLabelText(/button label/i));
+		await user.type(screen.getByLabelText(/button label/i), "Ask for help");
+
+		await user.click(await screen.findByRole("button", { name: "Close #ticket-a1b2c3" }));
+		await user.click(screen.getByRole("button", { name: "Close the ticket" }));
+
+		expect(await screen.findByText("No tickets are open")).toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByText(/2 are open right now/)).toBeInTheDocument();
+		});
+		expect(screen.getByLabelText(/button label/i)).toHaveValue("Ask for help");
+	});
+
+	/** Each transcript control is its own decision, so one change sends that field and nothing the panel form holds. */
+	it("sends only the transcript setting that changed", async () => {
+		const user = userEvent.setup();
+		const sent: Record<string, unknown>[] = [];
+		server.use(
+			http.patch(`/api/guilds/${GUILD}/tickets`, async ({ request }) => {
+				sent.push((await request.json()) as Record<string, unknown>);
+				return HttpResponse.json(ticketSettings);
+			}),
+		);
+		renderPage();
+
+		await user.selectOptions(await screen.findByRole("combobox", { name: "Kept as" }), "both");
+		await user.click(screen.getByRole("switch", { name: /People added to it can read it/ }));
+
+		await waitFor(() => {
+			expect(sent).toEqual([{ transcriptMode: "both" }, { membersCanView: true }]);
+		});
+	});
+
+	it("warns that the file skips the sign-in check when both are kept", async () => {
+		serve({ transcripts: { ...ticketSettings.transcripts, mode: "both" } });
+		renderPage();
+
+		expect(await screen.findByText(/can open the file without signing in/)).toBeInTheDocument();
+		expect(screen.getByRole("combobox", { name: "Kept for" })).toBeInTheDocument();
+	});
+
+	/** The page is served outside the dashboard and checks the reader again, so the list only links to it. */
+	it("links each kept transcript to its page in a tab of its own, and searches by what is typed", async () => {
+		const user = userEvent.setup();
+		const searched: string[] = [];
+		server.use(
+			http.get(`/api/guilds/${GUILD}/tickets/transcripts`, ({ request }) => {
+				searched.push(new URL(request.url).searchParams.get("q") ?? "");
+				return HttpResponse.json({ transcripts: [], total: 0, page: 1, pages: 1 });
+			}),
+		);
+		renderPage();
+
+		expect(await screen.findByText("No transcripts kept yet")).toBeInTheDocument();
+		await user.type(screen.getByLabelText("Search by ticket number or member"), "sam");
+		await waitFor(() => {
+			expect(searched.at(-1)).toBe("sam");
+		});
+		expect(await screen.findByText("No transcripts match that search.")).toBeInTheDocument();
+	});
+
+	it("opens a transcript at its own address", async () => {
+		renderPage();
+
+		const link = await screen.findByRole("link", { name: "Open the transcript of ticket a1b2c3d4" });
+		expect(link).toHaveAttribute("href", "/t/r/65a000000000000000000001");
+		expect(link).toHaveAttribute("target", "_blank");
+		expect(link).toHaveAttribute("rel", "noopener noreferrer");
+	});
 });

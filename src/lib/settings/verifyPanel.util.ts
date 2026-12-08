@@ -16,7 +16,14 @@ export type StoredVerifySettings = Omit<VerifySettings, "message"> & Partial<Pic
 
 export function normaliseVerify(settings: StoredVerifySettings | null): VerifyConfig {
 	if (settings === null) {
-		return { channelId: null, roleId: null, messageId: null, message: DEFAULT_VERIFY_MESSAGE, verifiedCount: 0 };
+		return {
+			channelId: null,
+			roleId: null,
+			messageId: null,
+			message: DEFAULT_VERIFY_MESSAGE,
+			verifiedCount: 0,
+			rejoin: "again",
+		};
 	}
 
 	return {
@@ -26,6 +33,7 @@ export function normaliseVerify(settings: StoredVerifySettings | null): VerifyCo
 		// `?? ""` would render an empty panel, so a blank stored value falls back too.
 		message: settings.message === undefined || settings.message === "" ? DEFAULT_VERIFY_MESSAGE : settings.message,
 		verifiedCount: settings.verifiedIds.length,
+		rejoin: settings.rejoin ?? "again",
 	};
 }
 
@@ -33,6 +41,8 @@ interface VerifyPanelState {
 	config: VerifyConfig;
 	/** True when the bot cannot hand out the chosen role, so the panel can say so. */
 	roleTooHigh?: boolean;
+	/** True when the chosen role was deleted, which stops everybody verifying. */
+	roleMissing?: boolean;
 	note?: string;
 }
 
@@ -87,6 +97,10 @@ export function verifyPanel(state: VerifyPanelState, ownerId: string): Container
 		);
 	}
 
+	if (state.roleMissing === true) {
+		parts.push(text("⚠️ **The verified role was deleted**, so nobody can verify. Pick another role below."));
+	}
+
 	parts.push(
 		divider(),
 		text(`**The panel says**\n>>> ${config.message}`),
@@ -109,6 +123,20 @@ export function verifyPanel(state: VerifyPanelState, ownerId: string): Container
 				...(config.roleId !== null ? { defaultRoleIds: [config.roleId] } : {}),
 			}),
 		),
+		text(
+			`**When a verified member comes back without the role**\n-# ${
+				config.rejoin === "regrant"
+					? "They are given it back as they join, with no code."
+					: "They verify again with a new code."
+			}`,
+		),
+		row(
+			button({
+				id: control("rejoin", ownerId),
+				label: config.rejoin === "regrant" ? "Make them verify again" : "Give the role back instead",
+			}),
+		),
+		divider({ spacer: true }),
 		row(
 			button({ id: control("edit", ownerId), label: "Edit the wording" }),
 			button({

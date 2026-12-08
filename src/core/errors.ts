@@ -1,14 +1,22 @@
 import { randomBytes } from "node:crypto";
-import { type ContextMenuCommandInteraction, EmbedBuilder, MessageFlags } from "discord.js";
+import {
+	type ContextMenuCommandInteraction,
+	DiscordAPIError,
+	EmbedBuilder,
+	HTTPError,
+	MessageFlags,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, chosenSubcommand, dispatch, givenOptions } from "@core/command";
 import { readerLanguage, say } from "@core/language";
+import { withGuildTheme } from "@core/theme";
 import { triageRow } from "@lib/bot/errorTriage.util";
 import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
+import { measured } from "@lib/bot/shardlens.util";
 import { embed } from "@lib/discord/embeds.util";
-import { withGuildTheme } from "@core/theme";
 
 /** Anything the bot can answer privately: a command on either surface, a button or form, a right-click action. */
 type Answerable = CommandInput | ComponentInteraction | ContextMenuCommandInteraction;
@@ -41,9 +49,17 @@ export class SetupError extends Error {
 	}
 }
 
+/** Never throws itself, since it runs inside the handlers that catch everything else. */
 export function toError(value: unknown): Error {
 	if (value instanceof Error) return value;
-	return new Error(typeof value === "string" ? value : JSON.stringify(value));
+	if (typeof value !== "object" || value === null) return new Error(String(value));
+
+	try {
+		return new Error(JSON.stringify(value));
+	} catch {
+		// A cycle or a BigInt inside it, which JSON cannot write.
+		return new Error(Object.prototype.toString.call(value));
+	}
 }
 
 function failureEmbed(message: string, title?: string): EmbedBuilder {
@@ -51,6 +67,42 @@ function failureEmbed(message: string, title?: string): EmbedBuilder {
 	return title === undefined
 		? built.setDescription(`${theme.emoji.error} ${message}`)
 		: built.setTitle(`${theme.emoji.error} ${title}`).setDescription(message);
+}
+
+/** Why a failure was Discord's side and not a bug: an interaction that expired or was answered, or Discord erroring. */
+export type DiscordHiccup = "expired" | "answered" | "unavailable" | "timeout";
+
+export function discordHiccup(error: unknown): DiscordHiccup | null {
+	if (error instanceof DiscordAPIError) {
+		if (error.code === RESTJSONErrorCodes.UnknownInteraction) return "expired";
+		if (error.code === RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged) return "answered";
+		return error.status >= 500 ? "unavailable" : null;
+	}
+	if (error instanceof HTTPError) return error.status >= 500 ? "unavailable" : null;
+	if (error instanceof Error && error.name === "AbortError") return "timeout";
+	return null;
+}
+
+const HICCUP_LOG_EVERY_MS = 60_000;
+const hiccupsLogged = new Map<DiscordHiccup, { at: number; held: number }>();
+
+/** One line a minute per kind, with how many were held back, so an outage reads as one line rather than hundreds. */
+function noteHiccup(client: TestifyClient, kind: DiscordHiccup, error: unknown, label: string, now = Date.now()): void {
+	const last = hiccupsLogged.get(kind);
+	if (last !== undefined && now - last.at < HICCUP_LOG_EVERY_MS) {
+		last.held += 1;
+		return;
+	}
+	hiccupsLogged.set(kind, { at: now, held: 0 });
+	client.logger.warn(
+		{ err: toError(error), kind, command: label, heldBack: last?.held ?? 0 },
+		"[INTERACTION] Discord did not take an answer. This is Discord's side or a slow reply, not a bug in the command.",
+	);
+}
+
+/** Used by the tests, so one case's throttle never reaches the next. */
+export function resetHiccups(): void {
+	hiccupsLogged.clear();
 }
 
 /** Six characters somebody can read out in a bug report, and that find the failure in the log. */
@@ -62,6 +114,8 @@ interface RunOutcome {
 	ok: boolean;
 	/** Set only for an unexpected failure, which is the one kind written to the log with a reference. */
 	reference: string | null;
+	/** What the command threw, undefined when it finished. */
+	error: unknown;
 }
 
 /** Runs a command so the user always gets an answer, and says whether it finished cleanly. */
@@ -71,11 +125,13 @@ export async function runCommand(
 	client: TestifyClient,
 ): Promise<RunOutcome> {
 	try {
-		await withGuildTheme(interaction.guildId, () => dispatch(interaction, command, client));
-		return { ok: true, reference: null };
+		await measured(client, interaction, () =>
+			withGuildTheme(interaction.guildId, () => dispatch(interaction, command, client)),
+		);
+		return { ok: true, reference: null, error: undefined };
 	} catch (error) {
 		const reference = await reportFailure(interaction, error, client, command.name, `\`/${command.name}\``, command);
-		return { ok: false, reference };
+		return { ok: false, reference, error };
 	}
 }
 
@@ -86,7 +142,7 @@ export async function runButton(
 	label: string,
 ): Promise<void> {
 	try {
-		await withGuildTheme(interaction.guildId, handler);
+		await measured(client, interaction, () => withGuildTheme(interaction.guildId, handler));
 	} catch (error) {
 		await reportFailure(interaction, error, client, label, null);
 	}
@@ -110,6 +166,13 @@ async function reportFailure(
 	if (error instanceof ServiceError) {
 		client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
+		return null;
+	}
+
+	const hiccup = discordHiccup(error);
+	if (hiccup !== null) {
+		noteHiccup(client, hiccup, error, label);
+		if (hiccup !== "expired") await tell(interaction, failureEmbed(say(readerLanguage(interaction), "hiccup")));
 		return null;
 	}
 

@@ -1,6 +1,6 @@
 import i18next from "i18next";
 
-type Unit = "byte" | "kilobyte" | "megabyte" | "millisecond" | "second" | "minute" | "hour" | "day";
+type Unit = "byte" | "kilobyte" | "megabyte" | "millisecond" | "second" | "minute" | "hour" | "day" | "week";
 
 /** English is written the British way, `30 Jul 2026` and `1,234`, which no reader can misread as a month first. */
 export function formattingLocale(): string {
@@ -19,6 +19,23 @@ function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
 	const made = new Intl.NumberFormat(locale, options);
 	formatters.set(key, made);
 	return made;
+}
+
+const languageNames = new Map<string, Intl.DisplayNames>();
+
+/** `German`, for a language tag Discord reports; the tag itself when the browser has no name for it. */
+export function languageName(tag: string): string {
+	const locale = formattingLocale();
+	let names = languageNames.get(locale);
+	if (names === undefined) {
+		names = new Intl.DisplayNames([locale], { type: "language" });
+		languageNames.set(locale, names);
+	}
+	try {
+		return names.of(tag) ?? tag;
+	} catch {
+		return tag;
+	}
 }
 
 export function formatNumber(value: number): string {

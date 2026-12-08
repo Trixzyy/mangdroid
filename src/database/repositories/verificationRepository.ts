@@ -39,6 +39,10 @@ export async function markVerified(guildId: string, userId: string): Promise<voi
 	await PendingVerify.deleteOne({ guildId, userId }).exec();
 }
 
+export async function forgetVerified(guildId: string, userId: string): Promise<void> {
+	await VerifyConfig.updateOne({ guildId }, { $pull: { verifiedIds: userId } }).exec();
+}
+
 export async function isVerified(guildId: string, userId: string): Promise<boolean> {
 	return (await VerifyConfig.exists({ guildId, verifiedIds: userId })) !== null;
 }

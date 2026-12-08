@@ -1,4 +1,4 @@
-import { theme } from "@config/theme";
+import { INSTANCE_DEFAULTS, useInstance } from "@config/instance";
 import { nameBot } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { botIdentity, forgetBotIdentity, identityOf } from "@lib/bot/botIdentity.util";
@@ -7,7 +7,7 @@ import { createMockClient } from "@tests/helpers/mocks";
 function userLike(overrides: Record<string, unknown> = {}) {
 	return {
 		id: "100000000000000001",
-		username: "Testify",
+		username: "mangdroid",
 		displayAvatarURL: () => "https://cdn.discordapp.com/avatars/1/abc.png",
 		bannerURL: () => "https://cdn.discordapp.com/banners/1/def.png",
 		accentColor: 0x7c3aed,
@@ -28,13 +28,23 @@ describe("identityOf", () => {
 	it("reads the profile Discord gives it", () => {
 		expect(identityOf(userLike() as never)).toEqual({
 			id: "100000000000000001",
-			name: "Testify",
-			username: "Testify",
+			name: "mangdroid",
+			username: "mangdroid",
 			avatarUrl: "https://cdn.discordapp.com/avatars/1/abc.png",
 			bannerUrl: "https://cdn.discordapp.com/banners/1/def.png",
 			accentColour: "#7c3aed",
-			supportUrl: theme.supportServer,
-			repositoryUrl: theme.repository,
+			supportUrl: INSTANCE_DEFAULTS.supportServer,
+			repositoryUrl: INSTANCE_DEFAULTS.repository,
+		});
+	});
+
+	/** Every self-hosted copy linked its users to the original's support server and code, because the links were code. */
+	it("links the host's own repository and support server, and no support server when there is none", () => {
+		useInstance({ ...INSTANCE_DEFAULTS, repository: "https://github.com/someone/fork", supportServer: null });
+
+		expect(identityOf(userLike() as never)).toMatchObject({
+			supportUrl: null,
+			repositoryUrl: "https://github.com/someone/fork",
 		});
 	});
 

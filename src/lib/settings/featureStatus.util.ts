@@ -1,5 +1,6 @@
 import { type Guild } from "discord.js";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
+import { getAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { getAppealSettings } from "@database/repositories/appealRepository";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { listAutoResponders } from "@database/repositories/autoResponderRepository";
@@ -16,21 +17,23 @@ import { getModmailSettings } from "@database/repositories/modmailRepository";
 import { getRaidSettings } from "@database/repositories/raidRepository";
 import { listRoleMenus } from "@database/repositories/roleMenuRepository";
 import { listSchedules } from "@database/repositories/scheduledMessageRepository";
+import { getStaffSettings } from "@database/repositories/staffRepository";
 import { getStarboardSettings } from "@database/repositories/starboardRepository";
 import { listSticky } from "@database/repositories/stickyRepository";
 import { getTempVoiceSettings } from "@database/repositories/tempVoiceRepository";
 import { getVerifyConfig } from "@database/repositories/verificationRepository";
 import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
-import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
+import { getWordFilter } from "@database/repositories/wordFilterRepository";
+import { normaliseAntiNuke } from "@lib/antiNuke/antiNukeSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { ageOnDisk } from "@lib/raid/raidActions.util";
+import { normaliseStaff } from "@lib/staff/staffAccess.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
 import {
 	type BotFeature,
-	CASINO_GAMES,
 	FEATURE_PLACES,
 	type FeatureCount,
 	type FeatureDetail,
@@ -41,6 +44,8 @@ import {
 	overviewIsOff,
 	type Place,
 	type PlaceRole,
+	STAFF_LEVELS,
+	WORD_TIERS,
 } from "@testify/shared";
 
 /** What the overview says about each feature and where it works: one read each, through the repositories the panels use. */
@@ -161,6 +166,43 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: on,
 				detail: on ? (age > 0 ? { kind: "holding", minutes: age } : { kind: "watching" }) : null,
 				places: at("logs", raid?.alertChannelId),
+			};
+		},
+	},
+	{
+		key: "staff",
+		label: "Staff levels",
+		async read(guild) {
+			const staff = normaliseStaff(await getStaffSettings(guild.id));
+			const roles = STAFF_LEVELS.reduce((total, level) => total + staff.levels[level].length, 0);
+			return {
+				enabled: staff.enabled,
+				detail: staff.enabled ? { kind: "count", what: "roles", count: roles } : null,
+				places: [],
+			};
+		},
+	},
+	{
+		key: "anti-nuke",
+		label: "Anti-nuke",
+		async read(guild) {
+			const antiNuke = normaliseAntiNuke(await getAntiNukeSettings(guild.id));
+			return {
+				enabled: antiNuke.enabled,
+				detail: antiNuke.enabled ? { kind: "watching" } : null,
+				places: at("logs", antiNuke.alertChannelId),
+			};
+		},
+	},
+	{
+		key: "word-filter",
+		label: "Word filter",
+		async read(guild) {
+			const filter = await getWordFilter(guild.id);
+			return {
+				enabled: WORD_TIERS.some((tier) => filter[tier]),
+				detail: filter.alertChannelId === null ? null : posting(filter.alertChannelId),
+				places: at("logs", filter.alertChannelId),
 			};
 		},
 	},
@@ -374,19 +416,6 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: draw.enabled && !draw.frozen,
 				detail: draw.enabled ? counted("ticketsSold", draw.ticketsSold) : null,
 				places: at("posts", draw.announcementChannelId),
-			};
-		},
-	},
-	{
-		key: "casino",
-		label: "Casino",
-		async read(guild) {
-			const tables = await readCasinoSettings(guild.id);
-			const open = CASINO_GAMES.filter((game) => tables.games[game]).length;
-			return {
-				enabled: tables.enabled,
-				detail: tables.enabled ? { kind: "casino", open, total: CASINO_GAMES.length } : null,
-				places: [],
 			};
 		},
 	},

@@ -37,6 +37,8 @@ import { UserFacingError } from "@core/errors";
 export interface CommandInput {
 	readonly user: User;
 	readonly member: GuildMember | APIInteractionGuildMember | null;
+	/** What the member may do in the channel it ran in, channel overrides included; a slash command has Discord's own. */
+	readonly memberPermissions?: Readonly<PermissionsBitField> | null;
 	readonly guild: Guild | null;
 	readonly guildId: string | null;
 	readonly channel: TextBasedChannel | null;
@@ -174,6 +176,8 @@ export interface Subcommand {
 	aliases?: string[];
 	/** Only the person who ran it sees the answer. */
 	private?: boolean;
+	/** See `Command.defer`. */
+	defer?: boolean;
 	run(interaction: CommandInput, client: TestifyClient): Promise<void>;
 }
 
@@ -195,6 +199,8 @@ export interface Command {
 	ownerOnly?: boolean;
 	nsfw?: boolean;
 	private?: boolean;
+	/** `true` answers Discord at once, for a command that is always slow; `false` never does, for one opening a form. */
+	defer?: boolean;
 
 	/** Optional when the command is nothing but subcommands. */
 	run?(interaction: CommandInput, client: TestifyClient): Promise<void>;
@@ -222,6 +228,7 @@ export function asSubcommand(command: Command, aliases: string[] = []): Subcomma
 		// The command keeps its own name as a prefix alias, so `t?meme` still works.
 		aliases: [command.name, ...(command.aliases ?? []), ...aliases],
 		...(command.private === true ? { private: true } : {}),
+		...(command.defer === undefined ? {} : { defer: command.defer }),
 		run: async (interaction, client) => command.run?.(interaction, client),
 	};
 }
@@ -324,6 +331,18 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 		if (value !== null) given.push({ name: option.name, value: option.unlogged === true ? null : value });
 	}
 	return given;
+}
+
+/** What a run asks of the acknowledgement guard: whether it is private, and when to answer Discord for it. */
+export function ackPlanOf(
+	command: Command,
+	subcommandName: string | null,
+): { ephemeral: boolean; defer: boolean | undefined } {
+	const subcommand = subcommandsOf(command).find((candidate) => candidate.name === subcommandName);
+	return {
+		ephemeral: command.private === true || subcommand?.private === true,
+		defer: subcommand?.defer ?? command.defer,
+	};
 }
 
 export async function dispatch(interaction: CommandInput, command: Command, client: TestifyClient): Promise<void> {

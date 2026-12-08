@@ -1,20 +1,22 @@
 import { PermissionsBitField } from "discord.js";
 import {
 	AFK,
+	BOUNTIES,
 	DAY_MS,
-	DEFAULT_PREFIX,
 	ECONOMY,
 	ECONOMY_COOLDOWNS,
 	HOUR_MS,
 	LEVELLING,
 	MINUTE_MS,
+	PETS,
+	QUESTS,
 	TICKET,
 } from "@config/constants";
+import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
-import { CASINO_TIMING } from "@lib/casino/casino.constants";
-import { COINFLIP_RETURN, DICE_RETURNS } from "@lib/casino/chance.util";
-import { HILO_EDGE, HILO_MAX_MULTIPLIER } from "@lib/casino/hilo.util";
-import { SLOT_PAYTABLE, slotsReturnToPlayer } from "@lib/casino/slots.util";
+import { BAG_STACKS, BAIT_PER_FIND, findTool } from "@lib/economy/gathering.util";
+import { ALL_PETS } from "@lib/economy/pets.util";
+import { ACHIEVEMENTS } from "@lib/economy/quests.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
@@ -43,7 +45,10 @@ import {
 
 /** Every number an article quotes, read from the code, so an article cannot state a limit the bot no longer has. */
 export const FACTS: Readonly<Record<string, string>> = {
-	"prefix.default": DEFAULT_PREFIX,
+	// Read when an article is filled, because the host's config is loaded after this module is.
+	get "prefix.default"(): string {
+		return instanceConfig().defaultPrefix;
+	},
 	"prefix.maxLength": formatNumber(SETTINGS_LIMITS.maxPrefix),
 	"invite.permissions": new PermissionsBitField(BigInt(INVITE_PERMISSIONS))
 		.toArray()
@@ -58,6 +63,58 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"economy.workMin": formatNumber(ECONOMY.workMinPay),
 	"economy.workMax": formatNumber(ECONOMY.workMaxPay),
 	"economy.begMax": formatNumber(ECONOMY.begMax),
+	"economy.begWealthLine": formatNumber(ECONOMY.begWealthLine),
+	"economy.jobShiftsPerLevel": formatNumber(ECONOMY.jobShiftsPerLevel),
+	"economy.jobLevelCap": formatNumber(ECONOMY.jobLevelCap),
+	"economy.heistChanceMin": `${String(Math.round((ECONOMY.heistBaseChance + ECONOMY.heistMinPlayers * ECONOMY.heistChancePerMember) * 100))}%`,
+	"economy.heistChanceMax": `${String(Math.round(ECONOMY.heistChanceCap * 100))}%`,
+	"economy.heistPayMin": `${String(ECONOMY.heistPayMin)}×`,
+	"economy.heistPayMax": `${String(ECONOMY.heistPayMax)}×`,
+	"economy.sellBack": `${String(Math.round(ECONOMY.sellBackShare * 100))}%`,
+	"economy.passiveWindow": formatDurationLong(ECONOMY.passiveWindowMs),
+	"pets.cheapest": formatNumber(Math.min(...ALL_PETS.map((pet) => pet.price))),
+	"pets.dearest": formatNumber(Math.max(...ALL_PETS.map((pet) => pet.price))),
+	"pets.boostMin": `${String(PETS.boostMin)}%`,
+	"pets.boostMax": `${String(PETS.boostMax)}%`,
+	"pets.heistCommon": `${String(Math.round(PETS.heistBonus.Common * 1000) / 10)} points`,
+	"pets.heistLegendary": `${String(Math.round(PETS.heistBonus.Legendary * 1000) / 10)} points`,
+	"pets.heistCap": `${String(Math.round(PETS.heistChanceCap * 100))}%`,
+	"pets.finder": `${String(Math.round(PETS.finderChance * 100))}%`,
+	"pets.guard": `${String(Math.round(PETS.guardShare * 100))}%`,
+	"pets.swift": `${String(Math.round(PETS.swiftShare * 100))}%`,
+	"pets.lucky": `${String(Math.round(PETS.luckyShare * 100))}%`,
+	"pets.allowanceMax": formatNumber(Math.max(...ALL_PETS.map((pet) => pet.allowance))),
+	"pets.decay": String(PETS.decayPerHour),
+	"pets.careFull": `${String(PETS.careFull)}%`,
+	"pets.careNone": `${String(PETS.careNone)}%`,
+	"quests.perDay": String(QUESTS.perDay),
+	"quests.bonus": formatNumber(QUESTS.allDoneBonus),
+	"quests.prestigeShare": `${String(Math.round(QUESTS.prestigeShare * 100))}%`,
+	"quests.prestigeMax": String(QUESTS.prestigeMax),
+	"quests.prestigeFirst": formatNumber(QUESTS.prestigeStep),
+	"quests.achievements": String(ACHIEVEMENTS.length),
+	"bounty.min": formatNumber(BOUNTIES.minAmount),
+	"bounty.targetWorth": formatNumber(BOUNTIES.minTargetWorth),
+	"bounty.every": formatDurationLong(BOUNTIES.raidEveryMs),
+	"bounty.crewMin": String(BOUNTIES.minCrew),
+	"bounty.crewMax": String(BOUNTIES.maxCrew),
+	"bounty.window": formatDurationLong(BOUNTIES.joinWindowMs),
+	"bounty.base": `${String(Math.round(BOUNTIES.baseChance * 100))}%`,
+	"bounty.perMember": `${String(Math.round(BOUNTIES.perMember * 100))} points`,
+	"bounty.cap": `${String(Math.round(BOUNTIES.chanceCap * 100))}%`,
+	"bounty.takeMin": `${String(Math.round(BOUNTIES.takeMin * 100))}%`,
+	"bounty.takeMax": `${String(Math.round(BOUNTIES.takeMax * 100))}%`,
+	"bounty.takeCap": `${String(BOUNTIES.takeCap)}×`,
+	"bounty.stake": `${String(Math.round(BOUNTIES.stakeShare * 100))}%`,
+	"bounty.minStake": formatNumber(BOUNTIES.minStake),
+	"bounty.fee": `${String(Math.round(BOUNTIES.refundFee * 100))}%`,
+	"bounty.lockPrice": formatNumber(BOUNTIES.vaultLockPrice),
+	"bounty.maxLocks": String(BOUNTIES.maxVaultLocks),
+	"gather.rodUses": formatNumber(findTool("fishing_rod")?.uses ?? 0),
+	"gather.carbonUses": formatNumber(findTool("carbon_rod")?.uses ?? 0),
+	"gather.rifleUses": formatNumber(findTool("hunting_rifle")?.uses ?? 0),
+	"gather.bagStacks": formatNumber(BAG_STACKS),
+	"gather.baitPerFind": formatNumber(BAIT_PER_FIND),
 	"economy.robChance": `${String(Math.round(ECONOMY.robSuccessChance * 100))}%`,
 	"economy.robFine": `${String(Math.round(ECONOMY.robFinePercent * 100))}%`,
 	"economy.robMinWallet": formatNumber(ECONOMY.robMinTargetWallet),
@@ -72,14 +129,9 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"cooldown.rob": formatDurationLong(ECONOMY_COOLDOWNS.rob),
 	"cooldown.heist": formatDurationLong(ECONOMY_COOLDOWNS.heist),
 	"cooldown.beg": formatDurationLong(ECONOMY_COOLDOWNS.beg),
-
-	"casino.slotsReturn": `${(slotsReturnToPlayer() * 100).toFixed(1)}%`,
-	"casino.slotsTop": `${formatNumber(SLOT_PAYTABLE.diamond)}×`,
-	"casino.coinflipReturn": `${String(COINFLIP_RETURN)}×`,
-	"casino.diceSeven": `${String(DICE_RETURNS.seven)}×`,
-	"casino.hiloCut": `${String(Math.round((1 - HILO_EDGE) * 100))}%`,
-	"casino.hiloCap": `${formatNumber(HILO_MAX_MULTIPLIER)}×`,
-	"casino.handIdle": formatDurationLong(CASINO_TIMING.handIdleMs),
+	"cooldown.fish": formatDurationLong(ECONOMY_COOLDOWNS.fish),
+	"cooldown.hunt": formatDurationLong(ECONOMY_COOLDOWNS.hunt),
+	"cooldown.scout": formatDurationLong(ECONOMY_COOLDOWNS.scout),
 
 	"levelling.xpMin": formatNumber(LEVELLING.xpPerMessageMin),
 	"levelling.xpMax": formatNumber(LEVELLING.xpPerMessageMax),

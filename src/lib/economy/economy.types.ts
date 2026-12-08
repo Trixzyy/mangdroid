@@ -1,12 +1,13 @@
 import { type BOARD_KINDS, type SHOP_SECTIONS, type PET_RARITIES } from "@lib/economy/economy.constants";
+import { type SellBack } from "@lib/economy/rewards.util";
 
-export interface HeistState {
+/** What the heist's own message shows; read afresh from the database before every edit. */
+export interface HeistView {
 	guildId: string;
 	leaderId: string;
 	stake: number;
-	participants: Set<string>;
-	startedAt: number;
-	messageId: string | null;
+	crew: string[];
+	startsAt: number;
 }
 
 export type BoardKind = (typeof BOARD_KINDS)[number];
@@ -19,9 +20,11 @@ export interface PetSpecies {
 	description: string;
 	price: number;
 	emoji: string;
+	/** Percent added to work, gathering and scouting pay while the pet is well looked after. */
+	boost: number;
 	feedCost: number;
-	incomeBonus: number;
-	happinessBoost: number;
+	/** Coins an hour, counted as passive income; only epic and legendary pets have one. */
+	allowance: number;
 	rarity: PetRarity;
 }
 
@@ -59,6 +62,10 @@ export interface Balances {
 	job: string;
 	hasPet: boolean;
 	rolesForSale: RoleForSale[];
+	/** What each house or business they own sells back for, by its id. */
+	sellBack?: Record<string, SellBack>;
+	/** How many of each item they hold, for items that can only be held a few at a time. */
+	held?: Record<string, number>;
 }
 
 /** Moving money into the bank, or out of it. */

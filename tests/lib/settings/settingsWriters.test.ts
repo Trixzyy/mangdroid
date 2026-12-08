@@ -12,6 +12,7 @@ const WRITERS: Record<RestorableAction, string[]> = {
 	"birthdays.update": ["saveBirthdaySettings", "applyBirthdaySettings"],
 	"levelling.update": ["saveLevelSettings", "deleteLevelSettings"],
 	"starboard.update": ["saveStarboardSettings", "applyStarboardSettings"],
+	"word-filter.update": ["saveWordFilter", "applyWordFilterSettings"],
 	"ideas.update": ["saveIdeaSettings", "applyIdeaSettings"],
 	"temp-voice.update": ["saveTempVoiceSettings", "applyTempVoiceSettings"],
 	"raid.update": ["saveRaidSettings", "applyRaidSettings"],

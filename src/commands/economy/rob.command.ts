@@ -1,21 +1,21 @@
 import { type ColorResolvable, type User } from "discord.js";
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { ECONOMY } from "@config/constants";
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
+	claimCooldown,
 	debitWallet,
 	findAccount,
 	getOrCreateAccount,
 	incrementCounters,
 	removeInventoryItem,
-	setCooldown,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { planRobbery } from "@lib/economy";
+import { cooldownOf, petEffects, planRobbery } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatDuration, formatNumber } from "@lib/format";
 
 interface Told {
@@ -53,17 +53,19 @@ export default defineCommand({
 		const guild = inGuild(interaction);
 		const target = interaction.options.getUser("user", true);
 
-		if (!(await getTuning(guild.id)).robbing) {
+		const tuning = await getTuning(guild.id);
+		if (!tuning.robbing) {
 			throw new UserFacingError("Robbing is switched off in this server.");
 		}
 		if (target.id === interaction.user.id) throw new UserFacingError(strings.economy.selfTarget);
 		if (target.bot) throw new UserFacingError(strings.economy.botTarget);
 
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
+		const wait = cooldownOf("rob", tuning);
 		const now = Date.now();
 
 		if (account.lastRobbed !== null) {
-			const readyAt = account.lastRobbed.getTime() + ECONOMY_COOLDOWNS.rob;
+			const readyAt = account.lastRobbed.getTime() + wait;
 			if (now < readyAt) {
 				throw new UserFacingError(`Lay low for **${formatDuration(readyAt - now)}** first.`);
 			}
@@ -75,8 +77,10 @@ export default defineCommand({
 			throw new UserFacingError(`${target.username} does not have enough on them to be worth robbing.`);
 		}
 
-		await setCooldown(guild.id, interaction.user.id, "rob", new Date(now));
-		const nextTry = now + ECONOMY_COOLDOWNS.rob;
+		if (!(await claimCooldown(guild.id, interaction.user.id, "rob", account.lastRobbed, new Date(now)))) {
+			throw new UserFacingError("You are already in the middle of a robbery.");
+		}
+		const nextTry = now + wait;
 		const name = `**${escapeMarkdown(target.displayName)}**`;
 		const send = async (told: Told): Promise<void> => {
 			await reply(interaction, {
@@ -104,15 +108,22 @@ export default defineCommand({
 			plan.line.replaceAll("{target}", name).replaceAll("{amount}", formatNumber(amount));
 
 		if (plan.rule.success) {
-			const taken = await debitWallet(guild.id, target.id, plan.amount);
+			const guard = petEffects(victim.pet, now, tuning.petStrength);
+			const stopped = guard === null ? 0 : Math.floor(plan.amount * guard.guardShare);
+			const amount = plan.amount - stopped;
+			const taken = amount <= 0 || (await debitWallet(guild.id, target.id, amount));
 			if (!taken) throw new UserFacingError(`${target.username} emptied their wallet before you got there.`);
 
-			const after = await adjustWallet(guild.id, interaction.user.id, plan.amount);
+			const after = await adjustWallet(guild.id, interaction.user.id, amount);
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
 			await send({
 				title: `💰 You robbed ${target.displayName}`,
-				line: line(plan.amount),
-				result: `+${formatNumber(plan.amount)}`,
+				line:
+					line(amount) +
+					(stopped > 0 && guard !== null
+						? `\n-# ${guard.species.emoji} Their pet chased you off before you took another **${formatNumber(stopped)}**.`
+						: ""),
+				result: `+${formatNumber(amount)}`,
 				colour: theme.colours.success,
 				wallet: after.wallet,
 			});

@@ -11,6 +11,15 @@ A heist is a group job. Everybody who joins puts in the same stake.
 
 1. Run `/heist`, optionally with a stake. You need that much in your wallet.
 2. Other members join with the button within {fact:economy.heistJoin}.
-3. It needs {fact:economy.heistMin} to {fact:economy.heistMax} people, and goes ahead once the time is up.
+3. It needs {fact:economy.heistMin} to {fact:economy.heistMax} people, and goes ahead once the time is up, or sooner if whoever started it presses **Start now**.
 
-After starting one, you wait {fact:cooldown.heist} before the next.
+### Your stake
+- Your stake leaves your wallet the moment you join, and the bot tells you privately that you are in.
+- If the heist is full, or you cannot cover the stake, you are told why and nothing is taken.
+- If whoever started it presses **Call it off**, or too few people join, everybody gets their stake back.
+- If the bot restarts before a heist goes ahead, every stake is given back.
+
+### The odds
+A crew of {fact:economy.heistMin} wins {fact:economy.heistChanceMin} of the time, and each extra member adds to that, up to {fact:economy.heistChanceMax}. A win pays each member {fact:economy.heistPayMin} to {fact:economy.heistPayMax} their stake back; a loss keeps every stake.
+
+Everybody in the crew then waits {fact:cooldown.heist} before joining or starting another.

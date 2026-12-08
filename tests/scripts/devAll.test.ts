@@ -1,24 +1,17 @@
 import { type ChildProcess } from "node:child_process";
-import { prefixLines, stopTree } from "../../scripts/devAll";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { BOT_WATCH, lineLabeller, stopTree, syncedFolderRead } from "../../scripts/devAll";
 
 /** How a child's output is prefixed; the Windows interrupt behaviour itself needs a Windows terminal. */
 
-describe("prefixing a child's output", () => {
-	it("labels every line", () => {
-		expect(prefixLines("bot", "one\ntwo\n")).toBe("[bot] one\n[bot] two\n");
-	});
+describe("labelling a child's output", () => {
+	/** A chunk can end partway through a line, and a label in the middle of a sentence is worse than none. */
+	it("labels each line once, however the chunks split it", () => {
+		const label = lineLabeller("web");
+		const written = ["ready in ", "300 ms\n", "one\n\ntwo\n", "", "par", "tial"].map(label);
 
-	/** A chunk can split mid-line, and a prefix in the middle of a sentence is worse than none. */
-	it("labels a trailing partial line without inventing a newline", () => {
-		expect(prefixLines("web", "ready in ")).toBe("[web] ready in ");
-	});
-
-	it("leaves a blank chunk alone", () => {
-		expect(prefixLines("bot", "")).toBe("");
-	});
-
-	it("keeps blank lines inside a chunk", () => {
-		expect(prefixLines("bot", "one\n\ntwo\n")).toBe("[bot] one\n[bot] \n[bot] two\n");
+		expect(written).toEqual(["[web] ready in ", "300 ms\n", "[web] one\n[web] \n[web] two\n", "", "[web] par", "tial"]);
 	});
 });
 
@@ -68,5 +61,31 @@ describe("stopping a child", () => {
 		expect(killSpy).toHaveBeenCalledWith(-1234, "SIGTERM");
 		expect(child.kill).toHaveBeenCalledWith("SIGTERM");
 		killSpy.mockRestore();
+	});
+});
+
+describe("watching the bot", () => {
+	/**
+	 * The dev bot read shared's build: a branch switch under a running dev:all crashed it on an export the build lacked,
+	 * and rebuilding it at start restarted the bot a second in, because macOS reported the write.
+	 */
+	it("runs shared from its source, the same way in npm run dev and dev:all", () => {
+		const read = (path: string): unknown => JSON.parse(readFileSync(resolve(__dirname, "../..", path), "utf8"));
+		const { scripts } = read("package.json") as { scripts: Record<string, string> };
+		const { exports } = read("shared/package.json") as { exports: Record<string, Record<string, string>> };
+
+		expect(BOT_WATCH).toContain("--conditions=development");
+		expect(exports["."]?.["development"]).toBe("./src/index.ts");
+		expect(scripts["dev"]).toContain(`tsx ${BOT_WATCH.join(" ")}`);
+	});
+
+	/** A project on an iCloud-synced Desktop crashed on every restart with nothing to say why. */
+	it("recognises the read macOS cancels in a synced folder, and nothing else", () => {
+		const cancelled = "Error: ECANCELED: operation canceled, read\n    at Object.readFileSync (node:fs:440:20)";
+
+		expect([syncedFolderRead(cancelled), syncedFolderRead("Error: ENOENT: no such file or directory")]).toEqual([
+			true,
+			false,
+		]);
 	});
 });

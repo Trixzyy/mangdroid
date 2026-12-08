@@ -11,13 +11,13 @@ import { createMockMember, createMockUser, OWNER_ID } from "@tests/helpers/mocks
 
 jest.mock("@lib/moderation/warnActions.util", () => ({
 	issueWarning: jest.fn(() =>
-		Promise.resolve({ entry: { warnId: "a1" }, outcome: { count: 1, step: null }, notified: true }),
+		Promise.resolve({ entry: { warnId: "a1" }, outcome: { count: 1, step: null }, notified: true, dm: "sent" }),
 	),
 	warnedEmbed: jest.fn(() => ({ title: "warned" })),
 }));
 jest.mock("@lib/moderation/sanctions.util", () => ({
 	moderatorOf: (user: { id: string; username: string }) => ({ id: user.id, name: user.username }),
-	timeoutMember: jest.fn(() => Promise.resolve({ notified: false })),
+	timeoutMember: jest.fn(() => Promise.resolve({ notified: false, dm: "closed" })),
 }));
 
 const { issueWarning } = jest.requireMock("@lib/moderation/warnActions.util");

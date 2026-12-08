@@ -45,25 +45,29 @@ export async function awardVoiceXpForGuild(guild: Guild, client: TestifyClient, 
 
 		if (qualifying.length < 2) continue;
 
-		await Promise.all(qualifying.map(async (state) => {
-			const member = state.member;
-			if (member === null) return;
-			const roleIds = [...member.roles.cache.keys()];
-			const muted = state.suppress === true || state.selfMute === true || state.serverMute === true;
-			const base = muted ? voiceXpAmount(LEVELLING.voiceXpPerMinute, true, run) : LEVELLING.voiceXpPerMinute;
-			const amount = atRate(base * multiplierFor(config, roleIds), tuning.xpRate);
-			const result = await awardVoiceXp(guild.id, member.id, amount);
-			if (!result.levelledUp) return;
+		await Promise.all(
+			qualifying.map(async (state) => {
+				const member = state.member;
+				if (member === null) return;
+				const roleIds = [...member.roles.cache.keys()];
+				const muted = state.suppress === true || state.selfMute === true || state.serverMute === true;
+				const base = muted ? voiceXpAmount(LEVELLING.voiceXpPerMinute, true, run) : LEVELLING.voiceXpPerMinute;
+				const amount = atRate(base * multiplierFor(config, roleIds), tuning.xpRate);
+				const result = await awardVoiceXp(guild.id, member.id, amount);
+				if (!result.levelledUp) return;
 
-			await applyLevelRewards(member, config, result.record.level, client.logger);
-			if (!config.announce) return;
-			if (!channel.isTextBased() || !channel.isSendable()) return;
+				await applyLevelRewards(member, config, result.record.level, client.logger);
+				if (!config.announce) return;
+				if (!channel.isTextBased() || !channel.isSendable()) return;
 
-			await channel.send({
-				content: levelUpMessage(member.id, result.record.level),
-				allowedMentions: { users: [member.id] },
-			}).catch(() => undefined);
-		}));
+				await channel
+					.send({
+						content: levelUpMessage(member.id, result.record.level),
+						allowedMentions: { users: [member.id] },
+					})
+					.catch(() => undefined);
+			}),
+		);
 	}
 }
 

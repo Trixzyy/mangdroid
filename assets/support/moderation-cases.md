@@ -9,6 +9,11 @@ related: warnings, moderation, audit-log
 ---
 Every warning, timeout, kick, ban, softban and unban is a numbered case, whether it came from a command, the dashboard or a warning's automatic step.
 
+### Moderation done without the bot
+Bans, unbans, kicks and timeouts made from the server's own menus are numbered too. Each names who acted and the reason they gave, and says it was not done through the bot. This needs View Audit Log, because only the audit log says who acted. What the bot did itself is never numbered twice.
+
+`/case outside` turns this off or back on, and needs Manage Server. It starts on.
+
 ### Looking one up
 - `/case view` shows one case by its number.
 - `/case list` shows the server's latest cases, or one member's when you name them.

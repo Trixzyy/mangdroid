@@ -4,7 +4,14 @@ import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { actionEmbed, DEFAULT_REASON, moderatorOf, removeTimeout } from "@lib/moderation";
+import {
+	actionEmbed,
+	assertModeratable,
+	DEFAULT_REASON,
+	dmOutcomeText,
+	moderatorOf,
+	removeTimeout,
+} from "@lib/moderation";
 
 export default defineCommand({
 	name: "unmute",
@@ -14,7 +21,7 @@ export default defineCommand({
 	permissions: [PermissionFlagsBits.ModerateMembers],
 	botPermissions: [PermissionFlagsBits.ModerateMembers],
 	options: [
-		{ name: "user", description: "The member to untimeout.", type: "user", required: true },
+		{ name: "user", description: "The member whose timeout to lift.", type: "user", required: true },
 		{ name: "reason", description: "Why the timeout is being lifted.", type: "string" },
 	],
 
@@ -25,7 +32,9 @@ export default defineCommand({
 
 		const member = await guild.members.fetch(target.id).catch(() => null);
 		if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
-		const { notified: delivered } = await removeTimeout(guild, member, moderatorOf(interaction.user), reason);
+
+		assertModeratable(interaction, member);
+		const { dm } = await removeTimeout(guild, member, moderatorOf(interaction.user), reason);
 
 		await reply(interaction, {
 			embeds: [
@@ -36,7 +45,7 @@ export default defineCommand({
 					target,
 					moderator: interaction.user,
 					reason,
-					extra: [{ name: "Notified", value: delivered ? "Yes" : "No", inline: true }],
+					extra: [{ name: "Notified", value: dmOutcomeText(dm), inline: true }],
 				}),
 			],
 		});

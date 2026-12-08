@@ -10,6 +10,8 @@ coverage/
 .env.*
 !.env.example
 !.env.development.example
+# Per copy, like .env. A fork that deploys from git commits its own with `git add -f testify.config.json`.
+testify.config.json
 
 # Logs
 logs/
@@ -19,6 +21,8 @@ npm-debug.log*
 # Runtime data
 *.pid
 *.seed
+# What an earlier Shardlens collector inside the bot kept: a database, and keys that must never be committed.
+shardlens-data/
 
 # Editors
 .idea/
@@ -36,3 +40,6 @@ Thumbs.db
 
 # Binaries `npm run music:setup` fetches. Platform-specific and ~30MB, so never committed.
 bin/
+
+# A local copy of the env file, never committed.
+dev.env.copy

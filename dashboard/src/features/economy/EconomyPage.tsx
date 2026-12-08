@@ -55,6 +55,56 @@ export function EconomyPage(): React.JSX.Element {
 						save.mutate({ payRate });
 					}}
 				/>
+				<RateSelect
+					id="pace-rate"
+					label={t("economy.paceRate")}
+					hint={t("economy.paceRateHint")}
+					value={current.paceRate}
+					disabled={save.isPending}
+					onChange={(paceRate) => {
+						save.mutate({ paceRate });
+					}}
+				/>
+				<RateSelect
+					id="passive-rate"
+					label={t("economy.passiveRate")}
+					hint={t("economy.passiveRateHint")}
+					value={current.passiveRate}
+					disabled={save.isPending}
+					onChange={(passiveRate) => {
+						save.mutate({ passiveRate });
+					}}
+				/>
+				<RateSelect
+					id="gather-rate"
+					label={t("economy.gatherRate")}
+					hint={t("economy.gatherRateHint")}
+					value={current.gatherRate}
+					disabled={save.isPending}
+					onChange={(gatherRate) => {
+						save.mutate({ gatherRate });
+					}}
+				/>
+				<RateSelect
+					id="pet-strength"
+					label={t("economy.petStrength")}
+					hint={t("economy.petStrengthHint")}
+					value={current.petStrength}
+					disabled={save.isPending}
+					onChange={(petStrength) => {
+						save.mutate({ petStrength });
+					}}
+				/>
+				<RateSelect
+					id="quest-rate"
+					label={t("economy.questRate")}
+					hint={t("economy.questRateHint")}
+					value={current.questRate}
+					disabled={save.isPending}
+					onChange={(questRate) => {
+						save.mutate({ questRate });
+					}}
+				/>
 				<WalletField
 					key={current.startingWallet}
 					stored={current.startingWallet}
@@ -69,6 +119,15 @@ export function EconomyPage(): React.JSX.Element {
 					disabled={save.isPending}
 					onChange={(robbing) => {
 						save.mutate({ robbing });
+					}}
+				/>
+				<Toggle
+					label={t("economy.bounties")}
+					hint={t("economy.bountiesHint")}
+					checked={current.bounties}
+					disabled={save.isPending}
+					onChange={(bounties) => {
+						save.mutate({ bounties });
 					}}
 				/>
 			</SettingRows>

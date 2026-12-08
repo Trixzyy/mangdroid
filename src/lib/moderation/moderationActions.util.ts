@@ -1,11 +1,25 @@
-import { type EmbedBuilder, type Guild, type GuildMember, type User } from "discord.js";
+import {
+	DiscordAPIError,
+	type EmbedBuilder,
+	type Guild,
+	type GuildMember,
+	RESTJSONErrorCodes,
+	type User,
+} from "discord.js";
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { asMember, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDurationLong } from "@lib/format/format.util";
-import { type MemberBlock } from "@testify/shared";
+import { formatDurationLong, truncate } from "@lib/format/format.util";
+import { type DmOutcome, type MemberBlock } from "@testify/shared";
+
+/** Discord refuses the whole action when its audit log reason passes 512 characters. */
+const AUDIT_REASON_MAX = 512;
+
+export function auditReason(text: string): string {
+	return truncate(text, AUDIT_REASON_MAX);
+}
 
 /** Why this moderator may not act on this target, as a code, or null; every surface asks here. */
 export function moderationBlock(moderator: GuildMember, target: GuildMember, botId?: string): MemberBlock | null {
@@ -50,12 +64,29 @@ export function assertModeratable(ctx: CommandInput, target: GuildMember): void 
 }
 
 /** Best-effort DM to the target. */
-export async function notifyTarget(user: User, builder: EmbedBuilder): Promise<boolean> {
+/** What the moderator reads about the member's direct message, on the case and on the command's answer. */
+export function dmOutcomeText(dm: DmOutcome): string {
+	switch (dm) {
+		case "sent":
+			return "Yes";
+		case "closed":
+			return "No: their direct messages are closed to the bot";
+		case "notMember":
+			return "No: they are not in the server";
+		case "failed":
+			return "No: Discord did not deliver it";
+	}
+}
+
+/** Sends a member news of an action, and says why it did not arrive when it did not. */
+export async function sendNotice(user: Pick<User, "send">, builder: EmbedBuilder): Promise<DmOutcome> {
 	try {
 		await user.send({ embeds: [builder] });
-		return true;
-	} catch {
-		return false;
+		return "sent";
+	} catch (error) {
+		// 50007: DMs off for this server, the bot blocked, or no server shared any more.
+		const closed = error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser;
+		return closed ? "closed" : "failed";
 	}
 }
 
@@ -89,7 +120,7 @@ export function timedOutEmbed(options: {
 	moderator: User;
 	reason: string;
 	durationMs: number;
-	notified: boolean;
+	dm: DmOutcome;
 }): EmbedBuilder {
 	return actionEmbed({
 		action: "Member timed out",
@@ -100,22 +131,24 @@ export function timedOutEmbed(options: {
 		reason: options.reason,
 		extra: [
 			{ name: "Duration", value: formatDurationLong(options.durationMs), inline: true },
-			{ name: "Notified", value: options.notified ? "Yes" : "No", inline: true },
+			{ name: "Notified", value: dmOutcomeText(options.dm), inline: true },
 		],
 	});
 }
 
-export function dmEmbed(options: {
-	action: string;
-	emoji: string;
-	guild: Guild;
-	moderator: Pick<User, "username">;
-	reason: string;
-	extra?: { name: string; value: string; inline?: boolean }[];
-}): EmbedBuilder {
+/** `action` reads after "You were"; `headline` is a whole title, for news that is not something done to them. */
+export function dmEmbed(
+	options: ({ action: string } | { headline: string }) & {
+		emoji: string;
+		guild: Guild;
+		moderator: Pick<User, "username">;
+		reason: string;
+		extra?: { name: string; value: string; inline?: boolean }[];
+	},
+): EmbedBuilder {
 	return embed({
 		category: "moderation",
-		title: `${options.emoji} You were ${options.action}`,
+		title: `${options.emoji} ${"headline" in options ? options.headline : `You were ${options.action}`}`,
 		fields: [
 			{ name: "Server", value: options.guild.name, inline: true },
 			{ name: "Moderator", value: options.moderator.username, inline: true },

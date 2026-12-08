@@ -14,6 +14,18 @@ export async function saveTicketSetup(
 	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, UPSERT).exec() as Promise<TicketSetupRecord>;
 }
 
+export async function saveTranscriptSettings(
+	guildId: string,
+	fields: Pick<
+		TicketSetupRecord,
+		"transcriptMode" | "keepDays" | "copyImages" | "openerCanView" | "membersCanView" | "dmOpener"
+	>,
+): Promise<TicketSetupRecord | null> {
+	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, { new: true, lean: true })
+		.lean<TicketSetupRecord>()
+		.exec();
+}
+
 export async function deleteTicketSetup(guildId: string): Promise<boolean> {
 	return (await TicketSetup.deleteOne({ guildId }).exec()).deletedCount > 0;
 }
@@ -35,7 +47,6 @@ export async function getTicketByChannel(channelId: string): Promise<TicketRecor
 	return Ticket.findOne({ channelId }).lean<TicketRecord>().exec();
 }
 
-/** Ticket ids are derived from a UUID. */
 export async function createTicket(input: {
 	guildId: string;
 	ownerId: string;
@@ -77,6 +88,18 @@ export async function addTicketMember(channelId: string, userId: string): Promis
 
 export async function removeTicketMember(channelId: string, userId: string): Promise<TicketRecord | null> {
 	return Ticket.findOneAndUpdate({ channelId }, { $pull: { memberIds: userId } }, { new: true, lean: true })
+		.lean<TicketRecord>()
+		.exec();
+}
+
+export async function addTicketRole(channelId: string, roleId: string): Promise<TicketRecord | null> {
+	return Ticket.findOneAndUpdate({ channelId }, { $addToSet: { roleIds: roleId } }, { new: true, lean: true })
+		.lean<TicketRecord>()
+		.exec();
+}
+
+export async function removeTicketRole(channelId: string, roleId: string): Promise<TicketRecord | null> {
+	return Ticket.findOneAndUpdate({ channelId }, { $pull: { roleIds: roleId } }, { new: true, lean: true })
 		.lean<TicketRecord>()
 		.exec();
 }

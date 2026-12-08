@@ -1,17 +1,19 @@
-import { MessageFlags, StringSelectMenuOptionBuilder, type TextChannel } from "discord.js";
+import { ChannelType, MessageFlags } from "discord.js";
 import { strings } from "@config/strings";
-import { customId, defineButton } from "@core/button";
+import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { getTicketByChannel, getTicketSetup } from "@database/repositories/ticketRepository";
-import { embed, select, selectRow, successEmbed } from "@lib/discord";
+import { embed, successEmbed } from "@lib/discord";
 import {
+	changeFromPicks,
+	changeTicketPeople,
 	claimTicketFor,
 	closeTicket,
 	lockTicket,
-	memberCandidates,
 	openTicket,
+	peopleOutcomeText,
 	TICKET_ID,
-	toggleTicketMember,
+	ticketPeoplePanel,
 } from "@lib/tickets";
 
 export default defineButton({
@@ -39,8 +41,8 @@ export default defineButton({
 		const ticket = await getTicketByChannel(interaction.channelId ?? "");
 		if (!ticket) throw new UserFacingError("This is not a ticket channel.");
 
-		const channel = interaction.channel as TextChannel | null;
-		if (!channel) throw new UserFacingError(strings.ticket.error);
+		const channel = interaction.channel;
+		if (channel?.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.error);
 
 		const member = await guild.members.fetch(interaction.user.id).catch(() => null);
 		const isHandler = member?.roles.cache.has(setup.handlerRoleId) === true;
@@ -72,42 +74,24 @@ export default defineButton({
 				});
 				return;
 
-			case "members": {
+			case "members":
 				requireHandler();
-				const people = await memberCandidates(guild, ticket);
-				await interaction.reply({
-					embeds: [embed({ category: "tickets", description: strings.ticket.manageMenuTitle })],
-					components: [
-						selectRow(
-							select({
-								id: customId(TICKET_ID, "toggle-member"),
-								placeholder: strings.ticket.manageMenuTitle,
-								options: people.map((person) =>
-									new StringSelectMenuOptionBuilder().setLabel(person.name).setValue(person.id),
-								),
-							}),
-						),
-					],
-					flags: MessageFlags.Ephemeral,
-				});
+				await interaction.reply({ ...ticketPeoplePanel(ticket, setup), flags: MessageFlags.Ephemeral });
 				return;
-			}
 
-			case "toggle-member": {
-				if (!interaction.isStringSelectMenu()) return;
+			case "people": {
+				if (!interaction.isMentionableSelectMenu()) return;
+				requireHandler();
+				if (!member) throw new UserFacingError(strings.ticket.noPermissions);
 
-				const userId = interaction.values[0];
-				if (userId === undefined) return;
-
-				const change = await toggleTicketMember(channel, ticket, userId);
-				await interaction.update({
-					embeds: [
-						successEmbed(
-							`<@${userId}> ${change === "removed" ? strings.ticket.memberRemoved : strings.ticket.memberAdded}`,
-						),
-					],
-					components: [],
-				});
+				const change = changeFromPicks(
+					ticket,
+					setup,
+					[...interaction.users.values()],
+					[...guild.roles.cache.filter((role) => interaction.roles.has(role.id)).values()],
+				);
+				const outcome = await changeTicketPeople(channel, ticket, setup, member, change);
+				await interaction.update(ticketPeoplePanel(outcome.ticket, setup, peopleOutcomeText(outcome, setup, false)));
 				return;
 			}
 

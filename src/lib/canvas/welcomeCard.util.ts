@@ -1,10 +1,10 @@
 import { loadImage } from "@napi-rs/canvas";
 import { type AttachmentBuilder } from "discord.js";
-import { createCanvas, drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
+import { instanceConfig } from "@config/instance";
+import { resolvedTheme } from "@core/theme";
+import { createCanvas, drawAvatarOrInitial, roundedRect, safeToDecode, toAttachment } from "@lib/canvas/canvas.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { formatNumber } from "@lib/format/format.util";
-import { loadInstanceConfig } from "@config/instance";
-import { resolvedTheme } from "@core/theme";
 
 /** The join card: avatar, name, and which member they are. */
 
@@ -52,14 +52,14 @@ export function coverRect(
 
 export async function renderWelcomeCard(data: WelcomeCardData): Promise<AttachmentBuilder> {
 	const palette = resolvedTheme();
-	const scrimOpacity = loadInstanceConfig().scrimOpacity;
+	const scrimOpacity = instanceConfig().scrimOpacity;
 
 	const canvas = createCanvas(WIDTH, HEIGHT);
 	const draw = canvas.getContext("2d");
 	const copy = welcomeCardText(data);
 
 	let painted = false;
-	if (data.background) {
+	if (data.background && safeToDecode(data.background)) {
 		try {
 			const image = await loadImage(data.background);
 			const rect = coverRect(image, { width: WIDTH, height: HEIGHT });

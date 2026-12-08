@@ -1,4 +1,4 @@
-# AGENTS.md — working on Testify
+# AGENTS.md — working on mangdroid
 
 Everything needed to work on this repo: how the bot is built, how to run and test it, the conventions, and the
 rules that have been agreed over time. Read this first. It is written so that anyone — a person or a coding agent —
@@ -46,8 +46,8 @@ here, so every agent reads the same rules.
 
 ## 1. What this project is
 
-**Testify v2** — a multi-purpose Discord bot, written as a full TypeScript rewrite of the original JavaScript
-bot. discord.js v14, MongoDB via Mongoose, Node ≥ 24.11.
+**mangdroid** — a multi-purpose Discord bot, forked from Testify v2, which is a full TypeScript rewrite of the
+original JavaScript bot. discord.js v14, MongoDB via Mongoose, Node ≥ 24.11.
 
 The defining architectural decision: **one command object serves both the slash and the prefix surface.** The
 original had two near-duplicate implementations of every command; here a command is written once against the
@@ -59,18 +59,18 @@ numbers, which drift):
 
 | Thing                | Count                             |
 | -------------------- | --------------------------------- |
-| Commands             | 96, across 14 categories          |
-| Command files        | 117 (incl. folded-in subcommands) |
-| Subcommands          | 145                               |
+| Commands             | 98, across 14 categories          |
+| Command files        | 119 (incl. folded-in subcommands) |
+| Subcommands          | 158                               |
 | Prefix aliases       | 107                               |
 | Button handlers      | 53                                |
 | Right-click actions  | 4                                 |
 | Events               | 36, in 6 groups                   |
-| `src/lib` helpers    | 238, in 34 domain folders         |
-| Schemas/repositories | 54 / 53                           |
+| `src/lib` helpers    | 253, in 34 domain folders         |
+| Schemas/repositories | 51 / 52                           |
 | Scheduled jobs       | 11                                |
 | Switchable features  | 17                                |
-| Tests                | 4,230 across 569 suites           |
+| Tests                | 4,718 across 671 suites           |
 
 **The music system was removed and later rebuilt** on a different architecture — see
 [§21](#21-decisions-already-made--do-not-relitigate) before changing it.
@@ -86,6 +86,10 @@ npm run setup           # interactive: writes .env
 npm run setup -- --dev  # writes .env.development instead
 ```
 
+**A dependency that runs an install script is named in `allowScripts`** in `package.json`. npm warns about every one
+that is not, and its own documentation says such scripts will be blocked by default; add the new package there in
+the same change that adds it.
+
 `npm run setup` asks for each value and checks each answer as it is typed, so a malformed ID is caught on its
 own question rather than after the last one. To do it by hand, copy `.env.example` to
 `.env` (or `.env.development.example` to `.env.development`) and fill it in.
@@ -96,6 +100,10 @@ own question rather than after the last one. To do it by hand, copy `.env.exampl
 the `CHANNEL_*_LOG` channels (error, guild, DM, slash command, prefix command, bug report, suggestion and eval — see
 [§15](#15-logging)), `SUPPORT_AI_API_KEY` and `SUPPORT_AI_MODEL` (the support assistant's
 optional matcher — see [§21](#the-support-assistant-answers-with-articles-never-with-generated-text)),
+`SHARDLENS_MONGODB`, `SHARDLENS_PORT` and `SHARDLENS_AUDIT_KEY` (analytics in a collector inside the bot, on its MongoDB), or
+`SHARDLENS_URL`, `SHARDLENS_INGEST_KEY`, `SHARDLENS_READ_KEY` and `SHARDLENS_ACTIVITY_KEY` (to a collector the owner runs
+elsewhere), with the owner console's usage read back from it — see
+[§21](#analytics-go-to-a-shardlens-collector-the-owner-runs-and-only-the-owners-see-how-it-is-doing)),
 `SITE_ENABLED` and `SITE_GITHUB_TOKEN` (the website, on unless switched off — see
 [§24](#the-website-is-on-by-default-and-the-dashboard-is-a-part-of-it)), and the `DASHBOARD_*` block — off unless
 you want the web dashboard, and covered in [§24](#24-the-dashboard).
@@ -135,6 +143,7 @@ except the `.example` templates. Use `cluster0.example.mongodb.net` in any docum
 | `npm run test:coverage`  | Jest with the 75/75/75/75 thresholds enforced                        |
 | `npm run test:watch`     | Jest watch                                                           |
 | `npm run docs:commands`  | Regenerate `docs/commands.md`                                        |
+| `npm run docs:economy`   | Regenerate `docs/economy.md` from the economy's own numbers          |
 | `npm run i18n:commands`  | Regenerate `assets/locales/commands/en.json`, what translators read  |
 | `npm run docs:images`    | Redraw the card images in `docs/images/bot/` from the real renderers |
 | `npm run music:setup`    | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there      |
@@ -228,42 +237,43 @@ src/
 │   ├── replies.ts        The refusals and apology every command shares, in each language
 │   ├── permissionNames.ts What each language calls the permissions a refusal names
 │   └── strings.ts        User-facing copy
-├── commands/<category>/  117 files. Deeper `subcommands/` folders are NOT auto-loaded.
+├── commands/<category>/  119 files. Deeper `subcommands/` folders are NOT auto-loaded.
 ├── events/               36 handlers in command, community, create, logging, ready and message
 ├── buttons/              53 component handlers, keyed by custom-ID prefix
 ├── menus/                4 right-click actions, on a member or a message
-├── lib/                  238 helpers in 34 domain folders, each behind its own index.ts barrel
+├── lib/                  253 helpers in 34 domain folders, each behind its own index.ts barrel
 │   ├── discord/          components, containers, embeds, reply, pagination, channel pickers
 │   ├── format/           numbers, durations, amounts, and the English for a shared refusal
 │   ├── canvas/           the drawing primitives and every image card
 │   ├── bot/              runtime, identity, pause/shut down, usage, status, command catalogue and runner
 │   ├── infra/            outbound HTTP, what it learns about each service, and the secret box
 │   ├── support/          the help desk: articles, search, the leak guard and the optional model picker
-│   ├── casino/           the games' rules, the wallet flow, the card hands and every casino message
 │   ├── roles/            role menus, and who may have the bot hand out which role
 │   └── economy/ levelling/ moderation/ music/ settings/ welcome/ giveaways/ tickets/ info/ games/
 │       reminders/ ideas/ starboard/ tempVoice/ afk/ polls/ autoResponders/ scheduledMessages/ birthdays/ raid/
 │       site/ notices/ account/ appeals/ modmail/ invites/
 ├── database/
 │   ├── connection.ts
-│   ├── models/           54 Mongoose schemas, one file per feature
-│   └── repositories/     53 query layers, one per feature. Commands never touch a model directly.
-├── jobs/                 11 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
+│   ├── models/           51 Mongoose schemas, one file per feature
+│   ├── repositories/     52 query layers, one per feature. Commands never touch a model directly.
+│   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares
+├── jobs/                 11 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino refunds, reminders,
 │                         scheduled messages, join-to-create channels, birthdays, music download folders)
 └── api/                  The website's and the dashboard's HTTP API — see §24.
 
-tests/                    Mirrors src/. 339 suites; the dashboard's 182 sit beside its code.
+tests/                    Mirrors src/. 411 suites; the dashboard's 203 sit beside its code.
 └── helpers/              mocks.ts, mongo.ts, containers.ts (shared harness — not tests)
 scripts/                  One-off tooling. `no-console` is off here.
 shared/                   npm workspace @testify/shared — types and zod both surfaces import
 dashboard/                npm workspace — the Vite + React SPA
 docs/                     Every document except this one. Start at docs/README.md
 ├── commands.md           Generated by `npm run docs:commands`. Never hand-edited
+├── economy.md            Generated by `npm run docs:economy`. Never hand-edited
 ├── images/bot/           The bot's card images. Generated by `npm run docs:images`
 └── dashboard/            The dashboard's guide and the README's screenshots (§24)
 ```
 
-**Categories:** `community`, `economy`, `casino`, `fun`, `games`, `info`, `levelling`, `moderation`, `settings`,
+**Categories:** `community`, `economy`, `fun`, `games`, `info`, `levelling`, `moderation`, `settings`,
 `music`, `tickets`, `giveaway`, `developer`, `owner`. Defined `as const` in `src/config/categories.ts` with a derived
 union type, so a mistyped category is a **compile error**. Adding a category there is all that is needed for
 `/help` to pick it up.
@@ -288,7 +298,7 @@ union type, so a mistyped category is a **compile error**. Adding a category the
 | Reply to an interaction                    | `src/lib/discord/reply.util.ts`                                                     |
 | Format a number, duration, time            | `src/lib/format/format.util.ts`                                                     |
 | Query the database                         | `src/database/repositories/*.ts` — never a model directly                           |
-| Add an env variable                        | `src/config/env.ts` + both `.env*.example` + `scripts/setupEnv.ts`                  |
+| Add an env variable                        | `src/config/env.ts` + both `.env*.example` + `scripts/setupQuestions.ts`            |
 | Change user-facing copy                    | `src/config/strings.ts`                                                             |
 | Translate a command's menu text            | `assets/locales/commands/<lang>.json`, after `npm run i18n:commands`                |
 | Change a refusal every command shares      | `src/config/replies.ts`, in all eight languages at once                             |
@@ -300,30 +310,27 @@ union type, so a mistyped category is a **compile error**. Adding a category the
 | Share logic between a command and a button | `src/lib/<domain>/*Actions.util.ts` (e.g. `economyActions.util.ts`)                 |
 | Change what a music control does or says   | `src/lib/music/musicControls.util.ts` — `/music` and the buttons share it           |
 | Change how a ticket opens or closes        | `src/lib/tickets/ticketFlow.util.ts` — the button handler only answers              |
-| Change a casino game's odds or payouts     | `src/lib/casino/<game>.util.ts` — pure rules, randomness passed in                  |
-| Draw a casino animation                    | `src/lib/canvas/*.util.ts`, encoded by `gif.util.ts`                                |
+| Cache a read that many callers share       | `src/lib/infra/timedCache.util.ts`; a setting read per message: `ReadCache`         |
 
 ### The panel renderers in `src/lib`
 
 Each is a pure state→message function paired with a handler in `src/buttons/`. Copy the closest one.
 
-| Renderer                      | Handler                        | Pattern it demonstrates                                    |
-| ----------------------------- | ------------------------------ | ---------------------------------------------------------- |
-| `shopScreen.util.ts`          | `buttons/shop.ts`              | Paged catalogue, per-item buttons, confirm step            |
-| `auditPanel.util.ts`          | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
-| `levelPanel.util.ts`          | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
-| `balancePanel.util.ts`        | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
-| `moneyPanel.util.ts`          | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
-| `inventoryScreen.util.ts`     | `buttons/inventory.ts`         | Per-row action button, paging in the custom ID             |
-| `settingsPanel.util.ts`       | —                              | Generic settings rows + pre-filled modal editors           |
-| `musicPanel.util.ts`          | `buttons/music.ts`             | Live state: re-reads the session on every press            |
-| `musicSystemPanel.util.ts`    | `buttons/music.ts`             | A switch and a pre-ticked role select, applied immediately |
-| `casinoPanel.util.ts`         | `buttons/casino.ts`            | A picture per state, re-read from the database every press |
-| `casinoSettingsPanel.util.ts` | `buttons/casinoSettings.ts`    | A switch, a toggle per game and a pre-filled modal         |
-| `roleMenuPanel.util.ts`       | `buttons/roleMenuAdmin.ts`     | A list of records, each opening its own editor             |
-| `ideaPanel.util.ts`           | `buttons/idea.ts`              | A public post anybody presses, with staff-only buttons     |
-| `tempVoicePanel.util.ts`      | `buttons/tempVoiceSettings.ts` | A setting with a button that makes the thing it points at  |
-| `autoResponderPanel.util.ts`  | `buttons/autoResponder.ts`     | Every record in one select menu, each opening its editor   |
+| Renderer                     | Handler                        | Pattern it demonstrates                                    |
+| ---------------------------- | ------------------------------ | ---------------------------------------------------------- |
+| `shopScreen.util.ts`         | `buttons/shop.ts`              | Paged catalogue, per-item buttons, confirm step            |
+| `auditPanel.util.ts`         | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
+| `levelPanel.util.ts`         | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
+| `balancePanel.util.ts`       | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
+| `moneyPanel.util.ts`         | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
+| `inventoryScreen.util.ts`    | `buttons/inventory.ts`         | Per-row action button, paging in the custom ID             |
+| `settingsPanel.util.ts`      | —                              | Generic settings rows + pre-filled modal editors           |
+| `musicPanel.util.ts`         | `buttons/music.ts`             | Live state: re-reads the session on every press            |
+| `musicSystemPanel.util.ts`   | `buttons/music.ts`             | A switch and a pre-ticked role select, applied immediately |
+| `roleMenuPanel.util.ts`      | `buttons/roleMenuAdmin.ts`     | A list of records, each opening its own editor             |
+| `ideaPanel.util.ts`          | `buttons/idea.ts`              | A public post anybody presses, with staff-only buttons     |
+| `tempVoicePanel.util.ts`     | `buttons/tempVoiceSettings.ts` | A setting with a button that makes the thing it points at  |
+| `autoResponderPanel.util.ts` | `buttons/autoResponder.ts`     | Every record in one select menu, each opening its editor   |
 
 Image cards are the other half of the UI: `canvas.util.ts` holds the primitives, `rankCard.util.ts` draws
 `/rank`, `boardCard.util.ts` draws both leaderboards, and `welcomeCard.util.ts` the join card. Each keeps its
@@ -393,7 +400,26 @@ rather than a wait. Do not write the old "up to an hour to propagate" line back 
   `button.run(interaction, { client, action, args })`
 - Right-click → the same listener → `client.contextMenus` by name → `checkContextMenu` → `menu.run(interaction, client)`
 
-There is **exactly one** `interactionCreate` listener. The original had 27.
+There is **exactly one** `interactionCreate` listener of the bot's own. The original had 27. Shardlens, when it is on,
+adds one of its own that only watches, and is not this rule's concern.
+
+**Every interaction is answered inside Discord's three seconds, whatever the handler does.** The listener wraps each
+command, component and right-click action in `acknowledge` (`src/core/acknowledge.ts`) before its checks run, because
+the checks read the database too. If nothing has answered `INTERACTION.autoDeferMs` (2 seconds, from Discord's own
+clock) after the interaction was made, the guard defers — privately for a `private` command, `deferUpdate` for a
+component — and turns the handler's later answers into what Discord accepts after a defer: `reply` becomes `editReply`
+(or deletes a public "thinking…" and follows up, for a private answer), `update` becomes `editReply`, a second defer
+does nothing, and a form is refused in the reader's language (`formTooLate`), since a form has to be the first answer.
+A thinking message the handler never replaced is taken down at the end. Four things follow:
+
+- **A command or action that answers with a form says `defer: false`**, which holds the timer; one that is always slow
+  says `defer: true`, which defers at once. A subcommand's own `defer` beats its command's.
+- **The handler is handed the guard's proxy, never the raw interaction**, so every surface keeps working through
+  `reply()` and `tell()` unchanged. A test comparing the object a handler got must match its fields, not its identity.
+- **Every answer's timing is logged**: `[INTERACTION] Answered Discord.` at `debug` with the age it went at, and at
+  `warn` past `INTERACTION.slowAckMs`, which is how a slow database shows itself before anybody sees 10062.
+- **It is proved with a clock, not hoped.** `tests/core/acknowledge.test.ts` puts a handler behind a 2.5-second read
+  and fails if Discord would have heard nothing within three seconds.
 
 ---
 
@@ -477,7 +503,8 @@ build, not assumed.
 `tests/core/conventions.test.ts` pins the layout: nothing loose in `src/lib` but the root barrel, a barrel in
 every folder, every module in its folder's barrel, one level deep and no further. The move itself surfaced two
 different types both called `PetRarity` and two `pageCount` functions — neither had been in the old root barrel,
-so nothing had ever put them side by side.
+so nothing had ever put them side by side. `@core`, `@config` and `@database` likewise name every module of their
+own, which `tests/core/barrels.test.ts` pins.
 
 > [!WARNING]
 > Barrels plus `import-x/no-cycle` still need care — `src/lib/` and `src/core/` reference each other. Let the
@@ -508,8 +535,8 @@ export default defineCommand({
 ```
 
 Full `Command` shape: `name`, `description`, `category` (required); then optional `options`, `subcommands`,
-`aliases`, `permissions`, `botPermissions`, `cooldown` (ms), `guildOnly`, `ownerOnly`, `nsfw`, `private`, `run`,
-`autocomplete`. `run` is optional when the command is nothing but subcommands.
+`aliases`, `permissions`, `botPermissions`, `cooldown` (ms), `guildOnly`, `ownerOnly`, `nsfw`, `private`, `defer`
+(see [§5](#5-how-a-command-runs-end-to-end)), `run`, `autocomplete`. `run` is optional when the command is nothing but subcommands.
 
 Rules:
 
@@ -523,7 +550,10 @@ Rules:
    them.
 5. **Throw `UserFacingError` for anything the user did wrong.** See [§16](#16-errors).
 6. **Guard with the declarative fields** (`guildOnly`, `permissions`, …) rather than hand-rolled checks in
-   `run`. `checks.ts` handles them uniformly and the failure messages stay consistent.
+   `run`. `checks.ts` handles them uniformly and the failure messages stay consistent. A permission is judged in the
+   channel the command ran in, overrides included, as Discord judges it: `memberPermissions` is Discord's own figure
+   on a slash command and `permissionsIn` on a prefix one, because a role's permission alone let the bot act where the
+   channel had taken it away.
 7. **Use `inGuild(interaction)` / `asMember(interaction)` / `inTextChannel(interaction)`** from `@core/command`
    to narrow types after `guildOnly: true`. They throw a `UserFacingError` rather than returning null.
 8. Run `npm run docs:commands` afterwards, and `npm run i18n:commands`, then add the new strings to each file in
@@ -538,7 +568,13 @@ the bot cannot see passed both and Discord refused the post with 50001, which re
 failure. `requirePostable(channel, readerLanguage(interaction), [what the post needs])` refuses first, naming the
 channel and each permission missing (`iNeedIn`). `missingToPost` is the one rule behind it and behind
 `canPostInChannel` and the panels' `pickedChannelId`: View Channel, then Send Messages, or Send Messages in Threads for
-a thread.
+a thread. A panel's channel picker asks the same of the person choosing (`memberMissingToPost`), because the bot then
+posts there for them: a manager could otherwise aim a greeting or a log into a staff channel they cannot write in,
+which the dashboard's `requireReach` already refuses.
+
+**A reason that reaches Discord's audit log goes through `auditReason`** in `src/lib/moderation/`, which cuts it to
+Discord's 512 characters: past that Discord refuses the kick, ban, timeout or lock itself, and a moderator's name in
+front of a 500-character reason is already past it.
 
 **A bounded option is held on every surface.** Discord refuses a slash command's value outside its `min`, `max`,
 `choices` or `maxLength`, but the prefix and the dashboard's runner read text, so `OptionReader` refuses it there
@@ -552,7 +588,7 @@ reply, deferral and follow-up goes out ephemeral. A message cannot be private, s
 reply and the message that ran it after `PRIVATE_TIDY_MS` (20 seconds), with a `<t:…:R>` countdown saying so. The
 prefix side drops only the ephemeral flag: dropping every flag took Components V2 with it, and Discord refused every
 panel run with the prefix. `tests/core/privateCommands.test.ts` pins the list. Anything the bot edits through the
-channel later — the music panel, the casino's card tables — stays public, because a private message can only be
+channel later — the music panel, a heist's post — stays public, because a private message can only be
 edited through its own interaction.
 
 **Discord caps top-level commands at 100.** When close to it, group: move the file into a `subcommands/` folder
@@ -649,7 +685,7 @@ you find out while writing rather than when Discord rejects the whole message.
 ### `ownerOnly`
 
 Set `ownerOnly: true` on the handler and **put the invoking user's ID last** in every custom ID it builds. The
-router compares the last argument. This is a convention the router depends on; test it
+router compares the last argument, and refuses everybody a custom ID with nothing after its action. This is a convention the router depends on; test it
 (`expect(parseCustomId(id).args.at(-1)).toBe(OWNER)`).
 
 ### Re-read before you write
@@ -718,13 +754,24 @@ Gotchas found the hard way:
 
 - **Type `parts` as `ContainerPart[]` explicitly.** TypeScript otherwise narrows the array from its initial
   literal and rejects sections and rows appended later.
-- `container()` colours itself from `categoryColour`, which returns named colours for embeds; `setAccentColor`
-  needs a number, so anything non-numeric falls back rather than throwing. A colour is never worth failing a
-  message over.
+- `container()` resolves `categoryColour`'s named colour to the number `setAccentColor` needs, so every panel's
+  stripe says which part of the bot it is; a colour discord.js cannot read falls back to `theme.colours.default`
+  rather than throwing. A colour is never worth failing a message over.
+- **Component text is cut to Discord's caps in `components.util.ts`** — button labels, placeholders, option text,
+  modal titles and labels (`CAPS`) — because discord.js throws on longer text and the whole message fails.
 - Discord caps a V2 message at 40 components. Page long lists (the shop uses 5 entries per page), or, for a list
   capped at 25, pick from one select menu (the auto-responder and scheduled message panels).
-- **A panel that shows typed text goes out through `withoutPings`.** A container's text pings whoever it mentions,
-  and a prefix run posts the panel where everybody can see it, so a reply reading `@everyone` would ping them all.
+- **A panel that shows typed text, or names a member or a role, goes out through `withoutPings`.** A container's
+  text pings whoever it mentions, and a prefix run posts the panel where everybody can see it, so a reply reading
+  `@everyone` would ping them all — and so would the music panel's requester, the levelling panel's reward roles, a
+  role menu, an idea or a reminder.
+- **A message pings a role or everyone only when it says so.** `TestifyClient` sets `allowedMentions` to
+  `{ parse: ["users"] }`, so a send that names no mentions of its own pings the people it names and nothing else; a
+  giveaway's prize once pinged `@everyone` through its win message, which Manage Server alone could not otherwise do.
+  A message that pings a role names it in its own `allowedMentions`: a ticket's staff role, mod mail's and a report's
+  chosen role, a raid alert's and an announcement's. Each of those roles is one its chooser could ping themselves: a
+  role members cannot mention needs Mention Everyone (`pingProblem` in `src/lib/roles/`), on Discord and the dashboard
+  alike, and a role already chosen is kept whoever saves the other settings. A ticket's staff role is never @everyone.
 
 Embeds are still correct for one-shot results — `/beg`, `/rob`, `/work` — where buttons would add noise. Do not
 convert something just to convert it.
@@ -740,10 +787,11 @@ Rules:
 
 1. **Every schema carries `guildId`, and every query filters on it** — `{ guildId, userId }`. Never query by
    `userId` alone for per-guild data.
-2. **Four deliberate exceptions:** the blacklist (a bot-owner-level ban list, global by design), the user
+2. **Five deliberate exceptions:** the blacklist (a bot-owner-level ban list, global by design), the user
    profile (about the person, not the server), reminders (somebody's own, so `/remind list` shows every one
-   they have wherever they set it, and every lookup filters on `userId` instead) and when somebody last read the
-   bot's notifications (which are about the bot, not a server). Do not "fix" these.
+   they have wherever they set it, and every lookup filters on `userId` instead), when somebody last read the
+   bot's notifications (which are about the bot, not a server) and an analytics opt-out (which covers the person
+   everywhere). Do not "fix" these.
 3. **In-memory state must be guild-keyed.** `gameKey(guildId, userId)`, and command cooldowns are keyed
    `guildId:command:userId`. A global cooldown key was a real bug: since the economy is per-guild, `/beg` in one
    server blocked `/beg` in another.
@@ -762,7 +810,13 @@ Rules:
 
 1. **Money is atomic.** `$inc`, `findOneAndUpdate`, and `debitWallet()` returning a boolean you must check.
    Never read-modify-`save()` a balance — the original could duplicate money that way. A debit below zero would be
-   a credit, so `debitWallet` and the bank's debit throw on a negative or non-finite amount before the query.
+   a credit, so `debitWallet` and `debitBank` throw on a negative or non-finite amount before the query. A deposit
+   or a withdrawal is one update that moves both sides, and the dashboard's take from a member (`changeMoney`) goes
+   through the same conditional debits, so a balance spent since it was read is refused rather than overdrawn.
+   **A cooldown or a one-of slot is claimed in the update that checks it**: `claimCooldown` for `/beg`, `/work` and
+   `/rob`, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`, `updatePet` (which writes only while it is
+   the same pet), and a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, so two presses
+   at once can neither pay twice nor charge twice.
 2. **Debit before you deliver.** Every purchase branch takes payment first and only writes the goods on success,
    so a failed payment can never hand out the item.
 3. **`getOrCreate*` never returns null.** Use it when absence should mean "start them off"; use `find*` when
@@ -779,7 +833,7 @@ Rules:
    **A field that names a person is listed in `ERASURE`** in `accountRepository.ts`, saying what Delete my data does
    to it; the coverage test fails on a new one that is not (see
    [§21](#delete-my-data-wipes-what-is-theirs-at-once-and-for-good)).
-6. Use `mongodb-memory-server` (`tests/helpers/mongo.ts`) when the query itself is under test, and a mocked
+6. Use `mongodb-memory-server-core` (`tests/helpers/mongo.ts`) when the query itself is under test, and a mocked
    model when it is not.
 7. **Mongoose applies defaults on write, not to documents already on disk.** A field added to a schema today does
    not appear on records written yesterday, however `required: true` it is — so the type the schema declares is a
@@ -788,6 +842,12 @@ Rules:
    this, and its `StoredLevelSettings` marks the fields added later as optional. That function is also where the
    levelling system's old single `roleId`/`multiplier` pair is folded into the `boosts` array, so no other file
    knows the old shape existed. **Migrate on read, in one place, with a test per field.**
+8. **A setting read on every message or command is cached in a `ReadCache`** (`src/database/readCache.util.ts`):
+   the prefix, the blacklist, music, tuning, toggles, raid, invites, mod mail, auto-responders, notices
+   and away notes. A repository calls `set` or `forget` **after** its write, never before, and a read that a write
+   overtook is answered but not kept, so a save can never be undone by a slow read putting the old value back.
+   `isDuplicateKey` and `recordIn` (one record in one server) beside it are the other two helpers every repository
+   shares.
 
 ---
 
@@ -815,7 +875,7 @@ IDs) and its default.
 - **The bot's name is its Discord username, and nothing sets it.** There is no `BOT_NAME`: a name in `.env` was
   a second place to rename the bot, and it drifted from the one Discord shows. `resolveBotName` in
   `shared/src/brand.ts` takes the username and falls back to `DEFAULT_BOT_NAME` only before Discord has said — the
-  only place the word "Testify" is written as a name. The bot calls `botName()` from `@core/brand`, which reads the
+  only place the word "mangdroid" is written as a name. The bot calls `botName()` from `@core/brand`, which reads the
   username live, so an embed footer with no client to ask still gets it right. **The name is known before the
   gateway is ready:** while it connects, `botIdentity` reads the bot's own user over REST with the token
   (`client.restName`), so `/api/bot` answers from the start rather than 503-ing the sign-in screen into showing the
@@ -830,7 +890,46 @@ IDs) and its default.
   silently ignored by `docker compose up` — which is exactly how the support key went missing.
 
 Adding a variable: add it to the zod schema, to **both** `.env.example` and `.env.development.example` with a
-comment explaining it, and to `scripts/setupEnv.ts` if it should be prompted for.
+comment explaining it, and to `scripts/setupQuestions.ts` if it should be prompted for (`scripts/setupEnv.ts` only
+asks the questions it holds).
+
+### What makes a copy someone's own is `testify.config.json`, not code and not `.env`
+
+`.env` holds secrets and switches. Everything else that differs between copies and that a reader sees — the
+repository the Source code buttons open, the support server, who `/bot info` names, who runs the copy, the default
+prefix and whether the bot greets whoever adds it — is `testify.config.json`, read by `src/config/instance.ts`.
+[`docs/customising.md`](docs/customising.md) is the reader's guide to it. Six things about it are load-bearing:
+
+- **Every key is optional and the defaults are the original's** (`INSTANCE_DEFAULTS`), so a copy with no file behaves
+  as it always did. It sits beside `.env`, one file for `npm run dev` and `npm start` alike, and it is gitignored like
+  `.env`; a fork that deploys from git adds it with `git add -f`.
+- **It is read once, in `main()` straight after `loadEnv`, and fails start-up with a list**, unknown keys included
+  (`z.strictObject`), so a misspelt setting never silently does nothing. `explainStartupFailure` turns an
+  `InstanceError` into the same kind of box as a bad `.env`. Everything else reads `instanceConfig()`, which is the
+  defaults until then — what the tests and the scripts see. **Never read it at import time:** `index.ts` imports
+  every module before `main()` runs, so a module-level constant built from it holds the defaults for ever. `FACTS`'s
+  `prefix.default` is a getter for exactly that reason.
+- **Docker mounts the folder, not the file.** `docker-compose.yml` mounts the folder it runs from at `/app/instance`,
+  read-only, and sets `TESTIFY_CONFIG` to the file there. Mounting a file that does not exist makes Docker create a
+  folder in its place, and `instanceFile` reads a folder as no file, so the defaults apply either way. **A host that
+  builds the `Dockerfile` gets the file in the image:** Railway has nowhere else to put one, so the runtime stage copies
+  `testify.config.jso[n]` into `/app` beside `package.json`, because the legacy builder refuses a pattern that is a
+  `COPY`'s only source. The published image is built from a checkout without one, so it never carries anybody's.
+- **The links live nowhere else.** `theme.ts` no longer holds `author`, `repository` or `supportServer`, and
+  `tests/config/instance.test.ts` fails on the original's repository, its support invite or `DEFAULT_PREFIX` written
+  anywhere in `src` but `instance.ts`. `projectLinkButtons` draws Source code and Support, leaving Support out when the
+  host set `supportServer` to `null`, so nobody is sent to somebody else's.
+- **`testify.config.schema.json` is generated** by `npm run config:schema` from the same zod schema, so an editor
+  completes and checks the file as it is typed; the suite fails when the two drift. The setup wizard asks its
+  questions with the schema's own rules (`instanceFields`) and writes only what was answered.
+- **The operator is shown, never assumed.** With `operator` set, the privacy notice and the terms open with a card
+  naming them; `contactHref` in `@testify/shared` turns the contact into a link only for an email address or an
+  `https` page, which is also all the schema accepts.
+
+**A server's prefix is stored only when it is not the default.** `prefix.schema.ts` has no default, and `setPrefix`
+unsets the field when it is given the default, so changing `defaultPrefix` reaches every server that never chose one.
+A record written before this kept `t?` even for a server that only switched prefix commands off; it keeps that until
+the prefix panel's Reset, and the guide says so.
 
 ---
 
@@ -858,7 +957,8 @@ Two separate jobs. Keep them apart.
   `warn` buried the single line naming the cause under hundreds of duplicates. Warn on decisive failures; leave
   the rest at `debug`.
 
-**Presentation — `src/core/terminal.ts`, `src/lib/bot/startup.util.ts` and `src/lib/bot/banner.util.ts`.** What
+**Presentation — `src/core/terminal.ts`, `src/lib/bot/startup.util.ts` (the boot report),
+`src/lib/bot/startupFailure.util.ts` (`explainStartupFailure` and `exitOnFatalClose`) and `src/lib/bot/banner.util.ts`.** What
 a person reads while the bot starts is `process.stdout.write`-n directly, **never through the logger**, and every
 script draws with the same `painter`, `box`, `badge` and `stepLine`. Three things about it are load-bearing:
 
@@ -872,7 +972,12 @@ script draws with the same `painter`, `box`, `badge` and `stepLine`. Three thing
   happens. `explainStartupFailure` turns `EnvError` (each unset variable with where to find it), `SetupError`, and
   Discord's 401, 10002 and 50001 into advice; only an error it does not recognise keeps its stack, because that is
   a bug. `exitOnFatalClose` catches gateway close codes 4004 and 4014: without it a bot missing the privileged
-  intents logged one line and then waited for ever, never becoming ready.
+  intents logged one line and then waited for ever, never becoming ready. **A signal partway through start-up ends
+  it quietly.** `shutdown()` closes the database while `main()` is still starting, so a reload mid-start used to
+  print "connected", then the log history failing and the connection "lost" — what its own shutdown had done. The
+  report is built with `stopWhen(isShuttingDown)`: it prints nothing once shutting down, its next step throws
+  `StartupStopped`, and `main().catch` leaves the exit to `shutdown()`. A disconnect `disconnectDatabase` asked for is
+  never reported as a lost connection.
 - **Boxes are measured, not guessed.** `visibleWidth` strips colour codes and counts `\p{Emoji_Presentation}` as
   two columns and everything else as one; counting a range of code points put `➜` at two, which pushed the right
   edge of one line out. Keep every box line under 80 columns, which is why the hints are short.
@@ -949,6 +1054,16 @@ refusals use `replyBriefly`, a reply that deletes itself.
 is six characters, written into the log line and the error channel post beside the stack, and shown to the reader
 with a pointer to `/bug-report` — so a report can be matched to the failure it describes.
 
+**Discord's own hiccups are not our bugs.** `discordHiccup` names an interaction that expired (10062), one already
+answered (40060), Discord answering 5xx and a request that timed out. Those are logged at `warn`, once a minute per kind
+with a count of the rest, never posted to the error channel and given no reference; the reader is told plainly that
+Discord did not answer in time (`hiccup`), except for an expired interaction, which nobody is left to read.
+
+**A moderation case says whether the member was told.** `sendNotice` returns a `DmOutcome` — `sent`, `closed` (50007:
+their direct messages are shut to the bot, which is their setting), `notMember` or `failed` — and every sanction,
+warning and softban stores it on its case (`dm`), so the case, its log post, the command's answer and the dashboard all
+say why a message did not arrive. A case written before the field existed reads `dm: null`.
+
 ### The process stays up
 
 **Nothing after startup may end the process.** A bot serving many servers must not go dark because one handler
@@ -991,7 +1106,8 @@ Shared harness in `tests/helpers/` (these are not tests):
   Every method is already a `jest.fn()`, `overrides` spread last, and the factories are typed so a mock that
   drifts from the real Discord shape is a compile error. `createMockModel` is `hasOwnProperty`-aware so an
   override of `null`/`0`/`false` is honoured rather than falling through to the default.
-- **`mongo.ts`** — `mongodb-memory-server` setup.
+- **`mongo.ts`** — `mongodb-memory-server-core` setup. The core package runs no install script, so `npm ci` fetches
+  no MongoDB; the first test run does, into `~/.cache/mongodb-binaries`, where every later run and checkout finds it.
 - **`containers.ts`** — `idsOf()`, `buttonsOf()`, `textOf()` for walking a Components V2 tree. A container nests
   sections inside containers and buttons inside sections, so asserting on one means walking it.
 - **`apiHarness.ts`** — `ask()` against the real app, and for a route mounted on its own, `withSession()` for the
@@ -1079,7 +1195,9 @@ the husky hooks, whose shebang line then ends in a carriage return.
 **Every override in that config carries a comment explaining why.** Keep that — an unexplained override rots.
 
 `scripts/lintRunner.ts` drives the ESLint Node API: colourised per-file report, and **exits non-zero on errors
-only — warnings never fail the build.**
+only — warnings never fail the build.** `--cache` reuses results by content (`LINT_CACHE`), and is off by default:
+ESLint judges each file on its own while the type-aware rules read others, so adding a shop section can break the
+`switch-exhaustiveness-check` in a file nobody touched, and a cached result for that file would hide it.
 
 ### Code
 
@@ -1156,7 +1274,9 @@ refactor: Renamed command files from slash to command
 ```
 
 `npm run commit` is a guided wizard. It uses `execFile("git", ["commit", "-m", msg])` with an argv array — never
-interpolate a message into a shell string, or a `"`, backtick or `$` breaks or injects.
+interpolate a message into a shell string, or a `"`, backtick or `$` breaks or injects. It refuses a header past
+100 characters as the subject is typed, from the same rules `commitlint.config.mjs` holds, so a message is never
+written only for the hook to turn it away.
 
 **Hooks:**
 
@@ -1206,11 +1326,25 @@ work together — a rename sweep is one mechanical commit, not 100.
 
 ## 20. CI
 
-`.github/workflows/ci.yml` — four jobs (`check`, `test`, `build`, `audit`), triggered on `branches: ["**"]` for
-push and pull_request so a feature branch is verified before a PR exists. Node version comes from `.nvmrc`, not a
-hardcoded string. **`test` runs on Windows**, with coverage, because that is what most people clone this onto;
-Linux and macOS are tested every night. The `build` job **verifies the `dist/` artifact**, which is what catches the
-unrewritten alias problem.
+`.github/workflows/ci.yml` — five jobs (`check`, `test`, `dashboard-test`, `build`, `audit`), triggered on
+`branches: ["**"]` for push so a feature branch is verified before a PR exists. Node version comes from `.nvmrc`, not a
+hardcoded string. **`test` and `dashboard-test` run on Windows**, side by side and each against its own coverage
+threshold, because that is what most people clone this onto; Linux and macOS are tested every night. The `build` job
+**verifies the `dist/` artifact**, which is what catches the unrewritten alias problem. Four things about it are
+load-bearing:
+
+- **A pull request from a branch here runs nothing of its own.** The push already checked that commit, and its checks
+  show on the pull request, so every job asks `head.repo.fork` and only a fork's pull request runs. Without it each
+  push to a branch with an open pull request ran the whole workflow twice.
+- **Only `test` runs install scripts.** `musicVolume.test.ts` runs the real FFmpeg, and skips itself when
+  `ffmpeg-static` has none, so a script-free install there would quietly drop it. The other four install with
+  `--ignore-scripts`, each proved to pass that way from a clean checkout with no `shared/dist`.
+- **The type check starts from the last run's state** (`--incremental`, kept in `node_modules/.cache/tsc`), restored
+  from any earlier commit, because `tsc` re-checks everything a change can reach. An error in an untouched file, and
+  one left unfixed between runs, were both proved to still be reported. Cold 55 seconds, warm 6.
+- **Lint results are reused only for an identical tree.** The cache key hashes every linted file, configuration and
+  the lockfile, with no fallback key, for the reason under `lintRunner.ts` above; a re-run or a docs-only push lints in
+  seconds, and any code change lints everything. The test MongoDB is cached in `~/.cache/mongodb-binaries` too.
 
 `.github/workflows/nightly.yml` — `cron: "37 3 * * *"` plus `workflow_dispatch`, four jobs: `unit-tests` on
 Windows, Linux and macOS, `npm-audit`, `snyk` (`continue-on-error: true`, so a transient 403 cannot raise a false
@@ -1226,12 +1360,12 @@ under enough load. A schedule only takes effect from `main`, so a change to it w
 needs:
 
 - **`release` tags and publishes it.** It reads the version from `package.json` and, when `release/v<version>` does
-  not exist yet, creates the tag and a GitHub Release named `v<version> Testify` on the pushed commit. The text is
+  not exist yet, creates the tag and a GitHub Release named `v<version> mangdroid` on the pushed commit. The text is
   the merged release pull request's `## Release notes` section, up to the next level-two heading, so a release pull
   request is written with that section; without one GitHub's generated notes stand in. A push whose version is
   already tagged releases nothing, so **bumping the version is what makes a release**, and the bump pull request is
   what has to merge before the release pull request.
-- **`image` publishes `ghcr.io/kkkermit/testify`** for `linux/amd64` and `linux/arm64`, tagged with the version,
+- **`image` publishes `ghcr.io/trixzyy/mangdroid`** for `linux/amd64` and `linux/arm64`, tagged with the version,
   `latest` and `sha-<commit>`, with layers cached in GitHub's cache. A pull request into `main` builds the `amd64`
   image without publishing it, so a broken `Dockerfile` fails the release pull request rather than the release. The
   `Dockerfile`'s first stage runs on `$BUILDPLATFORM`, since everything it hands on is JavaScript and CSS, so only
@@ -1327,9 +1461,14 @@ handed, so `http://127.0.0.1:27017` or a cloud metadata address was a request th
 channel. Every run passes `--use-extractors default,-generic` (`SITE_EXTRACTORS`), which leaves only the site
 extractors, and a site extractor that hands a link on to the generic one by name finds it missing too — read out of
 `YoutubeDL.py`'s `extract_info` and `add_default_info_extractors`, not assumed. A link whose host is an address
-literal, a bare name or `.local`/`.internal`/`localhost` reads as search text before anything runs, and a link to a
+literal, a bare name or `.local`/`.internal`/`localhost`, with or without the root's trailing dot, reads as search
+text before anything runs (the dot is stripped before the sources check too), and a link to a
 plain file on some other site no longer plays, which is the price. The artwork and avatars the cards draw go through
-`fetchPicture`: `https` only, no redirect, five seconds and 8 MB at most.
+`fetchPicture`: `https` only, no redirect, five seconds and 8 MB at most, counted as the body arrives rather than taken
+from its declared length. **Nothing is decoded until its header says it is small enough** (`safeToDecode`, through
+`image-size`): a PNG, JPEG, WebP or GIF no more than `MAX_PICTURE_SIDE` (4,096) pixels a side. A few kilobytes of PNG
+can claim 50,000 pixels a side, which decodes to gigabytes and ends the process where no handler can catch it, so a
+welcome background is refused on upload and checked again before every card.
 
 > [!WARNING]
 > **The two binaries take different version flags.** `ffmpeg -version` exits 0 and `ffmpeg --version` exits 8;
@@ -1398,6 +1537,9 @@ with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Fo
   records the level, answers, and re-opens in the background.
 - **The player falling idle mid-swap is not the track ending.** `play` marks itself as re-opening before it
   yields, and `#onIdle` returns while that is set.
+- **Only the newest `play` opens a stream.** An older one still waiting on yt-dlp, or one whose session was destroyed
+  meanwhile, opens nothing, so no download is left blocked on a pipe nobody reads; a level set while a track is
+  opening is read once the open is ready, rather than starting the track again from 0:00.
 
 **A queue where nothing opens ends rather than walking itself.** Each failure to open steps past the track, and
 under `loop: "queue"` that is a circle — so `#failures` bounds it at one pass and then ends the queue. Without
@@ -1418,6 +1560,8 @@ already left it, and a new request asks `session.active` — playing, paused or 
 a track is current. A queue that ended on its own used to keep its last song as the current one, so the next `/play`
 queued behind a song that had already finished while the panel kept counting it down. `addTracks` is the one rule
 for where new tracks go, and `queueRequest` is the one path to it, shared by `/play` and the panel's Add to queue.
+It joins the channel before it decides where the tracks go, so two requests on an idle player start one track and
+queue the other.
 
 **A paused track shows "Paused · 2:13 left", never `<t:…:R>`**, because a relative timestamp keeps counting in every
 reader's client whatever the player is doing.
@@ -1530,7 +1674,8 @@ the dashboard and the link filter all call it — so a second warning mutes whic
 about it are load-bearing:
 
 - **The Nth warning takes the Nth step, and past the end the last step repeats** (`stepFor`). A fifth warning on
-  a four-step list is not a free pass.
+  a four-step list is not a free pass. N is counted by `recordWarning` from the very write that adds the warning,
+  so two warnings given at once count two and three rather than both counting two.
 - **The DM goes before the step**, because a member who has been kicked or banned can no longer be messaged.
 - **A step that cannot be carried out does not fail the warning.** The warning is recorded, and `applyWarnStep`
   answers with a `WarnProblem` code — `left`, `outranked` or `refused` — that each surface words for itself:
@@ -1611,7 +1756,8 @@ left stops counting with nothing to clean up. Somebody on that board who is not 
 
 The same reasoning deleted `/use` (the inventory panel's per-row Use buttons do it better), `/rehome` (now
 `/pet rehome`, with `t?rehome` kept as a prefix alias) and `/pet buy` (the shop sells pets with a button; `/pet
-rename` covers the one thing `/pet buy` could do that the shop could not). A command whose whole body is
+rename` covers the one thing `/pet buy` could do that the shop could not), and `/how smart` (a copy of `/fun iq`).
+A command whose whole body is
 "do what that other command does" should be an alias or a subcommand, not a command.
 
 **`/levelling setup` and `/levelling edit` are the exception, and it is deliberate.** They open the same panel
@@ -1634,7 +1780,7 @@ is what makes it safe, so four things about it are load-bearing:
   anything else, and any failure, refusal or unknown id falls back to search. The default model gets Anthropic's
   server-side fallbacks; another one gets a plain request. At most `MODEL_CALLS_PER_HOUR` (120) questions reach
   it, identical questions are answered from a ten-minute cache, and each call is recorded against the Anthropic
-  API on the status page. Without a key it answers by BM25 search alone and contacts nobody, which keeps "Testify
+  API on the status page. Without a key it answers by BM25 search alone and contacts nobody, which keeps "mangdroid
   never phones home" true by default.
 - **Nothing secret can leave, checked three times.** `findLeak` refuses a text holding any configured secret
   value, the password inside `MONGODB_URI`, a token or key shape, an email, a Discord id, an IP address, an
@@ -1688,99 +1834,30 @@ and needs no blank line before a heading or a list, because Discord needs none e
 it is a dashboard path or `https` to a host in `SUPPORT_LINK_HOSTS`. `{bot}`, `{prefix}`, `{repository}` and
 `{fact:…}` are filled per reader. Add a paraphrase to the eval, then run the suite.
 
-### The casino takes the stake first, and the picture shows what already happened
+### The casino was removed, and what it held is handed back
 
-`/casino` holds six games: roulette, blackjack, slots, hi-lo, coinflip and dice. It replaced `/gamble` and
-`/game blackjack` rather than sitting beside them, which is anti-pattern 21; `t?gamble` and `t?bj` are aliases into
-it. Five things about it are load-bearing:
+The casino was always switched off on this bot, so it was taken out whole: its command, buttons, jobs, dashboard
+screen, help article and the canvas files only it drew with. Three things about the removal are load-bearing:
 
-- **The money moves before anything is drawn.** `takeStake` checks the table's limits, then debits with the
-  conditional `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. The game is
-  then settled and paid in the same request, and only after that is the animation rendered. A crash between the
-  payout and the picture costs a picture, never a stake.
-- **The animation is replaced by the result, not trusted to stop.** A GIF is written to play once (`repeat: -1`),
-  but a client that loops it would spin the wheel for ever, so `playInstant` edits the message to the settled
-  still once the animation has had `durationMs` plus `CASINO_TIMING.revealMarginMs` to run. The wheel is static and
-  only the ball and the turret move, and `gif.util.ts` sends each frame's unchanged pixels as the transparent slot:
-  that is what keeps a 66-frame spin near 220 KB and a second to render.
-- **A card hand lives in the database, not in memory.** `casinohands` holds one row per player per game, with a
-  unique index, so two starts cannot both open a hand and the loser is refunded. Every press moves the hand with
-  `advanceHand` from the version it read, and a hand is settled by `claimHand`, which deletes it; whoever gets the
-  row back is the one who pays, so a double click cannot pay twice. A double down takes its second stake first and
-  hands it back if the press loses the race.
-- **Nothing a player walks away from is lost.** `settleIdleHands` runs every minute and plays out anything idle past
-  `CASINO_TIMING.handIdleMs`: blackjack stands, hi-lo cashes out, and the table message is edited to say so.
-- **The odds are real and tested.** Roulette is single-zero; blackjack pays 3 to 2 and stands on every 17; the slot
-  machine's exact return is computed over every line it can show and pinned between 94% and 97%; hi-lo pays each
-  call's odds less 3% and caps the pot. Change a paytable and `rules.test.ts` says what it did to the edge.
-
-**Roulette is a shared round, and the table waits for its first bet.** `/casino roulette` posts a board anybody in the
-channel can bet on, through `buttons/roulette.ts` — a handler that is deliberately **not** `ownerOnly`, and runs
-every press through `checkCasinoPlay`. There is a button per outside bet, a **Number…** form that takes one number or
-several, chip-size buttons and **Clear mine**. The countdown starts on
-the first bet, not on the post: `startClock` sets `closesAt` only while it is null, so only the call that started it
-sets the spin's timer, and later bets never push it back. The command asks for no amount: the table opens at
-`openingChip` (100, moved inside the server's bet limits) and each player picks their own size from
-`ROULETTE_ROUND.chips` or **Other…**. A chip the wallet cannot cover is refused as it is picked, and a bet as it is
-pressed, each naming the balance, because the buttons are the same for everybody. Its one option,
-`table`, is public by default; a **private** table is still posted in the channel, since the timers edit it through
-the channel, but `openTable` refuses every bet but the host's, and its New round carries the host's id so it stays
-theirs. Its host also gets **Spin now** once a chip is down: `spinNow` stops the countdown's timer and spins through
-the same claim, so a timer that fired anyway would find the round already taken. Every message on the table says
-which it is (`accessLine`). The result groups players by where they finished
-overall — winners, broke even, losers — so a player whose one winning bet was outweighed by the rest is a loser; each
-entry leads with the profit or loss, then the stake, what came back and a line per spot with its odds. Six things about it are load-bearing:
-
-- **A round lives in `rouletterounds`, because stakes leave the wallet as each chip lands.** A press takes the stake
-  with `takeStake`, then `addBets` pushes it with the open status, the close and the player's room all in the
-  update's filter, so ten presses cannot land eleven bets; a push that fails hands the stake straight back.
-- **One spin, one payout.** `claimRound` turns the round from betting to spinning with its pocket in the same update,
-  and only the call that gets the round back pays, so a timer and the sweep arriving together cannot both pay.
-- **A restart cannot strand a stake.** The timer is in memory, so `spinOverdueRounds` runs every minute and spins any
-  round still open `overdueMs` past its close.
-- **Play again opens a fresh round on the same message**, and a partial unique index on `messageId` for open rounds
-  means two presses cannot start two there.
-- **Every player's chips are drawn in their own colour** (`SEAT_COLOURS`, in the order they sat down), stacked with
-  the spot's total on top. Rows are 72px so a chip can be big enough to read at the width Discord shows it, and
-  `chipSpot` keeps each chip inside its own spot — pinned by tests.
-- **The wheel and the table are stacked, not side by side**, so neither is shrunk to half the width.
-- **The last spins come from settled rounds in the same channel**, newest first (`recentPockets`), drawn as a strip
-  of coloured discs above the table and written under it for a screen reader. A round nobody bet on is settled
-  with its pocket cleared (`finishRound(id, false)`), so a table that never really spun never shows as a spin.
-  `spinRound` reads the history before it settles, so the result puts this spin first without a second query.
-
-**Play again edits the message it sits on** for every game, rather than stacking a new one under the old.
-
-**Every settled game is counted once, after it is paid.** `casinostats` holds one row per server, player and game,
-added to with `$inc` and `$max` through `recordCasinoPlays` wherever a game settles — `playInstant`, the blackjack and
-hi-lo settlements (a double down counts both stakes) and `spinRound`, one play per roulette player. A press that
-loses the race to settle plays nothing, so it records nothing. A win is a play that came out ahead, a push one that
-broke even. `/casino stats` reads it with one `$facet` aggregation (`readCasinoStats`) for the whole casino or one
-game, with the reader's own record beside the server's; like `/casino settings` it is reachable while the casino is
-closed, since it only looks back.
-
-**The switch works like the music system's.** `casinosettings` stores `enabled`, the games switched off (so a game
-added later starts open) and the bet limits. `checks.ts` refuses every `/casino` subcommand while the casino is
-closed except `/casino settings`, the way back in, and a Play again button passes the same gates through
-`checkCasinoPlay`. A hand already dealt may always finish, closed or not, because its stake has already left the
-wallet. The dashboard's `/guilds/:id/casino` screen writes through the same `applyCasinoSettings`.
-
-**A settled message leads with what the money did.** `resultHeadline` is its first line, in Discord's largest
-type — a win congratulates by the profit, a loss names what it cost — and `container({ accent })` turns the stripe
-green, red, or yellow for a bet that came back even. Only a settled message is coloured; a spin or a live hand keeps
-the casino's own colour, because nothing has been decided yet.
+- **A stake it was still holding goes back.** `refundRetiredCasino` in `retiredCasinoRepository.ts` runs once, ten
+  seconds after start-up (`casino-refunds`): each open hand is deleted and its `staked` paid back, and each round still
+  betting or spinning is settled with every player's bets refunded. Both claim the record in the update that refunds
+  it, so two starts cannot pay twice.
+- **Its collections are left on disk**, untouched apart from that, so no data is lost. `purgeGuild` and Delete my
+  data still reach them by name (`purgeRetiredCasino`, `eraseRetiredCasino`), with no model.
+- **`DISABLED_FEATURES=casino` still starts.** `RETIRED_FEATURES` names it, so the setting is accepted and ignored
+  rather than refused as an unknown feature.
 
 **Every piece of canvas text goes through `drawText` in `src/lib/canvas/text.util.ts`, never `fillText` with a
 family name.** Skia resolves a family through the host, which gave one host a serif board and a Windows host a
-blackjack table with grey digits and no letters at all, and it never falls back per character, so a single character
+card with grey digits and no letters at all, and it never falls back per character, so a single character
 the font lacked — the `ツ` in a name — became a box. `wrapLines` wraps with the same fonts it will draw in.
 `text.test.ts` fails on `fillText`, `strokeText`, a `.font =` or `sans-serif` anywhere else in `src`. The helper draws in Inter and Space Grotesk from
 `assets/fonts` (OFL, licences beside them) and hands any character they lack to an installed font that has it,
 emoji fonts first for pictographs and flags; a missing glyph is recognised by measuring exactly like U+FFFF.
 
-**Everything is drawn, nothing is a glyph.** The container ships only DejaVu Sans, which has no card suits worth
-using and no star, so suits, slot symbols and the pips are paths. A `★` in a title rendered as a missing-glyph box
-and is why the slot machine draws its stars.
+**Everything is drawn, nothing is a glyph.** The container ships only DejaVu Sans, which has no star or symbol worth
+using, so a card's symbols are paths. A `★` in a title rendered as a missing-glyph box.
 
 ### Role menus hand out only what the person making them could, and nothing that moderates
 
@@ -1799,6 +1876,13 @@ are load-bearing:
   Members after the menu was made. A role that is not on offer right now is neither given nor taken away.
 - **Every post goes out with `allowedMentions: { parse: [] }`.** The role list is mentions, and pinging them would
   ping every holder of every role on the menu.
+- **The same rule holds wherever the bot hands a role out by itself.** On Discord, choosing a role on join, the
+  verified role or a level reward asks `chooserProblem` — Manage Roles, then the grant rule — exactly as the
+  dashboard's `requireGrantable` does; `/verify` and `/levelling` asked only Manage Server, so somebody without Manage
+  Roles could make Admin the prize for pressing Verify, and `/auto-role` let a role above its chooser go to whoever
+  joined next, an alt included. Roles on join and the verified role go to everybody, so they also refuse a role that
+  moderates (`offerProblem`) and are checked again as they are given (`isPowerful`, `pickProblem`), since a role can
+  gain a permission after it was chosen. A level reward may be a staff role, because it is earned.
 - **A change to a posted menu follows to its post, and a post that cannot follow is a note, not a failure**
   (`changeRoleMenu`), because the change did happen. Moving the channel takes the old post down first, so two
   copies never hand out roles side by side. Deleting a menu takes its post down and takes nobody's role away.
@@ -1837,7 +1921,7 @@ are load-bearing:
   form, since a role can change while the form is open.
 
 `checkOpenControl` in `checks.ts` is the gate every control anybody may press passes; the role menu's button, the
-idea board's and `checkMusicControl` and `checkCasinoPlay` all start with it.
+idea board's and `checkMusicControl` all start with it.
 
 ### The starboard reposts without pinging, and only once
 
@@ -2092,8 +2176,8 @@ who stayed. Four things about it are load-bearing:
 ### A server tunes its economy and XP by rates, never by rewriting the numbers
 
 `/economy settings`, the **Economy settings** screen and two rows on the Levelling page change one record, `servertuning`:
-a pay rate, the starting wallet, whether `/rob` works, an XP rate and the XP cooldown. Three things about it are
-load-bearing:
+a pay rate, a pace rate for the economy's cooldowns (`atPace`), a passive income rate, a gather rate for fishing, hunting and scouting, a pet strength for every pet effect (`petEffects`), a quest rate for quests and achievements, the starting wallet, whether
+`/rob` works, whether bounties do, an XP rate and the XP cooldown. Five things about it are load-bearing:
 
 - **The bot's own numbers stay the source; a server only scales them.** A rate is a percentage from `TUNING_RATES`
   and `atRate` applies it, never below one where there was anything to scale, so `/daily`'s streak, a job's pay and a
@@ -2101,8 +2185,32 @@ load-bearing:
   `tuning.test.ts` pins, so a server that tuned nothing plays by the numbers the help articles quote.
 - **It is read on every message that earns XP, so it is cached** like the prefix and replaced on every write, and a
   stored value no list offers reads as the default (`tuningOf`), so a hand-edited record cannot hand out 1,000% XP.
+- **The economy's rules are pure functions in `rewards.util.ts`**, and `simulation.test.ts` runs 500 players for 90
+  days through them with a seeded random source, failing on runaway money growth, a richest 1% holding half of it, or
+  a casual player who cannot buy the first property within a month. A change to pay or odds is checked there first.
+- **An account from before the rebalance is converted on read** (`convertAccount`, guarded by `economyVersion`): each
+  Bank Upgrade is refunded into the bank and the job level catches up with shifts worked, in one update.
 - **It asks Manage Server, not Administrator.** It changes rates for everybody rather than one member's balance or
   level, which is what `/give` and the member page's money and level controls ask Administrator for.
+
+### A bounty raids a bank, and every coin in it is held somewhere
+
+`/bounty place`, `/bounty list` and `/bounty raid` pool money on a rich member and let a crew raid their bank, which
+`/rob` never touches. `BOUNTIES` in `constants.ts` holds every number and `bounty.util.ts` the pure rules. Four things
+about it are load-bearing:
+
+- **Nothing joins a pot while a raid on it forms or settles.** `addToBounty` matches only an `open` record, so a bounty
+  placed mid-raid meets the unique `{ guildId, targetId }` index and is handed back; the pot a raid plays for cannot
+  move under it. `claimRaid` then moves the pot and its posters onto the raid before anything is paid.
+- **Every stake and share is taken off its list before it is paid** (`takeRaider`, `takeRaidPoster`), like a heist's
+  crew, so a second settler finds nobody to pay. A restart calls off a forming raid without counting it as the
+  target's raid for the day, and finishes a pay-out cut short paying stakes only, since a win may already have taken
+  from the bank.
+- **Posters and the target never ride in the crew**, checked in the update that adds a raider, and a Vault Lock is
+  spent before the raid is claimed and given back if the raid had already ended. A shop item with `maxHeld` is capped
+  in the update that stacks it.
+- **It follows robbing, and has a switch of its own** (`bounties` on `servertuning`). Leaving a server and Delete my
+  data hand every pot and stake back before the records go.
 
 ### A role sold in the shop is paid for first, and never one that moderates
 
@@ -2177,8 +2285,7 @@ it back, which both say before the button. Six things about it are load-bearing:
   they are in, and deleting them would let anybody wipe their own record. The privacy notice says so
   (`legal.removalP3`) and `LegalPage.test.tsx` pins the claim to the `keep` lines in the map.
   **A blacklist entry above all:** only `/blacklist` and the owner console's Blacklist tab may add or lift one, both
-  owner-only, and the backup page's program check may add one for the account signed in (below, in §24).
-  `blacklistWriters.test.ts` fails on any other module that touches the model or imports `addToBlacklist` or
+  owner-only. `blacklistWriters.test.ts` fails on any other module that touches the model or imports `addToBlacklist` or
   `removeFromBlacklist`, the deletion included. Each of its guards was proved to go red.
 - **What they did for a server stays, without them.** A case they opened, a ticket, a giveaway they hosted or a
   setting they changed keeps its place in the server's record, with the id replaced by `DELETED_USER_ID` ("0", which
@@ -2224,8 +2331,8 @@ Three things about it are load-bearing:
 
 ### A host switches a feature off with one setting, and each feature is declared once
 
-`DISABLED_FEATURES=music,casino` runs the bot without them. `BOT_FEATURES` in `shared/src/botFeatures.ts` is the one
-place that says what each of the seventeen owns: its commands (or `command subcommand`, for `/leaderboard`, `/give`
+`DISABLED_FEATURES=music,lottery` runs the bot without them. `BOT_FEATURES` in `shared/src/botFeatures.ts` is the one
+place that says what each feature owns: its commands (or `command subcommand`, for `/leaderboard`, `/give`
 and `/reset`, which two features share), buttons, right-click actions, message handlers, events by file name, jobs by
 timer name, API routes, dashboard screens, help articles and overview rows. Six things about it are load-bearing:
 
@@ -2245,7 +2352,7 @@ timer name, API routes, dashboard screens, help articles and overview rows. Six 
   sidebar, quick search, the help page and the access picker — `RequireGuild`, which draws a notice for an off screen
   and asks the API nothing, backups, the boards, the owner console's music card, the landing page and the docs'
   command list (`withoutSwitchedOff`) all follow it.
-- **A feature that needs another goes with it.** Casino, lottery and treasure take their money from the economy, so
+- **A feature that needs another goes with it.** The lottery and treasure take their money from the economy, so
   `switchedOff` adds them and the start-up log names each. An unknown name fails start-up with the list of real ones.
   The setting names what is off rather than what is on, so a feature added in a later release is on for an install
   that never mentioned it.
@@ -2259,11 +2366,182 @@ under it, switching each feature off removes exactly its parts and nothing else,
 
 **The giveaways manager starts with the bot.** `discord-giveaways` only ends a giveaway on a timer its manager starts
 when something creates it, and only `/giveaway` and its route did, so a giveaway running across a restart never ended
-until somebody touched one. The `giveaways` job creates it five seconds after start-up.
+until somebody touched one. The `giveaways` job creates it five seconds after start-up. **It finds a giveaway by
+message id in every server**, so `endGiveaway`, `rerollGiveaway` and `deleteGiveaway` take the guild and refuse a
+giveaway from another one, and `/giveaway` offers this server's giveaways by prize rather than asking for an id.
+
+### Analytics go to a Shardlens collector the owner runs, and only the owners see how it is doing
+
+`@shardlens/discordjs` is attached by `startShardlens` in `src/lib/bot/shardlens.util.ts`, before login, and only
+when `SHARDLENS_MONGODB=true` or `SHARDLENS_URL` or `SHARDLENS_INGEST_KEY` is set: an install that never asked gains
+no listener, no timer and no warning. [`docs/analytics.md`](docs/analytics.md) is the reader's guide to both ways. **It is the bot's only analytics.** No model of the bot's writes anything analytic: the
+owner console's Usage tab, its per-server drill-down and the server list's counts are read back from the collector
+(see [§24](#the-owner-console-and-what-it-is-allowed-to-know)), which on MongoDB keeps its own `shardlens_`
+collections beside the bot's. These things about it are load-bearing:
+
+- **The simple way is a collector inside the bot, on the bot's own MongoDB, and everything reads one target.**
+  `SHARDLENS_MONGODB=true` makes `startInBotCollector` in `mongoCollector.util.ts` start
+  `@shardlens/collector/mongodb` on `MONGODB_URI` with `DISCORD_CLIENT_ID` as the application, so there is no volume,
+  no folder and no second service, and the history survives every redeploy; it is a dynamic `import()` because nothing
+  else should load a web server for an install that never asked. It needs MongoDB 7.0 or newer. mangdroid starts it
+  itself rather than through the SDK's `mongodb` option, because only `startMongoCollector` hands back the read and
+  activity keys the owner console reads with: the SDK sends through the collector's in-process `fetch`, with the
+  placeholder address and key Shardlens's own runner uses (`IN_PROCESS`), and `said` names MongoDB where the SDK
+  would name that placeholder. The collector always answers on `127.0.0.1:SHARDLENS_PORT`, because a read needs a
+  socket: the in-process `fetch` signs every request in as the ingest key. A port another process holds leaves it
+  storing events and answering no reads, which is one `warn` and a target with no `url`. It starts before the website,
+  so on the website's own port it would take it and leave the website none: while the website or the dashboard is on,
+  `DASHBOARD_PORT` moves it one along, with a `warn` naming `SHARDLENS_PORT`. `client.lensTarget` is then
+  that collector's address and keys, and it is what the SDK, the reader, the live feed, the status card and the setup
+  check all read: `settingsTarget(env)` gives the four settings until then, and none of them while `SHARDLENS_MONGODB`
+  is on, so a leftover `SHARDLENS_URL` is warned about and never used. A collector that cannot start is a `warn`
+  naming the fix where there is one (`startAdvice`: a database user that may not create collections) and the run
+  goes without analytics rather than falling back. It is closed last on shutdown, after the SDK has flushed into it.
+  Who ran what needs `SHARDLENS_AUDIT_KEY`, which Shardlens never keeps in the database, so it is a setting; without
+  one, or with one that is not 32 bytes, nobody is named. The console says its own dashboard opens only on the bot's
+  machine (`inBot` on the status and the setup answer), and `npx shardlens dashboard` opens it from any computer with
+  the bot's `.env`. The PGlite collector is gone: Shardlens says a bot on MongoDB uses this instead, and it cost a
+  volume and about half a gigabyte of memory. `findLeak` refuses any `slk_` key shape, so keys generated at run time
+  are caught as well as configured ones.
+- **The settings are optional strings and nothing more, and can never stop the bot starting.** The SDK checks its
+  own address and key, logs one `[SHARDLENS]` warning and sends nothing when either is wrong, so `env.ts` adds no
+  format check and no "both or neither" rule; `env.test.ts` fails if one comes back. The read key is the bot's own, so
+  `collectorOrigin` in `shardlensReader.util.ts` is where it is guarded: it goes only to HTTPS, or plain HTTP to this
+  machine, and never to an address with a login in it, and the reader is `off` for anything else. There is no dry-run
+  setting; to see what would be sent, pass `dryRun: true` to `createShardlens` once by hand.
+- **Audit mode is asked for, and the collector decides.** `startShardlens` passes `mode: "audit"`, so once the
+  collector is in audit mode too, each interaction carries who ran it — user id, username, avatar — and the collector
+  keeps that encrypted for its own Activity page. Until the collector agrees, the SDK strips the actor and sends
+  hashes, and logs one `[SHARDLENS]` warning saying so. A prefix run carries its actor the same way. The privacy
+  notice says exactly this (`legal.outsideL5`, `legal.retentionL23`, `legal.removalP4`), and `LegalPage.test.tsx` and
+  `shardlens.test.ts` pin it to the code.
+- **An option's value leaves the bot only when it is a fixed choice wherever it is declared.** `choiceOptions` reads
+  the registry at start-up and hands `captureOptionValues` every option name whose every declaration lists `choices`,
+  leaving out one marked `unlogged`, because the SDK keeps a value by name alone and a name typed freely anywhere would
+  let that text through. A prefix run passes `optionValues` for those names only (`recordPrefixRun`), so typed text
+  never reaches the SDK even in memory. A birthday is personal, so `/birthday set`'s day and month are `unlogged`, out
+  of the operator's logs as well. Widening what is sent is a change to the notice first.
+- **What waits to be sent waits on disk while the collector is away.** `spool: { dir: spoolDir(env) }` keeps the
+  SDK's queue in a folder under the system's temporary directory, named by a hash of the collector's address and the
+  ingest key, so two installs on one machine never send each other's events. The SDK writes it hashed and without
+  audit identities, readable by the bot's user only, drops an erased person's events from it, and caps it at 100 MB.
+- **The runners are wrapped, not the listener.** `measured` runs a handler through one `lens.wrap` kept per lens, inside
+  the `try` of `runCommand` and `runButton` and around autocomplete, so the SDK times the handler and sees it throw
+  while the bot's own error handling still answers. A prefix run is not an interaction, so `measured` just runs it,
+  and the prefix handler tells the SDK once `runCommand` has answered: `recordPrefixRun` calls
+  `lens.trackMessageCommand` with the command's own name after aliases, the subcommand, the time, and what was thrown
+  (`runCommand` hands it back, and the SDK keeps only its class and Discord's code). **A `UserFacingError` is a run,
+  not a failure:** `isExpectedError` says so for both surfaces, since it is the reader's mistake the bot explains, so
+  failure rates count only the bot's own; a `SetupError` or a `ServiceError` still fails. `recordPrefixRun` therefore
+  hands over the error alone and sends `failed` only when there is none, or the SDK would count the refusal anyway.
+  **Never a custom event for a prefix run** — only the SDK's own message commands are counted with slash commands, by
+  server and by day — and never the message's text, the name typed or an argument. A message that is no command, or
+  one a check refuses, is not a run. A prefix run sends the names of the options given (`givenOptions`), as a slash run already does, and
+  never what was given for them. The dashboard's screen views are custom events: `dashboard_screen` by route pattern
+  and `dashboard_server` by server, the second only for one of that server's managers (`recordScreenView`, behind
+  `managesGuild`), with the server also as an `in_<id>` property because a custom event keeps no dimensions, and
+  neither names anybody.
+- **What the bot does is counted under the bot's own names, with the server and never a person.** `recordEvent` and
+  `recordAction` pass the server as context and no user, so none of these counts towards people or funnels: a command
+  refused before it ran (`command_refused`, with the reason `checkCommand` gives from `REFUSAL_REASONS`, because
+  Discord counts a refused slash command as answered), a track played, given up on or refused (`music_played`,
+  `music_skipped`, `music_refused`, with the service and its `MusicReason`), a help desk answer and how it was chosen
+  (`support_answered` with its article, `support_refused`, never the question), a dashboard change by screen and way
+  (`dashboard_change`, written beside the audit record in `api/audit.ts`), and the eight `AUTOMATIC_ACTIONS`, each
+  counted only once it has happened. One name per thing is what keeps its total in the collector's long rollups; a
+  breakdown by property reads raw events. A track counts as played on its first open only: a retry or a volume change
+  re-opens it with `resumed`, and `openSession` listens once, as a session opens. `refreshGuildCounts` keeps member
+  counts current at one server every two seconds of the bot's REST budget.
+- **Nothing here is wrapped in a `try`.** The SDK never throws into the bot and counts its own failures; its lines go
+  to the logger tagged `[SHARDLENS]`.
+- **Shutdown flushes it before the archive closes and the client goes**, and Delete my data calls
+  `client.shardlens?.forgetUser`, which asks the collector to delete what it holds under the person's hashes and, in
+  audit mode, under their user id.
+- **An opt-out is stored, and read before the SDK starts.** `/privacy opt-out` writes `analyticsoptouts` (a user id
+  and when) and only then calls `lens.optOut`, so a choice the database refused is never shown as made;
+  `startShardlens` reads the list and passes it as `optedOut`, and if it cannot be read Shardlens stays off for that
+  run rather than count somebody who asked not to be. The SDK drops an opted-out person's interactions, prefix runs and
+  any custom event naming them in-process. `/privacy erase` opts them out and calls `forgetUser`, which does not opt
+  anybody out on its own. Delete my data keeps the opt-out (`ERASURE`: `keep`), or deleting the rest would quietly
+  start counting them again, and the privacy notice says so (`legal.storedL20`, `legal.retentionL24`,
+  `legal.removalP5`). The SDK's own `createPrivacyCommand` is not used: it registers a slash command of its own beside
+  the registry, which only the prefix side of `/privacy` would then lack. `/privacy` is in `ALWAYS_ENABLED` and is not
+  open to a blacklisted account, whose attempts are the abuse audit mode is there to show.
+- **Reading is a second key, kept by the bot, through `@shardlens/client`.** `ShardlensReader` in
+  `shardlensReader.util.ts` makes the client's own `createShardlensClient` with `SHARDLENS_READ_KEY` and asks it, so
+  the address rule, the key format, `redirect: "manual"` and the timeout are the package's and no request is written
+  by hand. The client types the collector's answers but checks none of them, so every answer is checked again with
+  zod: `COLLECTOR_ANSWERS` in `shardlensAnswers.util.ts` holds one schema per query kind, the query's own `kind`
+  picks it, and `takesWhatIsSent` makes a
+  schema that would refuse what the client declares a compile error rather than a blank chart. It shares an answer, through `TimedCache`, for
+  a minute (`rangeOf` closes each window on the next whole minute, so a minute's reads ask the same question) and keeps
+  no failure. A `ShardlensClientError` becomes `AnalyticsUnavailable` with `off` (`invalid_options`: a key or an
+  address the client will not send to, which never leaves the process), `refused`, `audit_off` or `unreachable`; a 400
+  is this code asking a question the collector does not take, so it is rethrown as a bug. A setting the owner can fix
+  is warned about once a run, in the client's own words, which never hold the key. The client sends with its own
+  `fetch`, never `fetchJson`, so a collector only the owners use cannot mark the bot degraded on the public status
+  page. `usageReport.util.ts` puts the answers together, every command figure from the collector's interaction
+  rollups, where slash and prefix runs are counted together and told apart by `kind` (`message_command` is a prefix
+  run). The read key reaches every figure but never who ran what.
+- **Who ran what needs a third key, and only the owners see it.** `SHARDLENS_ACTIVITY_KEY` (`slk_activity_…`) is a
+  second client, used for `activity.log` and `activity.topUsers` and nothing else, and only when the collector and
+  the bot are both in audit mode. `runLog.util.ts` reads it for `POST /analytics/runs` and `GET /analytics/runs/top`,
+  both behind `requireOwner`. The log is a POST so the person looked up travels in the body: no user id is ever in an
+  address the browser shows, keeps in its history or a proxy logs, and the console holds the filters in state, never
+  in `?`. A person is found only by their exact id (`runsBody`, strict, with the collector's own page cursor shape),
+  and no page profiles anybody beyond that lookup. A picture's address is built only from an id and a hash that pass
+  their patterns, a component shows only one of the bot's own handlers and its action, and every name is drawn as
+  text. The collector records each of these reads in its access log, and the privacy notice says the owners can see
+  who ran what (`legal.outsideL5`). Who ran what needs collector 1.2 or later in audit mode with its audit key, and the
+  activity key in the bot; `collectorSetup` (`GET /analytics/setup`) reads the collector's `overview` and `meta` and
+  names each of the three that is missing, with its checklist, its last event and every SDK process's queue.
+- **Live numbers are one stream, opened while somebody looks.** `LiveFeed` in `liveFeed.util.ts` follows the
+  client's `live()` and `GET /analytics/live` hands back the latest numbers; the console asks every three seconds
+  while its tab is visible. The collector keeps ten live streams an address, so every owner looking shares the bot's
+  one, and the stream closes 30 seconds after the last read, forgetting its numbers so the next reader is never shown
+  an old minute as now. A refusal waits at least five seconds, or the collector's `retryAfterSeconds`, before the next
+  read opens it again, and shutdown closes it.
+- **Only the owners see it, and never a key.** `GET /control/shardlens`, `POST /control/shardlens/send` and every
+  `/analytics` route sit behind `requireOwner`, so `ownerGate.test.ts` covers them; the Runtime tab's card and the
+  private, owner-only `/shardlens status` and `/shardlens send` show the state, what is waiting, what was dropped or
+  failed, the last problem by the SDK's own short name, and the collector by its origin, which is where its own
+  dashboard opens. `findLeak` treats both keys as secrets. Send now waits for events still being hashed before it
+  flushes.
+
+**The old analytics collections are left to expire, and are read until they have.** `commandusages`, `screenviews` and
+`dashboardviews` (90 days) and `commandruns` (30 days) each carry a TTL index, so MongoDB empties them on its own
+after an upgrade; until it has, `eraseUserData` still deletes the person's rows from `commandruns` by collection name.
+Nothing writes them. The three counts are read by name, without a model, in `earlierUsageRepository.ts`, and
+`usageReport.util.ts` adds them to every command, server, day, surface and screen figure in the window, so an upgrade
+does not empty the Usage tab of the runs the bot counted before Shardlens; `countedBefore` says how many, and the page
+says so. They are history, so one that cannot be read is a `debug` line and its share of the figure, never the page, and
+the slowest commands stay Shardlens's alone, since the old counts kept no time. `commandruns` is not read: who ran what
+before Shardlens was a log in the bot's own database, and copying it into the collector is the one thing that would
+make a person's earlier runs travel. `npm run db:wipe` names all four and removes them sooner for anybody who wants that.
+
+### Whoever adds the bot gets one message, and nothing about it can fail the join
+
+`guildCreate` runs `greetInviter` beside the log post, and neither waits on the other. Four things about it are
+load-bearing:
+
+- **The adder is read, never guessed, whichever way they added it.** An invite link, the Add App button on the bot's
+  profile and the App Directory all write the same `BotAdd` audit entry, so `findInviter` reads that first, asking once
+  more after `AUDIT_RETRY_MS` because Discord writes it a moment after the join arrives; `pickBotAdd` takes only the
+  newest entry for this bot that is under ten minutes old, since a bot added before has older ones. Without View Audit
+  Log it reads the bot's own integration, whose `user` is the adder, and without Manage Server either it writes to the
+  owner. The entry can carry a partial user, so the person written to is fetched whole.
+- **Closed direct messages are the person's choice.** `CannotSendMessagesToThisUser` is a `debug` line and anything
+  else a `warn` saying the bot joined normally; nothing is thrown into the event.
+- **Bots, blacklisted accounts and a host who set `greetInviter: false` get nothing.** Nothing about the greeting is
+  stored, and the privacy notice says so (`legal.messagesP6`).
+- **The message is built by `inviterGreeting`, a pure function**: `/help` and the server's prefix, the dashboard's
+  setup checklist when the dashboard is on and every feature's setup command when it is not, `/prefix`, and the
+  project's links from `projectLinkButtons`.
 
 ### Global by design
 
-The blacklist, the user profile, reminders and the notifications' read state are intentionally not guild-scoped. See
+The blacklist, the user profile, reminders, the notifications' read state and analytics opt-outs are intentionally not
+guild-scoped. See
 [§12](#12-multi-guild-rules).
 
 ---
@@ -2370,7 +2648,7 @@ components/
 config/         navigation and feature registries — see "Adding to the dashboard" below
 features/<name>/  the page, its components/, its use<Name>.ts, its <name>.utils.ts and .types.ts
 hooks/          usePageTitle, usePrefersReducedMotion, useDocumentVisible, useDebounced, useDocumentMutation,
-                useOptimisticMutation
+                useOptimisticMutation, useDraft
 lib/            api, cn, datetime and intl, colour and customAccent, paging, queries, redirect, tint, and tokens
                 for reading a colour in JavaScript
 ```
@@ -2427,7 +2705,6 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/bot-stats`           | The self-updating statistics message: post, move, remove                                    |
 | `/guilds/:id/member-count`        | People, bots and recent joins, counted at most once a minute                                |
 | `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                  |
-| `/guilds/:id/casino`              | Open or close it, switch single games off, and the bet limits                               |
 | `/guilds/:id/giveaways`           | Start, end early, reroll and delete — each keyed to its own row                             |
 | `/guilds/:id/members`             | Everybody, searched and filtered, acted on one at a time or 25 at once; the boards a tab    |
 | `…/members/:userId`               | One member: standing, roles, nickname, warnings, timeout, softban, kick, ban                |
@@ -2445,13 +2722,14 @@ four tabs, three shared components and two testable modules.
 | `/appearance`                     | Theme, an accent or a colour of your own, motion and language; public, in any frame         |
 | `/owner`                          | Nine tabs: fleet, usage, commands, logs, run, blacklist, notifications, runtime, control    |
 
-| Command                 | What it does                                                  |
-| ----------------------- | ------------------------------------------------------------- |
-| `npm run dev:all`       | Bot and Vite together. The page is on :5174, the API on :3000 |
-| `npm run dashboard:dev` | Just Vite                                                     |
-| `npm run build`         | shared → bot → dashboard, in that order                       |
-| `npm run build:shared`  | Only needed by hand after editing `shared/src`                |
-| `npm run test:coverage` | Both projects, each against its own thresholds                |
+| Command                      | What it does                                                     |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `npm run dev:all`            | Bot and Vite together. The page is on :5174, the API on :3000    |
+| `npm run dashboard:dev`      | Just Vite                                                        |
+| `npm run dashboard:fixtures` | Vite on fixture data, signed in as an owner — see the guide's §3 |
+| `npm run build`              | shared → bot → dashboard, in that order                          |
+| `npm run build:shared`       | Only needed by hand after editing `shared/src`                   |
+| `npm run test:coverage`      | Both projects, each against its own thresholds                   |
 
 In development Vite proxies `/api` to the bot, so the browser only ever talks to one origin and session cookies
 work with no CORS configuration at all. In production the API serves `dashboard/dist` from the same port.
@@ -2465,6 +2743,16 @@ restarts the bot on every save, which the ordering cannot help with, so the prox
 with one line per outage — Vite registers its handler immediately **after** calling `configure`, so the replacement
 waits a tick, and that ordering was read out of `vite/dist/node/chunks/node.js` rather than guessed.
 
+**The dev bot runs `@testify/shared` from its source.** `npm run dev` and `BOT_WATCH` pass `--conditions=development`,
+which the `exports` in `shared/package.json` answer with `src/index.ts`, so a change there restarts the bot like any
+other and nothing has to be built first. Building it first was the old answer, and both halves of it went wrong: on
+macOS the watcher saw that write and restarted the bot a second in, and a branch switched under a running `dev:all`
+left it on a build without an export the new code read. **A synced
+folder is named, not left to look like a bug:** iCloud Drive, Dropbox and Google Drive touch files as they sync, which
+restarts the bot over and over, and macOS cancels a read of a file still downloading, which crashes it with
+`ECANCELED`. `dev:all` recognises that line (`syncedFolderRead`) and says once to move the project or name its folder
+`.nosync`; the README's troubleshooting table says the same for `npm run dev`.
+
 ### `@testify/shared` is a real package, not an alias
 
 **It is deliberately absent from `tsconfig.json`'s `paths`, and adding it there would break the build in a way
@@ -2475,22 +2763,23 @@ type-checks, and the only symptom is an empty object at runtime.
 
 So the workspace resolves like any other package, and each consumer reads what suits it:
 
-| Consumer          | Reads                     | Needs a build? |
-| ----------------- | ------------------------- | -------------- |
-| `tsc`             | `types: "src/index.ts"`   | No             |
-| Jest              | an explicit source mapper | No             |
-| Vite              | an alias to source        | No             |
-| The bot's `dist/` | `main: "dist/index.js"`   | **Yes**        |
+| Consumer          | Reads                                    | Needs a build? |
+| ----------------- | ---------------------------------------- | -------------- |
+| `tsc`             | the `types` export, `src/index.ts`       | No             |
+| Jest              | an explicit source mapper                | No             |
+| Vite              | an alias to source                       | No             |
+| The dev bot       | the `development` export, `src/index.ts` | No             |
+| The bot's `dist/` | the `require` export, `dist/index.js`    | **Yes**        |
 
 `prepare` builds it after any install, so a fresh clone works. Editing `shared/src` and then running the built
 bot is the one case that needs `npm run build:shared` by hand.
 
 > [!WARNING]
-> **`tsx` reads the built `dist`, not the source — and `shared/dist` is gitignored.** So does the dev bot, not
-> just the production one. Pull a commit that adds an export to `shared/src`, run the bot without reinstalling,
-> and that export is `undefined` at runtime: every route validating with it dies on
-> `Cannot read properties of undefined (reading 'safeParse')`, naming nothing that points at the cause. `dev`
-> and `dev:all` now build shared first — about 40ms — so the state cannot happen.
+> **Anything that runs without the `development` condition reads `shared/dist`, and it is gitignored.** That is the
+> built bot and any other `tsx` run — `npm run setup`, the docs generators. Pull a commit that adds an export to
+> `shared/src`, run one of those without reinstalling, and that export is `undefined` at runtime: a schema read from
+> it dies on `Cannot read properties of undefined (reading 'safeParse')`, naming nothing that points at the cause.
+> The dev bot once did exactly that, mid-session, after a branch switch.
 
 `shared/` stays dependency-light: zod and nothing else. No discord.js, no React.
 
@@ -2499,17 +2788,18 @@ bot is the one case that needs `npm run build:shared` by hand.
 Built before the first screen, deliberately: retrofitting a guard into fifteen routes is much harder than
 writing it once. Every piece has a test proven able to fail.
 
-| Where                     | What it does                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `middleware/security.ts`  | CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `no-store`, HSTS      |
-| `middleware/csrf.ts`      | Double-submit on every mutating verb, compared with `timingSafeEqual`          |
-| `middleware/rateLimit.ts` | Fixed window per session, falling back to address. Bounded, so it cannot leak  |
-| `middleware/reach.ts`     | The command's own permission, and every channel and role kept within reach     |
-| `middleware/blacklist.ts` | A blacklisted session reaches only who it is, signing out and Delete my data   |
-| `validate.ts`             | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues |
-| `cookies.ts`              | The only place a cookie is set, so none can be written without its flags       |
-| `errors.ts`               | `ApiProblem` — a status and a stable `code`, never a stack                     |
-| `lib/secretBox.util.ts`   | AES-256-GCM over the OAuth tokens, keyed by HKDF from the session secret       |
+| Where                     | What it does                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `middleware/security.ts`  | CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `no-store`, HSTS                  |
+| `middleware/csrf.ts`      | Double-submit on every mutating verb, compared with `timingSafeEqual`                      |
+| `middleware/host.ts`      | A public name other than `DASHBOARD_BASE_URL`'s is refused, so DNS rebinding reads nothing |
+| `middleware/rateLimit.ts` | Fixed window per session, falling back to address. Bounded, so it cannot leak              |
+| `middleware/reach.ts`     | The command's own permission, and every channel and role kept within reach                 |
+| `middleware/blacklist.ts` | A blacklisted session reaches only who it is, signing out and Delete my data               |
+| `validate.ts`             | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues             |
+| `cookies.ts`              | The only place a cookie is set, so none can be written without its flags                   |
+| `errors.ts`               | `ApiProblem` — a status and a stable `code`, never a stack                                 |
+| `lib/secretBox.util.ts`   | AES-256-GCM over the OAuth tokens, keyed by HKDF from the session secret                   |
 
 Rules that are easy to break and silent when broken:
 
@@ -2527,12 +2817,23 @@ Rules that are easy to break and silent when broken:
   allows `*`, which `URLSearchParams` never encodes, and the sign-in page checks the address with the same schema
   and falls back to `/guilds`, because a character typed raw into the address bar ended the sign-in on a 400.
 - **`Secure` on cookies is conditional on `NODE_ENV`.** Setting it unconditionally breaks every
-  `http://localhost` install, which is the most common self-hosting trip-up there is.
+  `http://localhost` install, which is the most common self-hosting trip-up there is. Outside development each
+  cookie's name also starts `__Host-` (`cookieName`), which a browser takes only from this host, with no Domain, so a
+  site on a subdomain cannot plant a session or a CSRF token. The server reads only the name its environment sets, and
+  the page echoes the prefixed CSRF cookie before a plain one.
+- **A request is answered only under a name the bot can vouch for** (`servesHost`): `DASHBOARD_BASE_URL`'s, an
+  address, a one-word name such as a Docker service, or a private suffix like `.local`. A site that points its own
+  domain at the bot's address reaches it through a visitor's browser under that domain, which is DNS rebinding, so
+  any other public name answers 421 `unknown_host`, the first few named once in the log. `/api/health` is exempt,
+  because a host's own check asks by whatever name reaches the port, and with no base URL nothing is refused.
 - **`DASHBOARD_BIND` defaults to `127.0.0.1` and `DASHBOARD_TRUST_PROXY` to false.** Binding everywhere puts an
   admin panel on the internet; trusting `x-forwarded-for` with no proxy in front lets anyone forge their
   rate-limit bucket.
 - **Rotating `DASHBOARD_SESSION_SECRET` signs everybody out**, because the sealed tokens no longer open. That
   is the intended behaviour after a leak, and `npm run secret -- --write` is the whole procedure.
+- **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
+  cookie and hashes it. The cookie was once the document's `_id`, so anybody holding a copy of the database could
+  sign in as anybody, an owner included; every other session function takes the stored id a found session carries.
 
 ### `requireGuild` is the security boundary
 
@@ -2700,7 +3001,9 @@ channel, where they can be seen.
 still opens the boards (`tabFrom`). `readDirectory` in `src/lib/moderation/memberDirectory.util.ts` is the read and
 `actOnEach` in `memberBulk.util.ts` the write, and nothing new is stored. Five things about it are load-bearing:
 
-- **Never one big list.** `guild.members.list` is read a thousand at a time from a cursor, a search is
+- **Never one big list, and paged like every cursor list.** The page turns through the numbered `Pager` over a
+  `CursorTrail`, as Who ran what does, and a filter change starts again at page one.
+  `guild.members.list` is read a thousand at a time from a cursor, a search is
   `guild.members.search` (prefix only, at most a thousand, and the page says when it hit that), and a role filter
   reads the members themselves rather than `role.members`, which knows only the cached ones. A filter that matches
   little stops after `DIRECTORY_LIMITS.maxScan` members and hands back a cursor, so no page can stall on a server
@@ -2739,14 +3042,26 @@ still opens the boards (`tabFrom`). `readDirectory` in `src/lib/moderation/membe
   `client.isMutating({ mutationKey }) === 1`, ending the burst in an `invalidateQueries` so a read decides. A
   mutation is counted as pending across `onMutate`, `onSuccess` and `onSettled` — verified in
   `@tanstack/query-core`'s `mutation.ts`, not assumed. `useDocumentMutation.test.tsx` pins both guards, and each
-  was proved to go red without it. A write that shows its change before the answer lands is `useOptimisticMutation`.
+  was proved to go red without it. A write that shows its change before the answer lands is `useOptimisticMutation`,
+  which keys itself the same way: a write started while another was on its way never puts its snapshot back, because
+  that snapshot is the other write's optimistic value, and a refusal at the end of a burst is settled by a read.
+- **A field saved when it is left is left only when focus goes outside it and its own buttons.** `savesOnLeave` goes
+  on the element holding the field, its placeholder tokens and its Save and Discard, and holds a press on one of
+  those from blurring the field first, which Safari does without focusing the button. Pressing Save once was two
+  writes, and Discard saved what it then threw away; a button busy with that save swallowed the press. A button in
+  another row takes `holdsFocus` and sends the unsaved value with its own write, as the verification panel's Post
+  does. A `MessageEditor` whose `onSave` returns the write puts what was
+  typed back when it is refused, since the rollback puts the stored text back in the field.
 - **A changed filter shows a skeleton where its results go, never the last filter's results.** A list's query keeps
   its previous answer (`keepPreviousData`) so the filters' own options and the pager stay where they are, and the
   results read `currentData` from `lib/queries.ts`, which is undefined until the answer for the filters as they now
   stand arrives. Showing the kept answer instead looked as if the filter had done nothing until the new list
   replaced it. `MembersDirectory.test.tsx` holds an answer back and fails on the last filter's rows.
 - **A refused write is drawn by `Refusal`**, which shows the server's own wording when it gave one and the fallback
-  otherwise; `refusalText` is the same rule for a place that needs the string.
+  otherwise; `refusalText` is the same rule for a place that needs the string. It goes beside the row whose action
+  caused it, matched on `mutation.variables`, never at the foot of the page or beside every row.
+- **A draft that edits a saved value is `useDraft(saved)`**, never `useState` copied from the answer in a
+  `useEffect`, which overwrote what was being typed whenever another setting on the page saved and the page refetched.
 - **A control that is typed into does not write the URL per keystroke.** `?q=` is written with `replace: true`,
   or Back walks the user back through every character, and the request behind it is debounced (`useDebounced`) so
   a five-character search is one query rather than five. Confirmed in a real browser, not in jsdom.
@@ -2775,9 +3090,19 @@ still opens the boards (`tabFrom`). `readDirectory` in `src/lib/moderation/membe
 
 Three things there are load-bearing and non-obvious, all commented in place:
 `jest-fixed-jsdom` (plain jsdom deletes the `fetch`/`Request`/stream globals MSW needs), a
-`transformIgnorePatterns` allowlist (MSW's CommonJS build requires several ESM-only packages), and a
+`transformIgnorePatterns` allowlist (MSW 3 and react-router 8 ship only ESM, as do several of their dependencies —
+and swc's optimizer replaces react-router's `import.meta.hot` with `undefined`, which CommonJS could not parse), and a
 `moduleNameMapper` pinning React to the workspace copy (`discord-html-transcripts` drags React 18 into the root
 `node_modules`, and elements built by 19 rendered by 18 fail with "Objects are not valid as a React child").
+
+**jsdom loads no stylesheet, so `src/test/setup.ts` gives it the display rules an accessible name depends on.** A
+name is joined from its parts with a space only where a part is not `display: inline`. jsdom 26 called every element
+a block, so every name had its spaces; jsdom 27 and later call a `<span>` inline, as a browser does without CSS, and
+`Failed AB12CD` read as `FailedAB12CD`. In the real page those parts are flex items or `block`, and Chromium with the
+built CSS reads all four names that failed with their spaces, so the setup makes the children of `flex`, `inline-flex`,
+`grid` and `inline-grid` and anything `block` block-level, as the browser does. A name built from plain inline spans
+still runs together, which is what a browser would read too. jsdom itself is held at 29 by an override, because
+`jest-environment-jsdom` still asks for 26 (see `docs/security.md`).
 
 ### Adding to the dashboard
 
@@ -2908,12 +3233,15 @@ and names a deleted channel rather than showing another. A form with several req
 still missing (`ticketMissing`), not only the first, so they can be filled in any order.
 
 **Nor does one format its own dates, numbers or units.** `lib/datetime.ts` holds `shortDate`, `dateAndTime`,
-`dayAndMonth`, `monthName`, `clockTime`, `since` and `formatUptime`, and `lib/intl.ts` holds `formatNumber`, `formatPercent` and `formatUnit`.
+`dayAndMonth`, `calendarDate`, `monthName`, `clockTime`, `numericDateTime`, `since` and `formatUptime`, and `lib/intl.ts` holds `formatNumber`, `formatPercent` and `formatUnit`.
 All of them write in the language the reader chose and never in the browser's own region: a bare
 `toLocaleString()` renders `7/30/2026` for one admin and `30/07/2026` for another, and the two are unreadable as
 each other. English is British (`formattingLocale` maps `en` to `en-GB`), so `30 Jul 2026` cannot be misread, and
 every other language gets its own month names, separators and unit symbols — `30. Juli 2026`, `7,2 ko`, `42 мс`.
-The month is always a word, which matters most on an audit trail. Formatters are cached per locale, so switching
+The month is always a word, which matters most on an audit trail, with one exception the owner asked for: each line
+in the owner console's logs is stamped `30/11/2026 14:03:07` (`numericDateTime`), day first in every language. **A stored `YYYY-MM-DD` day goes through
+`calendarDate` or `dayAndMonth`, never `shortDate`**: read as a time it is UTC midnight, which every reader west of
+UTC sees as the day before — the status page, traffic, insights and the privacy notice's date all did. Formatters are cached per locale, so switching
 language never reuses the old one. **No other file builds an `Intl` formatter or calls `toLocaleDateString`**, because
 only `formattingLocale` is guaranteed a tag the browser accepts: four screens passed `i18n.language` instead, which is
 whatever the browser reported, and Chromium's `en-US@posix` made `Intl.DateTimeFormat` throw and took the birthdays page
@@ -2952,7 +3280,7 @@ Four things it does not catch, all built deliberately:
   screen reader gets no signal that an SPA changed page at all.
 - **Role colours are swatches.** `RoleSwatch` puts the colour on a bordered dot and leaves the name at full
   contrast — a role set to `#1a1a1a` as text is invisible on this background.
-- **Sidebar groups are labelled lists, not headings.** A heading there would put "Testify HQ" into the page's
+- **Sidebar groups are labelled lists, not headings.** A heading there would put "mangdroid HQ" into the page's
   heading outline twice; the `<ul aria-label>` names the group without competing with the page.
 - **`prefers-contrast: more`** swaps dividers for the interactive border and muted text for white.
 
@@ -2984,6 +3312,33 @@ which the CSP allows under `style-src 'unsafe-inline'`; that combination is veri
 page, not assumed. **It hands its child's own `ref` the element too.** It once replaced it, so a button inside a
 tooltip that a caller focused by ref was never focused — the server switcher's Escape found nothing to return to.
 
+### A chart reads out through `ChartReadout`, never a native title
+
+`ChartReadout` in `components/primitives` is the tooltip for a chart: one tippy box in the same `testify` theme for
+the whole chart, rather than a `title` on each bar. A native title is unstyled, waits a second and a half, and never
+shows on a phone, so every day, hour and status bar was out of reach of anybody without a mouse. Each cell carries what
+it says in `data-readout`. Five things about it are load-bearing:
+
+- **Hover, a tap, a finger sliding sideways and the arrow keys all pick a cell.** The chart is one tab stop,
+  `role="group"` named by its caption. Left and Right step, Up and Down move a row in a grid (`columns`), and Home and
+  End go to a row's ends (`nextCell`). Escape closes it without moving focus, and a tap elsewhere closes it on a phone.
+- **A touch that turns into a scroll shows nothing.** A tap opens the box when the finger lifts, not when it presses,
+  and `slide` sets `touch-action: pan-y`, so a swipe up or down still scrolls the page and only a sideways one scrubs.
+  A touch stays with the element it began on, so a sliding finger is found with `elementFromPoint`.
+- **The cells stay hidden from a screen reader.** The `sr-only` table in the `<figcaption>` is still what one reads;
+  the group adds only the chart's name, and the box is attached with `aria-describedby`.
+- **The box catches no pointer, unlike `Tooltip`'s.** It sits over the cells, and a pointer moving on to the next bar
+  has to reach that bar. `column` points at the cell's column from above the chart, so a bar chart's box never covers
+  a bar.
+- **Its text is written in place.** `setContent` goes through `setProps`, which rebuilds the popper — read out of
+  `tippy.esm.js` — so the box holds one `<span>` whose text changes as the pick moves, and new figures under a picked
+  cell are read out at once.
+
+A chart fits its card on a phone rather than scrolling sideways: the hour heatmap is 24 columns of 7px at 320px, read
+by tapping and sliding, because a sideways scroll hid most of the week with nothing saying it was there.
+`ChartReadout.test.tsx` covers each way in, and taking away the tap, the keys, Escape, the slide, the refresh or the
+tap elsewhere, or showing on the press, each turned it red.
+
 ### Getting around, and not losing work
 
 Five pieces make the common journeys shorter, and four things in them are load-bearing:
@@ -3007,7 +3362,8 @@ Five pieces make the common journeys shorter, and four things in them are load-b
   `Outlet`, so the countdown survives moving to another screen; hovering or focusing the notice holds the clock
   (WCAG 2.2.1), a keyboard delete hands focus to Undo, and closing the tab sends it at once — DELETEs go out with
   `keepalive`, the one kind of request that outlives the page. A waiting delete still holds its channel and its
-  place against the limit, so nothing can be added into the gap and then deleted with it. `LeaveGuard` is the
+  place against the limit, so nothing can be added into the gap and then deleted with it. `schedule` takes an
+  optional `refusal(error)`, so a page words its own refusal; AutoMod's rule removal goes through it. `LeaveGuard` is the
   other half: a screen that holds a draft until Save asks before a navigation to another path (`useBlocker`) and
   before a reload or a closed tab (`beforeunload`); a tab on the same screen is not leaving it.
 
@@ -3213,7 +3569,7 @@ six collapsible sections, each holding only the screens it names: **Community** 
 menus, the idea board, the starboard, join to create), **Messages** (announcements, scheduled messages, sticky
 messages, auto-responders), **Moderation** (AutoMod, raid protection, warnings, cases, bans, appeals, mod mail, channel
 tools, tickets, the audit log, changes), **Stats** (insights, invites, member count, bot statistics), **Economy** (economy settings, treasure,
-the lottery, the casino) and **Entertainment** (music, giveaways). There is no catch-all section: a feature is found under what it is
+the lottery) and **Entertainment** (music, giveaways). There is no catch-all section: a feature is found under what it is
 for, and `navigation.test.ts` pins each section's screens so moving one is a decision rather than a drift.
 `NavGroup.sections` holds the sections and `SidebarSection` renders one. The sidebar once listed the server's channels,
 with a count beside each and features dragged onto them, and both were taken out after review: a real server's
@@ -3338,18 +3694,16 @@ setup, all over the eighteen sections `RESTORABLE` already lists for Put back. F
   because no file reaches it, and sending files to a scanning service would hand somebody's settings to a third party.
   `backup.test.ts` refuses a row of programs, scripts and crafted files, and each of the eleven checks was proved to
   turn it red.
-- **Choosing a program or a script blacklists the account signed in.** The page reads a chosen file's first
+- **Choosing a program or a script tells the owners, and blocks nobody.** The page reads a chosen file's first
   `BACKUP_LIMITS.reportedBytes` (8) before its name or its size, so `setup.exe` or a 100 MB binary is caught as surely
   as one renamed `.json`, and `runsAsProgram` sends those bytes, never the file, to `POST /guilds/:id/backup/program`.
-  The route sits behind `requireGuild` and CSRF, judges the bytes again itself, and blacklists `actorOf` and nobody
-  else: the body holds only `head`, under a strict schema. The owners are never blacklisted (`blacklistProblem`, a
-  204), the audit records it as `blacklist.add`, the owners' log channel is told with how to lift it, and the 403
-  `blacklisted` it answers turns the page into `BlockedPage`. An archive, a document or a picture is refused without
-  it, because those are chosen by mistake. Two limits, said plainly: a page that never runs this code reports
-  nothing, which costs nothing because no file reaches the server either way; and a manager handed a program
-  disguised as a backup blacklists themselves, which is why the page warns against exactly that under the picker
-  (`backup.toldToWarning`) and the owners are told. `backupPentest.test.ts` attacks the
-  route through the real app, and each of its defences was proved to go red.
+  The route sits behind `requireGuild` and CSRF, judges the bytes again itself, and names `actorOf` and nobody else
+  (the body holds only `head`, under a strict schema) in a post to the owners' log channel, at most once a minute per
+  person and server (`AttemptThrottle`). It once blacklisted whoever chose one, which made the page a way to have
+  somebody blocked by talking them into choosing a file, so the owners now decide with `/blacklist add`. An archive, a
+  document or a picture is refused without a report, because those are chosen by mistake. The page says what
+  choosing one does under the picker (`backup.programWarning`, `backup.toldToWarning`). `backupPentest.test.ts` attacks
+  the route through the real app, fails on any blacklist write, and each of its defences was proved to go red.
 - **Ids are moved by name** (`planBackup`): an id this server has is kept, otherwise the name the file stored is
   matched without regard to case against channels the reader can see and roles here, and anything with no match is
   left as it is and named. A list where nothing matched is left alone rather than emptied, and a section with nothing
@@ -3501,61 +3855,85 @@ which reads the env array on every request — so removing an ID revokes the con
 rather than at their next sign-in, and no flag on the session document can grant it. There are tests for the
 whole shape of that, including that a near-miss ID cannot match.
 
-**Usage is counted, and who ran what is logged beside it for a month.** `commandusage` holds one row per command
-per server per day per surface, `$inc`-ed in place by `countCommandUse` at the two dispatch sites, with a TTL that
-reaps a row 90 days after it was created. Four things about it are load-bearing:
+**Usage is read from Shardlens, and no model of the bot's stores anything analytic.** `/analytics/usage`, `/analytics/guilds/:id`,
+the server list's counts and one server's detail each ask the collector through `ShardlensReader` (see
+[§21](#analytics-go-to-a-shardlens-collector-the-owner-runs-and-only-the-owners-see-how-it-is-doing)). Five things
+about it are load-bearing:
 
-- **The counts carry no user id, and `commandruns` is the one analytics record that does.** The owner asked to see
-  who in a server runs what, so each run in a server is written there too: the user id and the username it had,
-  the command and subcommand, the channel, the surface, whether it worked and how long it took. **Never an option
-  value** — what somebody typed is what the command log channels already treat as sensitive. It expires after
-  `RUN_RETENTION_DAYS` (30, in `@testify/shared`), a third as long as the counts, and a run in a direct message is
-  not written at all, since the drill-down is per server and would have nowhere to show it. The privacy notice
-  says all of this (`legal.commandsL7`, `legal.retentionL8`) and `LegalPage.test.tsx` pins it. Say so there when
-  adding a field.
-- **A row per invocation would grow without bound, which is why only the month-long log has one.** The aggregate
-  shape is what lets one query answer a 90-day window on a busy bot; the drill-down's member figures cover at most
-  the 30 days of runs, and the page says so when the window is longer (`memberDays`). The Usage tab's slowest
-  commands come from the same log (`slowestCommands`), ranked by the time the slowest run in twenty took rather
-  than the average, so one hung run reads differently from a slow command. That query uses `$percentile`, which is
-  why the bot needs **MongoDB 7.0 or newer**; Atlas and the compose file's `mongo:8` both are.
-- **`runCommand` returns a `RunOutcome`**, whether it succeeded and, for an unexpected failure, the reference it
-  was logged under, so a failure can be counted without catching the error and breaking the guarantee that the
-  user always gets an answer. The run log keeps that reference, and a failed run's badge links to the Logs tab
-  searching for it, where the list of runs says which of the six kept holds it. Past those six, or past a run's
-  2,000 lines, an old failure links to nothing, and the reference in the error channel post is the copy that
-  lasts. `countCommandUse` is not awaited and drops its own error after a debug line — the count is the least
-  important thing that happened, and nothing reads a result from it.
+- **Slash runs and prefix runs are one set of figures.** The collector counts the SDK's message commands in the same
+  `interactions` rollups as slash commands and right-click actions, so each command's runs and failures, each
+  server's runs and each day's, a server's chart included, cover both. The surfaces are told apart by grouping on
+  `kind`, where `message_command` is a prefix run and every other kind is an interaction. The collector files a
+  right-click action under its own name, in the category of the command its `switchedBy` names, and its row carries
+  `menu`, so it is drawn with no slash and no link: it has no page of its own to open.
+- **Only the dashboard's figures reach no further than raw events.** Its screens and servers are custom events read
+  with `eventProps`, top 50 values at a time, for as long as the collector keeps raw events; the rollups behind every
+  command figure last much longer. `detailDays` is that shorter reach, and the page says so when the window passes
+  it.
+- **The slowest commands are Discord's wait, not the handler's.** `slowMs` is the p95 of how long Discord waited for
+  the bot's first reply and `typicalMs` the p50, for slash commands and right-click actions; a prefix run has no reply
+  Discord waits on, so it adds runs but no time.
+- **Shardlens being away costs figures, never pages.** The Usage tab answers 503 `analytics_off`, `analytics_refused`,
+  `analytics_audit_off` or `analytics_unreachable` and the console words each one, offering a retry only when one could
+  help; a section read with the activity key names that key in its reasons (`AnalyticsState`'s `why`). The server
+  list and a server's detail still answer, with their counts `null` and the reason in `analytics`; the inactive
+  filter then lists nobody, since nobody can be told apart as inactive.
+- **Who ran what is in the console only with an activity key.** Collector 1.2 answers `/v1/audit/log` and
+  `/v1/audit/top-users` to a Discord session of the application's owner or team or to an activity key, refuses a read
+  key with `activity_key_required`, and logs every read, a lookup of one person as `lookup_user` — read out of its
+  `requireActivityReader` and `logRead`, not assumed. Without the key the section says how to add one; with it the
+  section reads the log `RUN_LIMITS.perPage` (25) at a time, newest first, with the collector's own `nextBefore`, under
+  the same numbered `Pager` as Cases and Changes. The collector gives no total, so `Pager`'s `more` reads "of 3 or
+  more" and leaves Last off until a page answers with no cursor after it, and `CursorTrail` in `lib/paging.ts`
+  (`trailPages`, `turnTo`, `cursorAt`) keeps every cursor met so a page number goes back without asking again — the
+  member directory pages through the same trail; changing the window or a filter starts again from page one. The
+  collector's own Activity page and the server's page are still linked with `collectorPage`, which only ever builds a
+  link from an `http`/`https` origin. A server's own figures open the log narrowed to it, handing the server over in
+  history state (`runsInFrom`, which takes only a snowflake and a name from it) rather than in the address, and a run
+  that failed in a server links the logs searched for that server's id at `error` (`logsFor`). A failure outside any
+  server has no such link, since the only thing to search by would be the person's id.
 
-**Screen views are counted the same way, and are deliberately narrower.** `screenview` holds one row per
-dashboard route per day, keyed by the route **pattern** (`/guilds/:guildId/levelling`) — `routePattern` in
-`useScreenView.ts` puts every matched parameter back as its name, so no member id is ever sent and the pattern
-names no server. It carries **no guild id**: a server has one or two people who can open this dashboard, so which
-screens one server opened would describe one identifiable person's browsing. Bot-wide answers the question the
-count exists for — which screens are worth investing in — and nothing else.
+**The Usage tab has nine sections, and each reads its own owner-only route**, so one the collector cannot answer
+leaves the rest working: Commands, People (`/analytics/audience`), Servers (`/growth`), Buttons and forms (`/panels`),
+Bot activity (`/activity`), Reliability (`/reliability`), Journeys (`/funnel`, `/retention`) and Setup (`/setup`),
+built by `usageSections.util.ts`, and Who ran what (`/runs`, `/runs/top`), built by `runLog.util.ts`, chosen with
+`?view=`. A command named in any Commands list opens that command in depth (`?command=`, read from
+`/analytics/commands/:name` by `commandReport`): its outcomes, answer times as the collector's 40 log-scale buckets,
+subcommands, options, the fixed choices picked, who ran it and where, and its own buttons and forms. Between them the
+sections ask every query `@shardlens/client` offers but `servers`, which the owner's server list already answers from
+Discord's own cache, and `premium`, since the bot sells nothing. **Right now** sits above them all, read from
+`/analytics/live`, and says nothing while Shardlens is off. Five things about them are load-bearing:
 
-**Which servers use the dashboard is a second count, narrower again.** The owner asked for it, and `dashboardview`
-answers it with a server, a day and a number — no user id and no route — so it says how much a server's managers
-use the dashboard and never what they looked at. A pattern must be one of `SCREEN_ROUTES`, so nobody can fill the
-tally with rows of their own, and `useScreenView.test.ts` pins that list to `routes.tsx`. The browser sends the server
-beside the pattern (`screenView`),
-and it counts only when the sender is a member with Manage Server there, checked live like `requireGuild`
-(`managesGuild` in `routes/screens.ts`): anybody signed in can post a guild id, and an owner browsing a server is
-not that server using the dashboard, so the owner is held to the same rule.
+- **Hours, funnels and returns are read in the reader's own time zone.** The page sends `tz`, and the route takes only
+  an IANA zone the runtime knows (`analyticsZoneQuery`); every daily chart stays in UTC like the Commands section.
+- **A funnel or a return asks only about the bot's own commands.** The steps are names in the address, checked against
+  `client.commands` and refused as `unknown_command` otherwise, and sent as `{ type: "command" }` steps, so nothing
+  typed there becomes a custom event name. The page asks nothing until two steps are chosen.
+- **Buttons and forms are read only for the bot's own handlers**, by the first two parts of each custom ID, because the
+  rest is whatever a handler packed into it. The collector files a form opened from a button under the button's ID and
+  a submitted one under its own, so a handler's forms are summed on both sides.
+- **A newer figure an older collector does not send reads as none, never as a refused answer.** Every row
+  `ANSWERS` reads that collector 1.2 added is `later(…)` (an empty list by default) or optional, so a section keeps
+  working on 1.1 and fills in once the collector is upgraded; a shape it cannot read at all is still refused.
+- **The way a dashboard change was made is the page's word for it.** Put back and Bring in send `x-testify-via`
+  (`CHANGE_WAY_HEADER`) as `put_back` or `backup`, setup steps are told by their action, and anything else reads as a
+  save. It is a label on a count and decides nothing.
 
-Two things follow. The write lives in its own `/api/screens` route rather than in the owner-only `analytics`
-app, because every signed-in manager generates one while only the owner reads them back. And the privacy notice
-names both, with `LegalPage.test.tsx` pinning the "no user id and no server id" claim for screens, the "no user
-id, and not which screens" claim for servers, and "IP address is not stored" — a change that starts storing any
-of them breaks a test.
+**Screen views are counted bot-wide by route pattern, and the server only for its own managers.** `routePattern` in
+`useScreenView.ts` puts every matched parameter back as its name, so no member id is ever sent and the pattern names no
+server. A pattern must be one of `SCREEN_ROUTES`, and `useScreenView.test.ts` pins that list to `routes.tsx`. The
+browser sends the server beside the pattern (`screenView`), and `/api/screens` passes it on only when the sender is a
+member with Manage Server there, checked live like `requireGuild` (`managesGuild` in `routes/screens.ts`): anybody
+signed in can post a guild id, and an owner browsing a server is not that server using the dashboard. Neither event
+names anybody, and the privacy notice says so (`legal.dashboardP4`, `legal.dashboardP6`).
 
 **No IP address, no geolocation, no device or browser string.** Not an oversight: an admin panel that records
 where its users connect from is keeping personal data, and this bot's privacy notice promises it does not. If a
 self-hoster ever needs that, it belongs in their reverse proxy's access log where they own the retention
 decision, not in the bot's database.
 
-**Least-used is ranked over `client.commands`, not over the usage rows.** A command nobody has ever run has no
-row at all, and it is exactly what that list exists to surface.
+**Least-used is ranked over `client.commands`, not over what the collector answers.** A command nobody has ever run
+has no figures at all, and it is exactly what that list exists to surface.
 
 **Commands can be switched off, in one server or everywhere.** `commandtoggles` holds one row per scope, keyed
 by guild id with `GLOBAL` as the bot-wide row — a Discord id is 17-20 digits, so the sentinel cannot collide.
@@ -3569,8 +3947,9 @@ Four things about it are load-bearing:
   `TitledRefusal` — "under maintenance", and that the command may come back — which `refusalEmbed` shows as a
   warning with its own heading; `refusalText` flattens it where a surface has no heading to give it.
 - **`ALWAYS_ENABLED` cannot be switched off anywhere.** `/help` is how somebody finds out what is left; a server
-  that turned it off would have no way back inside Discord. `/delete-my-data` is there because no server may keep
-  somebody from deleting their own data. The API refuses rather than trusting the form.
+  that turned it off would have no way back inside Discord. `/delete-my-data` and `/privacy` are there because no
+  server may keep somebody from deleting their own data or opting out of analytics. The API refuses rather than
+  trusting the form.
 - **A manager's list can never contain an owner command.** They are filtered out on the way in _and_ on the way
   out, so a hand-written request cannot make one visible or switch one off.
 
@@ -3593,9 +3972,13 @@ with no frontend work. Four things about it are load-bearing:
 owner able to blacklist another owner could lock every one of them out of their own bot, and a rule written
 twice is a rule that will eventually be written differently. The list is an id field rather than a picker
 because somebody worth blocking is usually in no server the bot can still see, and a row whose account Discord
-no longer knows still renders: an entry nobody can read is an entry nobody can lift. A member row on a server's
-usage page offers **Block**, which opens this tab with `?block=<id>` filled in and the reason focused — it never
-blocks on its own, because the entry is bot-wide and the owner should say why.
+no longer knows still renders: an entry nobody can read is an entry nobody can lift. A link with `?block=<id>`
+opens this tab with the id filled in and the reason focused — it never blocks on its own, because the entry is
+bot-wide and the owner should say why.
+
+**The server list and one server's detail say what is set up the same way**: both call `configuredIn` in
+`routes/owner.ts`, which answers with the overview's feature keys, and the console names them through the overview's
+own labels (`featureLabel`), falling back to the key for one it does not know.
 
 **Leaving a server is confirmed by name, and the server is what compares it.** Rejoining needs a fresh invite
 from somebody still inside, so the browser asking for the name is the warning and `confirm !== guild.name` is
@@ -3651,19 +4034,22 @@ wrote. Five things about the history are load-bearing:
   (`forgetInLogs`). The privacy notice says all of this (`legal.logConsoleP1`, `legal.retentionL22`) and
   `LegalPage.test.tsx` pins both numbers to `LOG_LIMITS`.
 
-**Testify never phones home.** The runtime tab reports the version it is running and links the releases page; it
+**mangdroid never phones home.** The runtime tab reports the version it is running and links the releases page; it
 does not check for a newer one. A self-hosted bot that contacts a server on a timer is not something to ship by
 default, and the tab says so in as many words.
 
-**No chart library.** `UsageChart` is a `<span>` per day with a height, and the numbers behind it are a real
-`<table>` in a `sr-only` `<figcaption>`. The first load's budget — 200 kB gzipped, and it is met exactly — is the
-reason, and a bar is a div with a width.
+**No chart library.** `DayBars` is a `<span>` per day with a height, read out through `ChartReadout`, and the numbers
+behind it are a real `<table>` in a `sr-only` `<figcaption>`. The first load is already past the 200 kB gzipped it
+was held to — the vendor chunk alone is about 208 kB, and the English dictionary another 60 — which is the reason,
+and a bar is a div with a width.
 
 `UsageBars` puts its bar **behind** the row rather than beside it, so a long label is never squeezed by the
 value — but a proportional fill then ends wherever the number says, which on a short bar is the middle of a
 word: "Prefix commands" read as "Prefix" being highlighted and the rest clipped. The bar's last 24px are masked
 to transparent (`mask-r-from-[calc(100%-1.5rem)]`), so it fades out instead of cutting. The length still encodes
-the value; the ranking and the printed number are what carry it precisely.
+the value; the ranking and the printed number are what carry it precisely. A row's label and its detail wrap rather than
+truncate, because on a phone the ellipsis took the detail line's failure count. Every usage panel is `min-w-0`: as a
+grid item it otherwise took the width of its longest unbroken label, which held the console at 586px on a 320px phone.
 
 ### Insights are counted, not logged
 
@@ -3757,7 +4143,7 @@ that decides "slow" lives in `STATUS_LIMITS` in `shared/src/status.ts`. Seven th
   is itself the outage, and the page says so rather than showing an error.
 - **Outside services are recorded, never probed.** `fetchRaw` records every call it makes, `watchDiscordApi`
   listens to discord.js's own REST responses, and yt-dlp's requests are recorded against YouTube or SoundCloud.
-  Nothing is contacted just to check, which keeps "Testify never phones home" true. A 4xx, or a video that is
+  Nothing is contacted just to check, which keeps "mangdroid never phones home" true. A 4xx, or a video that is
   private or removed, is the service answering, so it does not count against it.
 - **Core and peripheral are different.** The gateway, the database, the event loop, memory and the Discord API
   can make the bot "down". A joke API or slow commands can only make it "degraded", because they cost features,
@@ -3805,7 +4191,13 @@ listener. Five things about it are load-bearing:
   otherwise read it out to anybody. Without `SITE_GITHUB_TOKEN` that is GitHub's 60 requests an hour per address,
   and on a shared host other customers spend the same 60, so the page can be refused before it asks once: the 502's
   log line then names the token (`gitHubAdvice`), as it does when GitHub refuses a token that has expired. The token
-  is never sent anywhere but `api.github.com`, and `findLeak` treats it as a secret.
+  is never sent anywhere but `api.github.com`, and `findLeak` treats it as a secret. **Visitors cannot make it ask
+  GitHub without end.** The answers are shared and kept an hour, but each file not already held is a fresh download,
+  so at most `SITE_LIMITS.freshFilesPerHour` (200, one cache's worth) are fetched an hour for everybody together,
+  judged before the cache is touched so a refusal pushes out no file already held; past it a new file answers 503
+  `source_busy`, and one address reads at most 60 files a minute (`SOURCE_LIMIT`). A 429, or a 403 outside the traffic
+  calls, stops every request to GitHub for `pauseMinutes` (5), so reloads cannot add to a limit GitHub is enforcing; a
+  403 from the traffic calls is a token without Administration read, and pauses nothing.
 - **Traffic needs the token and is kept, the numbers do not.** GitHub holds 14 days of views and clones and wants
   Administration read for them; `githubtraffic` keeps a row per day for `SITE_LIMITS.trafficDaysKept` (365) under a
   TTL, written whenever the page reads them, so the chart reaches past a fortnight. Without a token, or with one

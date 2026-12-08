@@ -64,7 +64,7 @@ jobs:
               repo,
               tag_name: tag,
               target_commitish: context.sha,
-              name: `v${version} Testify`,
+              name: `v${version} mangdroid`,
               body: notes ?? "",
               generate_release_notes: !notes,
               make_latest: "true",

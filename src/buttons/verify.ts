@@ -1,6 +1,7 @@
-import { LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
+import { type Guild, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
 import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
+import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import {
 	getPendingCode,
@@ -10,6 +11,24 @@ import {
 	markVerified,
 } from "@database/repositories/verificationRepository";
 import { successEmbed } from "@lib/discord";
+import { pickProblem } from "@lib/roles";
+import { memberHoldsRole, verifyStepFor } from "@lib/settings";
+import { type VerifyRejoin } from "@testify/shared";
+
+function rejoinOf(config: { rejoin?: VerifyRejoin }): VerifyRejoin {
+	return config.rejoin ?? "again";
+}
+
+async function grant(guild: Guild, roleId: string, userId: string, reason: string): Promise<void> {
+	const member = await guild.members.fetch(userId).catch(() => null);
+	if (!member) throw new UserFacingError("I could not find you in this server.");
+
+	// Asked on every pass, because the role can be deleted, moved above the bot or given moderation permissions after setup.
+	const problem = pickProblem(guild.roles.cache.get(roleId), guild);
+	if (problem !== null) throw new UserFacingError(`${problem} Ask the staff to choose another role for verifying.`);
+
+	await member.roles.add(roleId, reason);
+}
 
 export default defineButton({
 	id: "verify",
@@ -18,14 +37,31 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (!guild) throw new UserFacingError(strings.generic.guildOnly);
 
+		// Anybody may press it, so it passes what every open control does: the pause, the blacklist and `/verify`'s switch.
+		const refused = await checkOpenControl(
+			context.client,
+			{ userId: interaction.user.id, guildId: guild.id, locale: interaction.locale },
+			"verify",
+		);
+		if (refused !== null) throw new UserFacingError(refusalText(refused));
+
 		const config = await getVerifyConfig(guild.id);
 		if (!config) throw new UserFacingError("Verification is not set up in this server.");
 
 		if (context.action === "start") {
 			if (!interaction.isButton()) return;
 
-			if (await isVerified(guild.id, interaction.user.id)) {
-				throw new UserFacingError(strings.verification.alreadyVerified);
+			const holds = memberHoldsRole(interaction.member, config.roleId);
+			const step = verifyStepFor(holds, !holds && (await isVerified(guild.id, interaction.user.id)), rejoinOf(config));
+			if (step === "verified") throw new UserFacingError(strings.verification.alreadyVerified);
+
+			if (step === "regrant") {
+				await grant(guild, config.roleId, interaction.user.id, "Verified before, and the server gives the role back");
+				await interaction.reply({
+					embeds: [successEmbed(strings.verification.regranted)],
+					flags: MessageFlags.Ephemeral,
+				});
+				return;
 			}
 
 			const code = await issueCode(guild.id, interaction.user.id);
@@ -57,10 +93,7 @@ export default defineButton({
 
 		if (pending?.code !== supplied) throw new UserFacingError(strings.verification.wrongCode);
 
-		const member = await guild.members.fetch(interaction.user.id).catch(() => null);
-		if (!member) throw new UserFacingError("I could not find you in this server.");
-
-		await member.roles.add(config.roleId, "Verification passed");
+		await grant(guild, config.roleId, interaction.user.id, "Verification passed");
 		await markVerified(guild.id, interaction.user.id);
 
 		await interaction.reply({

@@ -1,12 +1,12 @@
 import { BOT_FEATURES, overviewIsOff, pathUnder, routeIsOff, screenIsOff, switchedOff } from "@testify/shared";
 
 describe("switching features off", () => {
-	/** The casino takes its stakes from the economy's wallets, so it cannot run without it. */
+	/** The lottery and treasure pay into the economy's wallets, so neither can run without it. */
 	it("takes every feature that needs one along with it, and says why", () => {
 		const { off, pulled } = switchedOff(["economy"]);
 
-		expect([...off].sort()).toEqual(["casino", "economy", "lottery", "treasure"]);
-		expect(pulled).toEqual(expect.arrayContaining([{ feature: "casino", because: "economy" }]));
+		expect([...off].sort()).toEqual(["economy", "lottery", "treasure"]);
+		expect(pulled).toEqual(expect.arrayContaining([{ feature: "lottery", because: "economy" }]));
 		expect(switchedOff([]).off.size).toBe(0);
 	});
 

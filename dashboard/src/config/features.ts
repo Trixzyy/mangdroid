@@ -5,6 +5,7 @@ import {
 	Code2,
 	Coins,
 	Dices,
+	Filter,
 	Gauge,
 	Gavel,
 	Gift,
@@ -25,8 +26,10 @@ import {
 	Settings,
 	Shield,
 	ShieldCheck,
+	ShieldHalf,
 	Scale,
 	Siren,
+	UserCog,
 	Smile,
 	Sparkles,
 	Star,
@@ -123,11 +126,6 @@ const LOOKS: Record<string, FeatureLook> = {
 		tint: "text-hue-amber",
 		path: (guildId) => `/guilds/${guildId}/treasure`,
 	},
-	casino: {
-		icon: Dices,
-		tint: "text-hue-amber",
-		path: (guildId) => `/guilds/${guildId}/casino`,
-	},
 	music: {
 		icon: Music,
 		tint: "text-hue-pink",
@@ -162,6 +160,21 @@ const LOOKS: Record<string, FeatureLook> = {
 		icon: Siren,
 		tint: "text-hue-red",
 		path: (guildId) => `/guilds/${guildId}/raid-protection`,
+	},
+	"anti-nuke": {
+		icon: ShieldHalf,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/anti-nuke`,
+	},
+	staff: {
+		icon: UserCog,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/staff`,
+	},
+	"word-filter": {
+		icon: Filter,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/word-filter`,
 	},
 	moderation: { icon: Shield, tint: "text-hue-red" },
 	automod: {

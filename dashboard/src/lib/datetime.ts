@@ -6,7 +6,9 @@ const TIME: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", s
 const WEEKDAY: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" };
 const HOUR_MINUTE: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
 const DAY_MONTH: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZone: "UTC" };
+const CALENDAR_DATE: Intl.DateTimeFormatOptions = { ...DATE, timeZone: "UTC" };
 const MONTH: Intl.DateTimeFormatOptions = { month: "long", timeZone: "UTC" };
+const WEEKDAY_SHORT: Intl.DateTimeFormatOptions = { weekday: "short", timeZone: "UTC" };
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -55,12 +57,38 @@ export function dayAndMonth(iso: string): string {
 	return formatIso(iso, "dayMonth", DAY_MONTH);
 }
 
+/** `1 Aug 2026` for a stored `YYYY-MM-DD` day, read in UTC so a reader west of it never sees the day before. */
+export function calendarDate(day: string): string {
+	return formatIso(day, "calendarDate", CALENDAR_DATE);
+}
+
+/** `Mon`, for an ISO weekday from 1, Monday, to 7. */
+export function weekdayName(isoWeekday: number): string {
+	// 1 January 2024 was a Monday.
+	return made("weekdayShort", (locale) => new Intl.DateTimeFormat(locale, WEEKDAY_SHORT)).format(
+		Date.UTC(2024, 0, isoWeekday),
+	);
+}
+
+export function readerTimeZone(): string {
+	return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 export function monthName(month: number): string {
 	return made("month", (locale) => new Intl.DateTimeFormat(locale, MONTH)).format(Date.UTC(2000, month - 1, 1));
 }
 
 export function clockTime(iso: string): string {
 	return formatIso(iso, "time", TIME);
+}
+
+/** `30/11/2026 14:03:07`, day first in every language, which is how the owner console stamps a log line. */
+export function numericDateTime(iso: string): string {
+	const at = parseIso(iso);
+	if (at === null) return iso;
+
+	const two = (value: number): string => String(value).padStart(2, "0");
+	return `${two(at.getDate())}/${two(at.getMonth() + 1)}/${String(at.getFullYear())} ${clockTime(iso)}`;
 }
 
 export function since(iso: string, now = Date.now()): string {

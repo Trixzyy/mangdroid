@@ -1,12 +1,13 @@
-import { ButtonStyle } from "discord.js";
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
-import { customId } from "@core/button";
+import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { getOrCreateAccount } from "@database/repositories/economyRepository";
-import { button, embed, reply, row } from "@lib/discord";
-import { activeHeists, finishHeist, type HeistState } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
+import { setHeistMessage } from "@database/repositories/heistRepository";
+import { reply } from "@lib/discord";
+import { beginHeist, heistForming, heistTimer, playHeist, viewOf } from "@lib/economy";
+import { formatNumber } from "@lib/format";
+
+const MIN_STAKE = 100;
+const DEFAULT_STAKE = 500;
 
 export default defineCommand({
 	name: "heist",
@@ -16,78 +17,28 @@ export default defineCommand({
 	options: [
 		{
 			name: "stake",
-			description: "How much each member puts in (min 100).",
+			description: `How much each member puts in, from ${formatNumber(MIN_STAKE)}. ${formatNumber(DEFAULT_STAKE)} unless you say.`,
 			type: "integer",
-			min: 100,
+			min: MIN_STAKE,
 			max: 100_000,
 		},
 	],
 
 	async run(interaction, client) {
 		const guild = inGuild(interaction);
-		const account = await getOrCreateAccount(guild.id, interaction.user.id);
-		const now = Date.now();
+		const channelId = interaction.channel?.id;
+		if (channelId === undefined) throw new UserFacingError("Start a heist in a channel of this server.");
 
-		if (account.lastHeist !== null) {
-			const readyAt = account.lastHeist.getTime() + ECONOMY_COOLDOWNS.heist;
-			if (now < readyAt) {
-				throw new UserFacingError(`The heat has not died down. Try again in **${formatDuration(readyAt - now)}**.`);
-			}
-		}
-
-		const heists = activeHeists();
-		if (heists.has(guild.id)) throw new UserFacingError("A heist is already being organised in this server.");
-
-		const stake = interaction.options.getInteger("stake") ?? 500;
-		if (account.wallet < stake)
-			throw new UserFacingError(`You need **${formatNumber(stake)}** in your wallet to start this.`);
-
-		const state: HeistState = {
+		const record = await beginHeist({
 			guildId: guild.id,
+			channelId,
 			leaderId: interaction.user.id,
-			stake,
-			participants: new Set([interaction.user.id]),
-			startedAt: now,
-			messageId: null,
-		};
-		heists.set(guild.id, state);
-
-		await reply(interaction, {
-			embeds: [
-				embed({
-					category: "economy",
-					title: "\u{1f3ad} Heist forming",
-					description: [
-						`${interaction.user} is putting a crew together.`,
-						"",
-						`**Stake:** ${formatNumber(stake)} each`,
-						`**Crew:** ${state.participants.size} / ${ECONOMY.heistMaxPlayers}`,
-						"",
-						`Joining closes in ${formatDuration(ECONOMY.heistJoinWindowMs)}.`,
-					].join("\n"),
-				}),
-			],
-			components: [
-				row(
-					button({
-						id: customId("heist", "join", guild.id),
-						label: "Join the crew",
-						style: ButtonStyle.Success,
-					}),
-					button({
-						id: customId("heist", "start", guild.id, interaction.user.id),
-						label: "Start now",
-						style: ButtonStyle.Primary,
-					}),
-				),
-			],
+			stake: interaction.options.getInteger("stake") ?? DEFAULT_STAKE,
 		});
 
-		const posted = await interaction.fetchReply();
-		state.messageId = posted.id;
+		await reply(interaction, { ...heistForming(viewOf(record)), allowedMentions: { parse: [] } });
+		await setHeistMessage(guild.id, (await interaction.fetchReply()).id);
 
-		client.timers.after(`heist:${guild.id}`, ECONOMY.heistJoinWindowMs, async () => {
-			await finishHeist(client, guild.id, (payload) => interaction.followUp(payload));
-		});
+		client.timers.after(heistTimer(guild.id), ECONOMY.heistJoinWindowMs, () => playHeist(client, guild.id));
 	},
 });

@@ -1,7 +1,7 @@
-import { type GuildMember } from "discord.js";
+import { DiscordAPIError, type GuildMember, RESTJSONErrorCodes } from "discord.js";
 import { type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { assertModeratable, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
+import { assertModeratable, dmEmbed, sendNotice } from "@lib/moderation/moderationActions.util";
 import {
 	BOT_ID,
 	createMockGuild,
@@ -91,11 +91,25 @@ describe("assertModeratable", () => {
 	});
 });
 
-describe("notifyTarget", () => {
-	/** Closed DMs are normal, not an error the command should fail on. */
-	it("reports failure rather than throwing when DMs are closed", async () => {
-		const user = createMockUser({ send: jest.fn(() => Promise.reject(new Error("Cannot send messages"))) });
-		await expect(notifyTarget(user, {} as never)).resolves.toBe(false);
+describe("sendNotice", () => {
+	/** Closed DMs are normal, not an error the command should fail on, and the case says which it was. */
+	it("says why a message did not arrive rather than throwing", async () => {
+		const closed = new DiscordAPIError(
+			{ code: RESTJSONErrorCodes.CannotSendMessagesToThisUser, message: "x" },
+			RESTJSONErrorCodes.CannotSendMessagesToThisUser,
+			403,
+			"POST",
+			"/channels",
+			{},
+		);
+		const sending = (outcome: Promise<unknown>) => createMockUser({ send: jest.fn(() => outcome) as never });
+
+		const results = await Promise.all([
+			sendNotice(sending(Promise.resolve({})), {} as never),
+			sendNotice(sending(Promise.reject(closed)), {} as never),
+			sendNotice(sending(Promise.reject(new Error("socket hang up"))), {} as never),
+		]);
+		expect(results).toEqual(["sent", "closed", "failed"]);
 	});
 });
 

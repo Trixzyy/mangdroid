@@ -1,6 +1,7 @@
 import { type Guild, type User } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { allOf } from "@core/language";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { capitalise } from "@lib/format/format.util";
 import { SETTING_READERS } from "@lib/settings/settingsReaders.util";
@@ -14,6 +15,10 @@ type Fields<Action extends RestorableAction> = (typeof RESTORABLE)[Action]["fiel
 const SWITCHES = {
 	enabled: (on: boolean, noun: string) => `Turned ${noun} ${on ? "on" : "off"}`,
 	frozen: (on: boolean, noun: string) => `${on ? "Froze" : "Unfroze"} ${noun}`,
+	outside: (on: boolean) => `${on ? "Started" : "Stopped"} recording moderation done in Discord as cases`,
+	slurs: (on: boolean) => `Turned the word filter's slur list ${on ? "on" : "off"}`,
+	custom: (on: boolean) => `Turned the word filter's custom words ${on ? "on" : "off"}`,
+	profanity: (on: boolean) => `Turned the word filter's profanity list ${on ? "on" : "off"}`,
 } as const;
 
 type Labelled<Action extends RestorableAction> = Exclude<Fields<Action>, keyof typeof SWITCHES>;
@@ -56,10 +61,13 @@ const WORDS: { [Action in RestorableAction]: { noun: string; fields: Record<Labe
 			spikeMinutes: "minutes for a spike",
 		},
 	},
-	"cases.settings": { noun: "moderation cases", fields: { logChannelId: "log channel" } },
+	"cases.settings": {
+		noun: "moderation cases",
+		fields: { logChannelId: "log channel" },
+	},
 	"verification.update": {
 		noun: "verification",
-		fields: { channelId: "channel", roleId: "role", message: "message" },
+		fields: { channelId: "channel", roleId: "role", message: "message", rejoin: "what a returning member is offered" },
 	},
 	"music.update": { noun: "the music system", fields: { djRoleIds: "DJ roles" } },
 	"treasure.update": {
@@ -82,6 +90,33 @@ const WORDS: { [Action in RestorableAction]: { noun: string; fields: Record<Labe
 			announcementChannelId: "announcement channel",
 		},
 	},
+	"word-filter.update": {
+		noun: "the word filter",
+		fields: {
+			slursActions: "slur list actions",
+			slursTimeout: "slur list timeout",
+			slursNames: "slur list name check",
+			slursExemptRoleIds: "slur list exempt roles",
+			slursExemptChannelIds: "slur list exempt channels",
+			customActions: "custom words actions",
+			customTimeout: "custom words timeout",
+			customNames: "custom words name check",
+			customExemptRoleIds: "custom words exempt roles",
+			customExemptChannelIds: "custom words exempt channels",
+			profanityActions: "profanity list actions",
+			profanityTimeout: "profanity list timeout",
+			profanityNames: "profanity list name check",
+			profanityExemptRoleIds: "profanity list exempt roles",
+			profanityExemptChannelIds: "profanity list exempt channels",
+			customWords: "custom words",
+			allowWords: "allowed words",
+			exemptRoleIds: "exempt roles",
+			exemptChannelIds: "exempt channels",
+			alertChannelId: "alert channel",
+			checkEdits: "edit checking",
+			nativeSync: "Discord AutoMod copy",
+		},
+	},
 	"settings.prefix": { noun: "prefix commands", fields: { prefix: "prefix" } },
 	"settings.anti-link": { noun: "link filtering", fields: { bypassPermission: "bypass permission" } },
 	"settings.auto-roles": { noun: "roles on join", fields: { roleIds: "roles" } },
@@ -91,10 +126,6 @@ const WORDS: { [Action in RestorableAction]: { noun: string; fields: Record<Labe
 		fields: { memberChannelId: "member channel", botChannelId: "bot channel" },
 	},
 };
-
-function listed(words: string[]): string {
-	return words.length <= 1 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1) ?? ""}`;
-}
 
 /** What changed between two readings of a setting, as one line; null when nothing did. */
 export function describeChange(
@@ -115,8 +146,9 @@ export function describeChange(
 	}
 
 	const named = changed.filter((field) => !Object.hasOwn(SWITCHES, field)).map((field) => words.fields[field] ?? field);
-	if (named.length > 0)
-		parts.push(`${parts.length > 0 ? "changed" : "Changed"} the ${listed(named)} for ${words.noun}`);
+	if (named.length > 0) {
+		parts.push(`${parts.length > 0 ? "changed" : "Changed"} the ${allOf("en", named)} for ${words.noun}`);
+	}
 
 	return capitalise(parts.join(", "));
 }
@@ -138,10 +170,7 @@ async function readEach(guild: Guild, actions: readonly RestorableAction[]): Pro
 	);
 }
 
-/**
- * Wraps a command's or a panel's `run` so a setting it changes is recorded as the dashboard records its own, with the
- * person who pressed as the actor. A reading that fails, or a change that did not happen, records nothing.
- */
+/** Wraps a `run` so a setting it changes is recorded as the dashboard's are; a failed reading or no change records nothing. */
 export function recordingChanges<Interaction extends Acting, Rest extends unknown[]>(
 	actions: readonly RestorableAction[],
 	run: (interaction: Interaction, ...rest: Rest) => Promise<void>,

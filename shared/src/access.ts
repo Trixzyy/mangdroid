@@ -20,6 +20,7 @@ export const ACCESS_AREAS = [
 	"sticky",
 	"auto-responders",
 	"automod",
+	"word-filter",
 	"raid-protection",
 	"warnings",
 	"cases",
@@ -37,7 +38,6 @@ export const ACCESS_AREAS = [
 	"economy",
 	"treasure",
 	"lottery",
-	"casino",
 	"music",
 	"giveaways",
 ] as const;

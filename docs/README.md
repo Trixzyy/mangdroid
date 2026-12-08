@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📚 Testify documentation
+# 📚 mangdroid documentation
 
 **Everything written down about this project, in one place. Start with whichever row describes you.**
 
@@ -18,6 +18,7 @@
 | -------------------------------------------- | --------------------------------------------------------------------------------------- |
 | 🚀 Running the bot for the first time        | [`../README.md`](../README.md#-quick-start) — install, configure, start                 |
 | 🐳 Hosting it in Docker, Railway or a VPS    | [`hosting.md`](hosting.md) — the image, compose, and the traps                          |
+| 📈 Switching on analytics                    | [`analytics.md`](analytics.md) — one setting inside the bot, or a collector you run     |
 | 📋 Looking for what a command does           | [`commands.md`](commands.md) — every one, generated from the code                       |
 | 🤝 About to contribute a change              | [`contributing.md`](contributing.md), then [`../AGENTS.md`](../AGENTS.md)               |
 | 🔒 Reporting a security problem              | [`security.md`](security.md) — the private route, and how data is handled               |
@@ -36,15 +37,20 @@
 
 ### For everyone
 
-| File                                          | What it is                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands` |
-| 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                      |
-| 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there      |
-| 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception        |
-| 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem              |
-| 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting     |
-| 🗺️ [`wiki/`](wiki/Home.md)                    | The GitHub wiki's pages, published from here: edit them here, never on GitHub    |
+| File                                          | What it is                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands`     |
+| 💰 [`economy.md`](economy.md)                 | What the economy pays and how it changed. **Generated** — run `npm run docs:economy` |
+| 📝 [`../CHANGELOG.md`](../CHANGELOG.md)       | What changed in each release, newest first                                           |
+| ✅ [`release-qa.md`](release-qa.md)           | The manual checks to run before releasing 3.0.0, stage by stage                      |
+| 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                          |
+| 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks           |
+| 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway          |
+| 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there          |
+| 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception            |
+| 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem                  |
+| 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting         |
+| 🗺️ [`wiki/`](wiki/Home.md)                    | The GitHub wiki's pages, published from here: edit them here, never on GitHub        |
 
 ### The dashboard
 
@@ -59,12 +65,12 @@ The web dashboard is a workspace of its own (`dashboard/`), with an API inside t
 
 ### Images
 
-| Folder                                                | What is in it                                                                                                        |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 🎨 [`images/bot/`](images/bot)                        | The bot's own cards — rank, leaderboard, welcome, now playing and the casino. **Generated** by `npm run docs:images` |
-| 📸 [`dashboard/screenshots/`](dashboard/screenshots/) | The dashboard, captured from the built bundle against stub data                                                      |
-| 🧭 [`images/diagrams/`](images/diagrams)              | The diagrams, each a `.mmd` source beside its dark and light render                                                  |
-| 🖼️ [`banner.png`](banner.png)                         | The banner at the top of the root README                                                                             |
+| Folder                                                | What is in it                                                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 🎨 [`images/bot/`](images/bot)                        | The bot's own cards — rank, leaderboard, welcome and now playing. **Generated** by `npm run docs:images` |
+| 📸 [`dashboard/screenshots/`](dashboard/screenshots/) | The dashboard, captured from the built bundle against stub data                                          |
+| 🧭 [`images/diagrams/`](images/diagrams)              | The diagrams, each a `.mmd` source beside its dark and light render                                      |
+| 🖼️ [`banner.png`](banner.png)                         | The banner at the top of the root README                                                                 |
 
 <p align="center">
   <img alt="A rank card" src="images/bot/rank-card.png" width="49%">
@@ -78,7 +84,7 @@ The web dashboard is a workspace of its own (`dashboard/`), with an API inside t
 Keep each document in the tree that owns its subject, and link it from the tables above so it can be found.
 Six rules keep this from rotting:
 
-1. **Generated files are never hand-edited.** `commands.md` and the card images are regenerated, not edited.
+1. **Generated files are never hand-edited.** `commands.md`, `economy.md` and the card images are regenerated, not edited.
 2. **A fact lives in one place.** If two documents would both state the Node floor, neither should — point at
    `.nvmrc`.
 3. **A picture never shows a real person.** Card images use invented members, and screenshots are taken against

@@ -39,7 +39,12 @@ export const FEATURES: readonly {
 		feature: "levelling",
 	},
 	{ look: "music", titleKey: "landing.features.music", bodyKey: "landing.features.musicBody", feature: "music" },
-	{ look: "casino", titleKey: "landing.features.casino", bodyKey: "landing.features.casinoBody", feature: "casino" },
+	{
+		look: "economy",
+		titleKey: "landing.features.economy",
+		bodyKey: "landing.features.economyBody",
+		feature: "economy",
+	},
 	{
 		look: "tickets",
 		titleKey: "landing.features.tickets",

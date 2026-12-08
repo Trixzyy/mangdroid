@@ -1,65 +1,40 @@
-import { ECONOMY } from "@config/constants";
+import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
+import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
-import { findAccount } from "@database/repositories/economyRepository";
-import { embed } from "@lib/discord";
-import { activeHeists, finishHeist } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { callOffHeist, joinAnswer, joinHeist, playHeist, redrawHeist, HEIST_ID } from "@lib/economy";
 
 export default defineButton({
-	id: "heist",
+	id: HEIST_ID,
 
 	async run(interaction, context) {
 		if (!interaction.isButton()) return;
 
-		const [guildId] = context.args;
+		// Answered at once, so a crowd pressing together never waits on each other's database reads.
+		await interaction.deferUpdate();
+
+		const [guildId, leaderId] = context.args;
 		if (guildId === undefined) throw new UserFacingError("That heist has already finished.");
 
-		const heists = activeHeists();
-		const state = heists.get(guildId);
-		if (!state) throw new UserFacingError("That heist has already finished.");
+		const refused = await checkOpenControl(context.client, { userId: interaction.user.id, guildId }, "heist");
+		if (refused !== null) throw new UserFacingError(refusalText(refused));
 
-		if (context.action === "start") {
-			const [, leaderId] = context.args;
+		if (context.action === "start" || context.action === "calloff") {
 			if (leaderId !== interaction.user.id) {
-				throw new UserFacingError("Only the person who started the heist can begin it early.");
+				throw new UserFacingError("Only the person who started the heist can do that.");
 			}
-			await interaction.deferUpdate();
-			await finishHeist(context.client, guildId, (payload) => interaction.followUp(payload));
+
+			if (context.action === "start") await playHeist(context.client, guildId);
+			else await callOffHeist(context.client, guildId, "Whoever started it called it off.");
 			return;
 		}
 
 		if (context.action !== "join") return;
 
-		if (state.participants.has(interaction.user.id)) {
-			throw new UserFacingError("You are already part of this crew.");
-		}
-		if (state.participants.size >= ECONOMY.heistMaxPlayers) {
-			throw new UserFacingError("This crew is already full.");
-		}
+		const outcome = await joinHeist(guildId, interaction.user.id);
+		if (outcome.kind !== "joined") throw new UserFacingError(joinAnswer(outcome));
 
-		const account = await findAccount(guildId, interaction.user.id);
-		if (!account || account.wallet < state.stake) {
-			throw new UserFacingError(`You need **${formatNumber(state.stake)}** in your wallet to join.`);
-		}
-
-		state.participants.add(interaction.user.id);
-
-		await interaction.update({
-			embeds: [
-				embed({
-					category: "economy",
-					title: "\u{1f3ad} Heist forming",
-					description: [
-						`<@${state.leaderId}> is putting a crew together.`,
-						"",
-						`**Stake:** ${formatNumber(state.stake)} each`,
-						`**Crew:** ${state.participants.size} / ${ECONOMY.heistMaxPlayers}`,
-						"",
-						[...state.participants].map((id) => `<@${id}>`).join(", "),
-					].join("\n"),
-				}),
-			],
-		});
+		await interaction.followUp({ content: joinAnswer(outcome), flags: MessageFlags.Ephemeral });
+		await redrawHeist(context.client, guildId);
 	},
 });

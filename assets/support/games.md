@@ -5,7 +5,7 @@ topic: community
 keywords: games, play, 8ball, eight ball, fast type, typing race, guess the number, pokemon, rock paper scissors, rps, would you rather
 questions: What games can I play? | Is there a game to play with friends?
 commands: game
-related: fun-commands, casino
+related: fun-commands
 ---
 `/game` holds the games.
 

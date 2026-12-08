@@ -5,6 +5,7 @@ export default defineContextMenu({
 	name: "Time out",
 	description: "Times a member out for as long as is typed in a form, exactly as `/mute` does.",
 	type: "user",
+	defer: false,
 	...TIMEOUT_MENU,
 
 	async run(interaction) {

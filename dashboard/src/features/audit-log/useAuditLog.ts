@@ -5,7 +5,13 @@ import {
 	type UseMutationResult,
 	type UseQueryResult,
 } from "@tanstack/react-query";
-import { type AuditLogConfigResponse, type AuditLogPut } from "@testify/shared";
+import {
+	type AuditLogConfigResponse,
+	type AuditLogPut,
+	type AuditMediaResponse,
+	type AuditMediaSettings,
+} from "@testify/shared";
+import { useDocumentMutation } from "@/hooks/useDocumentMutation";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -26,6 +32,21 @@ export function useSaveAuditLog(guildId: string): UseMutationResult<AuditLogConf
 		},
 		onSettled: () => {
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).overview() });
+			// Turning the log on or off decides whether copies can be kept at all.
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).auditMedia() });
 		},
 	});
+}
+
+export function useAuditMedia(guildId: string): UseQueryResult<AuditMediaResponse> {
+	return useQuery({
+		queryKey: keys.guild(guildId).auditMedia(),
+		queryFn: () => api.get<AuditMediaResponse>(`/guilds/${guildId}/audit-log/media`),
+	});
+}
+
+export function useSaveAuditMedia(guildId: string): UseMutationResult<AuditMediaResponse, Error, AuditMediaSettings> {
+	return useDocumentMutation(keys.guild(guildId).auditMedia(), (next: AuditMediaSettings) =>
+		api.put<AuditMediaResponse>(`/guilds/${guildId}/audit-log/media`, next),
+	);
 }

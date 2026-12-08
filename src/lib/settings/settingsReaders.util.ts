@@ -22,6 +22,7 @@ import { readStarboardSettings } from "@lib/starboard/starboardActions.util";
 import { readTempVoiceSettings } from "@lib/tempVoice/tempVoiceActions.util";
 import { readGoodbye } from "@lib/welcome/goodbyeActions.util";
 import { normaliseWelcome } from "@lib/welcome/welcome.util";
+import { readWordFilterSettings } from "@lib/wordFilter/wordFilterActions.util";
 import {
 	DEFAULT_BYPASS,
 	DEFAULT_WELCOME_MESSAGE,
@@ -57,6 +58,8 @@ function verificationBody(guild: Guild, stored: VerifyConfig, exists: boolean): 
 		posted: stored.messageId !== null,
 		verifiedCount: stored.verifiedCount,
 		roleTooHigh: roleTooHigh(guild, stored.roleId),
+		roleMissing: stored.roleId !== null && !guild.roles.cache.has(stored.roleId),
+		rejoin: stored.rejoin,
 	};
 }
 
@@ -104,6 +107,7 @@ export const SETTING_READERS: Record<RestorableAction, (guild: Guild) => Promise
 	"birthdays.update": readBirthdayOverview,
 	"levelling.update": async (guild) => readLevelConfig(guild.id),
 	"starboard.update": readStarboardSettings,
+	"word-filter.update": readWordFilterSettings,
 	"ideas.update": readIdeaSettings,
 	"temp-voice.update": readTempVoiceSettings,
 	"raid.update": readRaidOverview,

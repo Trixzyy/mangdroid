@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild, roleOption, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { isPowerful } from "@lib/roles";
 
 export default defineCommand({
 	name: "role",
@@ -17,7 +18,7 @@ export default defineCommand({
 			name: "add",
 			description: "Gives a role to a member.",
 			options: [
-				{ name: "user", description: "The member.", type: "user", required: true },
+				{ name: "user", description: "Who to give the role to.", type: "user", required: true },
 				{ name: "role", description: "The role to add.", type: "role", required: true },
 			],
 			run: (interaction) => apply(interaction, "add"),
@@ -26,16 +27,12 @@ export default defineCommand({
 			name: "remove",
 			description: "Takes a role away from a member.",
 			options: [
-				{ name: "user", description: "The member.", type: "user", required: true },
+				{ name: "user", description: "Who to take the role from.", type: "user", required: true },
 				{ name: "role", description: "The role to remove.", type: "role", required: true },
 			],
 			run: (interaction) => apply(interaction, "remove"),
 		},
 	],
-
-	async run(interaction) {
-		await apply(interaction, interaction.options.getSubcommand() === "remove" ? "remove" : "add");
-	},
 });
 
 async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise<void> {
@@ -49,6 +46,13 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 
 	if (moderator.id !== guild.ownerId && role.position >= moderator.roles.highest.position) {
 		throw new UserFacingError("That role is equal to or higher than your own.");
+	}
+
+	// Staff acting through a level rather than Manage Roles never hand out a role that could moderate in its turn.
+	if (!moderator.permissions.has(PermissionFlagsBits.ManageRoles) && isPowerful(role)) {
+		throw new UserFacingError(
+			"That role can moderate or manage the server, so only somebody with Discord's own Manage Roles can give or take it.",
+		);
 	}
 
 	const me = guild.members.me;

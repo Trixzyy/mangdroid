@@ -55,13 +55,21 @@ export function canChangeWarnings(detail: MemberDetail): boolean {
 
 export function statsOf(detail: MemberDetail, t: TFunction): { label: string; value: string }[] {
 	const rows: { label: string; value: string }[] = [];
-	const rank = (value: number | null): string => (value === null ? t("members.unranked") : `#${String(value)}`);
+	const rank = (value: number | null): string => (value === null ? t("members.unranked") : `#${formatNumber(value)}`);
 
 	if (detail.economy !== null) {
 		rows.push(
 			{ label: t("members.wallet"), value: formatNumber(detail.economy.wallet) },
 			{ label: t("members.bank"), value: formatNumber(detail.economy.bank) },
 			{ label: t("members.moneyRank"), value: rank(detail.economy.rank) },
+			{ label: t("members.prestige"), value: formatNumber(detail.economy.prestige) },
+			{
+				label: t("members.achievements"),
+				value: t("members.achievementsEarned", {
+					earned: formatNumber(detail.economy.achievements.earned),
+					total: formatNumber(detail.economy.achievements.total),
+				}),
+			},
 		);
 	}
 	if (detail.levels !== null) {

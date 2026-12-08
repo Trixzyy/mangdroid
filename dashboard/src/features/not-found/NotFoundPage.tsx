@@ -10,6 +10,8 @@ export function NotFoundContent(): React.JSX.Element {
 	const { t } = useTranslation();
 	usePageTitle(t("notFound.title"));
 	const { pathname } = useLocation();
+	// The bot serves transcripts itself, so reaching this page at one means something in front sent it here instead.
+	const transcript = pathname.startsWith("/t/");
 
 	return (
 		<>
@@ -20,8 +22,8 @@ export function NotFoundContent(): React.JSX.Element {
 			<Card>
 				<EmptyState
 					icon={<Compass size={28} />}
-					title={t("notFound.emptyTitle")}
-					body={t("notFound.emptyBody")}
+					title={transcript ? t("notFound.transcriptTitle") : t("notFound.emptyTitle")}
+					body={transcript ? t("notFound.transcriptBody") : t("notFound.emptyBody")}
 					action={
 						<Link to="/guilds" className={cn(INLINE_TARGET, "text-accent hover:text-foreground text-sm")}>
 							{t("notFound.toServers")}

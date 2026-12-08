@@ -35,6 +35,29 @@ export default defineButton({
 			if (context.action === "pay") {
 				const payRate = pick(TUNING_RATES, value);
 				if (payRate !== undefined) await update({ payRate }, `Pay is now ${String(payRate)}% of the usual.`);
+			} else if (context.action === "pace") {
+				const paceRate = pick(TUNING_RATES, value);
+				if (paceRate !== undefined) await update({ paceRate }, `Cooldowns now last ${String(paceRate)}% of the usual.`);
+			} else if (context.action === "passive") {
+				const passiveRate = pick(TUNING_RATES, value);
+				if (passiveRate !== undefined) {
+					await update({ passiveRate }, `Passive income is now ${String(passiveRate)}% of the usual.`);
+				}
+			} else if (context.action === "gather") {
+				const gatherRate = pick(TUNING_RATES, value);
+				if (gatherRate !== undefined) {
+					await update({ gatherRate }, `Gathering now pays ${String(gatherRate)}% of the usual.`);
+				}
+			} else if (context.action === "pets") {
+				const petStrength = pick(TUNING_RATES, value);
+				if (petStrength !== undefined) {
+					await update({ petStrength }, `Pets now work at ${String(petStrength)}% of their usual strength.`);
+				}
+			} else if (context.action === "quests") {
+				const questRate = pick(TUNING_RATES, value);
+				if (questRate !== undefined) {
+					await update({ questRate }, `Quests and achievements now pay ${String(questRate)}% of the usual.`);
+				}
 			} else if (context.action === "xp") {
 				const xpRate = pick(TUNING_RATES, value);
 				if (xpRate !== undefined) await update({ xpRate }, `XP is now ${String(xpRate)}% of the usual.`);
@@ -48,6 +71,12 @@ export default defineButton({
 		if (context.action === "robbing" && interaction.isButton()) {
 			const robbing = !(await getTuning(guild.id)).robbing;
 			await update({ robbing }, robbing ? "Robbing is on." : "Robbing is off.");
+			return;
+		}
+
+		if (context.action === "bounties" && interaction.isButton()) {
+			const bounties = !(await getTuning(guild.id)).bounties;
+			await update({ bounties }, bounties ? "Bounties are on." : "Bounties are off.");
 			return;
 		}
 

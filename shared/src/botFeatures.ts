@@ -5,7 +5,6 @@ import { type FeatureKey } from "./places";
 export const BOT_FEATURE_KEYS = [
 	"music",
 	"economy",
-	"casino",
 	"lottery",
 	"treasure",
 	"levelling",
@@ -20,6 +19,8 @@ export const BOT_FEATURE_KEYS = [
 	"temp-voice",
 	"birthdays",
 	"invites",
+	"anti-nuke",
+	"word-filter",
 ] as const;
 
 export type BotFeature = (typeof BOT_FEATURE_KEYS)[number];
@@ -66,52 +67,45 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		label: "Economy",
 		commands: [
 			"balance",
+			"bank",
 			"beg",
-			"cooldowns",
+			"bounty",
 			"daily",
-			"deposit",
 			"economy",
 			"economy-info",
+			"gather",
 			"give currency",
 			"heist",
 			"inventory",
 			"leaderboard economy",
 			"pet",
+			"quests",
 			"reset server",
 			"reset user",
 			"rob",
 			"shop",
 			"transfer",
-			"withdraw",
 			"work",
 		],
-		buttons: ["balance", "board", "heist", "inv", "money", "shop", "tuning"],
-		jobs: ["passive-income"],
+		buttons: ["balance", "board", "bounty", "gather", "heist", "inv", "money", "quests", "shop", "tuning"],
+		jobs: ["passive-income", "heists", "bounty-raids"],
 		routes: [guild("shop-roles"), guild("members/:userId/money")],
 		screens: [guild("economy")],
 		articles: [
 			"bank-and-wallet",
+			"bounties",
 			"cooldown-message",
 			"earning-money",
 			"economy",
 			"economy-admin",
+			"gathering",
 			"heists",
 			"jobs",
 			"pets",
+			"quests",
 			"robbing",
 			"shop",
 		],
-	},
-	casino: {
-		label: "Casino",
-		commands: ["casino"],
-		buttons: ["casino", "casinoset", "roulette"],
-		jobs: ["casino-hands", "roulette-rounds"],
-		routes: [guild("casino")],
-		screens: [guild("casino")],
-		articles: ["casino"],
-		overview: ["casino"],
-		requires: ["economy"],
 	},
 	lottery: {
 		label: "Lottery",
@@ -243,10 +237,35 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		articles: ["invite-tracking"],
 		overview: ["invites"],
 	},
+	"anti-nuke": {
+		label: "Staff levels and anti-nuke",
+		commands: ["staff"],
+		buttons: ["staff", "staffreq", "antinuke", "antiundo"],
+		events: ["antiNuke", "antiNukeCases", "antiNukeRestart"],
+		jobs: ["staff-requests", "anti-nuke-snapshot-first", "anti-nuke-snapshot"],
+		routes: [guild("staff"), guild("anti-nuke")],
+		screens: [guild("staff"), guild("anti-nuke")],
+		articles: ["staff-levels", "anti-nuke"],
+		overview: ["staff", "anti-nuke"],
+	},
+	"word-filter": {
+		label: "Word filter",
+		commands: ["word-filter"],
+		buttons: ["wordfilter"],
+		messageHandlers: ["wordFilter"],
+		events: ["wordFilterEdit", "wordFilterJoin", "wordFilterNames"],
+		routes: [guild("word-filter")],
+		screens: [guild("word-filter")],
+		articles: ["word-filter"],
+		overview: ["word-filter"],
+	},
 };
 
 /** What a reader assumes when it is not told otherwise: every feature on. */
 export const NONE_OFF: ReadonlySet<BotFeature> = new Set();
+
+/** Features this bot once had: a host that still names one in `DISABLED_FEATURES` is left running rather than refused. */
+export const RETIRED_FEATURES: readonly string[] = ["casino"];
 
 export function isBotFeature(value: string): value is BotFeature {
 	return (BOT_FEATURE_KEYS as readonly string[]).includes(value);

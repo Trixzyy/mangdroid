@@ -1,26 +1,24 @@
-import { CACHE } from "@config/constants";
 import { hostTheme } from "@config/instance";
 import { ServerTheme, type ThemeRecord } from "@database/models/theme.schema";
+import { ReadCache } from "@database/readCache.util";
 import { THEME_COLOUR_KEYS, themeOf, type ResolvedTheme, type ThemeOverrides, type ThemePatch } from "@testify/shared";
 
-const cache = new Map<string, { theme: ResolvedTheme; expiresAt: number }>();
+const cache = new ReadCache<ResolvedTheme>();
 
 const FIELDS = THEME_COLOUR_KEYS.join(" ");
 
 export async function getServerTheme(guildId: string): Promise<ResolvedTheme> {
-	const cached = cache.get(guildId);
-	if (cached && cached.expiresAt > Date.now()) return cached.theme;
+	return cache.read(guildId, () => readTheme(guildId));
+}
 
+async function readTheme(guildId: string): Promise<ResolvedTheme> {
 	const stored = await ServerTheme.findOne({ guildId }).select(FIELDS).lean<Partial<ThemeRecord>>().exec();
 	const overrides: ThemeOverrides = {};
 	for (const key of THEME_COLOUR_KEYS) {
 		const value = stored?.[key];
 		if (typeof value === "string") overrides[key] = value;
 	}
-	const theme = themeOf(hostTheme(), overrides);
-	if (cache.size > CACHE.guildSettingsMaxEntries) cache.clear();
-	cache.set(guildId, { theme, expiresAt: Date.now() + CACHE.guildSettingsTtlMs });
-	return theme;
+	return themeOf(hostTheme(), overrides);
 }
 
 export async function saveServerTheme(
@@ -38,24 +36,24 @@ export async function saveServerTheme(
 		const $unset = Object.fromEntries(THEME_COLOUR_KEYS.filter((key) => patch[key] === null).map((key) => [key, 1]));
 		await ServerTheme.updateOne(
 			{ guildId },
-			{ $set: { ...set, updatedBy }, ...($unset && Object.keys($unset).length > 0 ? { $unset } : {}) },
+			{ $set: { ...set, updatedBy }, ...(Object.keys($unset).length > 0 ? { $unset } : {}) },
 			{ upsert: true, setDefaultsOnInsert: true },
 		).exec();
 	} finally {
-		cache.delete(guildId);
+		cache.forget(guildId);
 	}
 	return getServerTheme(guildId);
 }
 
 export async function resetServerTheme(guildId: string): Promise<ResolvedTheme> {
 	await ServerTheme.deleteOne({ guildId }).exec();
-	cache.delete(guildId);
+	cache.forget(guildId);
 	return getServerTheme(guildId);
 }
 
 export async function purgeTheme(guildId: string): Promise<void> {
 	await ServerTheme.deleteMany({ guildId }).exec();
-	cache.delete(guildId);
+	cache.forget(guildId);
 }
 
 export function clearThemeCache(): void {

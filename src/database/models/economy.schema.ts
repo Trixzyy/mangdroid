@@ -6,6 +6,14 @@ export interface InventoryItem {
 	emoji: string;
 	quantity: number;
 	purchasedAt: Date;
+	/** Uses left on the tool in hand; absent means a fresh one. Only tools carry it. */
+	uses?: number;
+}
+
+/** A stack of one kind of catch, waiting to be sold. */
+export interface BagStack {
+	itemId: string;
+	quantity: number;
 }
 
 export interface House {
@@ -38,6 +46,22 @@ export interface Pet {
 	lastWalked: Date | null;
 }
 
+/** Today's quests: which were picked, how far each kind of task has got, and which were paid. */
+export interface QuestDay {
+	/** The UTC day, as `YYYY-MM-DD`. */
+	day: string;
+	ids: string[];
+	progress: Record<string, number>;
+	claimed: string[];
+	/** Whether the bonus for claiming every quest was paid. */
+	bonus: boolean;
+}
+
+export interface EarnedAchievement {
+	id: string;
+	at: Date;
+}
+
 export interface EconomyAccount {
 	guildId: string;
 	userId: string;
@@ -66,6 +90,32 @@ export interface EconomyAccount {
 	lastHeist: Date | null;
 	lastBegged: Date | null;
 	pet: Pet | null;
+	/** The clock hour of the last passive income payout; added later, so absent on older records. */
+	incomeHour?: number;
+	/** The last economy command they ran here; passive income lands for a day after it. Absent on older records. */
+	lastActive?: Date | null;
+	/** Which conversion this record has had (`ECONOMY_VERSION`); absent before the Stage 7 rebalance. */
+	economyVersion?: number;
+	/** When the record was converted, which starts the window for selling an older property back in full. */
+	convertedAt?: Date | null;
+	/** What the conversion paid into the bank for Bank Upgrades, shown once on the balance panel. */
+	upgradeRefund?: number;
+	/** Catches waiting to be sold; added later, so absent on older records. */
+	bag?: BagStack[];
+	/** Bait from scouting; each cast uses one and catches no junk. */
+	bait?: number;
+	lastFished?: Date | null;
+	lastHunted?: Date | null;
+	lastScouted?: Date | null;
+	/** When a scouting trip was offered and not yet chosen, so one trip pays once. */
+	scoutOffered?: Date | null;
+	/** Added with quests, so absent on older records. */
+	quests?: QuestDay | null;
+	/** Lifetime counts of each kind of task, which achievements read. */
+	deeds?: Record<string, number>;
+	achievements?: EarnedAchievement[];
+	/** Times they gave up their money and properties for a lasting boost. */
+	prestige?: number;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -77,6 +127,15 @@ const inventoryItemSchema = new Schema<InventoryItem>(
 		emoji: { type: String, required: true, default: "📦" },
 		quantity: { type: Number, required: true, default: 1 },
 		purchasedAt: { type: Date, required: true, default: Date.now },
+		uses: { type: Number },
+	},
+	{ _id: false },
+);
+
+const bagStackSchema = new Schema<BagStack>(
+	{
+		itemId: { type: String, required: true },
+		quantity: { type: Number, required: true, default: 1 },
 	},
 	{ _id: false },
 );
@@ -120,6 +179,25 @@ const petSchema = new Schema<Pet>(
 	{ _id: false },
 );
 
+const questDaySchema = new Schema<QuestDay>(
+	{
+		day: { type: String, required: true },
+		ids: { type: [String], default: [] },
+		progress: { type: Schema.Types.Mixed, default: {} },
+		claimed: { type: [String], default: [] },
+		bonus: { type: Boolean, default: false },
+	},
+	{ _id: false, minimize: false },
+);
+
+const achievementSchema = new Schema<EarnedAchievement>(
+	{
+		id: { type: String, required: true },
+		at: { type: Date, required: true, default: Date.now },
+	},
+	{ _id: false },
+);
+
 const economySchema = new Schema<EconomyAccount>(
 	{
 		guildId: { type: String, required: true },
@@ -149,6 +227,21 @@ const economySchema = new Schema<EconomyAccount>(
 		lastHeist: { type: Date, default: null },
 		lastBegged: { type: Date, default: null },
 		pet: { type: petSchema, default: null },
+		incomeHour: { type: Number },
+		lastActive: { type: Date, default: null },
+		economyVersion: { type: Number },
+		convertedAt: { type: Date, default: null },
+		upgradeRefund: { type: Number, default: 0 },
+		bag: { type: [bagStackSchema], default: [] },
+		bait: { type: Number, default: 0 },
+		lastFished: { type: Date, default: null },
+		lastHunted: { type: Date, default: null },
+		lastScouted: { type: Date, default: null },
+		scoutOffered: { type: Date, default: null },
+		quests: { type: questDaySchema, default: null },
+		deeds: { type: Schema.Types.Mixed },
+		achievements: { type: [achievementSchema], default: [] },
+		prestige: { type: Number, default: 0 },
 	},
 	{ timestamps: true },
 );

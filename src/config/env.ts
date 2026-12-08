@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
-import { BOT_FEATURE_KEYS, isBotFeature } from "@testify/shared";
+import { BOT_FEATURE_KEYS, isBotFeature, RETIRED_FEATURES } from "@testify/shared";
 
 const id = z.string().regex(/^\d{17,20}$/, "should be a Discord ID (17-20 digits)");
 
@@ -37,7 +37,7 @@ const fields = z.object({
 	CHANNEL_SUGGESTION_LOG: id.optional(),
 	CHANNEL_EVAL_LOG: id.optional(),
 
-	// Features this bot runs without, such as `music,casino`. Blank runs every one.
+	// Features this bot runs without, such as `music,lottery`. Blank runs every one.
 	DISABLED_FEATURES: z
 		.string()
 		.transform((value) =>
@@ -47,7 +47,7 @@ const fields = z.object({
 				.filter(Boolean),
 		)
 		.superRefine((names, ctx) => {
-			const unknown = names.filter((name) => !isBotFeature(name));
+			const unknown = names.filter((name) => !isBotFeature(name) && !RETIRED_FEATURES.includes(name));
 			if (unknown.length > 0) {
 				ctx.addIssue({
 					code: "custom",
@@ -79,6 +79,25 @@ const fields = z.object({
 	// Support assistant. Without a key it answers by search alone and never contacts anybody.
 	SUPPORT_AI_API_KEY: z.string().min(1).optional(),
 	SUPPORT_AI_MODEL: z.string().min(1).default("claude-opus-5"),
+
+	// Shardlens: analytics for the bot's owner, in a collector inside the bot on its MongoDB or one they run elsewhere.
+	// Off while all are blank, and never a reason not to start: the SDK and the bot check them and warn.
+	SHARDLENS_URL: z.string().optional(),
+	SHARDLENS_INGEST_KEY: z.string().optional(),
+	// Read-only, for the owner console's analytics. Held by the bot and never sent to a browser.
+	SHARDLENS_READ_KEY: z.string().optional(),
+	// Reads who ran what, from a collector in audit mode, for the owner console alone.
+	SHARDLENS_ACTIVITY_KEY: z.string().optional(),
+	// `true` runs the collector inside the bot on MONGODB_URI, in place of the four above. Read by the bot, which warns
+	// on anything else.
+	SHARDLENS_MONGODB: z.string().optional(),
+	SHARDLENS_PORT: z.string().optional(),
+	// 32 random bytes in base64, for who ran what from the collector inside the bot.
+	SHARDLENS_AUDIT_KEY: z.string().optional(),
+	// The most memory the audit log's media copies may take across every server, in megabytes. 0 copies nothing.
+	AUDIT_MEDIA_MAX_MB: z.coerce.number().int().min(0).max(16_384).default(512),
+	// Where `testify.config.json` is, when it is not beside `.env`. Only docker-compose.yml sets it.
+	TESTIFY_CONFIG: z.string().min(1).optional(),
 });
 
 /** Every variable name, so the support assistant can refuse to repeat one. */

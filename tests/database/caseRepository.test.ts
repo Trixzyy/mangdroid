@@ -51,9 +51,21 @@ describeWithMongo("caseRepository", () => {
 		await expect(createCase(GUILD, 1, fields(KIT))).rejects.toThrow();
 	});
 
+	/** The dashboard's switch and the log channel are saved apart, so changing one must keep the other. */
+	it("keeps the log channel when only the outside switch is saved, and reads a server that never chose as unset", async () => {
+		await saveCaseSettings(GUILD, { logChannelId: "400000000000000001" }, SAM);
+		expect((await getCaseSettings(GUILD))?.outside).toBeUndefined();
+
+		await saveCaseSettings(GUILD, { outside: false }, SAM);
+
+		expect(await getCaseSettings(GUILD)).toEqual(
+			expect.objectContaining({ logChannelId: "400000000000000001", outside: false }),
+		);
+	});
+
 	/** Cases are member records, kept like warnings; only the log channel goes with the bot. */
 	it("forgets the log channel when the bot leaves, and keeps the cases and their numbering", async () => {
-		await saveCaseSettings(GUILD, "400000000000000001", SAM);
+		await saveCaseSettings(GUILD, { logChannelId: "400000000000000001" }, SAM);
 		await createCase(GUILD, await nextCaseNumber(GUILD), fields(SAM));
 
 		await purgeCaseSettings(GUILD);

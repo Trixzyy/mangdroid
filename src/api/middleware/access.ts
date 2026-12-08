@@ -23,6 +23,7 @@ const AREA_ROUTES: Record<AccessArea, readonly { methods?: readonly string[]; pa
 	"auto-responders": [{ path: under("auto-responders") }],
 	automod: [{ path: under("automod") }],
 	"raid-protection": [{ path: under("raid-protection") }],
+	"word-filter": [{ path: under("word-filter") }],
 	// Warning somebody starts by finding them, which is the member search.
 	warnings: [{ path: under("warnings") }, { methods: ["GET"], path: /^\/members\/search$/ }],
 	cases: [{ path: under("cases") }],
@@ -40,7 +41,6 @@ const AREA_ROUTES: Record<AccessArea, readonly { methods?: readonly string[]; pa
 	economy: [{ path: under("tuning", "shop-roles") }],
 	treasure: [{ path: under("treasure") }],
 	lottery: [{ path: under("lottery") }],
-	casino: [{ path: under("casino") }],
 	music: [{ path: under("music") }],
 	giveaways: [{ path: under("giveaways") }],
 };

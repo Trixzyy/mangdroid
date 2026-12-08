@@ -1,7 +1,7 @@
 import { MessageFlags } from "discord.js";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { balancePanel } from "@lib/economy/balancePanel.util";
-import { dailyReady, USE_OUTCOMES } from "@lib/economy/economyActions.util";
+import { dailyReady } from "@lib/economy/economyActions.util";
 import { heldItems, inventoryScreen } from "@lib/economy/inventoryScreen.util";
 import { buttonsOf, textOf } from "@tests/helpers/containers";
 
@@ -96,12 +96,5 @@ describe("the inventory screen", () => {
 		} as Partial<EconomyAccount>);
 
 		expect(textOf(inventoryScreen(many, "alice", OWNER, 1))).toContain("Page 2 of");
-	});
-});
-
-describe("USE_OUTCOMES", () => {
-	/** A payout range that is backwards would make randomInt throw at runtime. */
-	it("never has a minimum above its maximum", () => {
-		for (const outcome of Object.values(USE_OUTCOMES)) expect(outcome.min).toBeLessThanOrEqual(outcome.max);
 	});
 });

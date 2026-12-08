@@ -1,13 +1,9 @@
 import { type ColorResolvable } from "discord.js";
 import { CATEGORIES, type Category } from "@config/categories";
+import { instanceConfig } from "@config/instance";
 import { resolvedTheme } from "@core/theme";
-import { loadInstanceConfig } from "@config/instance";
 
 export const theme = {
-	author: "Kkermit",
-	repository: "https://github.com/Kkkermit/Testify",
-	supportServer: "https://discord.gg/xcMVwAVjSD",
-
 	/** Fixed meanings: outcomes, moderation and operator notices never follow the server theme. */
 	colours: {
 		default: "#ff9f1c",
@@ -46,7 +42,6 @@ export const theme = {
 const THEMED_CATEGORIES: ReadonlySet<Category> = new Set([
 	"community",
 	"economy",
-	"casino",
 	"fun",
 	"games",
 	"info",
@@ -59,7 +54,7 @@ const THEMED_CATEGORIES: ReadonlySet<Category> = new Set([
 
 export function categoryColour(category: Category): ColorResolvable {
 	if (THEMED_CATEGORIES.has(category)) {
-		if (loadInstanceConfig().embedColours === "category") return CATEGORIES[category].colour;
+		if (instanceConfig().embedColours === "category") return CATEGORIES[category].colour;
 		return resolvedTheme().brand as ColorResolvable;
 	}
 	return CATEGORIES[category].colour;

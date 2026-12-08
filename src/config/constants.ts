@@ -9,7 +9,10 @@ export const ECONOMY_COOLDOWNS = {
 	work: 3 * HOUR_MS,
 	rob: HOUR_MS,
 	heist: 3 * HOUR_MS,
-	beg: 5 * MINUTE_MS,
+	beg: 10 * MINUTE_MS,
+	fish: 15 * MINUTE_MS,
+	hunt: 30 * MINUTE_MS,
+	scout: 20 * MINUTE_MS,
 } as const;
 
 export type EconomyCooldownKey = keyof typeof ECONOMY_COOLDOWNS;
@@ -23,17 +26,102 @@ export const ECONOMY = {
 	dailyStreakCap: 30,
 	workMinPay: 150,
 	workMaxPay: 600,
-	begMin: 0,
-	begMax: 120,
+	begMin: 10,
+	begMax: 100,
+	/** Wallet plus bank at which begging stops paying, so it stays a lifeline for new players. */
+	begWealthLine: 25_000,
+	jobShiftsPerLevel: 10,
+	jobLevelCap: 10,
 	robMinTargetWallet: 100,
 	robSuccessChance: 0.4,
 	robFinePercent: 0.15,
 	heistMinPlayers: 2,
 	heistMaxPlayers: 5,
 	heistJoinWindowMs: 60 * SECOND_MS,
+	heistBaseChance: 0.3,
+	heistChancePerMember: 0.07,
+	heistChanceCap: 0.65,
+	heistPayMin: 1.3,
+	heistPayMax: 2.1,
+	/** Passive income keeps landing for this long after the owner's last economy command, then waits for them. */
+	passiveWindowMs: DAY_MS,
+	/** What a house or business sells back for, as a share of its price. */
+	sellBackShare: 0.6,
+	/** After the rebalance, a property bought before it sells back in full for this long. */
+	fullSellBackMs: 30 * DAY_MS,
+	bankUpgradeRefund: 10_000,
 	transferMin: 1,
-	passiveIncomeIntervalMs: HOUR_MS,
-	leaderboardPageSize: 10,
+} as const;
+
+/** What a pet does for its owner, all scaled by how well it is looked after and the server's pet strength. */
+export const PETS = {
+	boostMin: 3,
+	boostMax: 30,
+	boostBasePrice: 1000,
+	boostTopPrice: 1_000_000,
+	/** Roughly what a casual player earns a day from work and gathering, which the boost is a share of. */
+	casualDailyEarnings: 3000,
+	/** Food for a day costs this share of what the boost earns a casual player in that day. */
+	feedShare: 0.1,
+	feedMin: 25,
+	decayPerHour: 2,
+	/** Care at or above this gives the whole effect; at or below `careNone`, nothing. */
+	careFull: 80,
+	careNone: 20,
+	/** Uncommon and up: the chance of an extra catch on a cast or a hunt. */
+	finderChance: 0.15,
+	/** Rare and up: the share of a robbery the pet stops. */
+	guardShare: 0.25,
+	/** Epic and up: how much shorter the gathering cooldowns are. */
+	swiftShare: 0.1,
+	/** Legendary: how much more the daily pays. */
+	luckyShare: 0.25,
+	/** Percentage points each crew member's pet adds to a heist, by rarity. */
+	heistBonus: { Common: 0.005, Uncommon: 0.01, Rare: 0.015, Epic: 0.02, Legendary: 0.03 },
+	/** A heist's chance with pets never passes this, so even a perfect crew can lose. */
+	heistChanceCap: 0.7,
+} as const;
+
+export const BOUNTIES = {
+	/** The least one bounty can add to a pot, from the poster's wallet. */
+	minAmount: 5000,
+	/** Only members worth this much can be targeted, so new players never are. */
+	minTargetWorth: 50_000,
+	/** A member can be raided once in this long, win or lose. */
+	raidEveryMs: 24 * 60 * 60 * 1000,
+	minCrew: 2,
+	maxCrew: 5,
+	joinWindowMs: 60_000,
+	baseChance: 0.35,
+	perMember: 0.08,
+	chanceCap: 0.75,
+	/** A guard pet takes this much of its robbery share off the crew's chance: 10 points at the usual strength. */
+	guardOddsPerShare: 0.4,
+	/** A win takes between these shares of the target's bank, never more than `takeCap` times the pot. */
+	takeMin: 0.05,
+	takeMax: 0.1,
+	takeCap: 3,
+	/** Each raider puts this share of their wallet at risk, held from joining, and paid to the target on a loss. */
+	stakeShare: 0.1,
+	/** A raider needs at least this much in their wallet, so nobody joins with nothing to lose. */
+	minStake: 1000,
+	/** Taken from the pot when it goes back to the posters after a failed raid. */
+	refundFee: 0.1,
+	vaultLockPrice: 15_000,
+	maxVaultLocks: 2,
+} as const;
+
+export const QUESTS = {
+	perDay: 3,
+	/** Paid once all of the day's quests are claimed. */
+	allDoneBonus: 500,
+	/** Every prestige adds this share to work, the daily and gathering, up to `prestigeMax` times. */
+	prestigeShare: 0.05,
+	prestigeMax: 10,
+	/** Net worth needed for the first prestige; each one after needs this much more. */
+	prestigeStep: 500_000,
+	/** Feeding or walking counts towards quests only when the meter had dropped below this, so it cannot be spammed. */
+	careBelow: 90,
 } as const;
 
 export const LEVELLING = {
@@ -58,13 +146,23 @@ export const INTERVALS = {
 	voiceXpMs: MINUTE_MS,
 	tempVoiceSweepMs: 10 * MINUTE_MS,
 	fixedStatsRefreshMs: 5 * MINUTE_MS,
-	passiveIncomeMs: HOUR_MS,
+	/** Payouts are made on the clock's hour; this is how soon after it the job notices. */
+	passiveIncomeMs: MINUTE_MS,
 } as const;
 
 export const CACHE = {
 	guildSettingsTtlMs: 5 * MINUTE_MS,
 	guildSettingsMaxEntries: 5_000,
 	blacklistTtlMs: MINUTE_MS,
+	/** How long a command waits for its server's theme before drawing in the host's. */
+	themeReadMs: 750,
+} as const;
+
+export const INTERACTION = {
+	/** Discord drops an interaction nobody answered within three seconds, so the bot answers for a handler by two. */
+	autoDeferMs: 2_000,
+	/** An acknowledgement later than this, counted from Discord's own clock, is logged as slow. */
+	slowAckMs: 2_500,
 } as const;
 
 export const LIMITS = {
@@ -73,31 +171,29 @@ export const LIMITS = {
 	embedDescription: 4_096,
 	embedFieldValue: 1_024,
 	embedTitle: 256,
-	messageContent: 2_000,
-	selectMenuOptions: 25,
-	autocompleteChoices: 25,
 	bulkDeleteMax: 100,
 	bulkDeleteMin: 1,
-	defaultPageSize: 6,
-	componentTimeoutMs: 5 * MINUTE_MS,
 	externalApiTimeoutMs: 10 * SECOND_MS,
 } as const;
 
 export const TICKET = {
 	namePrefix: "ticket-",
 	closeDelayMs: 5 * SECOND_MS,
+	/** People and roles added on top of the opener and the staff role; also a select menu's cap. */
+	maxAdded: 25,
 } as const;
 
-export { DEFAULT_PREFIX, TREASURE_DEFAULTS } from "@testify/shared";
+export { TREASURE_DEFAULTS } from "@testify/shared";
 
 export const COUNTING_DEFAULT_MAX = 1_000_000;
 
 export const ANALYTICS = {
-	/** Long enough to see a month-on-month trend, short enough that the collection stays small. */
-	retentionDays: 90,
+	/** What the owner's list of servers counts commands and dashboard use over. */
 	defaultWindowDays: 30,
-	maxWindowDays: 90,
 } as const;
+
+/** How long the record of who changed what, on the dashboard or with a command, is kept. */
+export const AUDIT = { retentionDays: 90 } as const;
 
 export const AFK = {
 	maxNote: 100,
@@ -108,5 +204,3 @@ export const AFK = {
 	/** How long the notice stays up before it tidies itself away. */
 	noticeShowsMs: 30 * SECOND_MS,
 } as const;
-
-/** Used where a "never expires" sentinel is needed instead of a made-up huge number. */

@@ -5,6 +5,7 @@ import { holdsPermission, requireReach } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { access } from "@api/routes/access";
 import { announcements } from "@api/routes/announcements";
+import { antiNuke } from "@api/routes/antiNuke";
 import { auditLog } from "@api/routes/auditLog";
 import { automod } from "@api/routes/automod";
 import { autoResponders } from "@api/routes/autoResponders";
@@ -12,7 +13,6 @@ import { bans } from "@api/routes/bans";
 import { birthdays } from "@api/routes/birthdays";
 import { botStats } from "@api/routes/botStats";
 import { cases } from "@api/routes/cases";
-import { casino } from "@api/routes/casino";
 import { channelTools } from "@api/routes/channelTools";
 import { guildCommandToggles } from "@api/routes/commandToggles";
 import { giveaways } from "@api/routes/giveaways";
@@ -22,6 +22,7 @@ import { guildBackup } from "@api/routes/guildBackup";
 import { guildInvites } from "@api/routes/guildInvites";
 import { guildModmail } from "@api/routes/guildModmail";
 import { guildShopRoles } from "@api/routes/guildShopRoles";
+import { guildTheme } from "@api/routes/guildTheme";
 import { guildTuning } from "@api/routes/guildTuning";
 import { ideas } from "@api/routes/ideas";
 import { levelling } from "@api/routes/levelling";
@@ -34,6 +35,7 @@ import { roleMenus } from "@api/routes/roleMenus";
 import { scheduledMessages } from "@api/routes/scheduledMessages";
 import { settings } from "@api/routes/settings";
 import { setup } from "@api/routes/setup";
+import { staff } from "@api/routes/staff";
 import { starboard } from "@api/routes/starboard";
 import { sticky } from "@api/routes/sticky";
 import { tempVoice } from "@api/routes/tempVoice";
@@ -43,6 +45,7 @@ import { treasure } from "@api/routes/treasure";
 import { verification } from "@api/routes/verification";
 import { warnings } from "@api/routes/warnings";
 import { welcome } from "@api/routes/welcome";
+import { wordFilter } from "@api/routes/wordFilter";
 import { parseParams, parseQuery } from "@api/validate";
 import { markAccessSeen } from "@database/repositories/dashboardAccessRepository";
 import {
@@ -61,7 +64,6 @@ import {
 	type ChannelKind,
 	changesQuery,
 	insightsQuery,
-	type InsightWindow,
 	READER_PERMISSIONS,
 	type ChannelSummary,
 	type GuildOverview,
@@ -76,7 +78,6 @@ import {
 	type RoleSummary,
 	routeIsOff,
 } from "@testify/shared";
-import { guildTheme } from "@api/routes/guildTheme";
 
 export const guilds = new Hono<ApiBindings>();
 
@@ -97,12 +98,14 @@ guilds.route("/:guildId/bans", bans);
 guilds.route("/:guildId/channel-tools", channelTools);
 guilds.route("/:guildId/announcements", announcements);
 guilds.route("/:guildId/raid-protection", raid);
+guilds.route("/:guildId/staff", staff);
+guilds.route("/:guildId/anti-nuke", antiNuke);
+guilds.route("/:guildId/word-filter", wordFilter);
 guilds.route("/:guildId/sticky", sticky);
 guilds.route("/:guildId/auto-responders", autoResponders);
 guilds.route("/:guildId/scheduled-messages", scheduledMessages);
 guilds.route("/:guildId/tickets", tickets);
 guilds.route("/:guildId/lottery", lottery);
-guilds.route("/:guildId/casino", casino);
 guilds.route("/:guildId/treasure", treasure);
 guilds.route("/:guildId/giveaways", giveaways);
 guilds.route("/:guildId/ideas", ideas);
@@ -245,7 +248,7 @@ guilds.get("/:guildId/changes", async (context) => {
 guilds.get("/:guildId/insights", async (context) => {
 	const { days } = parseQuery(context, insightsQuery);
 
-	return context.json(await readInsights(guildOf(context), days as InsightWindow, readerOf(context)));
+	return context.json(await readInsights(guildOf(context), days, readerOf(context)));
 });
 
 /** Moderation records are what `/case list` shows, so they ask what it asks. */

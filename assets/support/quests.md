@@ -1,0 +1,30 @@
+---
+id: quests
+title: Quests, achievements and prestige
+topic: community
+keywords: quest, quests, daily quest, achievement, achievements, badge, prestige, star, reset, goals
+questions: What are quests? | How do I claim a quest? | What are achievements? | What does prestige do? | How do I prestige?
+commands: quests
+related: earning-money, gathering, pets
+---
+`/quests` opens a panel with three tabs: today's quests, your achievements and prestige.
+
+### Quests
+Every day you get {fact:quests.perDay} small tasks, such as working two shifts, going fishing or walking your pet. They are picked from what you can do, so you only get a fishing quest if you have a rod.
+- Each task you do counts on its own. When a quest is done, the command tells you.
+- Press **Claim** beside it on `/quests` to collect its reward. Claim all of them for a bonus of {fact:quests.bonus}.
+- New quests arrive at midnight UTC. A quest you did not claim by then is gone.
+- Feeding or walking your pet counts only when it needed it.
+
+### Achievements
+There are {fact:quests.achievements} achievements for milestones, such as 50 shifts or a 30-day daily streak. Each one pays once, as soon as you reach it. The **Achievements** tab shows how close you are to each.
+
+### Prestige
+Once you are worth {fact:quests.prestigeFirst} (wallet, bank and house together), you can prestige.
+- **You give up** your wallet, your bank, your house and your businesses.
+- **You keep** your pet, your items and tools, your bag, your job level and your achievements.
+- **You get** {fact:quests.prestigeShare} more from `/work`, `/daily` and `/gather` for good, and a ⭐ badge.
+
+Each prestige needs {fact:quests.prestigeFirst} more than the one before, up to {fact:quests.prestigeMax}. You are asked to confirm before anything is given up, and it cannot be undone.
+
+Server staff can make quests and achievements pay more or less with **Quests** in `/economy settings`.

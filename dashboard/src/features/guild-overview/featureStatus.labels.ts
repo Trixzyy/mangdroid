@@ -14,6 +14,9 @@ const FEATURE_LABELS: Record<string, TranslationKey> = {
 	verification: "settings.verifyTitle",
 	cases: "cases.title",
 	"raid-protection": "raid.title",
+	staff: "staff.title",
+	"anti-nuke": "antiNuke.title",
+	"word-filter": "wordFilter.title",
 	"anti-link": "settings.linkTitle",
 	counting: "settings.countingTitle",
 	"auto-roles": "settings.autoRoleTitle",
@@ -31,7 +34,6 @@ const FEATURE_LABELS: Record<string, TranslationKey> = {
 	treasure: "treasure.title",
 	tickets: "tickets.title",
 	lottery: "lottery.title",
-	casino: "casino.title",
 	"bot-stats": "botStats.title",
 };
 
@@ -91,7 +93,5 @@ export function describeDetail(detail: FeatureDetail, t: TFunction, channel: (id
 						? formatNumber(detail.min)
 						: `${formatNumber(detail.min)}–${formatNumber(detail.max)}`,
 			});
-		case "casino":
-			return t("overview.detailCasino", { open: detail.open, total: detail.total });
 	}
 }

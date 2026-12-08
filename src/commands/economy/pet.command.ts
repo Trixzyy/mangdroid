@@ -1,13 +1,32 @@
-import { MessageFlags } from "discord.js";
+import { QUESTS } from "@config/constants";
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { adjustWallet, debitWallet, requireAccount, setFields } from "@database/repositories/economyRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { balancesOf, decayValue, findPet, isPetRarity, petStatus, shopScreen } from "@lib/economy";
-import { discordTime, formatNumber, progressBar } from "@lib/format";
+import {
+	adjustWallet,
+	debitWallet,
+	emptySlot,
+	requireAccount,
+	updatePet,
+} from "@database/repositories/economyRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
+import { reply, successEmbed } from "@lib/discord";
+import {
+	balancesOf,
+	findPet,
+	isPetRarity,
+	PET_RARITIES,
+	petCard,
+	petLook,
+	petMeters,
+	progressNote,
+	recordProgress,
+	shopScreen,
+} from "@lib/economy";
+import { formatNumber } from "@lib/format";
 
-const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"] as const;
+const GONE = "Your pet has just been rehomed, so nothing changed.";
+const NO_PET = "You do not have a pet yet. Adopt one with `/pet shop`.";
 
 export default defineCommand({
 	name: "pet",
@@ -24,7 +43,7 @@ export default defineCommand({
 					name: "rarity",
 					description: "Which tier to browse.",
 					type: "string",
-					choices: RARITIES.map((rarity) => ({ name: rarity, value: rarity })),
+					choices: PET_RARITIES.map((rarity) => ({ name: rarity, value: rarity })),
 				},
 			],
 			async run(interaction) {
@@ -51,13 +70,13 @@ export default defineCommand({
 				const guild = inGuild(interaction);
 				const account = await requireAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
-				if (!pet?.petId) throw new UserFacingError("You do not have a pet yet. Adopt one from `/shop`.");
+				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
 				const name = interaction.options.getString("name", true).trim();
 				if (name.length === 0) throw new UserFacingError("Give it an actual name.");
 
-				await setFields(guild.id, interaction.user.id, { pet: { ...pet, name } });
-				await reply(interaction, { embeds: [successEmbed(`${pet.emoji ?? ""} is now called **${name}**.`)] });
+				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { name }))) throw new UserFacingError(GONE);
+				await reply(interaction, { embeds: [successEmbed(`${petLook(pet).emoji} is now called **${name}**.`)] });
 			},
 		},
 		{
@@ -74,13 +93,13 @@ export default defineCommand({
 				const species = findPet(pet.petId);
 				const refund = Math.floor((species?.price ?? 0) / 2);
 
-				await setFields(guild.id, interaction.user.id, { pet: null });
+				if (!(await emptySlot(guild.id, interaction.user.id, "pet", pet.petId))) throw new UserFacingError(GONE);
 				if (refund > 0) await adjustWallet(guild.id, interaction.user.id, refund);
 
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`${pet.emoji ?? ""} **${pet.name ?? "Your pet"}** has found a new home. You received **${formatNumber(refund)}**.`,
+							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home. You received **${formatNumber(refund)}**.`,
 						),
 					],
 				});
@@ -88,39 +107,15 @@ export default defineCommand({
 		},
 		{
 			name: "view",
-			description: "Check on your pet.",
+			description: "Check on your pet and see what it does for you.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				const account = await requireAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
-				if (!pet?.petId) throw new UserFacingError("You do not have a pet yet. Try `/pet shop`.");
+				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
-				const happiness = decayValue(pet.happiness, pet.lastWalked);
-				const hunger = decayValue(pet.hunger, pet.lastFed);
-				const status = petStatus(happiness, hunger);
-				const species = findPet(pet.petId);
-
-				await reply(interaction, {
-					embeds: [
-						embed({
-							category: "economy",
-							title: `${pet.emoji ?? ""} ${pet.name ?? "Your pet"}`,
-							description: `${status.emoji} **${status.mood}**`,
-							fields: [
-								{ name: "Species", value: species?.name ?? pet.type ?? "Unknown", inline: true },
-								{ name: "Rarity", value: species?.rarity ?? "Unknown", inline: true },
-								{ name: "Income bonus", value: `+${species?.incomeBonus ?? 0}`, inline: true },
-								{ name: "Happiness", value: `${progressBar(happiness, 100, 12)} ${happiness}%` },
-								{ name: "Fullness", value: `${progressBar(hunger, 100, 12)} ${hunger}%` },
-								{
-									name: "Adopted",
-									value: pet.purchasedAt ? discordTime(pet.purchasedAt, "R") : "Unknown",
-									inline: true,
-								},
-							],
-						}),
-					],
-				});
+				const tuning = await getTuning(guild.id);
+				await reply(interaction, { embeds: [petCard(pet, Date.now(), tuning.petStrength)] });
 			},
 		},
 		{
@@ -131,7 +126,7 @@ export default defineCommand({
 				const guild = inGuild(interaction);
 				const account = await requireAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
-				if (!pet?.petId) throw new UserFacingError("You do not have a pet yet.");
+				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
 				const species = findPet(pet.petId);
 				const cost = species?.feedCost ?? 50;
@@ -139,13 +134,19 @@ export default defineCommand({
 				const paid = await debitWallet(guild.id, interaction.user.id, cost);
 				if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
 
-				await setFields(guild.id, interaction.user.id, {
-					pet: { ...pet, hunger: 100, lastFed: new Date() },
-				});
+				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { hunger: 100, lastFed: new Date() }))) {
+					await adjustWallet(guild.id, interaction.user.id, cost);
+					throw new UserFacingError(GONE);
+				}
 
+				const hungry = petMeters(pet).hunger < QUESTS.careBelow;
+				const note = hungry ? progressNote(await recordProgress(guild.id, interaction.user.id, "feed")) : "";
 				await reply(interaction, {
 					embeds: [
-						successEmbed(`You fed ${pet.emoji ?? ""} **${pet.name ?? "your pet"}** for **${formatNumber(cost)}**.`),
+						successEmbed(
+							`You fed ${petLook(pet).emoji} **${petLook(pet).name}** for **${formatNumber(cost)}**.` +
+								(note === "" ? "" : `\n\n${note}`),
+						),
 					],
 				});
 			},
@@ -158,33 +159,25 @@ export default defineCommand({
 				const guild = inGuild(interaction);
 				const account = await requireAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
-				if (!pet?.petId) throw new UserFacingError("You do not have a pet yet.");
+				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
-				const species = findPet(pet.petId);
-				const happiness = Math.min(
-					100,
-					decayValue(pet.happiness, pet.lastWalked) + (species?.happinessBoost ?? 2) * 10,
-				);
+				const happiness = 100;
 
-				await setFields(guild.id, interaction.user.id, {
-					pet: { ...pet, happiness, lastWalked: new Date() },
-				});
+				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { happiness, lastWalked: new Date() }))) {
+					throw new UserFacingError(GONE);
+				}
 
+				const bored = petMeters(pet).happiness < QUESTS.careBelow;
+				const note = bored ? progressNote(await recordProgress(guild.id, interaction.user.id, "walk")) : "";
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`You took ${pet.emoji ?? ""} **${pet.name ?? "your pet"}** out. Happiness is now **${happiness}%**.`,
+							`You took ${petLook(pet).emoji} **${petLook(pet).name}** out. Happiness is now **${String(happiness)}%**.` +
+								(note === "" ? "" : `\n\n${note}`),
 						),
 					],
 				});
 			},
 		},
 	],
-
-	async run(interaction) {
-		await reply(interaction, {
-			content: "Pick a subcommand: `shop`, `view`, `feed`, `walk`, `rename` or `rehome`.",
-			flags: MessageFlags.Ephemeral,
-		});
-	},
 });

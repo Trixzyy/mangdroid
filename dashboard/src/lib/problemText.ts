@@ -29,7 +29,6 @@ const KEYS: Record<ProblemCode, TranslationKey> = {
 	"ticket.staffRole": "problem.ticketStaffRole",
 	"treasure.messageRange": "problem.treasureMessageRange",
 	"treasure.amountRange": "problem.treasureAmountRange",
-	"casino.betRange": "problem.casinoBetRange",
 	"roleMenu.channel": "problem.roleMenuChannel",
 	"roleMenu.title": "problem.roleMenuTitle",
 	"roleMenu.roles": "problem.roleMenuRoles",

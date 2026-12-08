@@ -14,6 +14,7 @@ import {
 	savingStateOf,
 	SELECT,
 	SettingRows,
+	Toggle,
 	Warning,
 } from "@/components/form";
 import {
@@ -27,7 +28,7 @@ import {
 	Skeleton,
 	Summary,
 } from "@/components/primitives";
-import { ACTION_LABELS, ACTION_ORDER, durationText, isCaseAction } from "@/features/cases/cases.utils";
+import { ACTION_LABELS, ACTION_ORDER, DM_LABELS, durationText, isCaseAction } from "@/features/cases/cases.utils";
 import { useCases, useCaseSettings, useUpdateCaseSettings } from "@/features/cases/useCases";
 import { NeedsPermissionPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -98,6 +99,15 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 					}}
 				/>
 				{settings.data.logChannelId !== null && !settings.data.canSend && <Warning>{t("cases.cannotSend")}</Warning>}
+				<Toggle
+					label={t("cases.outside")}
+					hint={t("cases.outsideHint")}
+					checked={settings.data.outside}
+					onChange={(outside) => {
+						update.mutate({ outside });
+					}}
+				/>
+				{settings.data.outside && !settings.data.canReadAudit && <Warning>{t("cases.outsideNoAudit")}</Warning>}
 				<Refusal error={update.error} />
 			</SettingRows>
 		</>
@@ -203,6 +213,8 @@ function CaseRow({ guildId, modCase }: { guildId: string; modCase: ModCase }): R
 					{modCase.number === null ? t("cases.earlier") : t("cases.number", { number: modCase.number })}
 				</span>
 				<Badge>{t(ACTION_LABELS[modCase.action])}</Badge>
+				{modCase.source === "discord" && <Badge>{t("cases.inDiscord")}</Badge>}
+				{modCase.source === "anti-nuke" && <Badge>{t("cases.byAntiNuke")}</Badge>}
 				<Link
 					to={`/guilds/${guildId}/members/${modCase.userId}`}
 					className="hover:text-accent text-sm font-medium transition-colors duration-150"
@@ -214,6 +226,7 @@ function CaseRow({ guildId, modCase }: { guildId: string; modCase: ModCase }): R
 			<p className="text-muted-foreground text-xs">
 				{t("cases.by", { name: personName(modCase.moderatorName, t), when: dateAndTime(modCase.at) })}
 				{modCase.durationMs !== null && ` · ${t("cases.for", { length: durationText(modCase.durationMs) })}`}
+				{modCase.dm !== null && ` · ${t(DM_LABELS[modCase.dm])}`}
 			</p>
 		</li>
 	);

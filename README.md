@@ -1,25 +1,17 @@
-<!--     ████████╗███████╗███████╗████████╗██╗███████╗██╗   ██╗
-         ╚══██╔══╝██╔════╝██╔════╝╚══██╔══╝██║██╔════╝╚██╗ ██╔╝
-            ██║   █████╗  ███████╗   ██║   ██║█████╗   ╚████╔╝
-            ██║   ██╔══╝  ╚════██║   ██║   ██║██╔══╝    ╚██╔╝
-            ██║   ███████╗███████║   ██║   ██║██║        ██║
-            ╚═╝   ╚══════╝╚══════╝   ╚═╝   ╚═╝╚═╝        ╚═╝    -->
-
-<img align="center" alt="Testify: the all-in-one Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png">
+<img align="center" alt="mangdroid: the all-in-one Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png">
 
 <p align="center">
-  <a href="https://github.com/Kkkermit/Testify/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kkkermit/Testify/ci.yml?style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
-  <a href="https://github.com/Kkkermit/Testify/releases"><img alt="Latest release" src="https://img.shields.io/github/package-json/v/Kkkermit/Testify?style=for-the-badge&label=release&color=8b5cf6"></a>
+  <a href="https://github.com/Trixzyy/mangdroid/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Trixzyy/mangdroid/ci.yml?style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/Trixzyy/mangdroid/releases"><img alt="Latest release" src="https://img.shields.io/github/package-json/v/Trixzyy/mangdroid?style=for-the-badge&label=release&color=8b5cf6"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge"></a>
-  <a href="https://github.com/Kkkermit/Testify/pkgs/container/testify"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
-  <a href="https://github.com/Kkkermit/Testify/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Kkkermit/Testify?style=for-the-badge&logo=github"></a>
-  <a href="https://discord.gg/xcMVwAVjSD"><img alt="Support server on Discord" src="https://img.shields.io/badge/support-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+  <a href="https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
+  <a href="https://discord.gg/mangospaws"><img alt="Support server on Discord" src="https://img.shields.io/badge/support-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
 </p>
 
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
 
 <p align="center">
-<strong>91 commands and 150 subcommands</strong> — moderation, economy, a casino, levelling, music, tickets, giveaways
+<strong>91 commands and 150 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
 and games — plus a web dashboard. Every command works as <code>/ban</code> <strong>and</strong> as
 <code>t?ban</code>, because underneath it is one command, not two copies. Self-hosted, MIT-licensed, and one
 <code>docker compose</code> command from running.
@@ -32,15 +24,12 @@ and games — plus a web dashboard. Every command works as <code>/ban</code> <st
   <a href="#️-the-web-dashboard"><strong>Dashboard</strong></a> ·
   <a href="docs/README.md"><strong>Docs</strong></a> ·
   <a href="docs/articles/README.md"><strong>How it works</strong></a> ·
-  <a href="https://discord.gg/xcMVwAVjSD"><strong>Support</strong></a>
+  <a href="https://discord.gg/mangospaws"><strong>Support</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://discord.com/oauth2/authorize?client_id=1211784897627168778&permissions=1374821936374&scope=bot+applications.commands"><img alt="Invite Testify to your server" src="https://img.shields.io/badge/Invite_Testify-to_your_server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://buymeacoffee.com/kkermit"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy_me_a_coffee-support_the_project-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+  <a href="https://discord.com/oauth2/authorize?client_id=1570841136975712276&permissions=1374821936374&scope=bot+applications.commands"><img alt="Invite mangdroid to your server" src="https://img.shields.io/badge/Invite_mangdroid-to_your_server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
 </p>
-
-<p align="center"><sub>⭐ If Testify saves you time, a star on GitHub is the easiest way to help other people find it.</sub></p>
 
 <details>
 <summary><strong>📑 Table of contents</strong></summary>
@@ -63,14 +52,9 @@ and games — plus a web dashboard. Every command works as <code>/ban</code> <st
 - [🩺 Troubleshooting](#-troubleshooting)
 - [📚 Documentation](#-documentation)
 - [🤝 Contributing](#-contributing)
-- [💛 Support](#-support)
 - [⚖️ License](#️-license)
 
 </details>
-
-> [!TIP]
-> ⭐ **If Testify is useful to you, or you have borrowed any of its code, please leave a star.** It tells us the
-> project is worth continuing.
 
 ---
 
@@ -87,7 +71,7 @@ The whole thing was rebuilt around the problems the old codebase actually had.
 | **Start-up**       | Command registration raced the login                                                   | Each step awaited in order; a malformed file names itself and stops the boot |
 | **Errors**         | Stack traces could reach chat                                                          | One error boundary — users get a plain apology, you get the full context     |
 | **Money**          | Read-modify-save, so balances could duplicate under load                               | Atomic database updates                                                      |
-| **Tests**          | A handful                                                                              | **About 4,200 tests** on Windows, Linux and macOS, with a 75% coverage floor |
+| **Tests**          | A handful                                                                              | **About 4,500 tests** on Windows, Linux and macOS, with a 75% coverage floor |
 | **Setup**          | Manual, including patching a file inside `node_modules`                                | `npm run setup`, and you are running                                         |
 | **Web**            | None                                                                                   | Its own website with the docs and the source, and an optional dashboard      |
 
@@ -110,33 +94,40 @@ Everything the old bot did is still here, apart from the integrations that neede
 - **Mod mail** — members write to staff by direct message, and each conversation is a thread
 - **Right-click actions** — warn or time out a member, report a message or put it on the starboard
 - **AutoMod** — Discord's own filters for words, spam, mentions and links
-- **Audit logging** — 18 event types, each switchable per server
-- **Tickets** — panels, claiming, locking and HTML transcripts
+- **Word filter** — slurs blocked in every server by default, plus profanity and a server's own words, with an optional matching Discord AutoMod rule
+- **Anti-nuke** — a watchdog that contains anybody mass-banning, deleting channels or adding bots, a server-wide alarm, a health check and one-press undo from hourly snapshots
+- **Staff levels** — limits per person, actions that need a second staff member's approval, and suspensions
+- **Cases for moderation done outside the bot**, read from Discord's audit log
+- **Audit logging** — every event type switchable per server, with attachments, stickers and voice messages named, a file of every bulk-deleted message, and optional short-lived copies of deleted pictures
+- **Tickets** — panels, claiming, locking, adding members or roles, and transcripts hosted on the bot's own site
 
 </td>
 <td width="50%" valign="top">
 
-### 💰 Economy and levelling
+### 💰 Economy
 
-- **Wallet and bank** — work, daily, beg, rob, heists and transfers
-- **Shop, inventory and pets** that need feeding and walking, and server roles for sale
-- **Per-server rates** for pay, the starting wallet, robbing, XP and its cooldown
+- **Wallet and bank** — work, daily, beg, rob, heists and transfers, with heist stakes held safely until they settle
+- **Gathering** — fish, hunt and scout with tools that wear out, then sell what you find
+- **Pets** with furry species that boost what you earn, gain perks and help on heists when they are cared for
+- **Quests, achievements and prestige**, three daily quests picked from what you can actually do
+- **Bounties** — pool money on a rich member and raid their bank as a crew, unless they hold a Vault Lock
+- **Shop, inventory and server roles for sale**
+- **Per-server rates** for pay, pace, passive income, gathering, pets, quests, the starting wallet, robbing, bounties, XP and its cooldown
+- **Every number written down** in [the economy guide](docs/economy.md), generated from the code
 - **Lottery and treasure drops** run by the server
 - **Leaderboards** by total, wallet or bank, for one server or every server
-- **Levelling** — XP, role rewards, boost roles and drawn rank cards
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### 🎰 Casino
+### 📈 Levelling
 
-- **Roulette** — a shared table anybody in the channel can bet on, on an animated single-zero wheel
-- **Blackjack** and **hi-lo** dealt on drawn card tables
-- **Slots** with spinning reels, plus **coinflip** and **dice**
-- The stake leaves the wallet first, so a restart never swallows a bet
-- Open it, close it, switch single games off and set bet limits per server
+- **XP for chatting**, with a cooldown and a rate each server sets
+- **Role rewards** handed out at the levels a server picks
+- **Boost roles** that earn XP faster, and channels or roles that earn none
+- **Drawn rank cards** and a levels leaderboard
 
 </td>
 <td valign="top">
@@ -203,15 +194,7 @@ come from the bot's own renderers — `npm run docs:images` redraws them with in
 </tr>
 <tr>
 <td align="center" valign="top"><img alt="The money leaderboard: the top ten with medals for the first three and the reader's own row outlined" src="docs/images/bot/leaderboard.png"><br><sub><b>/leaderboard</b> — the top ten, with your own row outlined</sub></td>
-<td align="center" valign="top"><img alt="A roulette wheel with the ball settled in 17" src="docs/images/bot/roulette-wheel.png" width="70%"><br><sub><b>Roulette</b> — the wheel, settled after the spin</sub><br><br><img alt="The roulette table: chips from four players in their own colours, and the last seven spins along the top" src="docs/images/bot/roulette-table.png"><br><sub>Everybody's chips, in their own colour</sub></td>
-</tr>
-<tr>
-<td align="center"><img alt="A blackjack table: the player has a natural blackjack against the dealer's 17" src="docs/images/bot/blackjack.png"><br><sub><b>Blackjack</b> — pays 3 to 2, dealer stands on 17</sub></td>
-<td align="center"><img alt="A hi-lo table: the current card, the cards called before it and the multiplier" src="docs/images/bot/hilo.png"><br><sub><b>Hi-lo</b> — call each card, cash out any time</sub></td>
-</tr>
-<tr>
-<td align="center"><img alt="A slot machine showing three sevens on the pay line" src="docs/images/bot/slots.png"><br><sub><b>Slots</b> — three reels, spun as an animation</sub></td>
-<td align="center"><img alt="Two dice showing six and four" src="docs/images/bot/dice.png"><br><sub><b>Dice</b> — under, over or exactly seven</sub></td>
+<td></td>
 </tr>
 </table>
 
@@ -249,7 +232,7 @@ same gates and run the same code; the dashboard is a third surface onto the same
 | 25.x             | ✅ Supported       | Works, but not what CI runs                  |
 
 > [!IMPORTANT]
-> Testify requires **Node 24.11 or newer**. If you are stuck on an older version, use
+> mangdroid requires **Node 24.11 or newer**. If you are stuck on an older version, use
 > [nvm](https://github.com/nvm-sh/nvm) — the repo ships a `.nvmrc`, so `nvm use` picks the right version
 > automatically.
 
@@ -269,8 +252,8 @@ Already have Node 24 and a MongoDB connection string? You are five commands away
 > token ever reaches somewhere public, reset it immediately in the Developer Portal.
 
 ```bash
-git clone https://github.com/Kkkermit/Testify.git
-cd Testify
+git clone https://github.com/Trixzyy/mangdroid.git
+cd mangdroid
 npm ci                   # installs exactly what the lockfile says
 npm run setup -- --dev   # asks for your token, client ID, owner ID and database URL
 npm run dev              # starts the bot, restarting whenever you save a file
@@ -318,7 +301,7 @@ and `npm start`. No token or database yet? The next section walks through both f
 <details open>
 <summary><strong>4. Get a database</strong></summary>
 
-Testify keeps everything in MongoDB 7.0 or newer. The free tier is plenty.
+mangdroid keeps everything in MongoDB 7.0 or newer. The free tier is plenty.
 
 1. Sign up at [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register).
 2. Create a **free M0 cluster**.
@@ -341,24 +324,31 @@ It asks for each value, checks it as you type, and writes the file for you. Requ
 will not let you skip them. Prefer doing it by hand? Copy `.env.development.example` to `.env.development` (or
 `.env.example` to `.env`) and fill it in.
 
-| Variable                     | Required | What it is                                                                                       |
-| ---------------------------- | :------: | ------------------------------------------------------------------------------------------------ |
-| `DISCORD_TOKEN`              |    ✅    | The token from step 2                                                                            |
-| `DISCORD_CLIENT_ID`          |    ✅    | **General Information → Application ID** in the Developer Portal                                 |
-| `DISCORD_OWNER_IDS`          |    ✅    | Your Discord user ID. Comma-separate for several owners                                          |
-| `MONGODB_URI`                |    ✅    | The connection string from step 4                                                                |
-| `DISCORD_DEV_GUILD_ID`       |    —     | A test server ID. Commands register there only, so a half-built one stays off every other server |
-| `LOG_LEVEL`                  |    —     | `trace`, `debug`, `info` (default), `warn`, `error` or `fatal`                                   |
-| `DISABLED_FEATURES`          |    —     | Features to run without, such as `music,casino`. [Which ones](#-switching-features-off)          |
-| `CHANNEL_ERROR_LOG`          |    —     | Where command failures are reported, each with a reference the user is also given                |
-| `CHANNEL_GUILD_LOG`          |    —     | Where server joins and leaves are reported                                                       |
-| `CHANNEL_DM_LOG`             |    —     | Where DMs to the bot are logged, with a button to reply as the bot                               |
-| `CHANNEL_SLASH_COMMAND_LOG`  |    —     | Where every slash command is logged: which one, by whom, where, and whether it worked            |
-| `CHANNEL_PREFIX_COMMAND_LOG` |    —     | The same for every prefix command                                                                |
-| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/bug-report` lands                                                                        |
-| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/suggest` lands                                                                           |
-| `CHANNEL_EVAL_LOG`           |    —     | Every `/eval` run with its code, and anyone else trying an owner command. Else the error channel |
-| `SUPPORT_AI_API_KEY`         |    —     | Lets `/ask` use Claude to pick the right help article. Without it, search alone answers          |
+| Variable                     | Required | What it is                                                                                            |
+| ---------------------------- | :------: | ----------------------------------------------------------------------------------------------------- |
+| `DISCORD_TOKEN`              |    ✅    | The token from step 2                                                                                 |
+| `DISCORD_CLIENT_ID`          |    ✅    | **General Information → Application ID** in the Developer Portal                                      |
+| `DISCORD_OWNER_IDS`          |    ✅    | Your Discord user ID. Comma-separate for several owners                                               |
+| `MONGODB_URI`                |    ✅    | The connection string from step 4                                                                     |
+| `DISCORD_DEV_GUILD_ID`       |    —     | A test server ID. Commands register there only, so a half-built one stays off every other server      |
+| `LOG_LEVEL`                  |    —     | `trace`, `debug`, `info` (default), `warn`, `error` or `fatal`                                        |
+| `DISABLED_FEATURES`          |    —     | Features to run without, such as `music,lottery`. [Which ones](#-switching-features-off)              |
+| `CHANNEL_ERROR_LOG`          |    —     | Where command failures are reported, each with a reference the user is also given                     |
+| `CHANNEL_GUILD_LOG`          |    —     | Where server joins and leaves are reported                                                            |
+| `CHANNEL_DM_LOG`             |    —     | Where DMs to the bot are logged, with a button to reply as the bot                                    |
+| `CHANNEL_SLASH_COMMAND_LOG`  |    —     | Where every slash command is logged: which one, by whom, where, and whether it worked                 |
+| `CHANNEL_PREFIX_COMMAND_LOG` |    —     | The same for every prefix command                                                                     |
+| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/bug-report` lands                                                                             |
+| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/suggest` lands                                                                                |
+| `CHANNEL_EVAL_LOG`           |    —     | Every `/eval` run with its code, and anyone else trying an owner command. Else the error channel      |
+| `SUPPORT_AI_API_KEY`         |    —     | Lets `/ask` use Claude to pick the right help article. Without it, search alone answers               |
+| `SHARDLENS_MONGODB`          |    —     | `true` runs [Shardlens](docs/analytics.md) analytics inside the bot, kept in its own MongoDB          |
+| `SHARDLENS_PORT`             |    —     | Where that collector answers the owner console, on the bot's machine only. Blank is 8080              |
+| `SHARDLENS_AUDIT_KEY`        |    —     | For who ran what inside the bot: `openssl rand -base64 32`. Keep a copy of it                         |
+| `SHARDLENS_URL`              |    —     | Or a collector you run elsewhere, for a bigger bot. Ignored while `SHARDLENS_MONGODB` is true         |
+| `SHARDLENS_INGEST_KEY`       |    —     | That collector's ingest key, `slk_ingest_…`, from the `bot.env` its `init` writes. Never its read key |
+| `SHARDLENS_READ_KEY`         |    —     | Its read key, `slk_read_…`, for the owner console's usage. Kept by the bot, never sent to a browser   |
+| `SHARDLENS_ACTIVITY_KEY`     |    —     | Its activity key, `slk_activity_…`, for who ran what in the owner console. Collector 1.2+, audit mode |
 
 Leave any optional value blank and that feature simply stays off. Nothing breaks. The music and dashboard
 variables are covered in their own sections below.
@@ -405,7 +395,7 @@ If one is missing, `/music status` says which, and:
 npm run music:setup
 ```
 
-fetches yt-dlp into `bin/`. Testify looks in `MUSIC_YTDLP_PATH` / `MUSIC_FFMPEG_PATH`, then your `PATH`, then the
+fetches yt-dlp into `bin/`. mangdroid looks in `MUSIC_YTDLP_PATH` / `MUSIC_FFMPEG_PATH`, then your `PATH`, then the
 npm package, then `bin/` — and for yt-dlp **the newest copy that runs wins**, wherever it lives, because a stale
 extractor is the commonest way music breaks. Set the variables only to force a specific build.
 
@@ -442,7 +432,7 @@ lives in a named volume and survives a restart. FFmpeg and yt-dlp are installed 
 nothing to configure — on Railway too.
 
 **Or skip the build.** Every release is published for `amd64` and `arm64` as
-[`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify):
+[`ghcr.io/trixzyy/mangdroid`](https://github.com/Trixzyy/mangdroid/pkgs/container/mangdroid):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.image.yml up -d
@@ -495,21 +485,20 @@ generated list.
 | 📈 Levelling  |     2     | Rank cards and the levelling settings                                        |
 | 💬 Feedback   |     2     | Suggestions and bug reports                                                  |
 | 🎵 Music      |     2     | Play by link or search, queue, loop, shuffle, skip, volume, DJ roles         |
-| 🎰 Casino     |     1     | Roulette, blackjack, slots, hi-lo, coinflip, dice, stats, bet limits         |
 | 🎯 Games      |     1     | Guess the number, Pokémon, fast type, RPS, 8ball                             |
 | 🎁 Giveaways  |     1     | Start, end, reroll, delete                                                   |
 | 🎫 Tickets    |     1     | Setup, status, disable                                                       |
 
-Some categories look small but hold a lot: `/casino`, `/game`, `/fun` and `/lookup` group many subcommands
+Some categories look small but hold a lot: `/game`, `/fun` and `/lookup` group many subcommands
 under one parent, which is how the bot stays under Discord's hard limit of 100 top-level commands.
 
 ## 🔌 Switching features off
 
-Not every server wants a casino. Set `DISABLED_FEATURES` to the features you want to run without, separated by
+Not every server wants music or a lottery. Set `DISABLED_FEATURES` to the features you want to run without, separated by
 commas, and restart:
 
 ```ini
-DISABLED_FEATURES=music,casino
+DISABLED_FEATURES=music,lottery
 ```
 
 An off feature is gone everywhere, not just refused. Its commands leave Discord's slash menu, `/help`, the prefix and
@@ -522,7 +511,6 @@ feature is off.
 | ------------ | ----------------------------------------------------------------- |
 | `music`      | `/play`, `/music` and their panel                                 |
 | `economy`    | Wallets, work, the shop, pets, heists and the money leaderboard   |
-| `casino`     | `/casino` and its six games                                       |
 | `lottery`    | `/lottery` and its draws                                          |
 | `treasure`   | Random money drops in chat                                        |
 | `levelling`  | XP, `/rank`, level rewards and the levels leaderboard             |
@@ -538,13 +526,32 @@ feature is off.
 | `birthdays`  | `/birthday` and its posts                                         |
 | `invites`    | Invite tracking                                                   |
 
-Casino, lottery and treasure take their money from the economy, so switching `economy` off switches them off as well,
+The lottery and treasure take their money from the economy, so switching `economy` off switches them off as well,
 and the start-up log says so. A misspelt name stops the bot at start-up with the list of real ones. Nothing is
 deleted: what a server set up is still in the database when the feature comes back on.
 
 Each feature is declared once, in [`shared/src/botFeatures.ts`](shared/src/botFeatures.ts), with every command,
 button, event, job, route, screen and help article it owns. The test suite checks that declaration against the bot, so
 a new part that belongs to a feature has to be listed there.
+
+## 🎨 Making it your own
+
+The bot takes its name and picture from your Discord application, so renaming it is done in the Developer Portal.
+Your links, who runs your copy and the default prefix go in `testify.config.json`, beside `.env` — copy
+`testify.config.example.json`, or answer "Make it your own?" at the end of `npm run setup`:
+
+```json
+{
+	"$schema": "./testify.config.schema.json",
+	"repository": "https://github.com/you/your-fork",
+	"supportServer": null,
+	"operator": { "name": "Your name", "contact": "privacy@example.com" },
+	"defaultPrefix": "!"
+}
+```
+
+Every key is optional, and nothing in it is secret. [Make it your own](docs/customising.md) covers each setting,
+what takes code, the message the bot sends whoever adds it to a server, and how to keep a fork up to date.
 
 ## 🛠️ Adding your own command
 
@@ -607,7 +614,7 @@ With the dashboard on, the landing page's main button signs you in, and one addr
 
 ## 🖥️ The web dashboard
 
-Testify ships an optional web dashboard with **a screen for nearly everything the bot does**, signed in with
+mangdroid ships an optional web dashboard with **a screen for nearly everything the bot does**, signed in with
 Discord and served **from inside the bot process** — no second service to deploy and no API key to manage.
 
 > [!NOTE]
@@ -641,15 +648,15 @@ Sign out and Delete my data.
 <td valign="top"><img alt="The status page: uptime, response times, 30 days of heartbeats and the services the bot depends on" src="docs/dashboard/screenshots/status.png"><br><sub><b>Status</b> — 30 days of uptime, and every service it relies on</sub></td>
 </tr>
 <tr>
-<td valign="top"><img alt="Casino settings: the casino switch, a switch per game and the bet limits" src="docs/dashboard/screenshots/casino.png"><br><sub><b>Casino</b> — open it, switch games off, set bet limits</sub></td>
 <td valign="top"><img alt="Server settings as rows, each setting's name beside its control" src="docs/dashboard/screenshots/settings.png"><br><sub><b>Settings</b> — the switches with no screen of their own</sub></td>
+<td></td>
 </tr>
 <tr>
 <td valign="top"><img alt="The help page: ask a question, first steps and what each section is for" src="docs/dashboard/screenshots/help.png"><br><sub><b>Help</b> — answers from written articles, nothing made up</sub></td>
 <td valign="top"><img alt="The appearance screen: theme, twelve accents and a colour of your own" src="docs/dashboard/screenshots/appearance.png"><br><sub><b>Appearance</b> — theme, an accent or your own colour, motion and language</sub></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img alt="The owner console's usage tab" src="docs/dashboard/screenshots/owner-console.png" width="80%"><br><sub><b>Owner console</b> — usage by command and server, and who ran what for 30 days; visible only to the bot's owners</sub></td>
+<td colspan="2" align="center"><img alt="The owner console's usage tab" src="docs/dashboard/screenshots/owner-console.png" width="80%"><br><sub><b>Owner console</b> — usage by command and server, read from Shardlens; visible only to the bot's owners</sub></td>
 </tr>
 </table>
 
@@ -719,6 +726,7 @@ dashboard is in [`docs/dashboard/guide.md`](docs/dashboard/guide.md).
 | `npm run format`            | Formats everything with Prettier                                      |
 | `npm run commit`            | Guided commit message in the project's format                         |
 | `npm run docs:commands`     | Regenerates `docs/commands.md` from the real commands                 |
+| `npm run docs:economy`      | Regenerates `docs/economy.md` from the economy's numbers              |
 | `npm run docs:images`       | Redraws the card images in this README from the bot's renderers       |
 | `npm run music:setup`       | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there       |
 | `npm run secret`            | Generates a dashboard session secret (`-- --write` puts it in `.env`) |
@@ -839,9 +847,9 @@ enough — treat anything ever pushed to GitHub as public forever.
 </details>
 
 <details>
-<summary><strong>Can I run it without music, the casino or the economy?</strong></summary>
+<summary><strong>Can I run it without music, the lottery or the economy?</strong></summary>
 
-Yes. Name them in `DISABLED_FEATURES`, for example `DISABLED_FEATURES=music,casino`, and restart. They vanish from
+Yes. Name them in `DISABLED_FEATURES`, for example `DISABLED_FEATURES=music,lottery`, and restart. They vanish from
 Discord's menu, `/help`, the dashboard and the docs. [Switching features off](#-switching-features-off) lists every
 feature that can go.
 
@@ -862,24 +870,25 @@ The colours and links live in `src/config/theme.ts`.
 
 ## 🩺 Troubleshooting
 
-| Symptom                                          | Fix                                                                                                  |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `Your .env file needs attention`                 | The message lists exactly which values are wrong. Optional ones can be left blank                    |
-| `querySrv ECONNREFUSED`                          | Your DNS cannot resolve the Atlas address. Try another network, or use the non-SRV connection string |
-| `MongoServerError: bad auth`                     | Wrong database password, or `<password>` was left in the connection string                           |
-| `Maximum number of application commands reached` | You are over Discord's limit of 100. Group commands under a shared parent — the error explains how   |
-| `Used disallowed intents`                        | Turn the privileged intents on in the Developer Portal                                               |
-| `EBADENGINE` during install                      | Your Node is older than 24.11. Run `nvm use`                                                         |
-| Cards render with no text on them                | You are in a container without fonts — use this repository's `Dockerfile`                            |
-| `Sign in to confirm you're not a bot`            | YouTube is refusing the host. Update yt-dlp, or set `/play` to SoundCloud only                       |
+| Symptom                                          | Fix                                                                                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `Your .env file needs attention`                 | The message lists exactly which values are wrong. Optional ones can be left blank                       |
+| `querySrv ECONNREFUSED`                          | Your DNS cannot resolve the Atlas address. Try another network, or use the non-SRV connection string    |
+| `MongoServerError: bad auth`                     | Wrong database password, or `<password>` was left in the connection string                              |
+| `Maximum number of application commands reached` | You are over Discord's limit of 100. Group commands under a shared parent — the error explains how      |
+| `Used disallowed intents`                        | Turn the privileged intents on in the Developer Portal                                                  |
+| `EBADENGINE` during install                      | Your Node is older than 24.11. Run `nvm use`                                                            |
+| Cards render with no text on them                | You are in a container without fonts — use this repository's `Dockerfile`                               |
+| `Sign in to confirm you're not a bot`            | YouTube is refusing the host. Update yt-dlp, or set `/play` to SoundCloud only                          |
+| `ECANCELED`, or the dev bot restarts on its own  | The project is in a synced folder, such as an iCloud Desktop. Move it, or rename it to end in `.nosync` |
 
-Still stuck? [Ask in Discord](https://discord.gg/xcMVwAVjSD) or
-[open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).
+Still stuck? [Ask in Discord](https://discord.gg/mangospaws) or
+[open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose).
 
 ## 📚 Documentation
 
 Everything written down lives in [`docs/`](docs/README.md), which has an index pointing at the right file for
-what you are doing. The [wiki](https://github.com/Kkkermit/Testify/wiki) is a map of all of it: where to start, the
+what you are doing. The [wiki](https://github.com/Trixzyy/mangdroid/wiki) is a map of all of it: where to start, the
 dashboard's screens, and where each thing lives.
 
 | Document                                                | For                                                      |
@@ -906,29 +915,9 @@ npm run commit    # guided commit message in the project's format
 [`docs/contributing.md`](docs/contributing.md) has the full guide. New logic needs a test — the suite has a 75%
 coverage floor, and CI enforces it on every push.
 
-<p align="center">
-  <a href="https://github.com/Kkkermit/Testify/graphs/contributors">
-    <img alt="Everybody who has contributed to Testify" src="https://contrib.rocks/image?repo=Kkkermit/Testify" />
-  </a>
-  <br><sub>Thank you to everybody who has contributed to Testify.</sub>
-</p>
-
-## 💛 Support
-
-Join us on [Discord](https://discord.gg/xcMVwAVjSD) for help, questions, or just to say hello. If Testify has been
-useful to you, a [coffee](https://buymeacoffee.com/kkermit) keeps it going.
-
-<div align="center">
- <a href="https://www.star-history.com/#Kkkermit/Testify&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
-    <img alt="Star history chart" src="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
-  </picture>
- </a>
-</div>
-
 ## ⚖️ License
+
+mangdroid is built on [Testify](https://github.com/Kkkermit/Testify), the open-source bot by Kkermit.
 
 Copyright (c) 2024-2026 Kkermit (Kkermit on Discord, [Kkkermit](https://github.com/Kkkermit) on GitHub).
 

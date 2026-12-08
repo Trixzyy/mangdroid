@@ -5,6 +5,7 @@ export default defineContextMenu({
 	name: "Warn",
 	description: "Warns a member, with the reason typed in a form, exactly as `/warn create` does.",
 	type: "user",
+	defer: false,
 	...WARN_MENU,
 
 	async run(interaction) {

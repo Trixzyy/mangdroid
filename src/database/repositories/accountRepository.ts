@@ -1,13 +1,14 @@
+import mongoose from "mongoose";
 import { AfkStatus } from "@database/models/afk.schema";
+import { AntiNukeSettingsConfig } from "@database/models/antiNuke.schema";
+import { AntiNukeIncidentModel } from "@database/models/antiNukeIncident.schema";
+import { AntiNukeSnapshotModel } from "@database/models/antiNukeSnapshot.schema";
 import { Appeal, AppealSettingsConfig } from "@database/models/appeal.schema";
 import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
 import { BotSettingsConfig } from "@database/models/botSettings.schema";
 import { FixedStats } from "@database/models/botStats.schema";
-import { CasinoHand } from "@database/models/casinoHand.schema";
-import { CasinoSettingsConfig } from "@database/models/casinoSettings.schema";
-import { CasinoStats } from "@database/models/casinoStats.schema";
-import { CommandRuns } from "@database/models/commandRuns.schema";
+import { Bounty } from "@database/models/bounty.schema";
 import { CommandToggleConfig } from "@database/models/commandToggles.schema";
 import { Counting } from "@database/models/counting.schema";
 import { DashboardAccess } from "@database/models/dashboardAccess.schema";
@@ -16,6 +17,7 @@ import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
 import { Giveaway } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
+import { Heist } from "@database/models/heist.schema";
 import { Idea, IdeaSettingsConfig } from "@database/models/idea.schema";
 import { MemberDays, MemberMoves } from "@database/models/insights.schema";
 import { InviteJoin, InviteSettingsConfig } from "@database/models/invite.schema";
@@ -30,18 +32,23 @@ import { Profile } from "@database/models/profile.schema";
 import { RaidSettingsConfig } from "@database/models/raid.schema";
 import { Reminder } from "@database/models/reminder.schema";
 import { RoleMenu } from "@database/models/roleMenu.schema";
-import { RouletteRound } from "@database/models/rouletteRound.schema";
 import { ScheduledPost } from "@database/models/scheduledMessage.schema";
 import { ShopRoleEntry } from "@database/models/shopRole.schema";
+import { StaffSettingsConfig } from "@database/models/staff.schema";
+import { StaffRequestModel } from "@database/models/staffRequest.schema";
+import { StaffSuspensionModel } from "@database/models/staffSuspension.schema";
 import { StarboardSettingsConfig, StarPost } from "@database/models/starboard.schema";
 import { TempChannel, TempVoiceSettingsConfig } from "@database/models/tempVoice.schema";
 import { Ticket } from "@database/models/tickets.schema";
 import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
+import { WordFilterConfig } from "@database/models/wordFilter.schema";
+import { dropBountiesOn } from "@database/repositories/bountyRepository";
+import { eraseRetiredCasino } from "@database/repositories/retiredCasinoRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
-/** `delete` drops the record, `remove` takes the id off a list, `anonymise` swaps it for `DELETED_USER_ID`. */
+/** `delete` drops the record, `remove` takes the id off a list, `anonymise` swaps it for `DELETED_USER_ID` or null. */
 type Erasure = "delete" | "remove" | "anonymise" | "keep";
 
 /**
@@ -50,6 +57,8 @@ type Erasure = "delete" | "remove" | "anonymise" | "keep";
  */
 export const ERASURE = {
 	afk: { userId: "delete" },
+	// Their own instruction not to be counted, which deleting the rest must not undo.
+	analyticsoptouts: { userId: "keep" },
 	appeals: { userId: "delete", decidedBy: "anonymise" },
 	appealsettings: { updatedBy: "anonymise" },
 	autoresponders: { updatedBy: "anonymise" },
@@ -58,10 +67,6 @@ export const ERASURE = {
 	blacklist: { userId: "keep" },
 	botnotices: { authorId: "anonymise" },
 	botsettings: { updatedBy: "anonymise" },
-	casinohands: { userId: "delete" },
-	casinosettings: { updatedBy: "anonymise" },
-	casinostats: { userId: "delete" },
-	commandrun: { userId: "delete" },
 	commandtoggles: { updatedBy: "anonymise" },
 	countingSchema: { lastUserId: "anonymise" },
 	dashboardaccess: { userId: "delete", addedBy: "anonymise" },
@@ -69,6 +74,15 @@ export const ERASURE = {
 	dashboardsession: { userId: "delete" },
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
+	heists: { leaderId: "anonymise", "crew.userId": "remove" },
+	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
+	bounties: {
+		targetId: "delete",
+		"posters.userId": "remove",
+		"raid.leaderId": "anonymise",
+		"raid.crew.userId": "remove",
+		"raid.posters.userId": "remove",
+	},
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
 	goodbyesettings: { updatedBy: "anonymise" },
 	guildChannelSchema: { userId: "anonymise" },
@@ -92,11 +106,17 @@ export const ERASURE = {
 	noticereaders: { userId: "delete" },
 	Profile: { userId: "delete" },
 	raidsettings: { updatedBy: "anonymise" },
+	antinukeincidents: { executorId: "keep", "items.targetId": "keep", undoneBy: "anonymise" },
+	antinukesettings: { updatedBy: "anonymise", trustedUserIds: "remove" },
+	antinukesnapshots: { "holders.memberIds": "remove" },
+	staffrequests: { requesterId: "delete", decidedBy: "anonymise" },
+	staffsettings: { updatedBy: "anonymise" },
+	staffsuspensions: { userId: "keep", liftedBy: "anonymise" },
 	reminders: { userId: "delete" },
+	servertheme: { updatedBy: "anonymise" },
 	servertuning: { updatedBy: "anonymise" },
 	shoproles: { updatedBy: "anonymise" },
 	rolemenus: { updatedBy: "anonymise" },
-	rouletterounds: { hostId: "anonymise", players: "remove" },
 	scheduledmessages: { updatedBy: "anonymise" },
 	SoftbanEntry: { userId: "keep", moderatorId: "anonymise" },
 	starboardsettings: { updatedBy: "anonymise" },
@@ -104,13 +124,19 @@ export const ERASURE = {
 	tempvoicechannels: { ownerId: "anonymise" },
 	tempvoicesettings: { updatedBy: "anonymise" },
 	Ticket: { ownerId: "anonymise", memberIds: "remove", claimedById: "anonymise" },
+	// A closed ticket is the server's record, chosen by its owner: Delete my data leaves it for its retention period.
+	tickettranscripts: { ownerId: "keep", memberIds: "keep", closedById: "keep" },
 	TreasureConfig: { createdBy: "anonymise", lastModifiedBy: "anonymise" },
 	UserLevel: { userId: "delete" },
 	verify: { verifiedIds: "remove" },
 	verifyusers: { userId: "delete" },
 	warnpunishments: { lastModifiedBy: "anonymise" },
+	wordfiltersettings: { updatedBy: "anonymise" },
 	warnTutorial: { userId: "keep", "warnings.executorId": "anonymise", "warnings.edits.editedById": "anonymise" },
 } as const satisfies Record<string, Record<string, Erasure>>;
+
+/** An earlier release's who-ran-what log, which its own index empties within 30 days; until then, theirs goes too. */
+const OLD_RUN_LOG = "commandruns";
 
 /** An idea or an appeal the person wrote, whose post in Discord carries their words. */
 interface ErasedPost {
@@ -128,15 +154,17 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Idea.find({ authorId: userId }, { channelId: 1, messageId: 1 }).lean<Place>().exec(),
 		Appeal.find({ userId }, { channelId: 1, messageId: 1 }).lean<Place>().exec(),
 	]);
+	// Before anything else, so the money in a pot on them goes back to accounts that still exist.
+	await dropBountiesOn(userId);
 
 	await Promise.all([
 		AfkStatus.deleteMany({ userId }).exec(),
 		Appeal.deleteMany({ userId }).exec(),
+		StaffRequestModel.deleteMany({ requesterId: userId }).exec(),
 		SharedBirthday.deleteMany({ userId }).exec(),
-		CasinoHand.deleteMany({ userId }).exec(),
-		CasinoStats.deleteMany({ userId }).exec(),
+		eraseRetiredCasino(userId, gone, name),
 		DashboardAccess.deleteMany({ userId }).exec(),
-		CommandRuns.deleteMany({ userId }).exec(),
+		mongoose.connection.db?.collection(OLD_RUN_LOG).deleteMany({ userId }),
 		DashboardSessions.deleteMany({ userId }).exec(),
 		DmLog.deleteMany({ authorId: userId }).exec(),
 		Economy.deleteMany({ userId }).exec(),
@@ -159,6 +187,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		).exec(),
 		Idea.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
 		Appeal.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
+		StaffRequestModel.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
+		StaffSuspensionModel.updateMany({ liftedBy: userId }, { $set: { liftedBy: null } }).exec(),
 		ModmailThread.updateMany({ closedBy: userId }, { $set: { closedBy: null } }).exec(),
 		InviteJoin.updateMany({ inviterId: userId }, { $set: { inviterId: gone, inviterName: name } }).exec(),
 		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } }).exec(),
@@ -196,17 +226,17 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		VerifyConfig.updateMany({ verifiedIds: userId }, { $pull: { verifiedIds: userId } }).exec(),
 		Giveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
 		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
-		RouletteRound.updateMany({ hostId: userId }, { $set: { hostId: gone, hostName: name } }).exec(),
-		RouletteRound.updateMany(
-			{ [`players.${userId}`]: { $exists: true } },
-			{ $unset: { [`players.${userId}`]: 1 } },
-		).exec(),
+		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
+		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),
+		Bounty.updateMany({ "posters.userId": userId }, { $pull: { posters: { userId } } }).exec(),
+		Bounty.updateMany({ "raid.leaderId": userId }, { $set: { "raid.leaderId": gone } }).exec(),
+		Bounty.updateMany({ "raid.crew.userId": userId }, { $pull: { "raid.crew": { userId } } }).exec(),
+		Bounty.updateMany({ "raid.posters.userId": userId }, { $pull: { "raid.posters": { userId } } }).exec(),
 
 		AppealSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		AutoResponderEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		BirthdaySettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		BotSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
-		CasinoSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		CommandToggleConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		GoodbyeSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		IdeaSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
@@ -215,11 +245,23 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		ModmailSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		MusicSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		RaidSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		StaffSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		AntiNukeSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		AntiNukeSettingsConfig.updateMany({ trustedUserIds: userId }, { $pull: { trustedUserIds: userId } }).exec(),
+		AntiNukeIncidentModel.updateMany(
+			{ undoneBy: userId },
+			{ $set: { undoneBy: null, undoneByName: DELETED_USER_NAME } },
+		).exec(),
+		AntiNukeSnapshotModel.updateMany(
+			{ "holders.memberIds": userId },
+			{ $pull: { "holders.$[].memberIds": userId } },
+		).exec(),
 		RoleMenu.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ScheduledPost.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		StarboardSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		TempVoiceSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		TuningConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		WordFilterConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ShopRoleEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 	]);
 

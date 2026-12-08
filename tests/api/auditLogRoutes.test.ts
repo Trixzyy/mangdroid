@@ -4,14 +4,27 @@ import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { auditLog } from "@api/routes/auditLog";
 import { type TestifyClient } from "@core/client";
-import { getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
+import {
+	getAuditLogConfig,
+	getAuditMedia,
+	setAuditLogConfig,
+	setAuditMedia,
+} from "@database/repositories/auditLogRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
-import { AUDIT_EVENTS, type AuditLogConfigResponse } from "@testify/shared";
+import { MediaCache } from "@lib/moderation/mediaCache.util";
+import {
+	AUDIT_EVENTS,
+	AUDIT_MEDIA_DEFAULTS,
+	type AuditLogConfigResponse,
+	type AuditMediaResponse,
+} from "@testify/shared";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({
 	disableAuditLog: jest.fn(() => Promise.resolve(true)),
 	getAuditLogConfig: jest.fn(() => Promise.resolve(null)),
 	setAuditLogConfig: jest.fn(() => Promise.resolve({})),
+	getAuditMedia: jest.fn(() => Promise.resolve(null)),
+	setAuditMedia: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 
@@ -22,10 +35,12 @@ const CHANNEL = "400000000000000001";
 const stored = jest.mocked(getAuditLogConfig);
 const saved = jest.mocked(setAuditLogConfig);
 const audited = jest.mocked(recordAudit);
+const media = new MediaCache(1_000, 1_000);
 
 function app(): Hono<ApiBindings> {
-	const guild = { id: GUILD, name: "Test Server" };
+	const guild = { id: GUILD, name: "Test Server", premiumTier: 2 };
 	const client = {
+		auditMedia: media,
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
 		isOwner: (id: string) => id === OWNER,
 		logger: { error: jest.fn() },
@@ -39,8 +54,8 @@ function app(): Hono<ApiBindings> {
 	return instance;
 }
 
-async function send(method: string, body?: unknown): Promise<Response> {
-	return app().request(`/guilds/${GUILD}/audit-log`, {
+async function send(method: string, body?: unknown, path = ""): Promise<Response> {
+	return app().request(`/guilds/${GUILD}/audit-log${path}`, {
 		method,
 		headers: { "content-type": "application/json" },
 		...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -129,5 +144,61 @@ describe("saving the configuration", () => {
 		expect(audited).toHaveBeenCalledWith(
 			expect.objectContaining({ action: "audit-log.update", summary: "Turned audit logging off" }),
 		);
+	});
+});
+
+describe("media copies", () => {
+	const on = { ...AUDIT_MEDIA_DEFAULTS, enabled: true };
+
+	it("says copies need an audit log first, and what the server can post", async () => {
+		const answer = (await (await send("GET", undefined, "/media")).json()) as AuditMediaResponse;
+
+		expect(answer).toEqual({ available: false, media: AUDIT_MEDIA_DEFAULTS, uploadMb: 50, hostAllows: true });
+	});
+
+	it("refuses to turn copies on in a server with no audit log", async () => {
+		const response = await send("PUT", on, "/media");
+
+		expect(response.status).toBe(400);
+		expect(setAuditMedia).not.toHaveBeenCalled();
+	});
+
+	it("saves the settings and records the change", async () => {
+		jest.mocked(getAuditMedia).mockResolvedValueOnce(AUDIT_MEDIA_DEFAULTS).mockResolvedValueOnce(on);
+		jest.mocked(setAuditMedia).mockResolvedValue(on);
+
+		const response = await send("PUT", { ...on, kinds: ["image", "image"] }, "/media");
+
+		expect(response.status).toBe(200);
+		expect(setAuditMedia).toHaveBeenCalledWith(GUILD, { ...on, kinds: ["image"] });
+		expect(audited).toHaveBeenCalledWith(
+			expect.objectContaining({ action: "audit-log.media", summary: "Turned on media copies in the audit log" }),
+		);
+	});
+
+	/** Only the offered sizes and times, so a request cannot ask for an hour's worth of 500 MB files. */
+	it("refuses a size or a time no list offers, and a field it does not know", async () => {
+		jest.mocked(getAuditMedia).mockResolvedValue(AUDIT_MEDIA_DEFAULTS);
+
+		expect((await send("PUT", { ...on, maxMb: 500 }, "/media")).status).toBe(400);
+		expect((await send("PUT", { ...on, keepMinutes: 10_000 }, "/media")).status).toBe(400);
+		expect((await send("PUT", { ...on, kinds: [] }, "/media")).status).toBe(400);
+		expect((await send("PUT", { ...on, extra: true }, "/media")).status).toBe(400);
+		expect(setAuditMedia).not.toHaveBeenCalled();
+	});
+
+	/** Turning the log off leaves nothing held for it. */
+	it("drops held copies when audit logging is turned off", async () => {
+		media.hold("1", {
+			guildId: GUILD,
+			authorId: "2",
+			adultOnly: false,
+			files: [{ attachmentId: "3", name: "a.png", data: Buffer.alloc(10), spoiler: false }],
+			expiresAt: Date.now() + 60_000,
+		});
+
+		await send("PUT", { enabled: false, channelId: null, events: [] });
+
+		expect(media.take("1")).toBeNull();
 	});
 });

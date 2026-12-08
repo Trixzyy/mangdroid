@@ -15,6 +15,7 @@ import {
 	botStatsSettings,
 	memberCounts,
 	openTickets,
+	transcriptList,
 	scheduledMessageList,
 	stickyList,
 	tempVoiceSettings,
@@ -31,18 +32,22 @@ import {
 	starboardSettings,
 	welcomeConfig,
 } from "@/test/fixtures/community";
-import { casinoSettings, lotterySettings, shopRoles, treasureSettings, tuning } from "@/test/fixtures/economy";
+import { lotterySettings, shopRoles, treasureSettings, tuning } from "@/test/fixtures/economy";
 import { giveawayList, musicSettings } from "@/test/fixtures/entertainment";
 import {
 	appealPage,
 	appealSettings,
 	auditLogConfig,
+	auditMedia,
 	automodRules,
 	banPage,
 	casePage,
 	caseSettings,
 	channelTools,
 	raidOverview,
+	staffOverview,
+	antiNukeHealth,
+	antiNukeOverview,
 	guildWarnings,
 	inviteOverview,
 	memberDetail,
@@ -55,21 +60,21 @@ import {
 	modmailConversations,
 	modmailSettings,
 	ownAppeals,
+	wordFilterSettings,
 } from "@/test/fixtures/moderation";
 import {
 	blacklistRows,
 	botControl,
-	commandRuns,
 	guildDetail,
 	guildUsage,
 	logFeed,
 	logRuns,
 	PAST_RUN,
 	pastLogFeed,
-	memberUsage,
 	runResult,
 	runnable,
 	runtimeInfo,
+	shardlensStatus,
 	usageReport,
 } from "@/test/fixtures/owner";
 import {
@@ -99,6 +104,20 @@ import {
 	me,
 } from "@/test/fixtures/session";
 import { noTraffic, siteInfo, sourceFile, sourceTree, standing } from "@/test/fixtures/site";
+import {
+	activity,
+	audience,
+	collectorSetup,
+	commandReport,
+	funnel,
+	growth,
+	liveRead,
+	panels,
+	reliability,
+	retention,
+	runsPage,
+	topRunners,
+} from "@/test/fixtures/usageSections";
 
 export const handlers = [
 	http.get("/api/health", () => HttpResponse.json(healthy)),
@@ -137,6 +156,26 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/cases/settings", () => HttpResponse.json(caseSettings)),
 	http.get("/api/guilds/:guildId/cases", () => HttpResponse.json(casePage)),
 	http.get("/api/guilds/:guildId/raid-protection", () => HttpResponse.json(raidOverview)),
+	http.get("/api/guilds/:guildId/anti-nuke", () => HttpResponse.json(antiNukeOverview)),
+	http.get("/api/guilds/:guildId/anti-nuke/health", () => HttpResponse.json(antiNukeHealth)),
+	http.patch("/api/guilds/:guildId/anti-nuke", () => HttpResponse.json(antiNukeOverview)),
+	http.get("/api/guilds/:guildId/anti-nuke/incidents/:incidentId/plan", () =>
+		HttpResponse.json({
+			plan: { unban: 5, roles: [], channels: ["general"], webhooks: 0, kicks: 0, pruned: false },
+			undoable: true,
+		}),
+	),
+	http.post("/api/guilds/:guildId/anti-nuke/alarm/end", () => HttpResponse.json(antiNukeOverview)),
+	http.post("/api/guilds/:guildId/anti-nuke/incidents/:incidentId/undo", () =>
+		HttpResponse.json({ accepted: true }, { status: 202 }),
+	),
+	http.get("/api/guilds/:guildId/staff", () => HttpResponse.json(staffOverview)),
+	http.patch("/api/guilds/:guildId/staff", () => HttpResponse.json(staffOverview)),
+	http.delete("/api/guilds/:guildId/staff/suspensions/:userId", () =>
+		HttpResponse.json({ ...staffOverview, suspended: [] }),
+	),
+	http.get("/api/guilds/:guildId/word-filter", () => HttpResponse.json(wordFilterSettings)),
+	http.patch("/api/guilds/:guildId/word-filter", () => HttpResponse.json(wordFilterSettings)),
 	http.get("/api/guilds/:guildId/bans", () => HttpResponse.json(banPage)),
 	http.get("/api/guilds/:guildId/appeals/settings", () => HttpResponse.json(appealSettings)),
 	http.patch("/api/guilds/:guildId/appeals/settings", () => HttpResponse.json(appealSettings)),
@@ -154,6 +193,7 @@ export const handlers = [
 	http.post("/api/appeals/:guildId", () => HttpResponse.json(ownAppeals.appeals[0], { status: 201 })),
 	http.get("/api/guilds/:guildId/channel-tools", () => HttpResponse.json(channelTools)),
 	http.get("/api/guilds/:guildId/audit-log", () => HttpResponse.json(auditLogConfig)),
+	http.get("/api/guilds/:guildId/audit-log/media", () => HttpResponse.json(auditMedia)),
 	http.get("/api/guilds/:guildId/settings", () => HttpResponse.json(serverSettings)),
 	http.get("/api/guilds/:guildId/settings/nickname", () => HttpResponse.json(guildNickname)),
 	http.get("/api/guilds/:guildId/channels", () => HttpResponse.json(someChannels)),
@@ -183,9 +223,9 @@ export const handlers = [
 	http.put("/api/guilds/:guildId/shop-roles/:roleId", () => HttpResponse.json(shopRoles)),
 	http.delete("/api/guilds/:guildId/shop-roles/:roleId", () => HttpResponse.json({ ...shopRoles, roles: [] })),
 	http.get("/api/guilds/:guildId/music", () => HttpResponse.json(musicSettings)),
-	http.get("/api/guilds/:guildId/casino", () => HttpResponse.json(casinoSettings)),
 	http.get("/api/guilds/:guildId/tickets", () => HttpResponse.json(ticketSettings)),
 	http.get("/api/guilds/:guildId/tickets/open", () => HttpResponse.json(openTickets)),
+	http.get("/api/guilds/:guildId/tickets/transcripts", () => HttpResponse.json(transcriptList)),
 	http.get("/api/guilds/:guildId/members", () => HttpResponse.json(memberDirectory)),
 	http.post("/api/guilds/:guildId/members/bulk/:kind", async ({ request }) => {
 		const { userIds } = (await request.json()) as { userIds: string[] };
@@ -229,11 +269,11 @@ export const handlers = [
 	http.delete("/api/guilds/:guildId/lottery", () => HttpResponse.json({ ...lotterySettings, enabled: false })),
 	http.patch("/api/guilds/:guildId/tickets", () => HttpResponse.json(ticketSettings)),
 	http.delete("/api/guilds/:guildId/tickets", () => HttpResponse.json({ ...ticketSettings, enabled: false })),
+	http.delete("/api/guilds/:guildId/tickets/transcripts/:id", () =>
+		HttpResponse.json({ ...transcriptList, transcripts: [], total: 0 }),
+	),
 	http.patch("/api/guilds/:guildId/treasure", () => HttpResponse.json(treasureSettings)),
 	http.patch("/api/guilds/:guildId/music", () => HttpResponse.json(musicSettings)),
-	http.patch("/api/guilds/:guildId/casino", async ({ request }) =>
-		HttpResponse.json({ ...casinoSettings, ...((await request.json()) as object) }),
-	),
 	http.get("/api/guilds/:guildId/bot-stats", () => HttpResponse.json(botStatsSettings)),
 	http.put("/api/guilds/:guildId/bot-stats", async ({ request }) => {
 		const { channelId } = (await request.json()) as { channelId: string };
@@ -267,13 +307,19 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/commands", () => HttpResponse.json(commandToggles)),
 	http.get("/api/owner/commands", () => HttpResponse.json(commandToggles)),
 	http.get("/api/analytics/usage", () => HttpResponse.json(usageReport)),
+	http.get("/api/analytics/audience", () => HttpResponse.json(audience)),
+	http.get("/api/analytics/growth", () => HttpResponse.json(growth)),
+	http.get("/api/analytics/panels", () => HttpResponse.json(panels)),
+	http.get("/api/analytics/activity", () => HttpResponse.json(activity)),
+	http.get("/api/analytics/reliability", () => HttpResponse.json(reliability)),
+	http.get("/api/analytics/setup", () => HttpResponse.json(collectorSetup)),
+	http.get("/api/analytics/commands/:name", () => HttpResponse.json(commandReport)),
+	http.get("/api/analytics/funnel", () => HttpResponse.json(funnel)),
+	http.get("/api/analytics/retention", () => HttpResponse.json(retention)),
+	http.get("/api/analytics/live", () => HttpResponse.json(liveRead)),
+	http.post("/api/analytics/runs", () => HttpResponse.json(runsPage)),
+	http.get("/api/analytics/runs/top", () => HttpResponse.json(topRunners)),
 	http.get("/api/analytics/guilds/:guildId", () => HttpResponse.json(guildUsage)),
-	http.get("/api/analytics/guilds/:guildId/members", () =>
-		HttpResponse.json({ items: memberUsage, total: memberUsage.length, page: 1, perPage: 25 }),
-	),
-	http.get("/api/analytics/guilds/:guildId/runs", () =>
-		HttpResponse.json({ items: commandRuns, total: commandRuns.length, page: 1, perPage: 25 }),
-	),
 	http.get("/api/analytics/logs", ({ request }) =>
 		HttpResponse.json(new URL(request.url).searchParams.get("run") === PAST_RUN ? pastLogFeed : logFeed),
 	),
@@ -282,6 +328,10 @@ export const handlers = [
 	http.get("/api/analytics/runtime", () => HttpResponse.json(runtimeInfo)),
 	http.get("/api/control", () => HttpResponse.json(botControl)),
 	http.get("/api/control/music", () => HttpResponse.json({ sources: "both", configured: false })),
+	http.get("/api/control/shardlens", () => HttpResponse.json(shardlensStatus)),
+	http.post("/api/control/shardlens/send", () =>
+		HttpResponse.json({ sent: 3, problem: null, status: { ...shardlensStatus, queued: 0 } }),
+	),
 	http.get("/api/control/guilds/:guildId", () => HttpResponse.json(guildDetail)),
 	http.get("/api/owner/access", () => new HttpResponse(null, { status: 204 })),
 	http.get("/api/owner/stats", () =>
@@ -294,7 +344,9 @@ export const handlers = [
 			database: "connected",
 		}),
 	),
-	http.get("/api/owner/guilds", () => HttpResponse.json({ items: [], total: 0, page: 1, perPage: 25 })),
+	http.get("/api/owner/guilds", () =>
+		HttpResponse.json({ items: [], total: 0, page: 1, perPage: 25, analytics: null }),
+	),
 	http.get("/api/owner/blacklist", () => HttpResponse.json(blacklistRows)),
 	http.get("/api/owner/notices", () => HttpResponse.json([musicNotice])),
 	http.post("/api/owner/notices", () => HttpResponse.json(musicNotice, { status: 201 })),

@@ -1,4 +1,5 @@
 import { type APIEmbed, embedLength } from "discord.js";
+import { theme } from "@config/theme";
 import { type Command } from "@core/command";
 import {
 	COMMAND_LOG_LIMITS,
@@ -119,7 +120,7 @@ describe("a command log embed", () => {
 	it("uses the server's prefix for a prefix run, and says what was typed", () => {
 		const built = commandLogEmbed(entry({}, { surface: "prefix", prefix: "t?", typed: "T?mp" })).toJSON();
 
-		expect(built.title).toBe("✅ t?music play");
+		expect(built.title).toBe(`${theme.emoji.success} t?music play`);
 		expect(fields(built)["Typed as"]).toBe("`T?mp`");
 		expect(built.footer?.text).toBe("Prefix command · Test Server");
 	});

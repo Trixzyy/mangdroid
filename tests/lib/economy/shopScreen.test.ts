@@ -1,4 +1,4 @@
-import { MessageFlags } from "discord.js";
+import { ButtonStyle, MessageFlags } from "discord.js";
 import { parseCustomId } from "@core/button";
 import { SHOP_ID, SHOP_SECTIONS } from "@lib/economy/economy.constants";
 import { type Balances, type ShopState } from "@lib/economy/economy.types";
@@ -9,6 +9,7 @@ import {
 	entriesFor,
 	isPetRarity,
 	isShopSection,
+	rarityLook,
 	SHOP_PAGE_SIZE,
 	shopScreen,
 } from "@lib/economy/shopScreen.util";
@@ -36,8 +37,12 @@ describe("shop state", () => {
 		expect(decodeShopState(parseCustomId(encoded).args)).toEqual(state);
 	});
 
-	it.each(SHOP_SECTIONS)("round-trips the %s section", (section) => {
-		expect(decodeShopState(parseCustomId(encodeShopState("nav", { section }, OWNER)).args).section).toBe(section);
+	it("round-trips every section", () => {
+		const lost = SHOP_SECTIONS.filter(
+			(section) => decodeShopState(parseCustomId(encodeShopState("nav", { section }, OWNER)).args).section !== section,
+		);
+
+		expect(lost).toEqual([]);
 	});
 
 	it("puts the owner last, so ownerOnly can read it", () => {
@@ -187,12 +192,37 @@ describe("the detail screen", () => {
 	});
 });
 
+describe("pet rarity colours", () => {
+	it("colours a pet's Buy button, and its rarity tab, by rarity", () => {
+		const rare = shopScreen({ section: "pets", rarity: "rare" }, RICH, OWNER);
+		const buys = buttonsOf(rare).filter((entry) => String(entry.custom_id).includes(":buy:"));
+
+		expect(buys.length).toBeGreaterThan(0);
+		expect(buys.every((entry) => entry.style === ButtonStyle.Primary)).toBe(true);
+		const tabs = buttonsOf(rare).filter((entry) => entry.label === "Legendary");
+		expect(tabs[0]).toMatchObject({ style: ButtonStyle.Danger, emoji: { name: "✨" } });
+	});
+
+	it("leaves everything that is not a pet green", () => {
+		const buys = buttonsOf(shopScreen({ section: "items" }, RICH, OWNER)).filter((entry) =>
+			String(entry.custom_id).includes(":buy:"),
+		);
+
+		expect(buys.every((entry) => entry.style === ButtonStyle.Success)).toBe(true);
+		expect(rarityLook("Common").style).toBe(ButtonStyle.Secondary);
+	});
+});
+
 describe("custom ID uniqueness", () => {
 	/** Discord rejects the entire message when two components share a custom ID, disabled ones included. */
-	it.each(SHOP_SECTIONS)("has no duplicate IDs anywhere in the %s section", (section) => {
-		for (const page of [0, 1, 2, 20]) {
-			expect(duplicateIds(shopScreen({ section, page }, RICH, OWNER))).toEqual([]);
-		}
+	it("has no duplicate IDs on any page of any section", () => {
+		const clashing = SHOP_SECTIONS.flatMap((section) =>
+			[0, 1, 2, 20]
+				.filter((page) => duplicateIds(shopScreen({ section, page }, RICH, OWNER)).length > 0)
+				.map((page) => `${section} page ${String(page)}`),
+		);
+
+		expect(clashing).toEqual([]);
 	});
 
 	it("has no duplicate IDs on the pet rarity tabs", () => {

@@ -1,10 +1,10 @@
 import { type AttachmentBuilder, type EmbedBuilder, type GuildMember } from "discord.js";
+import { withGuildTheme } from "@core/theme";
 import { type WelcomeSettings } from "@database/models/welcome.schema";
 import { renderWelcomeCard } from "@lib/canvas/welcomeCard.util";
 import { embed } from "@lib/discord/embeds.util";
 import { type WelcomeConfig } from "@lib/welcome/welcome.types";
 import { fillTemplate } from "@lib/welcome/welcome.util";
-import { withGuildTheme } from "@core/theme";
 
 /** The greeting, built once for the join event, the Preview button and `/welcome test`. */
 

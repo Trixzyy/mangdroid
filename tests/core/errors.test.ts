@@ -1,7 +1,9 @@
-import { type APIEmbed, MessageFlags } from "discord.js";
+import { type APIEmbed, DiscordAPIError, HTTPError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
+import { isCategory } from "@config/categories";
+import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
-import { runButton, runCommand, UserFacingError } from "@core/errors";
+import { discordHiccup, runButton, runCommand, toError, UserFacingError } from "@core/errors";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
 
 describe("runCommand", () => {
@@ -25,9 +27,10 @@ describe("runCommand", () => {
 		const interaction = createMockInteraction();
 		const client = createMockClient({ logger: { error: jest.fn() } } as never);
 
+		const failure = new Error("boom");
 		const outcome = await runCommand(
 			interaction,
-			command(() => Promise.reject(new Error("boom"))),
+			command(() => Promise.reject(failure)),
 			client,
 		);
 
@@ -35,7 +38,7 @@ describe("runCommand", () => {
 		expect(reference).toBeDefined();
 		expect(client.logger.error).toHaveBeenCalledWith(expect.objectContaining({ reference }), expect.any(String));
 		// The run log keeps the same reference, which is what links a failed run to its log lines.
-		expect(outcome).toEqual({ ok: false, reference });
+		expect(outcome).toEqual({ ok: false, reference, error: failure });
 	});
 
 	/** The apology and its reference reach a French reader in French, with the reference still the one in the log. */
@@ -57,13 +60,14 @@ describe("runCommand", () => {
 	it("returns no reference for a failure that was not logged as a bug", async () => {
 		const client = createMockClient({ logger: { error: jest.fn() } } as never);
 
+		const refusal = new UserFacingError("You need 500 more coins.");
 		const outcome = await runCommand(
 			createMockInteraction(),
-			command(() => Promise.reject(new UserFacingError("You need 500 more coins."))),
+			command(() => Promise.reject(refusal)),
 			client,
 		);
 
-		expect(outcome).toEqual({ ok: false, reference: null });
+		expect(outcome).toEqual({ ok: false, reference: null, error: refusal });
 	});
 
 	it("answers privately when nothing has been sent yet", async () => {
@@ -159,7 +163,7 @@ describe("the error channel", () => {
 		await runButton(interaction as never, boom, clientWithChannel(send, "123"), "shop");
 
 		const built = (send.mock.calls[0]?.[0] as { embeds: { toJSON(): APIEmbed }[] }).embeds[0]!.toJSON();
-		expect(built.title).toBe("❌ Button failed · shop");
+		expect(built.title).toBe(`${theme.emoji.error} Button failed · shop`);
 		expect(JSON.stringify(built.fields)).toContain("shop:buy:1");
 	});
 
@@ -171,5 +175,97 @@ describe("the error channel", () => {
 			runCommand(createMockInteraction() as unknown as CommandInput, command, client),
 		).resolves.toMatchObject({ ok: false });
 		expect(client.logger.warn).toHaveBeenCalled();
+	});
+});
+
+/** It runs inside every catch-all handler, so a BigInt or a cycle that made it throw escaped the handler too. */
+describe("toError", () => {
+	it("turns anything thrown into an Error without throwing itself", () => {
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		const thrown = [new Error("kept"), "text", 7, 1n, undefined, { code: 1 }, cyclic, { big: 2n }];
+
+		expect(thrown.map((value) => toError(value).message)).toEqual([
+			"kept",
+			"text",
+			"7",
+			"1",
+			"undefined",
+			'{"code":1}',
+			"[object Object]",
+			"[object Object]",
+		]);
+	});
+});
+
+/** `in` reads the prototype too, so a command filed under "constructor" passed as a category. */
+describe("isCategory", () => {
+	it("accepts the categories and nothing an object inherits", () => {
+		expect(["fun", "owner", "constructor", "toString", "hasOwnProperty"].filter(isCategory)).toEqual(["fun", "owner"]);
+	});
+});
+
+describe("a Discord hiccup", () => {
+	const apiError = (code: number, status: number): DiscordAPIError =>
+		new DiscordAPIError({ code, message: "x" }, code, status, "POST", "/interactions", {});
+
+	function clientWithChannel(send: jest.Mock): TestifyClient {
+		return createMockClient({
+			env: { DISCORD_OWNER_IDS: [], CHANNEL_ERROR_LOG: "123" },
+			logger: { error: jest.fn(), warn: jest.fn() },
+			channels: {
+				fetch: jest.fn(() => Promise.resolve({ isTextBased: () => true, isSendable: () => true, send })),
+			},
+		} as never);
+	}
+
+	it("tells each kind apart from a bug", () => {
+		const rows = [
+			[apiError(RESTJSONErrorCodes.UnknownInteraction, 404), "expired"],
+			[apiError(RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged, 400), "answered"],
+			[apiError(0, 503), "unavailable"],
+			[new HTTPError(502, "Bad Gateway", "POST", "/x", {}), "unavailable"],
+			[Object.assign(new Error("aborted"), { name: "AbortError" }), "timeout"],
+			[apiError(RESTJSONErrorCodes.MissingPermissions, 403), null],
+			[new Error("boom"), null],
+		] as const;
+		const wrong = rows.filter(([error, kind]) => discordHiccup(error) !== kind).map(([, kind]) => kind);
+		expect(wrong).toEqual([]);
+	});
+
+	/** Every 503 from Discord used to post a stack to the error channel and tell the reader we had a bug. */
+	it("is logged once a minute at warn, never posted to the error channel, and told plainly", async () => {
+		const send = jest.fn((_payload: unknown) => Promise.resolve({}));
+		const client = clientWithChannel(send);
+		const interaction = createMockInteraction();
+		const failing = {
+			name: "demo",
+			description: "d",
+			category: "info" as const,
+			run: () => Promise.reject(apiError(0, 503)),
+		};
+
+		const outcome = await runCommand(interaction, failing, client);
+		await runCommand(createMockInteraction(), failing, client);
+
+		expect(outcome.reference).toBeNull();
+		expect(send).not.toHaveBeenCalled();
+		expect(client.logger.error).not.toHaveBeenCalled();
+		expect(client.logger.warn).toHaveBeenCalledTimes(1);
+		expect(JSON.stringify(interaction.sent)).toContain("Discord did not answer in time");
+	});
+
+	it("says nothing to an interaction that already expired, since nobody is left to read it", async () => {
+		const interaction = createMockInteraction();
+		const failing = {
+			name: "demo",
+			description: "d",
+			category: "info" as const,
+			run: () => Promise.reject(apiError(RESTJSONErrorCodes.UnknownInteraction, 404)),
+		};
+
+		await runCommand(interaction, failing, clientWithChannel(jest.fn()));
+
+		expect(interaction.sent).toEqual([]);
 	});
 });

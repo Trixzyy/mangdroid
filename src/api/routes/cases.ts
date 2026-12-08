@@ -10,6 +10,20 @@ import { casePatch, caseQuery } from "@testify/shared";
 
 export const cases = new Hono<ApiBindings>();
 
+function caseSettingsSummary(change: {
+	logChannelId?: string | null | undefined;
+	outside?: boolean | undefined;
+}): string {
+	if (change.logChannelId === undefined) {
+		return change.outside === false
+			? "Stopped recording moderation done in Discord as cases"
+			: "Recording moderation done in Discord as cases";
+	}
+	return change.logChannelId === null
+		? "Stopped posting moderation cases"
+		: `Moderation cases posted in <#${change.logChannelId}>`;
+}
+
 cases.use("*", requireGuild);
 
 /** Registered before any route with a parameter, so "settings" is never read as one. */
@@ -17,16 +31,15 @@ cases.get("/settings", async (context) => context.json(await readCaseSettings(gu
 
 cases.put("/settings", async (context) => {
 	const guild = guildOf(context);
-	const { logChannelId } = await parseBody(context, casePatch);
+	const change = await parseBody(context, casePatch);
 	const before = await readCaseSettings(guild);
 
-	const settings = await applyCaseSettings(guild, logChannelId, context.get("session")?.userId ?? null);
+	const settings = await applyCaseSettings(guild, change, context.get("session")?.userId ?? null);
 	await auditSettings(context, {
 		action: "cases.settings",
 		before,
 		after: settings,
-		summary:
-			logChannelId === null ? "Stopped posting moderation cases" : `Moderation cases posted in <#${logChannelId}>`,
+		summary: caseSettingsSummary(change),
 	});
 
 	return context.json(settings);

@@ -2,7 +2,7 @@ import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import economy from "@commands/economy/create.command";
 import lottery from "@commands/economy/lottery.command";
 import {
-	checkCasinoPlay,
+	checkCommand,
 	checkContextMenu,
 	checkMusicControl,
 	clearCooldowns,
@@ -19,6 +19,18 @@ const findBlacklistEntry = jest.fn<Promise<{ reason: string; createdAt?: Date } 
 	Promise.resolve(null),
 );
 
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
+jest.mock("@database/repositories/staffRepository", () => ({
+	getStaffSettings: jest.fn(() =>
+		Promise.resolve({
+			enabled: true,
+			levels: { helper: ["300000000000000001"], senior: ["300000000000000003"] },
+			actions: {},
+		}),
+	),
+}));
 jest.mock("@database/repositories/blacklistRepository", () => ({
 	findBlacklistEntry: () => findBlacklistEntry(),
 	clearBlacklistCache: jest.fn(),
@@ -43,16 +55,6 @@ jest.mock("@database/repositories/musicSettingsRepository", () => ({
 	saveMusicSettings: jest.fn(),
 	clearMusicSettingsCache: jest.fn(),
 	purgeMusicSettings: jest.fn(),
-}));
-
-const casinoSettings = jest.fn<
-	Promise<{ enabled: boolean; disabledGames: string[]; minBet: number; maxBet: number | null } | null>,
-	[]
->(() => Promise.resolve(null));
-
-jest.mock("@database/repositories/casinoRepository", () => ({
-	getCasinoSettings: () => casinoSettings(),
-	purgeCasino: jest.fn(),
 }));
 
 const plain = defineCommand({ name: "ping", description: "Pings.", category: "info", run: jest.fn() });
@@ -84,7 +86,6 @@ beforeEach(() => {
 	offGlobally.mockResolvedValue([]);
 	offInGuild.mockResolvedValue([]);
 	musicSettings.mockResolvedValue(null);
-	casinoSettings.mockResolvedValue(null);
 });
 
 describe("runChecks", () => {
@@ -164,20 +165,13 @@ describe("runChecks", () => {
 		);
 	});
 
-	it("records nothing when an owner runs an owner-only command", async () => {
+	it("lets an owner run an owner-only command, and records nothing", async () => {
 		const command = { ...plain, ownerOnly: true };
 		const warn = jest.fn();
 		const interaction = createMockInteraction({ overrides: { user: { id: OWNER_ID } as never } });
 
-		await runChecks(interaction, command, createMockClient({ logger: { warn } } as never));
+		expect(await runChecks(interaction, command, createMockClient({ logger: { warn } } as never))).toBeNull();
 		expect(warn).not.toHaveBeenCalled();
-	});
-
-	it("allows an owner-only command for an owner", async () => {
-		const command = { ...plain, ownerOnly: true };
-		const interaction = createMockInteraction({ overrides: { user: { id: OWNER_ID } as never } });
-
-		expect(await runChecks(interaction, command, createMockClient())).toBeNull();
 	});
 
 	it("refuses a guild-only command in a direct message", async () => {
@@ -201,6 +195,39 @@ describe("runChecks", () => {
 		const refusal = await runChecks(interaction, command, createMockClient());
 
 		expect(refusal).toContain("ban members");
+	});
+
+	/** Staff levels exist so a moderator can ban through the bot without holding Discord's own Ban Members. */
+	it("lets a staff level stand in for the one permission its action covers, and no further", async () => {
+		const ban = { ...plain, name: "ban", permissions: [PermissionFlagsBits.BanMembers] };
+		const announce = { ...plain, name: "announce", permissions: [PermissionFlagsBits.ManageGuild] };
+		const asStaff = (roleId: string) =>
+			createMockInteraction({
+				overrides: {
+					member: { permissions: "0", roles: [roleId] } as never,
+					memberPermissions: new PermissionsBitField(0n),
+				},
+			});
+
+		expect(await runChecks(asStaff("300000000000000003"), ban, createMockClient())).toBeNull();
+		expect(await runChecks(asStaff("300000000000000001"), ban, createMockClient())).toContain("ban members");
+		expect(await runChecks(asStaff("300000000000000003"), announce, createMockClient())).toContain("manage guild");
+
+		const switchedOff = createMockClient({ featuresOff: new Set(["anti-nuke"]) } as never);
+		expect(await runChecks(asStaff("300000000000000003"), ban, switchedOff)).toContain("ban members");
+	});
+
+	/** A role's permission was enough even where the channel takes it away, so the bot did what Discord would not. */
+	it("asks what the member may do in this channel, not what their roles give them everywhere", async () => {
+		const command = { ...plain, permissions: [PermissionFlagsBits.BanMembers] };
+		const interaction = createMockInteraction({
+			overrides: {
+				member: { permissions: String(PermissionFlagsBits.BanMembers) } as never,
+				memberPermissions: new PermissionsBitField(0n),
+			},
+		});
+
+		expect(await runChecks(interaction, command, createMockClient())).toContain("ban members");
 	});
 
 	it("applies a cooldown, then lets it expire", async () => {
@@ -228,6 +255,78 @@ describe("runChecks", () => {
 		const other = createMockInteraction({ overrides: { user: { id: USER_ID + "9" } as never } });
 
 		expect(await runChecks(other, command, client)).toBeNull();
+	});
+});
+
+describe("checkCommand", () => {
+	/** A refused run is counted by its reason, so each gate has to say which one it is. */
+	it("names why it refused, whichever gate refused", async () => {
+		const cases: [string, () => Promise<unknown>][] = [
+			["owner_only", () => checkCommand(createMockInteraction(), { ...plain, ownerOnly: true }, createMockClient())],
+			["paused", () => checkCommand(createMockInteraction(), plain, createMockClient({ paused: true }))],
+			[
+				"blacklisted",
+				() => {
+					findBlacklistEntry.mockResolvedValueOnce({ reason: "Spamming", createdAt: new Date() });
+					return checkCommand(createMockInteraction(), plain, createMockClient());
+				},
+			],
+			[
+				"off_everywhere",
+				() => {
+					offGlobally.mockResolvedValueOnce(["ping"]);
+					return checkCommand(createMockInteraction(), plain, createMockClient());
+				},
+			],
+			[
+				"off_here",
+				() => {
+					offInGuild.mockResolvedValueOnce(["ping"]);
+					return checkCommand(createMockInteraction(), plain, createMockClient());
+				},
+			],
+			[
+				"music",
+				() => {
+					musicSettings.mockResolvedValueOnce({ enabled: false, djRoleIds: [] });
+					const skip = createMockInteraction({ subcommand: "skip" });
+					return checkCommand(skip, music, createMockClient());
+				},
+			],
+			[
+				"guild_only",
+				() =>
+					checkCommand(createMockInteraction({ inGuild: false }), { ...plain, guildOnly: true }, createMockClient()),
+			],
+			["nsfw_only", () => checkCommand(createMockInteraction(), { ...plain, nsfw: true }, createMockClient())],
+			[
+				"you_lack",
+				() =>
+					checkCommand(
+						createMockInteraction({ overrides: { member: { permissions: "0" } as never } }),
+						{ ...plain, permissions: [PermissionFlagsBits.BanMembers] },
+						createMockClient(),
+					),
+			],
+			[
+				"cooldown",
+				async () => {
+					const command = { ...plain, cooldown: 5_000 };
+					const client = createMockClient();
+					await checkCommand(createMockInteraction(), command, client);
+					return checkCommand(createMockInteraction(), command, client);
+				},
+			],
+		];
+
+		const wrong: string[] = [];
+		for (const [reason, run] of cases) {
+			clearCooldowns();
+			const refusal = (await run()) as { reason: string; failure: unknown } | null;
+			if (refusal?.reason !== reason || refusal.failure === null) wrong.push(`${reason}: ${String(refusal?.reason)}`);
+		}
+		expect(wrong).toEqual([]);
+		expect(await checkCommand(createMockInteraction(), plain, createMockClient())).toBeNull();
 	});
 });
 
@@ -362,12 +461,6 @@ describe("a prefix run that names no subcommand the command has", () => {
 			{ name: "remove", description: "Removes.", run: jest.fn() },
 		],
 	});
-	const casino = defineCommand({
-		name: "casino",
-		description: "Games.",
-		category: "casino",
-		subcommands: [{ name: "roulette", description: "Spins.", run: jest.fn() }],
-	});
 	const typed = (command: typeof role, args: string[]) => new PrefixInteraction(createMockMessage(), command, args);
 
 	/** `t?role @someone` threw out of the checks, so nobody was answered and the handler logged an error. */
@@ -381,16 +474,11 @@ describe("a prefix run that names no subcommand the command has", () => {
 		expect(await runChecks(typed(role, ["add", `<@${USER_ID}>`]), role, client)).toBeNull();
 	});
 
-	/** The music and casino gates read the subcommand before the permissions do, and threw there first. */
-	it("is refused by the commands the music and casino gates look at too", async () => {
-		const refusals = await Promise.all(
-			[music, casino].map((command) => runChecks(typed(command, ["nonsense"]), command, createMockClient())),
-		);
-
-		expect(refusals).toEqual([
+	/** The music gate reads the subcommand before the permissions do, and threw there first. */
+	it("is refused by the command the music gate looks at too", async () => {
+		expect(await runChecks(typed(music, ["nonsense"]), music, createMockClient())).toBe(
 			"That command needs one of these after its name: `skip` or `system`.",
-			"That command needs one of these after its name: `roulette`.",
-		]);
+		);
 	});
 });
 
@@ -489,94 +577,6 @@ describe("checkMusicControl", () => {
 		await expect(ask(plainMember)).resolves.toMatch(/DJ role/);
 		await expect(ask(manager)).resolves.toBeNull();
 		await expect(ask({ roles: ["role-dj"], permissions: "0" })).resolves.toBeNull();
-	});
-});
-
-describe("the casino's switches", () => {
-	const casino = defineCommand({
-		name: "casino",
-		description: "Games.",
-		category: "casino",
-		subcommands: [
-			{ name: "roulette", description: "Spins.", run: jest.fn() },
-			{ name: "info", description: "Lists.", run: jest.fn() },
-			{ name: "stats", description: "Counts.", run: jest.fn() },
-			{ name: "settings", description: "Settings.", permissions: [PermissionFlagsBits.ManageGuild], run: jest.fn() },
-		],
-	});
-	const closed = { enabled: false, disabledGames: [], minBet: 1, maxBet: null };
-
-	it("lets a game through in a server that has never configured the casino", async () => {
-		expect(await runChecks(createMockInteraction({ subcommand: "roulette" }), casino, createMockClient())).toBeNull();
-	});
-
-	it("refuses every game while the casino is closed", async () => {
-		casinoSettings.mockResolvedValue(closed);
-
-		expect(await runChecks(createMockInteraction({ subcommand: "roulette" }), casino, createMockClient())).toMatch(
-			/closed/,
-		);
-		expect(await runChecks(createMockInteraction({ subcommand: "info" }), casino, createMockClient())).toMatch(
-			/closed/,
-		);
-	});
-
-	it("refuses a game switched off on its own, and leaves the rest open", async () => {
-		casinoSettings.mockResolvedValue({ ...closed, enabled: true, disabledGames: ["roulette"] });
-
-		expect(await runChecks(createMockInteraction({ subcommand: "roulette" }), casino, createMockClient())).toMatch(
-			/Roulette is switched off/,
-		);
-		expect(await runChecks(createMockInteraction({ subcommand: "info" }), casino, createMockClient())).toBeNull();
-	});
-
-	/** Stats only look back at games already played, so a closed casino can still show them. */
-	it("lets `/casino stats` through while the casino is closed", async () => {
-		casinoSettings.mockResolvedValue(closed);
-
-		expect(await runChecks(createMockInteraction({ subcommand: "stats" }), casino, createMockClient())).toBeNull();
-	});
-
-	/** Closing it has to be reversible from inside Discord, or the server has no way back. */
-	it("still lets `/casino settings` through while the casino is closed", async () => {
-		casinoSettings.mockResolvedValue(closed);
-		const interaction = createMockInteraction({
-			subcommand: "settings",
-			overrides: memberWith(PermissionsBitField.All),
-		});
-
-		expect(await runChecks(interaction, casino, createMockClient())).toBeNull();
-	});
-
-	describe("for a Play again button", () => {
-		const who = { userId: USER_ID, guildId: "900000000000000001" };
-
-		it("lets a game through where the casino is open", async () => {
-			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toBeNull();
-		});
-
-		it("refuses while the bot is paused, or for a blacklisted account", async () => {
-			const client = createMockClient();
-			client.paused = true;
-			await expect(checkCasinoPlay(client, who, "slots")).resolves.toMatch(/paused/);
-
-			findBlacklistEntry.mockResolvedValueOnce({ reason: "spam" });
-			expect(refusalText((await checkCasinoPlay(createMockClient(), who, "slots"))!)).toMatch(/blocked/);
-		});
-
-		it("refuses when /casino is switched off in the server", async () => {
-			offInGuild.mockResolvedValueOnce(["casino"]);
-
-			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatch(/switched off/);
-		});
-
-		it("refuses when the casino or that game is off", async () => {
-			casinoSettings.mockResolvedValue(closed);
-			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatch(/closed/);
-
-			casinoSettings.mockResolvedValue({ ...closed, enabled: true, disabledGames: ["slots"] });
-			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatch(/Slots is switched off/);
-		});
 	});
 });
 

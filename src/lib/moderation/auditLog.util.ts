@@ -4,7 +4,8 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { embed } from "@lib/discord/embeds.util";
-import { AUDIT_EVENTS, type AuditEvent } from "@testify/shared";
+import { type HeldFile, type HeldMessage } from "@lib/moderation/mediaCache.util";
+import { AUDIT_EVENTS, AUDIT_MEDIA_LIMITS, type AuditEvent } from "@testify/shared";
 
 /** The event list lives in `@testify/shared`, so the dashboard's checklist and this dispatch cannot drift. */
 export { AUDIT_EVENTS, type AuditEvent };
@@ -28,6 +29,36 @@ interface AuditEntry {
 	fields?: APIEmbedField[];
 	tone?: AuditTone;
 	thumbnail?: string;
+	/** Sent with the entry, such as a bulk delete's export. */
+	files?: { name: string; data: Buffer }[];
+	/** Copies of a deleted message's files, re-posted with the entry. */
+	media?: HeldMessage | null;
+}
+
+/** Discord shows a file as a spoiler by its name alone. */
+function asPosted(file: HeldFile): { name: string; data: Buffer } {
+	const name = file.spoiler && !file.name.startsWith("SPOILER_") ? `SPOILER_${file.name}` : file.name;
+	return { name, data: file.data };
+}
+
+/** The files an entry carries, and a field saying why copies were held back from a log that is not age-restricted. */
+export function entryFiles(
+	entry: Pick<AuditEntry, "files" | "media">,
+	logAgeRestricted: boolean,
+): { files: { name: string; data: Buffer }[]; heldBack: APIEmbedField | null } {
+	const own = entry.files ?? [];
+	const media = entry.media ?? null;
+	if (media === null) return { files: own, heldBack: null };
+	if (media.adultOnly && !logAgeRestricted) {
+		return {
+			files: own,
+			heldBack: {
+				name: "Copies held back",
+				value: `${String(media.files.length)} file(s) came from an age-restricted channel, so they are not re-posted in a log channel that is not age-restricted.`,
+			},
+		};
+	}
+	return { files: [...own, ...media.files.map(asPosted)].slice(0, AUDIT_MEDIA_LIMITS.filesPerEntry), heldBack: null };
 }
 
 function isEnabled(enabled: string[], event: AuditEvent): boolean {
@@ -43,17 +74,21 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		const channel = await client.channels.fetch(config.channelId).catch(() => null);
 		if (!channel?.isTextBased() || !channel.isSendable()) return;
 
+		const { files, heldBack } = entryFiles(entry, "nsfw" in channel && channel.nsfw);
+		const fields = [...(entry.fields ?? []), ...(heldBack === null ? [] : [heldBack])];
+
 		await channel.send({
 			embeds: [
 				embed({
 					colour: entry.tone === undefined ? theme.colours.audit : TONES[entry.tone],
 					title: `${theme.emoji.auditLog} ${entry.title}`,
 					...(entry.description !== undefined ? { description: entry.description } : {}),
-					...(entry.fields !== undefined ? { fields: entry.fields } : {}),
+					...(fields.length > 0 ? { fields } : {}),
 					...(entry.thumbnail !== undefined ? { thumbnail: entry.thumbnail } : {}),
 					footer: entry.event,
 				}),
 			],
+			...(files.length === 0 ? {} : { files: files.map((file) => ({ attachment: file.data, name: file.name })) }),
 		});
 	} catch (error) {
 		client.logger.warn(

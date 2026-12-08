@@ -16,13 +16,20 @@ const en = {
 	maintenance:
 		"The bot's owner has switched `/{name}` off for now. It may come back in the future, so try again later.",
 	cooldown: "Slow down — try again in {time}.",
+	staffLimitAsked:
+		"You have reached your limit for this in the last 10 minutes, so I have asked another member of staff to approve it in {channel}. It runs as soon as they do.",
+	staffLimitWait: "You have reached your limit for this in the last 10 minutes. Try again in a few minutes.",
+	staffSuspended: "Your use of the moderation commands is suspended in this server until an admin lifts it.",
 	ownerOnly: "This command is only for the bot owner. The attempt has been logged.",
+	notYours: "Only the person who ran the command can use these buttons.",
 	failureTitle: "That did not work",
 	failureDoing: "doing that",
 	failureRunning: "running {command}",
 	failure:
 		"Something broke on our side while {what} — nothing you did caused it. It has been reported, so try again in a moment.\n-# Still happening? Use `/bug-report` and quote **{reference}**.",
 	serviceDown: "{service} is not answering right now, so that could not finish. Try again in a minute or two.",
+	hiccup: "Discord did not answer in time, so that may not have gone through. Try again in a moment.",
+	formTooLate: "That took too long to open the form. Try again.",
 	blockedTitle: "You are blocked from {bot}",
 	blocked:
 		"The bot's owner has blocked your account, so {bot} no longer works for you, in this server or any other. Only `/delete-my-data` still does, to delete everything {bot} keeps about you, here or on the dashboard, and deleting it does not lift the block.",
@@ -59,7 +66,14 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"Der Betreiber des Bots hat `/{name}` vorerst ausgeschaltet. Er kommt vielleicht wieder, also versuch es später noch einmal.",
 		cooldown: "Langsam — versuch es in {time} noch einmal.",
+		staffLimitAsked:
+			"Du hast dein Limit dafür in den letzten 10 Minuten erreicht, also habe ich in {channel} ein anderes Teammitglied um Freigabe gebeten. Es wird ausgeführt, sobald es zustimmt.",
+		staffLimitWait:
+			"Du hast dein Limit dafür in den letzten 10 Minuten erreicht. Versuch es in ein paar Minuten noch einmal.",
+		staffSuspended:
+			"Deine Nutzung der Moderationsbefehle ist auf diesem Server gesperrt, bis ein Admin die Sperre aufhebt.",
 		ownerOnly: "Dieser Befehl ist nur für den Betreiber des Bots. Der Versuch wurde protokolliert.",
+		notYours: "Nur wer den Befehl ausgeführt hat, kann diese Schaltflächen benutzen.",
 		failureTitle: "Das hat nicht geklappt",
 		failureDoing: "dabei",
 		failureRunning: "bei {command}",
@@ -67,6 +81,9 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Bei uns ist {what} etwas kaputtgegangen — es lag nicht an dir. Es wurde gemeldet, also versuch es gleich noch einmal.\n-# Passiert es weiter? Nutze `/bug-report` und nenne **{reference}**.",
 		serviceDown:
 			"{service} antwortet gerade nicht, darum ließ sich das nicht abschließen. Versuch es in ein, zwei Minuten noch einmal.",
+		hiccup:
+			"Discord hat nicht rechtzeitig geantwortet, daher hat das vielleicht nicht geklappt. Versuche es gleich noch einmal.",
+		formTooLate: "Das Formular hat zu lange zum Öffnen gebraucht. Versuche es noch einmal.",
 		blockedTitle: "Du bist für {bot} gesperrt",
 		blocked:
 			"Der Betreiber des Bots hat dein Konto gesperrt, darum funktioniert {bot} für dich nicht mehr, weder auf diesem noch auf einem anderen Server. Nur `/delete-my-data` geht noch, um alles zu löschen, was {bot} über dich speichert, hier oder im Dashboard, und das Löschen hebt die Sperre nicht auf.",
@@ -96,7 +113,13 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"El dueño del bot ha desactivado `/{name}` por ahora. Puede que vuelva más adelante, así que inténtalo de nuevo más tarde.",
 		cooldown: "Más despacio: vuelve a intentarlo en {time}.",
+		staffLimitAsked:
+			"Has alcanzado tu límite para esto en los últimos 10 minutos, así que he pedido a otro miembro del equipo que lo apruebe en {channel}. Se hará en cuanto lo apruebe.",
+		staffLimitWait: "Has alcanzado tu límite para esto en los últimos 10 minutos. Vuelve a intentarlo en unos minutos.",
+		staffSuspended:
+			"Tu uso de los comandos de moderación está suspendido en este servidor hasta que un administrador lo levante.",
 		ownerOnly: "Este comando es solo para el dueño del bot. El intento ha quedado registrado.",
+		notYours: "Solo quien usó el comando puede usar estos botones.",
 		failureTitle: "Eso no funcionó",
 		failureDoing: "al hacerlo",
 		failureRunning: "al ejecutar {command}",
@@ -104,6 +127,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Algo falló por nuestra parte {what}; no fue por nada que hicieras. Ya se ha informado, así que inténtalo de nuevo en un momento.\n-# ¿Sigue pasando? Usa `/bug-report` y cita **{reference}**.",
 		serviceDown:
 			"{service} no responde ahora mismo, así que no se pudo terminar. Inténtalo de nuevo en un par de minutos.",
+		hiccup: "Discord no respondió a tiempo, así que puede que no haya funcionado. Inténtalo de nuevo en un momento.",
+		formTooLate: "El formulario tardó demasiado en abrirse. Inténtalo de nuevo.",
 		blockedTitle: "Estás bloqueado en {bot}",
 		blocked:
 			"El dueño del bot ha bloqueado tu cuenta, así que {bot} ya no funciona para ti, ni en este servidor ni en ningún otro. Solo `/delete-my-data` sigue funcionando, para borrar todo lo que {bot} guarda sobre ti, aquí o en el panel, y borrarlo no levanta el bloqueo.",
@@ -133,7 +158,14 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"Le propriétaire du bot a désactivé `/{name}` pour l’instant. Elle reviendra peut-être, alors réessayez plus tard.",
 		cooldown: "Doucement : réessayez dans {time}.",
+		staffLimitAsked:
+			"Vous avez atteint votre limite pour ceci ces 10 dernières minutes, j’ai donc demandé à un autre membre de l’équipe de l’approuver dans {channel}. L’action sera faite dès qu’il l’approuve.",
+		staffLimitWait:
+			"Vous avez atteint votre limite pour ceci ces 10 dernières minutes. Réessayez dans quelques minutes.",
+		staffSuspended:
+			"Votre accès aux commandes de modération est suspendu sur ce serveur jusqu’à ce qu’un administrateur le rétablisse.",
 		ownerOnly: "Cette commande est réservée au propriétaire du bot. La tentative a été enregistrée.",
+		notYours: "Seule la personne qui a lancé la commande peut utiliser ces boutons.",
 		failureTitle: "Ça n’a pas marché",
 		failureDoing: "pendant l’opération",
 		failureRunning: "pendant {command}",
@@ -141,6 +173,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Quelque chose a cassé de notre côté {what}, et vous n’y êtes pour rien. C’est signalé, alors réessayez dans un instant.\n-# Ça continue ? Utilisez `/bug-report` en citant **{reference}**.",
 		serviceDown:
 			"{service} ne répond pas pour le moment, donc cela n’a pas pu aboutir. Réessayez dans une minute ou deux.",
+		hiccup: "Discord n’a pas répondu à temps, cela n’est peut-être pas passé. Réessayez dans un instant.",
+		formTooLate: "Le formulaire a mis trop de temps à s’ouvrir. Réessayez.",
 		blockedTitle: "Vous êtes bloqué sur {bot}",
 		blocked:
 			"Le propriétaire du bot a bloqué votre compte, donc {bot} ne fonctionne plus pour vous, ni sur ce serveur ni ailleurs. Seule `/delete-my-data` fonctionne encore, pour supprimer tout ce que {bot} garde sur vous, ici ou sur le tableau de bord, et la suppression ne lève pas le blocage.",
@@ -170,7 +204,13 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"Il proprietario del bot ha disattivato `/{name}` per ora. Potrebbe tornare in futuro, quindi riprova più tardi.",
 		cooldown: "Rallenta: riprova tra {time}.",
+		staffLimitAsked:
+			"Hai raggiunto il tuo limite per questa azione negli ultimi 10 minuti, quindi ho chiesto a un altro membro dello staff di approvarla in {channel}. Verrà eseguita appena la approva.",
+		staffLimitWait: "Hai raggiunto il tuo limite per questa azione negli ultimi 10 minuti. Riprova tra qualche minuto.",
+		staffSuspended:
+			"Il tuo uso dei comandi di moderazione è sospeso in questo server finché un amministratore non lo ripristina.",
 		ownerOnly: "Questo comando è solo per il proprietario del bot. Il tentativo è stato registrato.",
+		notYours: "Solo chi ha eseguito il comando può usare questi pulsanti.",
 		failureTitle: "Non ha funzionato",
 		failureDoing: "durante l’operazione",
 		failureRunning: "durante {command}",
@@ -178,6 +218,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Qualcosa si è rotto da parte nostra {what}, e non per colpa tua. È stato segnalato, quindi riprova tra un momento.\n-# Succede ancora? Usa `/bug-report` e cita **{reference}**.",
 		serviceDown:
 			"{service} non risponde al momento, quindi non è stato possibile finire. Riprova tra un paio di minuti.",
+		hiccup: "Discord non ha risposto in tempo, quindi potrebbe non essere andato a buon fine. Riprova tra un momento.",
+		formTooLate: "Il modulo ha impiegato troppo ad aprirsi. Riprova.",
 		blockedTitle: "Sei bloccato su {bot}",
 		blocked:
 			"Il proprietario del bot ha bloccato il tuo account, quindi {bot} non funziona più per te, né in questo server né altrove. Funziona ancora solo `/delete-my-data`, per eliminare tutto ciò che {bot} conserva su di te, qui o nella dashboard, ed eliminarlo non toglie il blocco.",
@@ -206,13 +248,20 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenanceTitle: "Эта команда на обслуживании",
 		maintenance: "Владелец бота пока выключил `/{name}`. Возможно, она вернётся, так что попробуйте позже.",
 		cooldown: "Не так быстро — попробуйте снова через {time}.",
+		staffLimitAsked:
+			"Вы достигли своего лимита на это за последние 10 минут, поэтому я попросил другого модератора одобрить действие в {channel}. Оно выполнится сразу после одобрения.",
+		staffLimitWait: "Вы достигли своего лимита на это за последние 10 минут. Попробуйте снова через несколько минут.",
+		staffSuspended: "Ваш доступ к командам модерации на этом сервере приостановлен, пока администратор его не вернёт.",
 		ownerOnly: "Эта команда только для владельца бота. Попытка записана.",
+		notYours: "Эти кнопки может использовать только тот, кто запустил команду.",
 		failureTitle: "Не получилось",
 		failureDoing: "при этом",
 		failureRunning: "при выполнении {command}",
 		failure:
 			"У нас что-то сломалось {what} — вы здесь ни при чём. Об этом уже сообщено, так что попробуйте ещё раз чуть позже.\n-# Повторяется? Используйте `/bug-report` и укажите **{reference}**.",
 		serviceDown: "{service} сейчас не отвечает, поэтому это не удалось завершить. Попробуйте через пару минут.",
+		hiccup: "Discord не ответил вовремя, поэтому действие могло не пройти. Попробуйте ещё раз чуть позже.",
+		formTooLate: "Форма открывалась слишком долго. Попробуйте ещё раз.",
 		blockedTitle: "Вы заблокированы в {bot}",
 		blocked:
 			"Владелец бота заблокировал ваш аккаунт, поэтому {bot} больше не работает для вас ни на этом сервере, ни на других. Работает только `/delete-my-data`, чтобы удалить всё, что {bot} хранит о вас, здесь или в панели, и удаление не снимает блокировку.",
@@ -241,7 +290,13 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"De eigenaar van de bot heeft `/{name}` voorlopig uitgezet. Hij komt misschien terug, dus probeer het later opnieuw.",
 		cooldown: "Rustig aan — probeer het over {time} opnieuw.",
+		staffLimitAsked:
+			"Je hebt je limiet hiervoor in de laatste 10 minuten bereikt, dus ik heb een ander staflid in {channel} gevraagd het goed te keuren. Het gebeurt zodra die dat doet.",
+		staffLimitWait:
+			"Je hebt je limiet hiervoor in de laatste 10 minuten bereikt. Probeer het over een paar minuten opnieuw.",
+		staffSuspended: "Je gebruik van de moderatiecommando’s is op deze server geschorst tot een admin dat opheft.",
 		ownerOnly: "Deze opdracht is alleen voor de eigenaar van de bot. De poging is vastgelegd.",
+		notYours: "Alleen wie de opdracht heeft uitgevoerd, kan deze knoppen gebruiken.",
 		failureTitle: "Dat lukte niet",
 		failureDoing: "daarbij",
 		failureRunning: "bij {command}",
@@ -249,6 +304,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Er ging bij ons iets mis {what}, en niet door iets wat jij deed. Het is gemeld, dus probeer het zo opnieuw.\n-# Blijft het gebeuren? Gebruik `/bug-report` en noem **{reference}**.",
 		serviceDown:
 			"{service} antwoordt nu niet, dus dat kon niet worden afgerond. Probeer het over een paar minuten opnieuw.",
+		hiccup: "Discord antwoordde niet op tijd, dus dat is misschien niet gelukt. Probeer het zo opnieuw.",
+		formTooLate: "Het formulier deed er te lang over om te openen. Probeer het opnieuw.",
 		blockedTitle: "Je bent geblokkeerd voor {bot}",
 		blocked:
 			"De eigenaar van de bot heeft je account geblokkeerd, dus {bot} werkt niet meer voor je, in deze server en ook nergens anders. Alleen `/delete-my-data` werkt nog, om alles te verwijderen wat {bot} over je bewaart, hier of in het dashboard, en verwijderen heft de blokkade niet op.",
@@ -277,13 +334,21 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		maintenance:
 			"ボットのオーナーが `/{name}` をしばらくオフにしています。今後戻る可能性があるので、後でもう一度お試しください。",
 		cooldown: "少し待ってください。{time} 後にもう一度お試しください。",
+		staffLimitAsked:
+			"過去10分間の上限に達したため、{channel} で別のスタッフに承認を依頼しました。承認されるとすぐに実行されます。",
+		staffLimitWait: "過去10分間の上限に達しました。数分後にもう一度お試しください。",
+		staffSuspended: "このサーバーでのモデレーションコマンドの利用は、管理者が解除するまで停止されています。",
 		ownerOnly: "このコマンドはボットのオーナー専用です。この試みは記録されました。",
+		notYours: "これらのボタンは、コマンドを実行した人だけが使えます。",
 		failureTitle: "うまくいきませんでした",
 		failureDoing: "処理中に",
 		failureRunning: "{command} の実行中に",
 		failure:
 			"{what}こちら側で問題が起きました。あなたの操作が原因ではありません。報告済みなので、少し待ってからもう一度お試しください。\n-# まだ起きる場合は `/bug-report` で **{reference}** を伝えてください。",
 		serviceDown: "{service} が現在応答していないため、完了できませんでした。1〜2 分後にもう一度お試しください。",
+		hiccup:
+			"Discord が時間内に応答しなかったため、うまくいかなかった可能性があります。少ししてからもう一度お試しください。",
+		formTooLate: "フォームを開くのに時間がかかりすぎました。もう一度お試しください。",
 		blockedTitle: "{bot} の利用がブロックされています",
 		blocked:
 			"ボットのオーナーがあなたのアカウントをブロックしたため、このサーバーでも他のサーバーでも {bot} は使えません。使えるのは `/delete-my-data` だけで、ここやダッシュボードで {bot} が保存しているあなたの情報をすべて削除できますが、削除してもブロックは解除されません。",

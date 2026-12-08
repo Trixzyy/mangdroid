@@ -11,6 +11,13 @@ export interface TicketSetupRecord {
 	buttonLabel: string;
 	buttonEmoji: string;
 	messageId: string | null;
+	/** The transcript settings were added later, so a record written before them has none of these. */
+	transcriptMode?: "hosted" | "file" | "both";
+	keepDays?: number;
+	copyImages?: boolean;
+	openerCanView?: boolean;
+	membersCanView?: boolean;
+	dmOpener?: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -27,6 +34,12 @@ const ticketSetupSchema = new Schema<TicketSetupRecord>(
 		buttonLabel: { type: String, required: true, default: "Create ticket" },
 		buttonEmoji: { type: String, required: true, default: "🎫" },
 		messageId: { type: String, default: null },
+		transcriptMode: { type: String, enum: ["hosted", "file", "both"] },
+		keepDays: { type: Number },
+		copyImages: { type: Boolean },
+		openerCanView: { type: Boolean },
+		membersCanView: { type: Boolean },
+		dmOpener: { type: Boolean },
 	},
 	{ timestamps: true },
 );
@@ -37,6 +50,8 @@ export interface TicketRecord {
 	guildId: string;
 	ownerId: string;
 	memberIds: string[];
+	/** Roles added to the ticket; missing on tickets opened before roles could be added. */
+	roleIds?: string[];
 	ticketId: string;
 	channelId: string;
 	isLocked: boolean;
@@ -51,6 +66,7 @@ const ticketSchema = new Schema<TicketRecord>(
 		guildId: { type: String, required: true },
 		ownerId: { type: String, required: true },
 		memberIds: { type: [String], required: true, default: [] },
+		roleIds: { type: [String], default: undefined },
 		ticketId: { type: String, required: true },
 		channelId: { type: String, required: true, unique: true },
 		isLocked: { type: Boolean, required: true, default: false },

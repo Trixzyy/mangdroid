@@ -49,8 +49,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Testify version or commit
-      placeholder: 2.4.4
+      label: mangdroid version or commit
+      placeholder: 3.0.0
     validations:
       required: true
 

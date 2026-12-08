@@ -84,7 +84,6 @@ describe("navigationFor", () => {
 				"/birthdays",
 				"/bot-stats",
 				"/cases",
-				"/casino",
 				"/changes",
 				"/channel-tools",
 				"/commands",
@@ -106,6 +105,8 @@ describe("navigationFor", () => {
 				"/roles",
 				"/scheduled-messages",
 				"/settings",
+				"/staff",
+				"/anti-nuke",
 				"/starboard",
 				"/sticky",
 				"/temp-voice",
@@ -114,6 +115,7 @@ describe("navigationFor", () => {
 				"/warnings",
 				"/week",
 				"/welcome",
+				"/word-filter",
 			].sort(),
 		);
 	});
@@ -133,6 +135,7 @@ describe("navigationFor", () => {
 			"nav.community": ["/birthdays", "/ideas", "/levelling", "/role-menus", "/starboard", "/temp-voice", "/welcome"],
 			"nav.messages": ["/announcements", "/auto-responders", "/scheduled-messages", "/sticky"],
 			"nav.moderation": [
+				"/anti-nuke",
 				"/appeals",
 				"/audit-log",
 				"/automod",
@@ -142,11 +145,13 @@ describe("navigationFor", () => {
 				"/channel-tools",
 				"/modmail",
 				"/raid-protection",
+				"/staff",
 				"/tickets",
 				"/warnings",
+				"/word-filter",
 			],
 			"nav.stats": ["/bot-stats", "/insights", "/invites", "/member-count"],
-			"nav.economy": ["/casino", "/economy", "/lottery", "/treasure"],
+			"nav.economy": ["/economy", "/lottery", "/treasure"],
 			"nav.entertainment": ["/giveaways", "/music"],
 		});
 	});
@@ -196,7 +201,7 @@ describe("navigation with features switched off", () => {
 		expect(before.filter((path) => !after.includes(path))).toEqual(
 			before.filter((path) => screenIsOff(off, path) !== null),
 		);
-		expect(after).not.toContain(`/guilds/${guild.id}/casino`);
+		expect(after).not.toContain(`/guilds/${guild.id}/lottery`);
 		expect(after).toContain(`/guilds/${guild.id}/levelling`);
 	});
 });

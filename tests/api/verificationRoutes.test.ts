@@ -86,6 +86,15 @@ describe("GET /verification", () => {
 		expect(body.channelId).toBeNull();
 		expect(body.roleId).toBeNull();
 		expect(body.message.length).toBeGreaterThan(0);
+		expect(body.rejoin).toBe("again");
+	});
+
+	/** A deleted role stops everybody verifying, so the form has to say so. */
+	it("says when the chosen role no longer exists", async () => {
+		configured({ roleId: "300000000000000099" });
+		const body = (await (await send("GET")).json()) as VerificationConfigResponse;
+
+		expect(body.roleMissing).toBe(true);
 	});
 });
 
@@ -123,5 +132,15 @@ describe("PATCH /verification", () => {
 		await send("PATCH", { message: "New wording" });
 
 		expect(published).toHaveBeenCalled();
+	});
+
+	it("stores what a returning member is offered", async () => {
+		configured();
+
+		const body = (await (await send("PATCH", { rejoin: "regrant" })).json()) as VerificationConfigResponse;
+
+		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ rejoin: "regrant" }));
+		expect(published).not.toHaveBeenCalled();
+		expect(body).toHaveProperty("rejoin");
 	});
 });
