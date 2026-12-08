@@ -41,6 +41,8 @@
 | --------------------------------------------- | ------------------------------------------------------------------------------------ |
 | 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands`     |
 | 💰 [`economy.md`](economy.md)                 | What the economy pays and how it changed. **Generated** — run `npm run docs:economy` |
+| 📝 [`../CHANGELOG.md`](../CHANGELOG.md)       | What changed in each release, newest first                                           |
+| ✅ [`release-qa.md`](release-qa.md)           | The manual checks to run before releasing 3.0.0, stage by stage                      |
 | 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                          |
 | 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks           |
 | 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway          |
