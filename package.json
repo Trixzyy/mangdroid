@@ -51,6 +51,7 @@
 		"dev:all": "tsx scripts/devAll.ts",
 		"config:schema": "tsx scripts/generateConfigSchema.ts",
 		"docs:commands": "tsx scripts/generateCommandDocs.ts",
+		"docs:economy": "tsx scripts/generateEconomyDocs.ts",
 		"i18n:commands": "tsx scripts/commandStrings.ts",
 		"docs:images": "tsx scripts/renderDocImages.ts",
 		"data:confusables": "tsx scripts/generateConfusables.ts",

@@ -3238,6 +3238,8 @@
 			"scriptsSummary": "Ogni script npm, dall’avvio del bot allo svuotamento del suo database.",
 			"commands": "Comandi",
 			"commandsSummary": "Ogni comando, i suoi sottocomandi, gli alias del prefisso e i permessi richiesti.",
+			"economy": "L’economia",
+			"economySummary": "Cosa ha cambiato il ribilanciamento dell’economia, in parole semplici, poi ogni numero su cui si basa.",
 			"slashAndPrefix": "Barra e prefisso",
 			"slashAndPrefixSummary": "Come un comando risponde sia alla barra sia al prefisso, e come sono raggruppati i comandi.",
 			"guides": "Guide",

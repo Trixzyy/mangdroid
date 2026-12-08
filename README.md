@@ -717,6 +717,7 @@ dashboard is in [`docs/dashboard/guide.md`](docs/dashboard/guide.md).
 | `npm run format`            | Formats everything with Prettier                                      |
 | `npm run commit`            | Guided commit message in the project's format                         |
 | `npm run docs:commands`     | Regenerates `docs/commands.md` from the real commands                 |
+| `npm run docs:economy`      | Regenerates `docs/economy.md` from the economy's numbers              |
 | `npm run docs:images`       | Redraws the card images in this README from the bot's renderers       |
 | `npm run music:setup`       | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there       |
 | `npm run secret`            | Generates a dashboard session secret (`-- --write` puts it in `.env`) |

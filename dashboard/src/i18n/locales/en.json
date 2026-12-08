@@ -3158,6 +3158,8 @@
 			"scriptsSummary": "Every npm script, from starting the bot to wiping its database.",
 			"commands": "Commands",
 			"commandsSummary": "Every command, its subcommands, prefix aliases and the permissions it needs.",
+			"economy": "The economy",
+			"economySummary": "What the economy rebalance changed, in plain words, then every number it runs on.",
 			"slashAndPrefix": "Slash and prefix",
 			"slashAndPrefixSummary": "How one command answers to both the slash and the prefix, and how commands are grouped.",
 			"guides": "Guides",
