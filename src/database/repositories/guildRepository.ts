@@ -10,6 +10,7 @@ import { purgeAutoResponders } from "@database/repositories/autoResponderReposit
 import { purgeAutoRoles } from "@database/repositories/autoRoleRepository";
 import { purgeBirthdays } from "@database/repositories/birthdayRepository";
 import { purgeFixedStats } from "@database/repositories/botStatsRepository";
+import { purgeBounties } from "@database/repositories/bountyRepository";
 import { purgeCaseSettings } from "@database/repositories/caseRepository";
 import { purgeCommandToggles } from "@database/repositories/commandToggleRepository";
 import { purgeCounting } from "@database/repositories/countingRepository";
@@ -44,6 +45,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 	await Promise.all([
 		purgeAfk(guildId),
 		purgeHeists(guildId),
+		purgeBounties(guildId),
 		purgeAppeals(guildId),
 		purgeModmail(guildId),
 		purgeInvites(guildId),

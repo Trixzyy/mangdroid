@@ -6,7 +6,7 @@ import { type ServerTuning, type TuningPatch, tuningOf } from "@testify/shared";
 const cache = new ReadCache<ServerTuning>();
 
 const FIELDS =
-	"payRate startingWallet robbing xpRate xpCooldownSeconds paceRate passiveRate gatherRate petStrength questRate";
+	"payRate startingWallet robbing xpRate xpCooldownSeconds paceRate passiveRate gatherRate petStrength questRate bounties";
 
 export async function getTuning(guildId: string): Promise<ServerTuning> {
 	return cache.read(guildId, async () =>

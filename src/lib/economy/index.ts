@@ -1,5 +1,7 @@
 export * from "./balancePanel.util";
 export * from "./boards.util";
+export * from "./bounty.util";
+export * from "./bountyActions.util";
 export * from "./economy.constants";
 export * from "./economy.types";
 export * from "./economyActions.util";

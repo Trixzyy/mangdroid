@@ -430,15 +430,22 @@ export async function getGuildTotals(
 	};
 }
 
-/** Null only when the account does not exist. */
+/** Null when the account does not exist, or when the item is already held as many times as `maxHeld` allows. */
 export async function addInventoryItem(
 	guildId: string,
 	userId: string,
 	item: Omit<InventoryItem, "purchasedAt"> & { purchasedAt?: Date },
+	maxHeld?: number,
 ): Promise<EconomyAccount | null> {
+	if (maxHeld !== undefined && item.quantity > maxHeld) return null;
+	// With a cap, the stack only grows while it stays within it, checked in the same update.
+	const row =
+		maxHeld === undefined
+			? { itemId: item.itemId }
+			: { itemId: item.itemId, quantity: { $lte: maxHeld - item.quantity } };
 	const stack = (): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
-			{ guildId, userId, "inventory.itemId": item.itemId },
+			{ guildId, userId, inventory: { $elemMatch: row } },
 			{ $inc: { "inventory.$.quantity": item.quantity } },
 			LEAN,
 		)

@@ -144,12 +144,18 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				throw new UserFacingError("You cannot afford that any more.");
 			}
 
-			await addInventoryItem(guildId, userId, {
-				itemId: item.id,
-				name: item.name,
-				emoji: item.emoji,
-				quantity: 1,
-			});
+			const added = await addInventoryItem(
+				guildId,
+				userId,
+				{ itemId: item.id, name: item.name, emoji: item.emoji, quantity: 1 },
+				item.maxHeld,
+			);
+			if (added === null) {
+				await adjustWallet(guildId, userId, item.price);
+				throw new UserFacingError(
+					`You can hold at most ${String(item.maxHeld ?? 1)} ${item.name}s, so your money has gone back.`,
+				);
+			}
 
 			return `Bought ${item.emoji} **${item.name}** for **${formatNumber(item.price)}**.`;
 		}

@@ -52,6 +52,7 @@ describe("which commands answer privately", () => {
 				"bot",
 				"bot-notifications",
 				"bot-stats-channel",
+				"bounty place",
 				"bug-report",
 				"calculate",
 				"case list",

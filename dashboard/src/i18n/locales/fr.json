@@ -3614,6 +3614,8 @@
 		"walletRange": "Indiquez un nombre entier de 0 à {{max}}.",
 		"robbing": "Les membres peuvent se voler entre eux",
 		"robbingHint": "Désactivé, /rob est refusé sur ce serveur.",
+		"bounties": "Les membres peuvent mettre des primes les uns sur les autres",
+		"bountiesHint": "Une prime permet de piller la banque d’un membre riche. Le vol doit aussi être activé.",
 		"xpRate": "XP par message",
 		"xpRateHint": "Ajuste l’XP avant tout rôle de boost.",
 		"xpCooldown": "Délai entre deux messages qui rapportent de l’XP",

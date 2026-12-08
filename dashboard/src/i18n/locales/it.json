@@ -3614,6 +3614,8 @@
 		"walletRange": "Scrivi un numero intero da 0 a {{max}}.",
 		"robbing": "I membri possono derubarsi a vicenda",
 		"robbingHint": "Disattivato, /rob viene rifiutato in questo server.",
+		"bounties": "I membri possono mettere taglie l’uno sull’altro",
+		"bountiesHint": "Una taglia permette di assaltare la banca di un membro ricco. Serve anche la rapina attiva.",
 		"xpRate": "XP per messaggio",
 		"xpRateHint": "Regola gli XP prima di qualsiasi ruolo boost.",
 		"xpCooldown": "Tempo tra messaggi che danno XP",

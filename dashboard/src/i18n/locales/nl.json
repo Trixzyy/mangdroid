@@ -3524,6 +3524,8 @@
 		"walletRange": "Geef een geheel getal van 0 tot {{max}}.",
 		"robbing": "Leden kunnen elkaar beroven",
 		"robbingHint": "Uitgezet wordt /rob op deze server geweigerd.",
+		"bounties": "Leden kunnen premies op elkaar zetten",
+		"bountiesHint": "Met een premie overvalt een crew de bank van een rijk lid. Beroven moet ook aan staan.",
 		"xpRate": "XP per bericht",
 		"xpRateHint": "Schaalt de XP vóór elke boostrol.",
 		"xpCooldown": "Tijd tussen berichten die XP opleveren",

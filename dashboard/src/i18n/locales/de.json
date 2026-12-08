@@ -3524,6 +3524,8 @@
 		"walletRange": "Gib eine ganze Zahl von 0 bis {{max}} an.",
 		"robbing": "Mitglieder können sich gegenseitig ausrauben",
 		"robbingHint": "Ausgeschaltet wird /rob auf diesem Server abgelehnt.",
+		"bounties": "Mitglieder können Kopfgelder aufeinander aussetzen",
+		"bountiesHint": "Kopfgelder plündern die Bank eines reichen Mitglieds. Dafür muss auch das Ausrauben an sein.",
 		"xpRate": "XP pro Nachricht",
 		"xpRateHint": "Skaliert die XP vor jeder Boost-Rolle.",
 		"xpCooldown": "Zeit zwischen Nachrichten, die XP bringen",

@@ -82,6 +82,35 @@ export const PETS = {
 	heistChanceCap: 0.7,
 } as const;
 
+export const BOUNTIES = {
+	/** The least one bounty can add to a pot, from the poster's wallet. */
+	minAmount: 5000,
+	/** Only members worth this much can be targeted, so new players never are. */
+	minTargetWorth: 50_000,
+	/** A member can be raided once in this long, win or lose. */
+	raidEveryMs: 24 * 60 * 60 * 1000,
+	minCrew: 2,
+	maxCrew: 5,
+	joinWindowMs: 60_000,
+	baseChance: 0.35,
+	perMember: 0.08,
+	chanceCap: 0.75,
+	/** A guard pet takes this much of its robbery share off the crew's chance: 10 points at the usual strength. */
+	guardOddsPerShare: 0.4,
+	/** A win takes between these shares of the target's bank, never more than `takeCap` times the pot. */
+	takeMin: 0.05,
+	takeMax: 0.1,
+	takeCap: 3,
+	/** Each raider puts this share of their wallet at risk, held from joining, and paid to the target on a loss. */
+	stakeShare: 0.1,
+	/** A raider needs at least this much in their wallet, so nobody joins with nothing to lose. */
+	minStake: 1000,
+	/** Taken from the pot when it goes back to the posters after a failed raid. */
+	refundFee: 0.1,
+	vaultLockPrice: 15_000,
+	maxVaultLocks: 2,
+} as const;
+
 export const QUESTS = {
 	perDay: 3,
 	/** Paid once all of the day's quests are claimed. */

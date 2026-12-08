@@ -16,7 +16,7 @@ import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
 import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
 import { takeAntiNukeSnapshots } from "@lib/antiNuke";
 import { flushCommandLog, startEventLoopMonitor, watchDiscordApi } from "@lib/bot";
-import { recoverHeists } from "@lib/economy";
+import { recoverHeists, recoverRaids } from "@lib/economy";
 import { giveaways } from "@lib/giveaways";
 import { flushActivity } from "@lib/info";
 import { partIsOff, STATUS_LIMITS } from "@testify/shared";
@@ -56,6 +56,8 @@ export default defineEvent({
 		// The manager ends giveaways on its own timer, which only starts once something creates it.
 		// A heist's timer dies with the process, so whatever was forming is refunded once the bot is back.
 		after("heists", 5 * SECOND_MS, () => recoverHeists(client));
+		// So is a raid's: a forming one is called off, and a pay-out cut short is finished.
+		after("bounty-raids", 5 * SECOND_MS, () => recoverRaids(client));
 		// The casino is gone, so a stake one of its hands or tables still held goes back to its player.
 		after("casino-refunds", 10 * SECOND_MS, () => refundCasino(client));
 		after("giveaways", 5 * SECOND_MS, () => {

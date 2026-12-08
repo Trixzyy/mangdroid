@@ -64,6 +64,8 @@ export interface Balances {
 	rolesForSale: RoleForSale[];
 	/** What each house or business they own sells back for, by its id. */
 	sellBack?: Record<string, SellBack>;
+	/** How many of each item they hold, for items that can only be held a few at a time. */
+	held?: Record<string, number>;
 }
 
 /** Moving money into the bank, or out of it. */

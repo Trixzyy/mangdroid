@@ -42,6 +42,19 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 					style: tuning.robbing ? ButtonStyle.Danger : ButtonStyle.Success,
 				},
 			},
+			{
+				label: "Bounties",
+				value: !tuning.bounties
+					? "Off"
+					: tuning.robbing
+						? "On — members can `/bounty` each other"
+						: "On, but waiting for robbing",
+				action: {
+					action: "bounties",
+					label: tuning.bounties ? "Turn off" : "Turn on",
+					style: tuning.bounties ? ButtonStyle.Danger : ButtonStyle.Success,
+				},
+			},
 		],
 		pickers: [
 			{
