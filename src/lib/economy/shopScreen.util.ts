@@ -11,6 +11,7 @@ import {
 	type PetRarityKey,
 	type ShopState,
 	type Balances,
+	type PetRarity,
 	type PetSpecies,
 	type RoleForSale,
 } from "@lib/economy/economy.types";
@@ -95,6 +96,20 @@ function sectionTabs(state: ShopState, ownerId: string): ReturnType<typeof row>[
 	return Array.from({ length: rows }, (_, index) => row(...tabs.slice(index * perRow, (index + 1) * perRow)));
 }
 
+// Discord buttons come in four colours, so the two rarest share red and Legendary adds a sparkle.
+const RARITY_LOOK: Readonly<Record<PetRarity, { style: ButtonStyle; emoji?: string }>> = {
+	Common: { style: ButtonStyle.Secondary },
+	Uncommon: { style: ButtonStyle.Success },
+	Rare: { style: ButtonStyle.Primary },
+	Epic: { style: ButtonStyle.Danger },
+	Legendary: { style: ButtonStyle.Danger, emoji: "✨" },
+};
+
+/** The colour, and any emoji, of a button that buys or filters by this rarity. */
+export function rarityLook(rarity: PetRarity | undefined): { style: ButtonStyle; emoji?: string } {
+	return rarity === undefined ? { style: ButtonStyle.Success } : RARITY_LOOK[rarity];
+}
+
 export interface Entry {
 	id: string;
 	name: string;
@@ -109,6 +124,7 @@ export interface Entry {
 	refund?: number;
 	/** Sells back for its whole price, in the month after the rebalance. */
 	fullRefund?: boolean;
+	rarity?: PetRarity;
 }
 
 /** What a pet does at full care, in one line beside its price. */
@@ -130,6 +146,7 @@ function petEntry(pet: PetSpecies, balances: Balances): Entry {
 		price: pet.price,
 		description: pet.description,
 		detail: petDetail(pet),
+		rarity: pet.rarity,
 		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
 	};
 }
@@ -270,7 +287,7 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 					: button({
 							id: encodeShopState("buy", { ...state, selectedId: entry.id, page }, ownerId),
 							label: entry.blocked !== undefined ? "Unavailable" : entry.price > 0 ? "Buy" : "Take",
-							style: ButtonStyle.Success,
+							...rarityLook(entry.rarity),
 							disabled: entry.blocked !== undefined || balances.wallet < entry.price,
 						}),
 			),
@@ -308,6 +325,7 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 					button({
 						id: encodeShopState("nav", { section: "pets", rarity, ...origin(state) }, ownerId),
 						label: capitalise(rarity),
+						...rarityLook(PETS_BY_RARITY[rarity][0]?.rarity),
 						disabled: rarity === state.rarity,
 					}),
 				),
@@ -350,7 +368,7 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 					button({
 						id: encodeShopState("buy", { ...state, selectedId: entry.id }, ownerId),
 						label: entry.price > 0 ? `Buy — ${formatNumber(entry.price)}` : "Take this job",
-						style: ButtonStyle.Success,
+						...rarityLook(entry.rarity),
 						disabled: reason !== undefined,
 					}),
 					button({

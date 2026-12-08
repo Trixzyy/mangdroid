@@ -99,10 +99,10 @@ export const PETS_BY_RARITY: Record<Lowercase<PetRarity>, readonly PetSpecies[]>
 		}),
 		species({
 			id: "hedgehog",
-			name: "Hyena",
-			description: "A spotted joker whose laugh fills the room",
+			name: "Bob",
+			description: "A weird little alien who hums at the fridge and blinks sideways",
 			price: 12_000,
-			emoji: "🐾",
+			emoji: "👽",
 			allowance: 0,
 			rarity: "Uncommon",
 		}),
@@ -259,8 +259,8 @@ export const PETS_BY_RARITY: Record<Lowercase<PetRarity>, readonly PetSpecies[]>
 	],
 };
 
-/** What each species was called before the furry names, so a pet nobody renamed takes its new one. */
-const FORMER_NAMES: Readonly<Record<string, string>> = {
+/** What each species was called before, so a pet nobody renamed takes its new name. */
+const FORMER_NAMES: Readonly<Record<string, string | readonly string[]>> = {
 	hamster: "Hamster",
 	goldfish: "Goldfish",
 	guinea_pig: "Guinea Pig",
@@ -269,7 +269,7 @@ const FORMER_NAMES: Readonly<Record<string, string>> = {
 	rabbit: "Rabbit",
 	ferret: "Ferret",
 	cockatiel: "Cockatiel",
-	hedgehog: "Hedgehog",
+	hedgehog: ["Hedgehog", "Hyena"],
 	gecko: "Gecko",
 	cat: "Cat",
 	dog: "Dog",
@@ -298,7 +298,8 @@ export function petLook(pet: { petId: string | null; name?: string | null; emoji
 } {
 	const kind = pet.petId === null ? undefined : findPet(pet.petId);
 	const stored = pet.name ?? null;
-	const renamedByOwner = stored !== null && stored !== FORMER_NAMES[pet.petId ?? ""] && stored !== kind?.name;
+	const former = [FORMER_NAMES[pet.petId ?? ""] ?? []].flat();
+	const renamedByOwner = stored !== null && !former.includes(stored) && stored !== kind?.name;
 	return {
 		name: renamedByOwner ? stored : (kind?.name ?? stored ?? "Your pet"),
 		emoji: kind?.emoji ?? pet.emoji ?? "🐾",
