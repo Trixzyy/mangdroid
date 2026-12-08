@@ -70,6 +70,11 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 				control: rateSelect("gather", tuning.gatherRate, ownerId, (rate) => `${String(rate)}% of the usual haul`),
 			},
 			{
+				label: "Pet strength",
+				hint: "Scales every pet boost, perk, heist bonus and allowance.",
+				control: rateSelect("pets", tuning.petStrength, ownerId, (rate) => `${String(rate)}% of the usual strength`),
+			},
+			{
 				label: "XP",
 				hint: "Scales the XP each message earns, before any boost role.",
 				control: rateSelect("xp", tuning.xpRate, ownerId, (rate) => `${String(rate)}% of the usual XP`),

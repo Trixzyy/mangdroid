@@ -8,9 +8,10 @@ import {
 	requireAccount,
 	updatePet,
 } from "@database/repositories/economyRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { balancesOf, decayValue, findPet, isPetRarity, PET_RARITIES, petStatus, shopScreen } from "@lib/economy";
-import { discordTime, formatNumber, progressBar } from "@lib/format";
+import { getTuning } from "@database/repositories/tuningRepository";
+import { reply, successEmbed } from "@lib/discord";
+import { balancesOf, findPet, isPetRarity, PET_RARITIES, petCard, petLook, shopScreen } from "@lib/economy";
+import { formatNumber } from "@lib/format";
 
 const GONE = "Your pet has just been rehomed, so nothing changed.";
 const NO_PET = "You do not have a pet yet. Adopt one with `/pet shop`.";
@@ -63,7 +64,7 @@ export default defineCommand({
 				if (name.length === 0) throw new UserFacingError("Give it an actual name.");
 
 				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { name }))) throw new UserFacingError(GONE);
-				await reply(interaction, { embeds: [successEmbed(`${pet.emoji ?? ""} is now called **${name}**.`)] });
+				await reply(interaction, { embeds: [successEmbed(`${petLook(pet).emoji} is now called **${name}**.`)] });
 			},
 		},
 		{
@@ -86,7 +87,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`${pet.emoji ?? ""} **${pet.name ?? "Your pet"}** has found a new home. You received **${formatNumber(refund)}**.`,
+							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home. You received **${formatNumber(refund)}**.`,
 						),
 					],
 				});
@@ -94,43 +95,15 @@ export default defineCommand({
 		},
 		{
 			name: "view",
-			description: "Check on your pet.",
+			description: "Check on your pet and see what it does for you.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				const account = await requireAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
-				const happiness = decayValue(pet.happiness, pet.lastWalked);
-				const hunger = decayValue(pet.hunger, pet.lastFed);
-				const status = petStatus(happiness, hunger);
-				const species = findPet(pet.petId);
-
-				await reply(interaction, {
-					embeds: [
-						embed({
-							category: "economy",
-							title: `${pet.emoji ?? ""} ${pet.name ?? "Your pet"}`,
-							description: `${status.emoji} **${status.mood}**`,
-							fields: [
-								{ name: "Species", value: species?.name ?? pet.type ?? "Unknown", inline: true },
-								{ name: "Rarity", value: species?.rarity ?? "Unknown", inline: true },
-								{
-									name: "Earns",
-									value: `${formatNumber(species?.incomeBonus ?? 0)}/hour while looked after`,
-									inline: true,
-								},
-								{ name: "Happiness", value: `${progressBar(happiness, 100, 12)} ${happiness}%` },
-								{ name: "Fullness", value: `${progressBar(hunger, 100, 12)} ${hunger}%` },
-								{
-									name: "Adopted",
-									value: pet.purchasedAt ? discordTime(pet.purchasedAt, "R") : "Unknown",
-									inline: true,
-								},
-							],
-						}),
-					],
-				});
+				const tuning = await getTuning(guild.id);
+				await reply(interaction, { embeds: [petCard(pet, Date.now(), tuning.petStrength)] });
 			},
 		},
 		{
@@ -156,7 +129,7 @@ export default defineCommand({
 
 				await reply(interaction, {
 					embeds: [
-						successEmbed(`You fed ${pet.emoji ?? ""} **${pet.name ?? "your pet"}** for **${formatNumber(cost)}**.`),
+						successEmbed(`You fed ${petLook(pet).emoji} **${petLook(pet).name}** for **${formatNumber(cost)}**.`),
 					],
 				});
 			},
@@ -171,11 +144,7 @@ export default defineCommand({
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
-				const species = findPet(pet.petId);
-				const happiness = Math.min(
-					100,
-					decayValue(pet.happiness, pet.lastWalked) + (species?.happinessBoost ?? 2) * 10,
-				);
+				const happiness = 100;
 
 				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { happiness, lastWalked: new Date() }))) {
 					throw new UserFacingError(GONE);
@@ -184,7 +153,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`You took ${pet.emoji ?? ""} **${pet.name ?? "your pet"}** out. Happiness is now **${happiness}%**.`,
+							`You took ${petLook(pet).emoji} **${petLook(pet).name}** out. Happiness is now **${String(happiness)}%**.`,
 						),
 					],
 				});

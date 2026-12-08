@@ -48,6 +48,11 @@ export default defineButton({
 				if (gatherRate !== undefined) {
 					await update({ gatherRate }, `Gathering now pays ${String(gatherRate)}% of the usual.`);
 				}
+			} else if (context.action === "pets") {
+				const petStrength = pick(TUNING_RATES, value);
+				if (petStrength !== undefined) {
+					await update({ petStrength }, `Pets now work at ${String(petStrength)}% of their usual strength.`);
+				}
 			} else if (context.action === "xp") {
 				const xpRate = pick(TUNING_RATES, value);
 				if (xpRate !== undefined) await update({ xpRate }, `XP is now ${String(xpRate)}% of the usual.`);

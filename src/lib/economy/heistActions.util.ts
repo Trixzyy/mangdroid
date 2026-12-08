@@ -32,6 +32,7 @@ import { embed } from "@lib/discord/embeds.util";
 import { HEIST_ID } from "@lib/economy/economy.constants";
 import { type HeistView } from "@lib/economy/economy.types";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
+import { heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { cooldownOf, heistChance, heistMultiplier } from "@lib/economy/rewards.util";
 import { discordTime, formatDuration, formatNumber } from "@lib/format/format.util";
 
@@ -247,6 +248,16 @@ export async function callOffHeist(client: TestifyClient, guildId: string, reaso
 	return true;
 }
 
+/** The crew's odds with every member's pet counted, read as the heist plays. */
+async function crewChance(guildId: string, crew: readonly string[]): Promise<{ odds: number; fromPets: number }> {
+	const { petStrength } = await getTuning(guildId);
+	const now = Date.now();
+	const accounts = await Promise.all(crew.map((userId) => findAccount(guildId, userId)));
+	const bonuses = accounts.map((account) => petEffects(account?.pet, now, petStrength)?.heistBonus ?? 0);
+	const odds = heistChanceWithPets(crew.length, bonuses);
+	return { odds, fromPets: Math.max(0, odds - heistChance(crew.length)) };
+}
+
 /** Plays a forming heist once; a timer and a press arriving together play it once between them. */
 export async function playHeist(
 	client: TestifyClient,
@@ -266,7 +277,8 @@ export async function playHeist(
 	}
 
 	const crew = view.crew;
-	const succeeded = roll() < heistChance(crew.length);
+	const chance = await crewChance(guildId, crew);
+	const succeeded = roll() < chance.odds;
 	const payout = succeeded ? Math.floor(record.stake * heistMultiplier(roll())) : 0;
 
 	const settled: string[] = [];
@@ -281,6 +293,13 @@ export async function playHeist(
 	await deleteHeist(guildId);
 
 	const crewField = { name: "Crew", value: settled.map((id) => `<@${id}>`).join(", ") };
+	const oddsField = {
+		name: "Odds",
+		value:
+			`${percentText(chance.odds * 100)}` +
+			(chance.fromPets > 0 ? ` · pets added ${percentText(chance.fromPets * 100)}` : ""),
+		inline: true,
+	};
 	const result: HeistPost = succeeded
 		? {
 				embeds: [
@@ -291,6 +310,7 @@ export async function playHeist(
 						fields: [
 							{ name: "Each member gets", value: `**${formatNumber(payout)}**`, inline: true },
 							{ name: "Profit each", value: `+${formatNumber(payout - record.stake)}`, inline: true },
+							oddsField,
 							crewField,
 						],
 					}),
@@ -303,7 +323,11 @@ export async function playHeist(
 						category: "economy",
 						title: "🚨 The heist failed",
 						description: `Security caught the crew, and the pot of **${formatNumber(record.stake * settled.length)}** is gone.`,
-						fields: [{ name: "Each member lost", value: formatNumber(record.stake), inline: true }, crewField],
+						fields: [
+							{ name: "Each member lost", value: formatNumber(record.stake), inline: true },
+							oddsField,
+							crewField,
+						],
 					}),
 				],
 				components: [],

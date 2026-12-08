@@ -125,15 +125,15 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				happiness: 100,
 				hunger: 100,
 				purchasedAt: new Date(),
-				lastFed: null,
-				lastWalked: null,
+				lastFed: new Date(),
+				lastWalked: new Date(),
 			});
 			if (!adopted) {
 				await adjustWallet(guildId, userId, pet.price);
 				throw new UserFacingError("You already have a pet, so your money has gone back.");
 			}
 
-			return `You adopted ${pet.emoji} **${pet.name}**. Look after it with \`/pet view\`.`;
+			return `You adopted ${pet.emoji} **${pet.name}**. \`/pet view\` shows what it does for you, and \`/pet feed\` and \`/pet walk\` keep it happy.`;
 		}
 
 		case "items": {

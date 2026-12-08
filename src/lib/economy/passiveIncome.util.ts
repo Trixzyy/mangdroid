@@ -1,6 +1,7 @@
 import { DAY_MS, ECONOMY, HOUR_MS } from "@config/constants";
 import { type EconomyAccount } from "@database/models/economy.schema";
-import { decayValue, findPet, petStatus } from "@lib/economy/pets.util";
+import { petEffects } from "@lib/economy/petEffects.util";
+import { petLook, petMeters, petStatus } from "@lib/economy/pets.util";
 import { earnsPassively } from "@lib/economy/rewards.util";
 import { findBusiness, findHouse } from "@lib/economy/shop.util";
 import { discordTime, formatNumber } from "@lib/format/format.util";
@@ -26,26 +27,30 @@ export interface IncomeBreakdown {
 /** Any of these can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
 export type Earning = Partial<Pick<EconomyAccount, "house" | "businesses" | "pet">>;
 
-/** A pet that is starving or miserable earns nothing until it is looked after. */
-const NEGLECTED = new Set(["Starving", "Miserable"]);
+/** An epic or legendary pet's allowance, which fades with neglect like every other effect. */
+function petSource(pet: NonNullable<Earning["pet"]>, now: number, petStrength: number): IncomeSource | null {
+	const effects = petEffects(pet, now, petStrength);
+	if (effects === null || effects.species.allowance <= 0) return null;
 
-function petSource(pet: NonNullable<Earning["pet"]>, now: number): IncomeSource | null {
-	const species = pet.petId === null ? undefined : findPet(pet.petId);
-	if (species === undefined || species.incomeBonus <= 0) return null;
-
-	const status = petStatus(decayValue(pet.happiness, pet.lastWalked, now), decayValue(pet.hunger, pet.lastFed, now));
-	const neglected = NEGLECTED.has(status.mood);
+	const look = petLook(pet);
+	const meters = petMeters(pet, now);
+	const status = petStatus(meters.happiness, meters.hunger);
 	return {
 		kind: "pet",
-		name: pet.name ?? species.name,
-		emoji: pet.emoji ?? species.emoji,
-		perHour: neglected ? 0 : species.incomeBonus,
-		...(neglected ? { pausedBecause: status.mood.toLowerCase() } : {}),
+		name: look.name,
+		emoji: look.emoji,
+		perHour: effects.allowance,
+		...(effects.allowance <= 0 ? { pausedBecause: status.mood.toLowerCase() } : {}),
 	};
 }
 
-/** `passiveRate` is the server's, as a percentage of the bot's own rates. */
-export function incomeOf(account: Earning, now: number = Date.now(), passiveRate = 100): IncomeBreakdown {
+/** `passiveRate` and `petStrength` are the server's, as percentages of the bot's own rates. */
+export function incomeOf(
+	account: Earning,
+	now: number = Date.now(),
+	passiveRate = 100,
+	petStrength = 100,
+): IncomeBreakdown {
 	const sources: IncomeSource[] = [];
 
 	const house = account.house ?? null;
@@ -60,7 +65,7 @@ export function incomeOf(account: Earning, now: number = Date.now(), passiveRate
 	}
 
 	const pet = account.pet ?? null;
-	const fromPet = pet === null ? null : petSource(pet, now);
+	const fromPet = pet === null ? null : petSource(pet, now, petStrength);
 	if (fromPet !== null) sources.push(fromPet);
 
 	const scaled = sources.map((source) => ({ ...source, perHour: atRate(source.perHour, passiveRate) }));
@@ -84,8 +89,9 @@ export function incomeText(
 	account: Earning & { incomeHour?: number; lastActive?: Date | null },
 	now: number = Date.now(),
 	passiveRate = 100,
+	petStrength = 100,
 ): string {
-	const income = incomeOf(account, now, passiveRate);
+	const income = incomeOf(account, now, passiveRate, petStrength);
 	if (income.sources.length === 0) {
 		return "None yet. A house, a business or a pet from the shop pays into the bank every hour.";
 	}
@@ -93,7 +99,7 @@ export function incomeText(
 	const lines = income.sources.map((source) =>
 		source.pausedBecause === undefined
 			? `${source.emoji} ${source.name} · **${formatNumber(source.perHour)}**/hour`
-			: `${source.emoji} ${source.name} · nothing while ${source.pausedBecause}. Feed and walk it to start again.`,
+			: `${source.emoji} ${source.name} · no allowance while ${source.pausedBecause}. Feed and walk it to start again.`,
 	);
 	lines.push(`**${formatNumber(income.perHour)}** an hour · **${formatNumber(income.perDay)}** a day, into the bank`);
 	if (!earnsPassively(account.lastActive, now)) {

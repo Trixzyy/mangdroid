@@ -95,6 +95,21 @@ describe("gather", () => {
 		expect(text).toContain("/shop");
 	});
 
+	/** A legendary is swift and a finder: shorter waits, a second catch now and then, and its boost on a quick sale. */
+	it("lets a looked-after pet shorten the wait, find a second catch and boost what sells on the spot", async () => {
+		const fed = new Date(NOW);
+		const pet = { petId: "phoenix", happiness: 100, hunger: 100, lastFed: fed, lastWalked: fed };
+		repo.getOrCreateAccount.mockResolvedValue(account({ pet }));
+		repo.addToBag.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+		const result = await gather(GUILD, ALICE, "fish", () => 0.1, NOW);
+
+		expect(result.found).toBe(true);
+		expect(result.readyAt).toBe(NOW + 15 * MINUTE * 0.9);
+		expect(result.soldFor).toBe(Math.floor(result.caught.price * 1.3));
+		expect(gatherText(result, 100)).toContain("sniffed out a second");
+	});
+
 	it("runs a tool's own action from the inventory, and refuses anything else", async () => {
 		expect(await useTool(GUILD, ALICE, "fishing_rod", () => 0.5)).toContain("You caught");
 		await expect(useTool(GUILD, ALICE, "laptop", () => 0.5)).rejects.toThrow(/not something you can use/);

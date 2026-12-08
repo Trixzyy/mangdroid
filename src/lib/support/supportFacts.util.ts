@@ -1,8 +1,19 @@
 import { PermissionsBitField } from "discord.js";
-import { AFK, DAY_MS, ECONOMY, ECONOMY_COOLDOWNS, HOUR_MS, LEVELLING, MINUTE_MS, TICKET } from "@config/constants";
+import {
+	AFK,
+	DAY_MS,
+	ECONOMY,
+	ECONOMY_COOLDOWNS,
+	HOUR_MS,
+	LEVELLING,
+	MINUTE_MS,
+	PETS,
+	TICKET,
+} from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
 import { BAG_STACKS, BAIT_PER_FIND, findTool } from "@lib/economy/gathering.util";
+import { ALL_PETS } from "@lib/economy/pets.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
@@ -58,6 +69,21 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"economy.heistPayMax": `${String(ECONOMY.heistPayMax)}×`,
 	"economy.sellBack": `${String(Math.round(ECONOMY.sellBackShare * 100))}%`,
 	"economy.passiveWindow": formatDurationLong(ECONOMY.passiveWindowMs),
+	"pets.cheapest": formatNumber(Math.min(...ALL_PETS.map((pet) => pet.price))),
+	"pets.dearest": formatNumber(Math.max(...ALL_PETS.map((pet) => pet.price))),
+	"pets.boostMin": `${String(PETS.boostMin)}%`,
+	"pets.boostMax": `${String(PETS.boostMax)}%`,
+	"pets.heistCommon": `${String(Math.round(PETS.heistBonus.Common * 1000) / 10)} points`,
+	"pets.heistLegendary": `${String(Math.round(PETS.heistBonus.Legendary * 1000) / 10)} points`,
+	"pets.heistCap": `${String(Math.round(PETS.heistChanceCap * 100))}%`,
+	"pets.finder": `${String(Math.round(PETS.finderChance * 100))}%`,
+	"pets.guard": `${String(Math.round(PETS.guardShare * 100))}%`,
+	"pets.swift": `${String(Math.round(PETS.swiftShare * 100))}%`,
+	"pets.lucky": `${String(Math.round(PETS.luckyShare * 100))}%`,
+	"pets.allowanceMax": formatNumber(Math.max(...ALL_PETS.map((pet) => pet.allowance))),
+	"pets.decay": String(PETS.decayPerHour),
+	"pets.careFull": `${String(PETS.careFull)}%`,
+	"pets.careNone": `${String(PETS.careNone)}%`,
 	"gather.rodUses": formatNumber(findTool("fishing_rod")?.uses ?? 0),
 	"gather.carbonUses": formatNumber(findTool("carbon_rod")?.uses ?? 0),
 	"gather.rifleUses": formatNumber(findTool("hunting_rifle")?.uses ?? 0),

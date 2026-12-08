@@ -11,7 +11,7 @@ import {
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { cooldownOf, findJob, jobLevelFor, shiftPay } from "@lib/economy";
+import { boosted, cooldownOf, findJob, jobLevelFor, petEffects, shiftPay } from "@lib/economy";
 import { discordTime, formatDuration, formatNumber } from "@lib/format";
 
 const SCENARIOS = [
@@ -48,11 +48,14 @@ export default defineCommand({
 		}
 
 		const job = findJob(account.job.toLowerCase().replace(/\s+/g, "_"));
-		const { base, bonus, pay } = shiftPay(
+		const shift = shiftPay(
 			job?.basePay ?? randomInt(ECONOMY.workMinPay, ECONOMY.workMaxPay + 1),
 			account.jobLevel,
 			tuning.payRate,
 		);
+		const pet = petEffects(account.pet, now, tuning.petStrength);
+		const pay = boosted(shift.pay, pet);
+		const fromPet = pay - shift.pay;
 
 		await adjustWallet(guild.id, interaction.user.id, pay);
 		await incrementCounters(guild.id, interaction.user.id, { worked: 1, hoursWorked: 1 });
@@ -71,8 +74,11 @@ export default defineCommand({
 							? `\n\n🎉 Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`
 							: ""),
 					fields: [
-						{ name: "Base pay", value: formatNumber(base), inline: true },
-						{ name: `Level ${String(account.jobLevel)} bonus`, value: formatNumber(bonus), inline: true },
+						{ name: "Base pay", value: formatNumber(shift.base), inline: true },
+						{ name: `Level ${String(account.jobLevel)} bonus`, value: formatNumber(shift.bonus), inline: true },
+						...(fromPet > 0 && pet !== null
+							? [{ name: `${pet.species.emoji} Pet boost`, value: `+${formatNumber(fromPet)}`, inline: true }]
+							: []),
 						{ name: "Next shift", value: discordTime(now + wait, "R"), inline: true },
 					],
 				}),

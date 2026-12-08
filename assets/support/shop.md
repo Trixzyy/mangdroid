@@ -11,9 +11,9 @@ related: jobs, pets, economy, gathering
 
 ### Sections
 - **Items**: tools for `/gather`, such as a fishing rod or hunting rifle, which wear out with use, a laptop that some jobs need, and a padlock that protects your wallet from one robbery.
-- **Houses** and **Businesses**: pay passive income into your bank every hour. So does a pet, while it is looked after. Selling one back returns {fact:economy.sellBack} of its price.
+- **Houses** and **Businesses**: pay passive income into your bank every hour. So do epic and legendary pets, while they are looked after. Selling one back returns {fact:economy.sellBack} of its price.
 - **Jobs**: pick the job that `/work` pays you for.
-- **Pets**: adopt a pet to look after.
+- **Pets**: adopt a pet to look after. Each one boosts your pay, and rarer ones bring perks too.
 - **Roles**: roles this server sells. A role you buy is yours to keep.
 
 ### Using what you own

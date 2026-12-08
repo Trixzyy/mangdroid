@@ -44,11 +44,13 @@ describe("incomeOf", () => {
 	});
 
 	/** A pet's income bonus was shown in the shop and on /pet, and never paid by anything. */
-	it("pays a looked-after pet its bonus, and pauses it while the pet is starving or miserable", () => {
+	it("pays a looked-after legendary its allowance, scaled by pet strength, and pauses it while neglected", () => {
 		const happy = incomeOf({ pet: pet(fresh, fresh) }, NOW).sources[0];
 		expect(happy).toEqual(expect.objectContaining({ kind: "pet", name: "Ember" }));
 		expect(happy?.perHour).toBeGreaterThan(0);
 		expect(happy?.pausedBecause).toBeUndefined();
+		expect(incomeOf({ pet: pet(fresh, fresh) }, NOW, 100, 50).perHour).toBe(125);
+		expect(incomeOf({ pet: { ...pet(fresh, fresh), petId: "hamster" } }, NOW).sources).toEqual([]);
 
 		const starving = incomeOf({ pet: pet(longAgo, fresh) }, NOW);
 		expect(starving.perHour).toBe(0);
@@ -75,8 +77,8 @@ describe("incomeText", () => {
 	it("names each source, the totals and when the next payout lands", () => {
 		const text = incomeText({ pet: pet(fresh, fresh), incomeHour: payoutHour(NOW), lastActive: new Date(NOW) }, NOW);
 
-		expect(text).toContain("🐉 Ember · **500**/hour");
-		expect(text).toContain("**500** an hour · **12,000** a day, into the bank");
+		expect(text).toContain("🐉 Ember · **250**/hour");
+		expect(text).toContain("**250** an hour · **6,000** a day, into the bank");
 		expect(text).toContain("Next payout: <t:");
 		expect(text).toContain("Keeps paying until <t:");
 	});
@@ -90,7 +92,7 @@ describe("incomeText", () => {
 	});
 
 	it("says a neglected pet is earning nothing and how to start it again, and when nothing earns at all", () => {
-		expect(incomeText({ pet: pet(longAgo, fresh) }, NOW)).toContain("nothing while starving. Feed and walk it");
+		expect(incomeText({ pet: pet(longAgo, fresh) }, NOW)).toContain("no allowance while starving. Feed and walk it");
 		expect(incomeText({ pet: pet(longAgo, fresh), lastActive: new Date(NOW) }, NOW)).toContain("Next payout: due now");
 		expect(incomeText({}, NOW)).toMatch(/^None yet/);
 	});

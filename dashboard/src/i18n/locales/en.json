@@ -3512,6 +3512,8 @@
 		"passiveRateHint": "Scales what houses, businesses and pets pay each hour.",
 		"gatherRate": "Gathering",
 		"gatherRateHint": "Scales what fishing, hunting and scouting pay.",
+		"petStrength": "Pet strength",
+		"petStrengthHint": "Scales every pet boost, perk, heist bonus and allowance.",
 		"startingWallet": "New accounts start with",
 		"startingWalletHint": "Applies to accounts opened from now on.",
 		"walletRange": "Give a whole number from 0 to {{max}}.",

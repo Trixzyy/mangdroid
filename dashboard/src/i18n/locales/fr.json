@@ -3602,6 +3602,8 @@
 		"passiveRateHint": "Ajuste ce que rapportent chaque heure les maisons, les entreprises et les animaux.",
 		"gatherRate": "Collecte",
 		"gatherRateHint": "Ajuste ce que rapportent la pêche, la chasse et l’exploration.",
+		"petStrength": "Force des animaux",
+		"petStrengthHint": "Ajuste chaque bonus, atout, avantage de braquage et argent de poche des animaux.",
 		"startingWallet": "Les nouveaux comptes commencent avec",
 		"startingWalletHint": "S’applique aux comptes ouverts à partir de maintenant.",
 		"walletRange": "Indiquez un nombre entier de 0 à {{max}}.",

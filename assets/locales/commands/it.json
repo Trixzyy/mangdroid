@@ -284,7 +284,7 @@
 	"pet rename": "Dai un nome al tuo animale.",
 	"pet rename --name": "Come chiamarlo.",
 	"pet rehome": "Affida il tuo animale per metà di quanto l’hai pagato.",
-	"pet view": "Controlla come sta il tuo animale.",
+	"pet view": "Controlla come sta il tuo animale e cosa fa per te.",
 	"pet feed": "Dai da mangiare al tuo animale.",
 	"pet walk": "Porta fuori il tuo animale e tiralo su di morale.",
 	"ping": "Controlla la latenza del bot.",

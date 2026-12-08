@@ -3512,6 +3512,8 @@
 		"passiveRateHint": "Schaalt wat huizen, bedrijven en huisdieren elk uur betalen.",
 		"gatherRate": "Verzamelen",
 		"gatherRateHint": "Schaalt wat vissen, jagen en verkennen opleveren.",
+		"petStrength": "Kracht van huisdieren",
+		"petStrengthHint": "Schaalt elke huisdierbonus, eigenschap, overvalbonus en zakgeld.",
 		"startingWallet": "Nieuwe rekeningen beginnen met",
 		"startingWalletHint": "Geldt voor rekeningen die vanaf nu worden geopend.",
 		"walletRange": "Geef een geheel getal van 0 tot {{max}}.",

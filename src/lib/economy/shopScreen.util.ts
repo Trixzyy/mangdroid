@@ -14,6 +14,7 @@ import {
 	type PetSpecies,
 	type RoleForSale,
 } from "@lib/economy/economy.types";
+import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
 import { BUSINESSES, findBusiness, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
@@ -110,6 +111,17 @@ export interface Entry {
 	fullRefund?: boolean;
 }
 
+/** What a pet does at full care, in one line beside its price. */
+function petDetail(pet: PetSpecies): string {
+	const perks = perksOf(pet.rarity).map((perk) => PERK_TEXT[perk].name);
+	return [
+		`**+${String(pet.boost)}%** pay`,
+		...(perks.length > 0 ? [perks.join(", ")] : []),
+		...(pet.allowance > 0 ? [`**${formatNumber(pet.allowance)}**/hour`] : []),
+		`feeding **${formatNumber(pet.feedCost)}**`,
+	].join(" · ");
+}
+
 function petEntry(pet: PetSpecies, balances: Balances): Entry {
 	return {
 		id: pet.id,
@@ -117,7 +129,7 @@ function petEntry(pet: PetSpecies, balances: Balances): Entry {
 		emoji: pet.emoji,
 		price: pet.price,
 		description: pet.description,
-		detail: `Feeding costs **${formatNumber(pet.feedCost)}** · Earns **${formatNumber(pet.incomeBonus)}**/hour while looked after`,
+		detail: petDetail(pet),
 		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
 	};
 }

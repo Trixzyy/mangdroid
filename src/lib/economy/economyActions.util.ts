@@ -1,6 +1,7 @@
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
 import { adjustWallet, claimDailySlot, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { petEffects } from "@lib/economy/petEffects.util";
 import { cooldownOf, dailyPay } from "@lib/economy/rewards.util";
 import { formatDuration, formatNumber } from "@lib/format/format.util";
 
@@ -32,7 +33,10 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 	// A gap of more than two days breaks the streak.
 	const continues = lastDaily !== null && now - lastDaily.getTime() < wait * 2;
 	const streak = continues ? Math.min(account.dailyStreak + 1, ECONOMY.dailyStreakCap) : 1;
-	const reward = dailyPay(streak, tuning.payRate);
+	const pet = petEffects(account.pet, now, tuning.petStrength);
+	const base = dailyPay(streak, tuning.payRate);
+	const reward = pet === null ? base : Math.floor(base * (1 + pet.luckyShare));
+	const lucky = reward - base;
 
 	// The claim is taken before the money moves, so a second press that read the same day is the one refused.
 	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak))) {
@@ -44,7 +48,9 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 		claimed: true,
 		reward,
 		streak,
-		message: `You collected **${formatNumber(reward)}** — day **${streak}** of your streak.`,
+		message:
+			`You collected **${formatNumber(reward)}** — day **${streak}** of your streak.` +
+			(lucky > 0 && pet !== null ? ` ${pet.species.emoji} Your lucky pet added **${formatNumber(lucky)}**.` : ""),
 	};
 }
 
