@@ -12,6 +12,7 @@ export const BOARD_KINDS = ["economy", "levels"] as const;
 export const LEADERBOARD_ID = "board";
 
 export const HEIST_ID = "heist";
+export const BOUNTY_ID = "bounty";
 
 export const SHOP_ID = "shop";
 

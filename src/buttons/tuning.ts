@@ -74,6 +74,12 @@ export default defineButton({
 			return;
 		}
 
+		if (context.action === "bounties" && interaction.isButton()) {
+			const bounties = !(await getTuning(guild.id)).bounties;
+			await update({ bounties }, bounties ? "Bounties are on." : "Bounties are off.");
+			return;
+		}
+
 		if (context.action === "wallet" && interaction.isButton()) {
 			const current = await getTuning(guild.id);
 			await interaction.showModal(

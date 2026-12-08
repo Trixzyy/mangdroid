@@ -219,6 +219,9 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 				price: item.price,
 				description: item.description,
 				...(item.usable ? { detail: "Usable from `/inventory`" } : {}),
+				...(item.maxHeld !== undefined && (balances.held?.[item.id] ?? 0) >= item.maxHeld
+					? { blocked: `You already hold ${String(item.maxHeld)}, the most you can.` }
+					: {}),
 			}));
 	}
 }
@@ -448,5 +451,6 @@ export function balancesOf(
 		hasPet: account.pet !== null,
 		rolesForSale,
 		sellBack: sellBacks,
+		held: Object.fromEntries(account.inventory.map((entry) => [entry.itemId, entry.quantity])),
 	};
 }

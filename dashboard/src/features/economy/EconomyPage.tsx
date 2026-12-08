@@ -121,6 +121,15 @@ export function EconomyPage(): React.JSX.Element {
 						save.mutate({ robbing });
 					}}
 				/>
+				<Toggle
+					label={t("economy.bounties")}
+					hint={t("economy.bountiesHint")}
+					checked={current.bounties}
+					disabled={save.isPending}
+					onChange={(bounties) => {
+						save.mutate({ bounties });
+					}}
+				/>
 			</SettingRows>
 			<Refusal error={save.error} />
 

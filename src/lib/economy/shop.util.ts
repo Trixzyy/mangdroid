@@ -6,6 +6,8 @@ interface ShopItem {
 	category: "tools" | "protection";
 	emoji: string;
 	usable: boolean;
+	/** The most one member can hold at once. */
+	maxHeld?: number;
 }
 
 interface HouseItem {
@@ -80,6 +82,16 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		category: "protection",
 		emoji: "🔒",
 		usable: false,
+	},
+	{
+		id: "vault_lock",
+		name: "Vault Lock",
+		description: "Blocks one bounty raid on your bank when you press it in time (hold up to 2)",
+		price: 15_000,
+		category: "protection",
+		emoji: "🛡️",
+		usable: false,
+		maxHeld: 2,
 	},
 ];
 

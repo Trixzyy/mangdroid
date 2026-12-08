@@ -29,6 +29,8 @@ export interface ServerTuning {
 	petStrength: TuningRate;
 	/** What daily quests and achievements pay. */
 	questRate: TuningRate;
+	/** Whether members can put bounties on each other and raid a target's bank; robbing must be on as well. */
+	bounties: boolean;
 }
 
 /** The bot's own numbers, which a server with no record plays by. */
@@ -43,6 +45,7 @@ export const DEFAULT_TUNING: ServerTuning = {
 	gatherRate: 100,
 	petStrength: 100,
 	questRate: 100,
+	bounties: true,
 };
 
 const rate = z.union(TUNING_RATES.map((value) => z.literal(value)));
@@ -60,6 +63,7 @@ export const tuningPatch = z
 		gatherRate: rate.optional(),
 		petStrength: rate.optional(),
 		questRate: rate.optional(),
+		bounties: z.boolean().optional(),
 	})
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
 
@@ -85,6 +89,7 @@ export function tuningOf(stored: Partial<Record<keyof ServerTuning, unknown>> | 
 		gatherRate: pick(TUNING_RATES, stored?.gatherRate, DEFAULT_TUNING.gatherRate),
 		petStrength: pick(TUNING_RATES, stored?.petStrength, DEFAULT_TUNING.petStrength),
 		questRate: pick(TUNING_RATES, stored?.questRate, DEFAULT_TUNING.questRate),
+		bounties: typeof stored?.bounties === "boolean" ? stored.bounties : DEFAULT_TUNING.bounties,
 	};
 }
 

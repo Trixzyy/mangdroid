@@ -3524,6 +3524,8 @@
 		"walletRange": "Give a whole number from 0 to {{max}}.",
 		"robbing": "Members can rob each other",
 		"robbingHint": "Turned off, /rob is refused in this server.",
+		"bounties": "Members can put bounties on each other",
+		"bountiesHint": "Bounties raid a rich member’s bank. They need robbing on too.",
 		"xpRate": "XP each message earns",
 		"xpRateHint": "Scales the XP before any boost role.",
 		"xpCooldown": "Time between messages that earn XP",

@@ -8,6 +8,7 @@ import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
 import { BotSettingsConfig } from "@database/models/botSettings.schema";
 import { FixedStats } from "@database/models/botStats.schema";
+import { Bounty } from "@database/models/bounty.schema";
 import { CommandToggleConfig } from "@database/models/commandToggles.schema";
 import { Counting } from "@database/models/counting.schema";
 import { DashboardAccess } from "@database/models/dashboardAccess.schema";
@@ -43,6 +44,7 @@ import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
 import { WordFilterConfig } from "@database/models/wordFilter.schema";
+import { dropBountiesOn } from "@database/repositories/bountyRepository";
 import { eraseRetiredCasino } from "@database/repositories/retiredCasinoRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
@@ -73,6 +75,14 @@ export const ERASURE = {
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
 	heists: { leaderId: "anonymise", "crew.userId": "remove" },
+	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
+	bounties: {
+		targetId: "delete",
+		"posters.userId": "remove",
+		"raid.leaderId": "anonymise",
+		"raid.crew.userId": "remove",
+		"raid.posters.userId": "remove",
+	},
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
 	goodbyesettings: { updatedBy: "anonymise" },
 	guildChannelSchema: { userId: "anonymise" },
@@ -144,6 +154,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Idea.find({ authorId: userId }, { channelId: 1, messageId: 1 }).lean<Place>().exec(),
 		Appeal.find({ userId }, { channelId: 1, messageId: 1 }).lean<Place>().exec(),
 	]);
+	// Before anything else, so the money in a pot on them goes back to accounts that still exist.
+	await dropBountiesOn(userId);
 
 	await Promise.all([
 		AfkStatus.deleteMany({ userId }).exec(),
@@ -216,6 +228,10 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
 		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
 		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),
+		Bounty.updateMany({ "posters.userId": userId }, { $pull: { posters: { userId } } }).exec(),
+		Bounty.updateMany({ "raid.leaderId": userId }, { $set: { "raid.leaderId": gone } }).exec(),
+		Bounty.updateMany({ "raid.crew.userId": userId }, { $pull: { "raid.crew": { userId } } }).exec(),
+		Bounty.updateMany({ "raid.posters.userId": userId }, { $pull: { "raid.posters": { userId } } }).exec(),
 
 		AppealSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		AutoResponderEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

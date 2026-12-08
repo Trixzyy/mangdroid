@@ -3614,6 +3614,8 @@
 		"walletRange": "Escribe un número entero entre 0 y {{max}}.",
 		"robbing": "Los miembros pueden robarse entre sí",
 		"robbingHint": "Desactivado, /rob se rechaza en este servidor.",
+		"bounties": "Los miembros pueden poner recompensas unos a otros",
+		"bountiesHint": "Una recompensa permite asaltar el banco de un miembro rico. También necesita el robo activado.",
 		"xpRate": "XP por mensaje",
 		"xpRateHint": "Ajusta la XP antes de cualquier rol de impulso.",
 		"xpCooldown": "Tiempo entre mensajes que dan XP",
