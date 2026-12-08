@@ -53,6 +53,35 @@ export const ECONOMY = {
 	transferMin: 1,
 } as const;
 
+/** What a pet does for its owner, all scaled by how well it is looked after and the server's pet strength. */
+export const PETS = {
+	boostMin: 3,
+	boostMax: 30,
+	boostBasePrice: 1000,
+	boostTopPrice: 1_000_000,
+	/** Roughly what a casual player earns a day from work and gathering, which the boost is a share of. */
+	casualDailyEarnings: 3000,
+	/** Food for a day costs this share of what the boost earns a casual player in that day. */
+	feedShare: 0.1,
+	feedMin: 25,
+	decayPerHour: 2,
+	/** Care at or above this gives the whole effect; at or below `careNone`, nothing. */
+	careFull: 80,
+	careNone: 20,
+	/** Uncommon and up: the chance of an extra catch on a cast or a hunt. */
+	finderChance: 0.15,
+	/** Rare and up: the share of a robbery the pet stops. */
+	guardShare: 0.25,
+	/** Epic and up: how much shorter the gathering cooldowns are. */
+	swiftShare: 0.1,
+	/** Legendary: how much more the daily pays. */
+	luckyShare: 0.25,
+	/** Percentage points each crew member's pet adds to a heist, by rarity. */
+	heistBonus: { Common: 0.005, Uncommon: 0.01, Rare: 0.015, Epic: 0.02, Legendary: 0.03 },
+	/** A heist's chance with pets never passes this, so even a perfect crew can lose. */
+	heistChanceCap: 0.7,
+} as const;
+
 export const LEVELLING = {
 	xpPerMessageMin: 5,
 	xpPerMessageMax: 15,

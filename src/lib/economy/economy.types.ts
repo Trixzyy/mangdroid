@@ -20,9 +20,11 @@ export interface PetSpecies {
 	description: string;
 	price: number;
 	emoji: string;
+	/** Percent added to work, gathering and scouting pay while the pet is well looked after. */
+	boost: number;
 	feedCost: number;
-	incomeBonus: number;
-	happinessBoost: number;
+	/** Coins an hour, counted as passive income; only epic and legendary pets have one. */
+	allowance: number;
 	rarity: PetRarity;
 }
 

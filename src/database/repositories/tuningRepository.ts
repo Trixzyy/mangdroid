@@ -5,7 +5,7 @@ import { type ServerTuning, type TuningPatch, tuningOf } from "@testify/shared";
 /** Read on every message that earns XP, so the answer is cached and replaced on every write. */
 const cache = new ReadCache<ServerTuning>();
 
-const FIELDS = "payRate startingWallet robbing xpRate xpCooldownSeconds paceRate passiveRate gatherRate";
+const FIELDS = "payRate startingWallet robbing xpRate xpCooldownSeconds paceRate passiveRate gatherRate petStrength";
 
 export async function getTuning(guildId: string): Promise<ServerTuning> {
 	return cache.read(guildId, async () =>

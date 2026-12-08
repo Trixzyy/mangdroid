@@ -9,6 +9,7 @@ import { createMockClient } from "@tests/helpers/mocks";
 /** An in-memory economy and heist store with the same atomic rules the real queries have, and a pause in every call. */
 const wallets = new Map<string, number>();
 const heists = new Map<string, HeistRecord>();
+const pets = new Map<string, unknown>();
 const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 jest.mock("@database/repositories/tuningRepository", () => ({
@@ -21,7 +22,7 @@ jest.mock("@core/checks", () => ({
 jest.mock("@database/repositories/economyRepository", () => ({
 	findAccount: jest.fn(async (_guild: string, userId: string) => {
 		await tick();
-		return { wallet: wallets.get(userId) ?? 0, lastHeist: null };
+		return { wallet: wallets.get(userId) ?? 0, lastHeist: null, pet: pets.get(userId) ?? null };
 	}),
 	debitWallet: jest.fn(async (_guild: string, userId: string, amount: number) => {
 		await tick();
@@ -150,6 +151,7 @@ async function forming(client: never): Promise<void> {
 beforeEach(() => {
 	wallets.clear();
 	heists.clear();
+	pets.clear();
 	jest.clearAllMocks();
 });
 
@@ -238,6 +240,24 @@ describe("a heist ending", () => {
 		expect(wallets.get(LEADER)).toBeGreaterThan(STAKE);
 		expect(wallets.get("300000000000000003")).toBeGreaterThan(STAKE);
 		expect(heists.has(GUILD)).toBe(false);
+	});
+
+	/** Alber asked for pets to help a heist; a well-kept pet tips a roll the crew alone would have lost. */
+	it("counts each crew member's looked-after pet towards the odds, and says how much they added", async () => {
+		const { client, sent } = channelClient();
+		const fed = new Date();
+		const legendary = { petId: "phoenix", happiness: 100, hunger: 100, lastFed: fed, lastWalked: fed };
+		pets.set(LEADER, legendary);
+		pets.set("300000000000000003", legendary);
+		await forming(client as never);
+		wallets.set("300000000000000003", 500);
+		await press(client, "300000000000000003").run;
+
+		// Two people alone have 44%; two legendaries add three points each.
+		await playHeist(client, GUILD, () => 0.48);
+
+		expect(wallets.get(LEADER)).toBeGreaterThan(STAKE);
+		expect(JSON.stringify(sent)).toContain("pets added 6%");
 	});
 
 	it("plays once when the timer and Start now arrive together", async () => {

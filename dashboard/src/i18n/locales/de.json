@@ -3512,6 +3512,8 @@
 		"passiveRateHint": "Skaliert, was Häuser, Unternehmen und Haustiere pro Stunde zahlen.",
 		"gatherRate": "Sammeln",
 		"gatherRateHint": "Skaliert, was Angeln, Jagen und Erkunden einbringen.",
+		"petStrength": "Haustierstärke",
+		"petStrengthHint": "Skaliert jeden Haustier-Bonus, jede Fähigkeit, den Raubzug-Bonus und das Taschengeld.",
 		"startingWallet": "Neue Konten starten mit",
 		"startingWalletHint": "Gilt für Konten, die ab jetzt eröffnet werden.",
 		"walletRange": "Gib eine ganze Zahl von 0 bis {{max}} an.",

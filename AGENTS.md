@@ -2174,7 +2174,7 @@ who stayed. Four things about it are load-bearing:
 ### A server tunes its economy and XP by rates, never by rewriting the numbers
 
 `/economy settings`, the **Economy settings** screen and two rows on the Levelling page change one record, `servertuning`:
-a pay rate, a pace rate for the economy's cooldowns (`atPace`), a passive income rate, a gather rate for fishing, hunting and scouting, the starting wallet, whether
+a pay rate, a pace rate for the economy's cooldowns (`atPace`), a passive income rate, a gather rate for fishing, hunting and scouting, a pet strength for every pet effect (`petEffects`), the starting wallet, whether
 `/rob` works, an XP rate and the XP cooldown. Five things about it are load-bearing:
 
 - **The bot's own numbers stay the source; a server only scales them.** A rate is a percentage from `TUNING_RATES`

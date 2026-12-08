@@ -284,7 +284,7 @@
 	"pet rename": "Give your pet a name of your own.",
 	"pet rename --name": "What to call it.",
 	"pet rehome": "Rehome your pet for half of what you paid.",
-	"pet view": "Check on your pet.",
+	"pet view": "Check on your pet and see what it does for you.",
 	"pet feed": "Feed your pet.",
 	"pet walk": "Take your pet out and cheer it up.",
 	"ping": "Checks the bot's latency.",

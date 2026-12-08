@@ -3,7 +3,7 @@ import { asSubcommand, defineCommand, inGuild } from "@core/command";
 import { getGuildTotals, requireAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { decayValue, incomeText, petStatus } from "@lib/economy";
+import { incomeText, petLook, petMeters, petStatus } from "@lib/economy";
 import { discordTime, formatNumber, mentionOf } from "@lib/format";
 
 export default defineCommand({
@@ -22,14 +22,15 @@ export default defineCommand({
 				const target = interaction.options.getUser("user") ?? interaction.user;
 				const account = await requireAccount(guild.id, target.id);
 
+				const tuning = await getTuning(guild.id);
 				const pet = account.pet;
 				const petLine =
 					pet && pet.petId !== null
 						? (() => {
-								const happiness = decayValue(pet.happiness, pet.lastWalked);
-								const hunger = decayValue(pet.hunger, pet.lastFed);
+								const { happiness, hunger } = petMeters(pet);
 								const status = petStatus(happiness, hunger);
-								return `${pet.emoji ?? ""} **${pet.name ?? "Unnamed"}** \u2014 ${status.emoji} ${status.mood}`;
+								const look = petLook(pet);
+								return `${look.emoji} **${look.name}** \u2014 ${status.emoji} ${status.mood}`;
 							})()
 						: "No pet";
 
@@ -72,7 +73,7 @@ export default defineCommand({
 								{ name: "Pet", value: petLine, inline: true },
 								{
 									name: "Passive income",
-									value: incomeText(account, Date.now(), (await getTuning(guild.id)).passiveRate),
+									value: incomeText(account, Date.now(), tuning.passiveRate, tuning.petStrength),
 									inline: false,
 								},
 								{

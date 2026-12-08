@@ -14,6 +14,8 @@ export * from "./lotteryActions.util";
 export * from "./memberActions.util";
 export * from "./moneyPanel.util";
 export * from "./passiveIncome.util";
+export * from "./petCard.util";
+export * from "./petEffects.util";
 export * from "./pets.util";
 export * from "./rewards.util";
 export * from "./robbery.util";

@@ -284,7 +284,7 @@
 "pet rename": "Gib deinem Haustier einen eigenen Namen.",
 "pet rename --name": "Wie es heißen soll.",
 "pet rehome": "Gib dein Haustier für die Hälfte des Kaufpreises ab.",
-"pet view": "Schau nach deinem Haustier.",
+"pet view": "Schau nach deinem Haustier und sieh, was es für dich tut.",
 "pet feed": "Füttere dein Haustier.",
 "pet walk": "Geh mit deinem Haustier raus und muntere es auf.",
 "ping": "Prüft die Latenz des Bots.",

@@ -34,7 +34,7 @@ import {
 	toolFor,
 	usesLeft,
 } from "@lib/economy/gathering.util";
-import { cooldownOf } from "@lib/economy/rewards.util";
+import { boosted, petEffects, type PetEffects, petWait } from "@lib/economy/petEffects.util";
 import { findShopItem } from "@lib/economy/shop.util";
 import { formatDuration, formatNumber } from "@lib/format/format.util";
 import { atRate, type ServerTuning } from "@testify/shared";
@@ -52,6 +52,8 @@ export interface GatherResult {
 	/** Uses left on the tool in hand afterwards, or how many of that tool are left once one broke. */
 	left: number;
 	baited: boolean;
+	/** A finder pet turned up a second of the same catch. */
+	found: boolean;
 	/** Set when the bag was full and the catch was sold on the spot for this much. */
 	soldFor?: number;
 	readyAt: number;
@@ -61,10 +63,11 @@ async function claimTurn(
 	account: EconomyAccount,
 	key: Activity | "scout",
 	paceRate: ServerTuning["paceRate"],
+	pet: PetEffects | null,
 	now: number,
 ): Promise<number> {
 	const last = account[LAST_FIELD[key]] ?? null;
-	const wait = cooldownOf(key, { paceRate });
+	const wait = petWait(key, { paceRate }, pet);
 	if (last instanceof Date && now < last.getTime() + wait) {
 		throw new UserFacingError(`Not yet. Try again in **${formatDuration(last.getTime() + wait - now)}**.`);
 	}
@@ -87,25 +90,29 @@ export async function gather(
 	if (!tool) throw new UserFacingError(`You need ${TOOL_NAMES[activity]} for that. The \`/shop\` sells them.`);
 
 	const tuning = await getTuning(guildId);
-	const readyAt = await claimTurn(account, activity, tuning.paceRate, now);
+	const pet = petEffects(account.pet, now, tuning.petStrength);
+	const readyAt = await claimTurn(account, activity, tuning.paceRate, pet, now);
 
 	const wear = await wearTool(guildId, userId, tool.itemId, tool.uses);
 	if (wear === "none") throw new UserFacingError("Your tool went missing before you could use it.");
 
 	const baited = activity === "fish" && (await takeBait(guildId, userId));
 	const caught = rollCatch(tool.table, roll(), baited);
+	const found = pet !== null && pet.finderChance > 0 && roll() < pet.finderChance;
 
 	let soldFor: number | undefined;
-	if (!(await addToBag(guildId, userId, caught.id, BAG_STACKS))) {
-		soldFor = atRate(caught.price, tuning.gatherRate);
-		await adjustWallet(guildId, userId, soldFor);
+	for (let count = found ? 2 : 1; count > 0; count -= 1) {
+		if (await addToBag(guildId, userId, caught.id, BAG_STACKS)) continue;
+		const price = boosted(atRate(caught.price, tuning.gatherRate), pet);
+		soldFor = (soldFor ?? 0) + price;
+		await adjustWallet(guildId, userId, price);
 	}
 
 	const after = await getOrCreateAccount(guildId, userId);
 	const held = after.inventory.find((item) => item.itemId === tool.itemId);
 	const left = wear === "broke" ? (held?.quantity ?? 0) : held ? (usesLeft(held) ?? 0) : 0;
 
-	return { caught, tool, wear, left, baited, readyAt, ...(soldFor !== undefined ? { soldFor } : {}) };
+	return { caught, tool, wear, left, baited, found, readyAt, ...(soldFor !== undefined ? { soldFor } : {}) };
 }
 
 const RARITY_LABEL = {
@@ -127,6 +134,7 @@ export function gatherText(result: GatherResult, gatherRate: number): string {
 			atRate(caught.price, gatherRate),
 		)}**.`,
 	];
+	if (result.found) lines.push(`🐾 Your pet sniffed out a second ${caught.name}.`);
 	if (result.baited) lines.push("🪱 Your bait kept the junk away.");
 	lines.push(
 		result.soldFor === undefined
@@ -156,7 +164,13 @@ export async function startScout(
 ): Promise<ScoutStart> {
 	const account = await getOrCreateAccount(guildId, userId);
 	const tuning = await getTuning(guildId);
-	const readyAt = await claimTurn(account, "scout", tuning.paceRate, now);
+	const readyAt = await claimTurn(
+		account,
+		"scout",
+		tuning.paceRate,
+		petEffects(account.pet, now, tuning.petStrength),
+		now,
+	);
 	const offeredAt = new Date(now);
 	await offerScout(guildId, userId, offeredAt);
 	return { places: scoutOffer(roll), offeredAt, readyAt };
@@ -181,7 +195,9 @@ export async function finishScout(
 	}
 
 	const tuning = await getTuning(guildId);
-	const outcome = scoutOutcome(place.risk, [roll(), roll(), roll()], tuning.gatherRate);
+	const account = await getOrCreateAccount(guildId, userId);
+	const found = scoutOutcome(place.risk, [roll(), roll(), roll()], tuning.gatherRate);
+	const outcome = { ...found, coins: boosted(found.coins, petEffects(account.pet, Date.now(), tuning.petStrength)) };
 	if (outcome.coins > 0) await adjustWallet(guildId, userId, outcome.coins);
 	if (outcome.find === "bait") await addBait(guildId, userId, BAIT_PER_FIND);
 	if (outcome.find === "padlock") {
@@ -222,28 +238,40 @@ export async function useTool(guildId: string, userId: string, itemId: string, r
 export async function sellBag(guildId: string, userId: string): Promise<{ sold: number; coins: number }> {
 	const account = await getOrCreateAccount(guildId, userId);
 	const tuning = await getTuning(guildId);
+	const pet = petEffects(account.pet, Date.now(), tuning.petStrength);
 	let sold = 0;
 	let coins = 0;
 
 	for (const stack of heldStacks(account.bag)) {
-		const sale = await sellStack(guildId, userId, stack.itemId, tuning.gatherRate);
+		const sale = await sellStack(guildId, userId, stack.itemId, { gatherRate: tuning.gatherRate, pet });
 		sold += sale.sold;
 		coins += sale.coins;
 	}
 	return { sold, coins };
 }
 
-/** Sells one kind of catch, taking the stack before paying for it. */
+interface SaleRates {
+	gatherRate: number;
+	pet: PetEffects | null;
+}
+
+async function saleRates(guildId: string, userId: string): Promise<SaleRates> {
+	const tuning = await getTuning(guildId);
+	const account = await getOrCreateAccount(guildId, userId);
+	return { gatherRate: tuning.gatherRate, pet: petEffects(account.pet, Date.now(), tuning.petStrength) };
+}
+
+/** Sells one kind of catch, taking the stack before paying for it; a pet's boost lands on the sale. */
 export async function sellStack(
 	guildId: string,
 	userId: string,
 	itemId: string,
-	gatherRate?: number,
+	rates?: SaleRates,
 ): Promise<{ sold: number; coins: number }> {
 	if (!findCatch(itemId)) return { sold: 0, coins: 0 };
-	const rate = gatherRate ?? (await getTuning(guildId)).gatherRate;
+	const { gatherRate, pet } = rates ?? (await saleRates(guildId, userId));
 	const quantity = await takeStack(guildId, userId, itemId);
-	const coins = stackValue({ itemId, quantity }, rate);
+	const coins = boosted(stackValue({ itemId, quantity }, gatherRate), pet);
 	if (coins > 0) await adjustWallet(guildId, userId, coins);
 	return { sold: quantity, coins };
 }

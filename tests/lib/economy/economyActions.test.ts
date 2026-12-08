@@ -1,6 +1,6 @@
 import { describeWithMongo } from "../../helpers/mongo";
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
-import { findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
+import { ECONOMY, ECONOMY_COOLDOWNS, PETS } from "@config/constants";
+import { fillSlot, findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { claimDaily } from "@lib/economy/economyActions.util";
 
 const GUILD = "900000000000000001";
@@ -19,6 +19,28 @@ describeWithMongo("claimDaily", () => {
 
 		expect(result).toMatchObject({ claimed: true, streak: 1, reward: reward(1) });
 		expect(await wallet()).toBe(before + reward(1));
+	});
+
+	/** A legendary pet's lucky perk is the one thing that makes the daily bigger. */
+	it("adds a lucky pet's share and says so", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+		const fed = new Date(START);
+		await fillSlot(GUILD, ALICE, "pet", {
+			petId: "phoenix",
+			name: "Phoenix",
+			type: "Phoenix",
+			emoji: "🔥",
+			happiness: 100,
+			hunger: 100,
+			purchasedAt: fed,
+			lastFed: fed,
+			lastWalked: fed,
+		});
+
+		const result = await claimDaily(GUILD, ALICE, START);
+
+		expect(result.reward).toBe(Math.floor(reward(1) * (1 + PETS.luckyShare)));
+		expect(result.message).toContain("lucky pet");
 	});
 
 	it("refuses a second claim the same day and pays nothing for it", async () => {

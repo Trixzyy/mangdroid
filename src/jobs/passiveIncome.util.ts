@@ -20,7 +20,8 @@ export async function payPassiveIncome(client: TestifyClient, now: number = Date
 		// A record the pass cannot read is skipped, so it never stops every account after it from being paid.
 		let amount: number;
 		try {
-			amount = incomeOf(account, now, (await getTuning(account.guildId)).passiveRate).perHour;
+			const tuning = await getTuning(account.guildId);
+			amount = incomeOf(account, now, tuning.passiveRate, tuning.petStrength).perHour;
 		} catch (error) {
 			failed += 1;
 			if (failed === 1) {

@@ -85,6 +85,16 @@ export function EconomyPage(): React.JSX.Element {
 						save.mutate({ gatherRate });
 					}}
 				/>
+				<RateSelect
+					id="pet-strength"
+					label={t("economy.petStrength")}
+					hint={t("economy.petStrengthHint")}
+					value={current.petStrength}
+					disabled={save.isPending}
+					onChange={(petStrength) => {
+						save.mutate({ petStrength });
+					}}
+				/>
 				<WalletField
 					key={current.startingWallet}
 					stored={current.startingWallet}

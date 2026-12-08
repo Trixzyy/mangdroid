@@ -3422,6 +3422,8 @@
 		"passiveRateHint": "家、ビジネス、ペットが 1 時間ごとに支払う額を調整します。",
 		"gatherRate": "採集",
 		"gatherRateHint": "釣り、狩り、探索で得られる額を調整します。",
+		"petStrength": "ペットの強さ",
+		"petStrengthHint": "ペットのボーナス、特技、強盗ボーナス、お小遣いをすべて調整します。",
 		"startingWallet": "新しい口座の初期額",
 		"startingWalletHint": "今後開設される口座に適用されます。",
 		"walletRange": "0〜{{max}} の整数を入力してください。",
