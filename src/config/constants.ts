@@ -82,6 +82,19 @@ export const PETS = {
 	heistChanceCap: 0.7,
 } as const;
 
+export const QUESTS = {
+	perDay: 3,
+	/** Paid once all of the day's quests are claimed. */
+	allDoneBonus: 500,
+	/** Every prestige adds this share to work, the daily and gathering, up to `prestigeMax` times. */
+	prestigeShare: 0.05,
+	prestigeMax: 10,
+	/** Net worth needed for the first prestige; each one after needs this much more. */
+	prestigeStep: 500_000,
+	/** Feeding or walking counts towards quests only when the meter had dropped below this, so it cannot be spammed. */
+	careBelow: 90,
+} as const;
+
 export const LEVELLING = {
 	xpPerMessageMin: 5,
 	xpPerMessageMax: 15,

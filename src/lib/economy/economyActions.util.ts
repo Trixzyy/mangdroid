@@ -2,6 +2,8 @@ import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
 import { adjustWallet, claimDailySlot, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { petEffects } from "@lib/economy/petEffects.util";
+import { progressNote, recordProgress } from "@lib/economy/questActions.util";
+import { prestigeShare } from "@lib/economy/quests.util";
 import { cooldownOf, dailyPay } from "@lib/economy/rewards.util";
 import { formatDuration, formatNumber } from "@lib/format/format.util";
 
@@ -35,14 +37,15 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 	const streak = continues ? Math.min(account.dailyStreak + 1, ECONOMY.dailyStreakCap) : 1;
 	const pet = petEffects(account.pet, now, tuning.petStrength);
 	const base = dailyPay(streak, tuning.payRate);
-	const reward = pet === null ? base : Math.floor(base * (1 + pet.luckyShare));
-	const lucky = reward - base;
+	const lucky = pet === null ? 0 : Math.floor(base * pet.luckyShare);
+	const reward = base + lucky + Math.floor(base * prestigeShare(account.prestige));
 
 	// The claim is taken before the money moves, so a second press that read the same day is the one refused.
 	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak))) {
 		return alreadyClaimed(now + wait, now);
 	}
 	await adjustWallet(guildId, userId, reward);
+	const note = progressNote(await recordProgress(guildId, userId, "daily", 1, now));
 
 	return {
 		claimed: true,
@@ -50,7 +53,8 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 		streak,
 		message:
 			`You collected **${formatNumber(reward)}** — day **${streak}** of your streak.` +
-			(lucky > 0 && pet !== null ? ` ${pet.species.emoji} Your lucky pet added **${formatNumber(lucky)}**.` : ""),
+			(lucky > 0 && pet !== null ? ` ${pet.species.emoji} Your lucky pet added **${formatNumber(lucky)}**.` : "") +
+			(note === "" ? "" : `\n\n${note}`),
 	};
 }
 

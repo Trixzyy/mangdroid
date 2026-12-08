@@ -62,6 +62,14 @@ export function statsOf(detail: MemberDetail, t: TFunction): { label: string; va
 			{ label: t("members.wallet"), value: formatNumber(detail.economy.wallet) },
 			{ label: t("members.bank"), value: formatNumber(detail.economy.bank) },
 			{ label: t("members.moneyRank"), value: rank(detail.economy.rank) },
+			{ label: t("members.prestige"), value: formatNumber(detail.economy.prestige) },
+			{
+				label: t("members.achievements"),
+				value: t("members.achievementsEarned", {
+					earned: formatNumber(detail.economy.achievements.earned),
+					total: formatNumber(detail.economy.achievements.total),
+				}),
+			},
 		);
 	}
 	if (detail.levels !== null) {

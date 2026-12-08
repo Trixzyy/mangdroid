@@ -75,6 +75,11 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 				control: rateSelect("pets", tuning.petStrength, ownerId, (rate) => `${String(rate)}% of the usual strength`),
 			},
 			{
+				label: "Quests",
+				hint: "Scales what daily quests and achievements pay.",
+				control: rateSelect("quests", tuning.questRate, ownerId, (rate) => `${String(rate)}% of the usual rewards`),
+			},
+			{
 				label: "XP",
 				hint: "Scales the XP each message earns, before any boost role.",
 				control: rateSelect("xp", tuning.xpRate, ownerId, (rate) => `${String(rate)}% of the usual XP`),

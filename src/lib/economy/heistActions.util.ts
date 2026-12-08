@@ -33,6 +33,7 @@ import { HEIST_ID } from "@lib/economy/economy.constants";
 import { type HeistView } from "@lib/economy/economy.types";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
+import { recordProgress } from "@lib/economy/questActions.util";
 import { cooldownOf, heistChance, heistMultiplier } from "@lib/economy/rewards.util";
 import { discordTime, formatDuration, formatNumber } from "@lib/format/format.util";
 
@@ -288,6 +289,7 @@ export async function playHeist(
 		if (succeeded) await adjustWallet(guildId, userId, payout);
 		await setCooldown(guildId, userId, "heist", new Date());
 		await incrementCounters(guildId, userId, succeeded ? { heistSuccess: 1 } : { heistFailed: 1 });
+		await recordProgress(guildId, userId, "heist");
 		settled.push(userId);
 	}
 	await deleteHeist(guildId);

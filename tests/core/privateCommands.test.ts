@@ -99,6 +99,7 @@ describe("which commands answer privately", () => {
 				"prefix",
 				"privacy",
 				"profile",
+				"quests",
 				"raid-protection",
 				"remind list",
 				"remind me",

@@ -23,10 +23,11 @@ These need **Administrator**.
 - **Passive income** scales what houses, businesses and pet allowances pay each hour.
 - **Gathering** scales what fishing, hunting and scouting pay.
 - **Pet strength** scales every pet's boost, perks, heist bonus and allowance.
+- **Quests** scales what daily quests and achievements pay.
 - **New accounts start with** sets the starting wallet, for accounts opened from then on.
 - **Robbing** can be turned off, and `/rob` is then refused.
 - **XP** scales what each message earns before any boost role, and **XP cooldown** sets the wait between messages that earn it.
 
-On the dashboard the first seven are **Economy settings** under Economy, and the XP ones are on the Levelling page.
+On the dashboard the first eight are **Economy settings** under Economy, and the XP ones are on the Levelling page.
 
 > **Tip:** On the dashboard, a member's page can add or take money and XP too. It asks **Administrator**, just as `/give` does.

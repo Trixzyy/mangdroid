@@ -1,3 +1,4 @@
+import { QUESTS } from "@config/constants";
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
@@ -10,7 +11,18 @@ import {
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { reply, successEmbed } from "@lib/discord";
-import { balancesOf, findPet, isPetRarity, PET_RARITIES, petCard, petLook, shopScreen } from "@lib/economy";
+import {
+	balancesOf,
+	findPet,
+	isPetRarity,
+	PET_RARITIES,
+	petCard,
+	petLook,
+	petMeters,
+	progressNote,
+	recordProgress,
+	shopScreen,
+} from "@lib/economy";
 import { formatNumber } from "@lib/format";
 
 const GONE = "Your pet has just been rehomed, so nothing changed.";
@@ -127,9 +139,14 @@ export default defineCommand({
 					throw new UserFacingError(GONE);
 				}
 
+				const hungry = petMeters(pet).hunger < QUESTS.careBelow;
+				const note = hungry ? progressNote(await recordProgress(guild.id, interaction.user.id, "feed")) : "";
 				await reply(interaction, {
 					embeds: [
-						successEmbed(`You fed ${petLook(pet).emoji} **${petLook(pet).name}** for **${formatNumber(cost)}**.`),
+						successEmbed(
+							`You fed ${petLook(pet).emoji} **${petLook(pet).name}** for **${formatNumber(cost)}**.` +
+								(note === "" ? "" : `\n\n${note}`),
+						),
 					],
 				});
 			},
@@ -150,10 +167,13 @@ export default defineCommand({
 					throw new UserFacingError(GONE);
 				}
 
+				const bored = petMeters(pet).happiness < QUESTS.careBelow;
+				const note = bored ? progressNote(await recordProgress(guild.id, interaction.user.id, "walk")) : "";
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`You took ${petLook(pet).emoji} **${petLook(pet).name}** out. Happiness is now **${String(happiness)}%**.`,
+							`You took ${petLook(pet).emoji} **${petLook(pet).name}** out. Happiness is now **${String(happiness)}%**.` +
+								(note === "" ? "" : `\n\n${note}`),
 						),
 					],
 				});

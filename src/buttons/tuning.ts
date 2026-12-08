@@ -53,6 +53,11 @@ export default defineButton({
 				if (petStrength !== undefined) {
 					await update({ petStrength }, `Pets now work at ${String(petStrength)}% of their usual strength.`);
 				}
+			} else if (context.action === "quests") {
+				const questRate = pick(TUNING_RATES, value);
+				if (questRate !== undefined) {
+					await update({ questRate }, `Quests and achievements now pay ${String(questRate)}% of the usual.`);
+				}
 			} else if (context.action === "xp") {
 				const xpRate = pick(TUNING_RATES, value);
 				if (xpRate !== undefined) await update({ xpRate }, `XP is now ${String(xpRate)}% of the usual.`);

@@ -46,6 +46,22 @@ export interface Pet {
 	lastWalked: Date | null;
 }
 
+/** Today's quests: which were picked, how far each kind of task has got, and which were paid. */
+export interface QuestDay {
+	/** The UTC day, as `YYYY-MM-DD`. */
+	day: string;
+	ids: string[];
+	progress: Record<string, number>;
+	claimed: string[];
+	/** Whether the bonus for claiming every quest was paid. */
+	bonus: boolean;
+}
+
+export interface EarnedAchievement {
+	id: string;
+	at: Date;
+}
+
 export interface EconomyAccount {
 	guildId: string;
 	userId: string;
@@ -93,6 +109,13 @@ export interface EconomyAccount {
 	lastScouted?: Date | null;
 	/** When a scouting trip was offered and not yet chosen, so one trip pays once. */
 	scoutOffered?: Date | null;
+	/** Added with quests, so absent on older records. */
+	quests?: QuestDay | null;
+	/** Lifetime counts of each kind of task, which achievements read. */
+	deeds?: Record<string, number>;
+	achievements?: EarnedAchievement[];
+	/** Times they gave up their money and properties for a lasting boost. */
+	prestige?: number;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -156,6 +179,25 @@ const petSchema = new Schema<Pet>(
 	{ _id: false },
 );
 
+const questDaySchema = new Schema<QuestDay>(
+	{
+		day: { type: String, required: true },
+		ids: { type: [String], default: [] },
+		progress: { type: Schema.Types.Mixed, default: {} },
+		claimed: { type: [String], default: [] },
+		bonus: { type: Boolean, default: false },
+	},
+	{ _id: false, minimize: false },
+);
+
+const achievementSchema = new Schema<EarnedAchievement>(
+	{
+		id: { type: String, required: true },
+		at: { type: Date, required: true, default: Date.now },
+	},
+	{ _id: false },
+);
+
 const economySchema = new Schema<EconomyAccount>(
 	{
 		guildId: { type: String, required: true },
@@ -196,6 +238,10 @@ const economySchema = new Schema<EconomyAccount>(
 		lastHunted: { type: Date, default: null },
 		lastScouted: { type: Date, default: null },
 		scoutOffered: { type: Date, default: null },
+		quests: { type: questDaySchema, default: null },
+		deeds: { type: Schema.Types.Mixed },
+		achievements: { type: [achievementSchema], default: [] },
+		prestige: { type: Number, default: 0 },
 	},
 	{ timestamps: true },
 );

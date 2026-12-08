@@ -20,6 +20,7 @@ jest.mock("@core/checks", () => ({
 	checkOpenControl: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
+	recordDeed: jest.fn().mockResolvedValue(null),
 	findAccount: jest.fn(async (_guild: string, userId: string) => {
 		await tick();
 		return { wallet: wallets.get(userId) ?? 0, lastHeist: null, pet: pets.get(userId) ?? null };

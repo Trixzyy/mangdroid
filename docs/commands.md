@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 92](https://img.shields.io/badge/commands-92-8b5cf6?style=for-the-badge) ![subcommands: 156](https://img.shields.io/badge/subcommands-156-0ea5e9?style=for-the-badge) ![prefix aliases: 109](https://img.shields.io/badge/prefix%20aliases-109-16a34a?style=for-the-badge)
+![commands: 93](https://img.shields.io/badge/commands-93-8b5cf6?style=for-the-badge) ![subcommands: 159](https://img.shields.io/badge/subcommands-159-0ea5e9?style=for-the-badge) ![prefix aliases: 113](https://img.shields.io/badge/prefix%20aliases-113-16a34a?style=for-the-badge)
 
 </div>
 
@@ -15,7 +15,7 @@
 | Category                      | Commands | Subcommands |
 | ----------------------------- | :------: | :---------: |
 | [👥 Community](#-community)   |    11    |     17      |
-| [💰 Economy](#-economy)       |    19    |     35      |
+| [💰 Economy](#-economy)       |    20    |     38      |
 | [🎮 Fun](#-fun)               |    2     |     15      |
 | [🎯 Games](#-games)           |    1     |      6      |
 | [📚 Info](#-info)             |    15    |     12      |
@@ -60,6 +60,7 @@
 | `/leaderboard`  | Shows the top ten, by money or by level.          | `economy`, `levels`                                   | `t?lb`, `t?top`                                               | —                          |
 | `/lottery`      | Runs and enters the server lottery.               | `info`, `enter`, `setup`, `freeze`, `delete`          | —                                                             | Manage guild               |
 | `/pet`          | Looks after your pet. Adopt one from the shop.    | `shop`, `rename`, `rehome`, `view`, `feed`, `walk`    | `t?rehome`                                                    | —                          |
+| `/quests`       | Today's quests, your achievements and prestige.   | `today`, `achievements`, `prestige`                   | `t?quest`, `t?achievements`, `t?badges`, `t?prestige`         | —                          |
 | `/reset`        | Resets economy or level data.                     | `user`, `server`, `levels`                            | —                                                             | Administrator              |
 | `/rob`          | Tries to rob another member's wallet.             | —                                                     | —                                                             | —                          |
 | `/shop`         | Browses and buys from the shop.                   | —                                                     | `t?store`, `t?buy`                                            | —                          |

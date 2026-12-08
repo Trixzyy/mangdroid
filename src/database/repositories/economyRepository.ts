@@ -677,3 +677,124 @@ export async function claimScout(guildId: string, userId: string, at: Date): Pro
 	).exec();
 	return result.modifiedCount === 1;
 }
+
+/**
+ * Counts a task towards today's quests and the lifetime count achievements read, starting the day's quests first
+ * when they are from another day; answers the record as it stands after, or null for no account.
+ */
+export async function recordDeed(
+	guildId: string,
+	userId: string,
+	deed: string,
+	amount: number,
+	day: string,
+	pick: (account: EconomyAccount) => string[],
+): Promise<EconomyAccount | null> {
+	const count = (): Promise<EconomyAccount | null> =>
+		Economy.findOneAndUpdate(
+			{ guildId, userId, "quests.day": day },
+			{ $inc: { [`deeds.${deed}`]: amount, [`quests.progress.${deed}`]: amount } },
+			LEAN,
+		)
+			.lean<EconomyAccount>()
+			.exec();
+
+	const counted = await count();
+	if (counted !== null) return counted;
+	const account = await findAccount(guildId, userId);
+	if (account === null) return null;
+	await startQuestDay(guildId, userId, day, pick(account));
+	return count();
+}
+
+/** Picks a new day's quests, only while the stored ones are from another day, so two first tasks start it once. */
+export async function startQuestDay(guildId: string, userId: string, day: string, ids: string[]): Promise<void> {
+	await Economy.updateOne(
+		{ guildId, userId, "quests.day": { $ne: day } },
+		{ $set: { quests: { day, ids, progress: {}, claimed: [], bonus: false } } },
+	).exec();
+}
+
+/** Pays a finished quest once: it must be today's, unclaimed, and its task count must have reached the target. */
+export async function claimQuestReward(
+	guildId: string,
+	userId: string,
+	quest: { day: string; id: string; deed: string; target: number; reward: number },
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			"quests.day": quest.day,
+			"quests.ids": quest.id,
+			"quests.claimed": { $ne: quest.id },
+			[`quests.progress.${quest.deed}`]: { $gte: quest.target },
+		},
+		{ $push: { "quests.claimed": quest.id }, $inc: { wallet: quest.reward, "deeds.quest": 1 } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Pays the bonus for claiming all of a day's quests, once. */
+export async function claimQuestBonus(
+	guildId: string,
+	userId: string,
+	day: string,
+	size: number,
+	bonus: number,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, "quests.day": day, "quests.claimed": { $size: size }, "quests.bonus": { $ne: true } },
+		{ $set: { "quests.bonus": true }, $inc: { wallet: bonus } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Records an achievement and pays it in one update, so it can never be paid twice. */
+export async function grantAchievement(
+	guildId: string,
+	userId: string,
+	id: string,
+	reward: number,
+	at: Date,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, "achievements.id": { $ne: id } },
+		{ $push: { achievements: { id, at } }, $inc: { wallet: reward } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/**
+ * Trades money and properties for the next prestige, only while the record is still at `level` and worth `cost`, so a
+ * second press, or money spent meanwhile, changes nothing.
+ */
+export async function prestigeAccount(
+	guildId: string,
+	userId: string,
+	level: number,
+	cost: number,
+	startingWallet: number,
+): Promise<boolean> {
+	const worth = {
+		$add: [{ $ifNull: ["$wallet", 0] }, { $ifNull: ["$bank", 0] }, { $ifNull: ["$house.value", 0] }],
+	};
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			...(level === 0 ? { prestige: { $in: [0, null] } } : { prestige: level }),
+			$expr: { $gte: [worth, cost] },
+		},
+		{
+			$set: {
+				prestige: level + 1,
+				wallet: startingWallet,
+				bank: ECONOMY.startingBank,
+				house: null,
+				businesses: [],
+			},
+		},
+	).exec();
+	return result.modifiedCount === 1;
+}
