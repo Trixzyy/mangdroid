@@ -3158,6 +3158,8 @@
 			"scriptsSummary": "Jedes npm-Skript, vom Starten des Bots bis zum Leeren seiner Datenbank.",
 			"commands": "Befehle",
 			"commandsSummary": "Jeder Befehl, seine Unterbefehle, Präfix-Aliasse und die nötigen Berechtigungen.",
+			"economy": "Die Wirtschaft",
+			"economySummary": "Was die Neuausrichtung der Wirtschaft geändert hat, verständlich erklärt, dann jede Zahl dahinter.",
 			"slashAndPrefix": "Slash und Präfix",
 			"slashAndPrefixSummary": "Wie ein Befehl auf Slash und Präfix hört und wie die Befehle gruppiert sind.",
 			"guides": "Anleitungen",

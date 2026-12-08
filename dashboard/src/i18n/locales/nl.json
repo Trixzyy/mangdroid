@@ -3158,6 +3158,8 @@
 			"scriptsSummary": "Elk npm-script, van de bot starten tot de database wissen.",
 			"commands": "Commando’s",
 			"commandsSummary": "Elk commando, de subcommando’s, prefix-aliassen en de machtigingen die het nodig heeft.",
+			"economy": "De economie",
+			"economySummary": "Wat de herbalancering van de economie veranderde, in gewone woorden, en daarna elk getal waarop ze draait.",
 			"slashAndPrefix": "Slash en prefix",
 			"slashAndPrefixSummary": "Hoe één commando zowel op de slash als op het prefix reageert, en hoe commando’s zijn gegroepeerd.",
 			"guides": "Handleidingen",

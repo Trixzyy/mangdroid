@@ -37,17 +37,18 @@
 
 ### For everyone
 
-| File                                          | What it is                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands` |
-| 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                      |
-| 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks       |
-| 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway      |
-| 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there      |
-| 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception        |
-| 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem              |
-| 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting     |
-| 🗺️ [`wiki/`](wiki/Home.md)                    | The GitHub wiki's pages, published from here: edit them here, never on GitHub    |
+| File                                          | What it is                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands`     |
+| 💰 [`economy.md`](economy.md)                 | What the economy pays and how it changed. **Generated** — run `npm run docs:economy` |
+| 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                          |
+| 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks           |
+| 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway          |
+| 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there          |
+| 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception            |
+| 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem                  |
+| 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting         |
+| 🗺️ [`wiki/`](wiki/Home.md)                    | The GitHub wiki's pages, published from here: edit them here, never on GitHub        |
 
 ### The dashboard
 
@@ -81,7 +82,7 @@ The web dashboard is a workspace of its own (`dashboard/`), with an API inside t
 Keep each document in the tree that owns its subject, and link it from the tables above so it can be found.
 Six rules keep this from rotting:
 
-1. **Generated files are never hand-edited.** `commands.md` and the card images are regenerated, not edited.
+1. **Generated files are never hand-edited.** `commands.md`, `economy.md` and the card images are regenerated, not edited.
 2. **A fact lives in one place.** If two documents would both state the Node floor, neither should — point at
    `.nvmrc`.
 3. **A picture never shows a real person.** Card images use invented members, and screenshots are taken against
