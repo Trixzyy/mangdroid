@@ -27,6 +27,8 @@ export interface ServerTuning {
 	gatherRate: TuningRate;
 	/** The size of every pet boost, perk, heist bonus and allowance. */
 	petStrength: TuningRate;
+	/** What daily quests and achievements pay. */
+	questRate: TuningRate;
 }
 
 /** The bot's own numbers, which a server with no record plays by. */
@@ -40,6 +42,7 @@ export const DEFAULT_TUNING: ServerTuning = {
 	passiveRate: 100,
 	gatherRate: 100,
 	petStrength: 100,
+	questRate: 100,
 };
 
 const rate = z.union(TUNING_RATES.map((value) => z.literal(value)));
@@ -56,6 +59,7 @@ export const tuningPatch = z
 		passiveRate: rate.optional(),
 		gatherRate: rate.optional(),
 		petStrength: rate.optional(),
+		questRate: rate.optional(),
 	})
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
 
@@ -80,6 +84,7 @@ export function tuningOf(stored: Partial<Record<keyof ServerTuning, unknown>> | 
 		passiveRate: pick(TUNING_RATES, stored?.passiveRate, DEFAULT_TUNING.passiveRate),
 		gatherRate: pick(TUNING_RATES, stored?.gatherRate, DEFAULT_TUNING.gatherRate),
 		petStrength: pick(TUNING_RATES, stored?.petStrength, DEFAULT_TUNING.petStrength),
+		questRate: pick(TUNING_RATES, stored?.questRate, DEFAULT_TUNING.questRate),
 	};
 }
 

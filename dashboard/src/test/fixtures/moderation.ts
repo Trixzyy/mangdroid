@@ -79,7 +79,7 @@ export const memberDetail: MemberDetail = {
 	nickname: null,
 	timedOutUntil: null,
 	roles: [{ id: "300000000000000001", name: "Regulars", colour: "#7c5cff" }],
-	economy: { wallet: 5_000, bank: 120, total: 5_120, rank: 2 },
+	economy: { wallet: 5_000, bank: 120, total: 5_120, rank: 2, prestige: 1, achievements: { earned: 3, total: 17 } },
 	levels: { level: 12, xp: 4_800, rank: 3 },
 	warnings: [
 		{

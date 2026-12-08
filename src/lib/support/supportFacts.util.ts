@@ -8,12 +8,14 @@ import {
 	LEVELLING,
 	MINUTE_MS,
 	PETS,
+	QUESTS,
 	TICKET,
 } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
 import { BAG_STACKS, BAIT_PER_FIND, findTool } from "@lib/economy/gathering.util";
 import { ALL_PETS } from "@lib/economy/pets.util";
+import { ACHIEVEMENTS } from "@lib/economy/quests.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
@@ -84,6 +86,12 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"pets.decay": String(PETS.decayPerHour),
 	"pets.careFull": `${String(PETS.careFull)}%`,
 	"pets.careNone": `${String(PETS.careNone)}%`,
+	"quests.perDay": String(QUESTS.perDay),
+	"quests.bonus": formatNumber(QUESTS.allDoneBonus),
+	"quests.prestigeShare": `${String(Math.round(QUESTS.prestigeShare * 100))}%`,
+	"quests.prestigeMax": String(QUESTS.prestigeMax),
+	"quests.prestigeFirst": formatNumber(QUESTS.prestigeStep),
+	"quests.achievements": String(ACHIEVEMENTS.length),
 	"gather.rodUses": formatNumber(findTool("fishing_rod")?.uses ?? 0),
 	"gather.carbonUses": formatNumber(findTool("carbon_rod")?.uses ?? 0),
 	"gather.rifleUses": formatNumber(findTool("hunting_rifle")?.uses ?? 0),

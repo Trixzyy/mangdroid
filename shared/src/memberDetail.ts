@@ -40,7 +40,14 @@ export interface MemberDetail {
 	nickname: string | null;
 	timedOutUntil: string | null;
 	roles: { id: string; name: string; colour: string | null }[];
-	economy: { wallet: number; bank: number; total: number; rank: number | null } | null;
+	economy: {
+		wallet: number;
+		bank: number;
+		total: number;
+		rank: number | null;
+		prestige: number;
+		achievements: { earned: number; total: number };
+	} | null;
 	levels: { level: number; xp: number; rank: number | null } | null;
 	/** Null when the reader lacks Moderate Members, which `/warn list` asks. */
 	warnings: MemberWarning[] | null;

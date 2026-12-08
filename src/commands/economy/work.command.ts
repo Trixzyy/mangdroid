@@ -11,7 +11,16 @@ import {
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { boosted, cooldownOf, findJob, jobLevelFor, petEffects, shiftPay } from "@lib/economy";
+import {
+	boosted,
+	cooldownOf,
+	findJob,
+	jobLevelFor,
+	petEffects,
+	progressNote,
+	recordProgress,
+	shiftPay,
+} from "@lib/economy";
 import { discordTime, formatDuration, formatNumber } from "@lib/format";
 
 const SCENARIOS = [
@@ -54,14 +63,16 @@ export default defineCommand({
 			tuning.payRate,
 		);
 		const pet = petEffects(account.pet, now, tuning.petStrength);
-		const pay = boosted(shift.pay, pet);
-		const fromPet = pay - shift.pay;
+		const fromPet = boosted(shift.pay, pet) - shift.pay;
+		const pay = boosted(shift.pay, pet, account.prestige);
+		const fromPrestige = pay - shift.pay - fromPet;
 
 		await adjustWallet(guild.id, interaction.user.id, pay);
 		await incrementCounters(guild.id, interaction.user.id, { worked: 1, hoursWorked: 1 });
 		const level = jobLevelFor(account.worked + 1, account.jobLevel);
 		const promoted = level > account.jobLevel;
 		if (promoted) await raiseJobLevel(guild.id, interaction.user.id, level);
+		const note = progressNote(await recordProgress(guild.id, interaction.user.id, "work"));
 
 		await reply(interaction, {
 			embeds: [
@@ -72,12 +83,16 @@ export default defineCommand({
 						`${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned **${formatNumber(pay)}**.` +
 						(promoted
 							? `\n\n🎉 Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`
-							: ""),
+							: "") +
+						(note === "" ? "" : `\n\n${note}`),
 					fields: [
 						{ name: "Base pay", value: formatNumber(shift.base), inline: true },
 						{ name: `Level ${String(account.jobLevel)} bonus`, value: formatNumber(shift.bonus), inline: true },
 						...(fromPet > 0 && pet !== null
 							? [{ name: `${pet.species.emoji} Pet boost`, value: `+${formatNumber(fromPet)}`, inline: true }]
+							: []),
+						...(fromPrestige > 0
+							? [{ name: "⭐ Prestige", value: `+${formatNumber(fromPrestige)}`, inline: true }]
 							: []),
 						{ name: "Next shift", value: discordTime(now + wait, "R"), inline: true },
 					],

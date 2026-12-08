@@ -2,6 +2,7 @@ import { type EconomyCooldownKey, PETS } from "@config/constants";
 import { type Pet } from "@database/models/economy.schema";
 import { type PetRarity, type PetSpecies } from "@lib/economy/economy.types";
 import { findPet, petMeters } from "@lib/economy/pets.util";
+import { prestigeShare } from "@lib/economy/quests.util";
 import { cooldownOf, heistChance } from "@lib/economy/rewards.util";
 import { type ServerTuning } from "@testify/shared";
 
@@ -90,10 +91,11 @@ export function petEffects(pet: StoredPet | null | undefined, now: number, petSt
 	};
 }
 
-/** An amount with the pet's boost on top, rounded down. */
-export function boosted(amount: number, effects: PetEffects | null): number {
-	if (effects === null || effects.boost <= 0) return amount;
-	return Math.floor(amount * (1 + effects.boost / 100));
+/** An amount with the pet's boost and any prestige on top, rounded down. */
+export function boosted(amount: number, effects: PetEffects | null, prestige = 0): number {
+	const share = (effects?.boost ?? 0) / 100 + prestigeShare(prestige);
+	if (share <= 0) return amount;
+	return Math.floor(amount * (1 + share));
 }
 
 /** The crew's own odds plus every member's pet, capped below a sure thing. */

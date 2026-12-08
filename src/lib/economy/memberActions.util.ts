@@ -12,6 +12,7 @@ import {
 import { latestJoinOf } from "@database/repositories/inviteRepository";
 import { addXp, getLevelSettings, getRank, getUserLevel, setLevel } from "@database/repositories/levelRepository";
 import { getActiveSoftban, getWarnings } from "@database/repositories/moderationRepository";
+import { ACHIEVEMENTS } from "@lib/economy/quests.util";
 import { problemText } from "@lib/format/problemText.util";
 import { toInviteJoin } from "@lib/invites/inviteActions.util";
 import { type RewardOutcome } from "@lib/levelling/levelling.types";
@@ -79,6 +80,8 @@ export async function readMemberDetail(options: {
 						bank: account.bank,
 						total: account.wallet + account.bank,
 						rank: economyRank,
+						prestige: account.prestige ?? 0,
+						achievements: { earned: account.achievements?.length ?? 0, total: ACHIEVEMENTS.length },
 					},
 		levels: level === null ? null : { level: level.level, xp: level.xp, rank: levelRank },
 		warnings: (warnings?.warnings ?? []).map((entry) => memberWarningOf(entry, ladder.expireAfterDays)).reverse(),
