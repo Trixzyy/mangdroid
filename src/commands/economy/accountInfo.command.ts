@@ -1,4 +1,5 @@
-import { defineCommand, inGuild } from "@core/command";
+import cooldowns from "@commands/economy/subcommands/cooldowns.command";
+import { asSubcommand, defineCommand, inGuild } from "@core/command";
 import { getGuildTotals, requireAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
@@ -124,5 +125,6 @@ export default defineCommand({
 				});
 			},
 		},
+		asSubcommand(cooldowns),
 	],
 });

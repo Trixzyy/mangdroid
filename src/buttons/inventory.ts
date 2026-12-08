@@ -9,7 +9,7 @@ import {
 	INVENTORY_PANEL_ID,
 	inventoryScreen,
 	shopScreen,
-	useItem,
+	useTool,
 } from "@lib/economy";
 
 export default defineButton({
@@ -27,12 +27,10 @@ export default defineButton({
 		switch (context.action) {
 			case "use": {
 				const [itemId = "", rawPage = "0"] = context.args;
-				const result = await useItem(guildId, userId, itemId, (min, max) => randomInt(min, max + 1));
+				const note = await useTool(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
 				const updated = await requireAccount(guildId, userId);
 
-				await interaction.update(
-					inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, result.message),
-				);
+				await interaction.update(inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note));
 				return;
 			}
 

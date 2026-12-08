@@ -3510,6 +3510,8 @@
 		"paceRateHint": "Hoe lang elke wachttijd van de economie duurt. 50% is twee keer zo snel.",
 		"passiveRate": "Passief inkomen",
 		"passiveRateHint": "Schaalt wat huizen, bedrijven en huisdieren elk uur betalen.",
+		"gatherRate": "Verzamelen",
+		"gatherRateHint": "Schaalt wat vissen, jagen en verkennen opleveren.",
 		"startingWallet": "Nieuwe rekeningen beginnen met",
 		"startingWalletHint": "Geldt voor rekeningen die vanaf nu worden geopend.",
 		"walletRange": "Geef een geheel getal van 0 tot {{max}}.",

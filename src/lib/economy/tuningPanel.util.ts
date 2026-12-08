@@ -65,6 +65,11 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 				),
 			},
 			{
+				label: "Gathering",
+				hint: "Scales what fishing, hunting and scouting pay.",
+				control: rateSelect("gather", tuning.gatherRate, ownerId, (rate) => `${String(rate)}% of the usual haul`),
+			},
+			{
 				label: "XP",
 				hint: "Scales the XP each message earns, before any boost role.",
 				control: rateSelect("xp", tuning.xpRate, ownerId, (rate) => `${String(rate)}% of the usual XP`),

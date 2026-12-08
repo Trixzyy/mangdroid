@@ -19,6 +19,9 @@ const TRACKED: {
 	{ key: "rob", label: "Rob", emoji: "\u{1f978}", field: "lastRobbed", command: "/rob" },
 	{ key: "heist", label: "Heist", emoji: "\u{1f3ad}", field: "lastHeist", command: "/heist" },
 	{ key: "beg", label: "Beg", emoji: "\u{1f450}", field: "lastBegged", command: "/beg" },
+	{ key: "fish", label: "Fish", emoji: "\u{1f3a3}", field: "lastFished", command: "/gather fish" },
+	{ key: "hunt", label: "Hunt", emoji: "\u{1f3f9}", field: "lastHunted", command: "/gather hunt" },
+	{ key: "scout", label: "Scout", emoji: "\u{1f9ed}", field: "lastScouted", command: "/gather scout" },
 ];
 
 export default defineCommand({

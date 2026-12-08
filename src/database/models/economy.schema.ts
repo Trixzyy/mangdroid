@@ -6,6 +6,14 @@ export interface InventoryItem {
 	emoji: string;
 	quantity: number;
 	purchasedAt: Date;
+	/** Uses left on the tool in hand; absent means a fresh one. Only tools carry it. */
+	uses?: number;
+}
+
+/** A stack of one kind of catch, waiting to be sold. */
+export interface BagStack {
+	itemId: string;
+	quantity: number;
 }
 
 export interface House {
@@ -76,6 +84,15 @@ export interface EconomyAccount {
 	convertedAt?: Date | null;
 	/** What the conversion paid into the bank for Bank Upgrades, shown once on the balance panel. */
 	upgradeRefund?: number;
+	/** Catches waiting to be sold; added later, so absent on older records. */
+	bag?: BagStack[];
+	/** Bait from scouting; each cast uses one and catches no junk. */
+	bait?: number;
+	lastFished?: Date | null;
+	lastHunted?: Date | null;
+	lastScouted?: Date | null;
+	/** When a scouting trip was offered and not yet chosen, so one trip pays once. */
+	scoutOffered?: Date | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -87,6 +104,15 @@ const inventoryItemSchema = new Schema<InventoryItem>(
 		emoji: { type: String, required: true, default: "📦" },
 		quantity: { type: Number, required: true, default: 1 },
 		purchasedAt: { type: Date, required: true, default: Date.now },
+		uses: { type: Number },
+	},
+	{ _id: false },
+);
+
+const bagStackSchema = new Schema<BagStack>(
+	{
+		itemId: { type: String, required: true },
+		quantity: { type: Number, required: true, default: 1 },
 	},
 	{ _id: false },
 );
@@ -164,6 +190,12 @@ const economySchema = new Schema<EconomyAccount>(
 		economyVersion: { type: Number },
 		convertedAt: { type: Date, default: null },
 		upgradeRefund: { type: Number, default: 0 },
+		bag: { type: [bagStackSchema], default: [] },
+		bait: { type: Number, default: 0 },
+		lastFished: { type: Date, default: null },
+		lastHunted: { type: Date, default: null },
+		lastScouted: { type: Date, default: null },
+		scoutOffered: { type: Date, default: null },
 	},
 	{ timestamps: true },
 );

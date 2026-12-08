@@ -3510,6 +3510,8 @@
 		"paceRateHint": "Wie lange jede Abklingzeit der Wirtschaft dauert. 50 % ist doppelt so schnell.",
 		"passiveRate": "Passives Einkommen",
 		"passiveRateHint": "Skaliert, was Häuser, Unternehmen und Haustiere pro Stunde zahlen.",
+		"gatherRate": "Sammeln",
+		"gatherRateHint": "Skaliert, was Angeln, Jagen und Erkunden einbringen.",
 		"startingWallet": "Neue Konten starten mit",
 		"startingWalletHint": "Gilt für Konten, die ab jetzt eröffnet werden.",
 		"walletRange": "Gib eine ganze Zahl von 0 bis {{max}} an.",

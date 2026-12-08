@@ -75,6 +75,16 @@ export function EconomyPage(): React.JSX.Element {
 						save.mutate({ passiveRate });
 					}}
 				/>
+				<RateSelect
+					id="gather-rate"
+					label={t("economy.gatherRate")}
+					hint={t("economy.gatherRateHint")}
+					value={current.gatherRate}
+					disabled={save.isPending}
+					onChange={(gatherRate) => {
+						save.mutate({ gatherRate });
+					}}
+				/>
 				<WalletField
 					key={current.startingWallet}
 					stored={current.startingWallet}

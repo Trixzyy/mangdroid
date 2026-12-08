@@ -23,6 +23,8 @@ export interface ServerTuning {
 	paceRate: TuningRate;
 	/** Houses, businesses and pet allowances. */
 	passiveRate: TuningRate;
+	/** What a catch, a hunt or a scouting trip is worth. */
+	gatherRate: TuningRate;
 }
 
 /** The bot's own numbers, which a server with no record plays by. */
@@ -34,6 +36,7 @@ export const DEFAULT_TUNING: ServerTuning = {
 	xpCooldownSeconds: 60,
 	paceRate: 100,
 	passiveRate: 100,
+	gatherRate: 100,
 };
 
 const rate = z.union(TUNING_RATES.map((value) => z.literal(value)));
@@ -48,6 +51,7 @@ export const tuningPatch = z
 		xpCooldownSeconds: cooldown.optional(),
 		paceRate: rate.optional(),
 		passiveRate: rate.optional(),
+		gatherRate: rate.optional(),
 	})
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
 
@@ -70,6 +74,7 @@ export function tuningOf(stored: Partial<Record<keyof ServerTuning, unknown>> | 
 		xpCooldownSeconds: pick(XP_COOLDOWN_SECONDS, stored?.xpCooldownSeconds, DEFAULT_TUNING.xpCooldownSeconds),
 		paceRate: pick(TUNING_RATES, stored?.paceRate, DEFAULT_TUNING.paceRate),
 		passiveRate: pick(TUNING_RATES, stored?.passiveRate, DEFAULT_TUNING.passiveRate),
+		gatherRate: pick(TUNING_RATES, stored?.gatherRate, DEFAULT_TUNING.gatherRate),
 	};
 }
 

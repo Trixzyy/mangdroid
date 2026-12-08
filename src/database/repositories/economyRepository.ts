@@ -205,6 +205,9 @@ const COOLDOWN_FIELDS = {
 	rob: "lastRobbed",
 	heist: "lastHeist",
 	beg: "lastBegged",
+	fish: "lastFished",
+	hunt: "lastHunted",
+	scout: "lastScouted",
 } as const satisfies Record<EconomyCooldownKey, keyof EconomyAccount>;
 
 /** Either field can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
@@ -566,4 +569,111 @@ export async function claimDailySlot(
 export async function resetGuild(guildId: string): Promise<number> {
 	const result = await Economy.deleteMany({ guildId }).exec();
 	return result.deletedCount;
+}
+
+export type ToolWear = "used" | "broke" | "none";
+
+/** Takes one use off the tool in hand, each step conditional, so two casts at once can never use more than there is. */
+export async function wearTool(guildId: string, userId: string, itemId: string, fullUses: number): Promise<ToolWear> {
+	// A step that lost a race to another use reads the tool afresh, at most a few times.
+	for (let pass = 0; pass < 4; pass += 1) {
+		const wear = await wearOnce(guildId, userId, itemId, fullUses);
+		if (wear !== "none") return wear;
+		const still = await Economy.exists({
+			guildId,
+			userId,
+			inventory: { $elemMatch: { itemId, quantity: { $gte: 1 } } },
+		});
+		if (!still) return "none";
+	}
+	return "none";
+}
+
+async function wearOnce(guildId: string, userId: string, itemId: string, fullUses: number): Promise<ToolWear> {
+	const held = { itemId, quantity: { $gte: 1 } };
+
+	const worn = await Economy.updateOne(
+		{ guildId, userId, inventory: { $elemMatch: { ...held, uses: { $gt: 1 } } } },
+		{ $inc: { "inventory.$.uses": -1 } },
+	).exec();
+	if (worn.modifiedCount === 1) return "used";
+
+	if (fullUses > 1) {
+		const fresh = await Economy.updateOne(
+			{ guildId, userId, inventory: { $elemMatch: { ...held, uses: { $in: [null, 0] } } } },
+			{ $set: { "inventory.$.uses": fullUses - 1 } },
+		).exec();
+		if (fresh.modifiedCount === 1) return "used";
+	}
+
+	const last = await Economy.updateOne(
+		{ guildId, userId, inventory: { $elemMatch: { ...held, uses: { $in: fullUses > 1 ? [1] : [1, null, 0] } } } },
+		{ $inc: { "inventory.$.quantity": -1 }, $unset: { "inventory.$.uses": "" } },
+	).exec();
+	if (last.modifiedCount !== 1) return "none";
+
+	await Economy.updateOne({ guildId, userId }, { $pull: { inventory: { quantity: { $lte: 0 } } } }).exec();
+	return "broke";
+}
+
+/** Puts one catch in the bag; false when the bag already holds `maxStacks` other kinds. */
+export async function addToBag(guildId: string, userId: string, itemId: string, maxStacks: number): Promise<boolean> {
+	const stack = async (): Promise<boolean> =>
+		(await Economy.updateOne({ guildId, userId, "bag.itemId": itemId }, { $inc: { "bag.$.quantity": 1 } }).exec())
+			.modifiedCount === 1;
+
+	if (await stack()) return true;
+
+	const pushed = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			"bag.itemId": { $ne: itemId },
+			$expr: { $lt: [{ $size: { $ifNull: ["$bag", []] } }, maxStacks] },
+		},
+		{ $push: { bag: { itemId, quantity: 1 } } },
+	).exec();
+	if (pushed.modifiedCount === 1) return true;
+
+	// Another catch of the same kind may have made the stack in between.
+	return stack();
+}
+
+/** Takes a whole stack out of the bag and answers how many there were, so a stack can only be sold once. */
+export async function takeStack(guildId: string, userId: string, itemId: string): Promise<number> {
+	const before = await Economy.findOneAndUpdate(
+		{ guildId, userId, "bag.itemId": itemId },
+		{ $pull: { bag: { itemId } } },
+		{ projection: { bag: 1 } },
+	)
+		.lean<Pick<EconomyAccount, "bag">>()
+		.exec();
+
+	return (before?.bag ?? [])
+		.filter((stack) => stack.itemId === itemId)
+		.reduce((sum, stack) => sum + Math.max(0, stack.quantity), 0);
+}
+
+/** Uses one bait if there is any. */
+export async function takeBait(guildId: string, userId: string): Promise<boolean> {
+	const result = await Economy.updateOne({ guildId, userId, bait: { $gte: 1 } }, { $inc: { bait: -1 } }).exec();
+	return result.modifiedCount === 1;
+}
+
+export async function addBait(guildId: string, userId: string, amount: number): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $inc: { bait: amount } }).exec();
+}
+
+/** Marks a scouting trip as offered, at the moment its cooldown was claimed. */
+export async function offerScout(guildId: string, userId: string, at: Date): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { scoutOffered: at } }).exec();
+}
+
+/** Claims the trip offered at `at`; only the first press on it gets true. */
+export async function claimScout(guildId: string, userId: string, at: Date): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, scoutOffered: at },
+		{ $set: { scoutOffered: null } },
+	).exec();
+	return result.modifiedCount === 1;
 }

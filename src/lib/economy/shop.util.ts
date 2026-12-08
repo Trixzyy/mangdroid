@@ -6,7 +6,6 @@ interface ShopItem {
 	category: "tools" | "protection";
 	emoji: string;
 	usable: boolean;
-	useDescription?: string;
 }
 
 interface HouseItem {
@@ -40,12 +39,20 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		id: "fishing_rod",
 		name: "Fishing Rod",
-		description: "Allows you to fish for extra income",
+		description: "Lasts 60 casts with `/gather fish`",
 		price: 2500,
 		category: "tools",
 		emoji: "🎣",
 		usable: true,
-		useDescription: "Use to catch fish and earn money",
+	},
+	{
+		id: "carbon_rod",
+		name: "Carbon Rod",
+		description: "Lasts 200 casts and catches rarer fish",
+		price: 12_000,
+		category: "tools",
+		emoji: "🎏",
+		usable: true,
 	},
 	{
 		id: "laptop",
@@ -59,12 +66,11 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		id: "hunting_rifle",
 		name: "Hunting Rifle",
-		description: "Allows you to hunt for extra income",
+		description: "Lasts 40 hunts with `/gather hunt`",
 		price: 7500,
 		category: "tools",
-		emoji: "🔫",
+		emoji: "🏹",
 		usable: true,
-		useDescription: "Use to hunt animals and earn money",
 	},
 	{
 		id: "padlock",

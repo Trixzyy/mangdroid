@@ -1,7 +1,7 @@
 import { model, Schema } from "mongoose";
 import { DEFAULT_TUNING } from "@testify/shared";
 
-/** How one server's pay, pace, passive income, starting money, robbing and XP differ from the bot's own numbers. */
+/** How one server's pay, pace, passive income, gathering, starting money, robbing and XP differ from the bot's own numbers. */
 export interface TuningRecord {
 	guildId: string;
 	payRate: number;
@@ -11,6 +11,7 @@ export interface TuningRecord {
 	xpCooldownSeconds: number;
 	paceRate: number;
 	passiveRate: number;
+	gatherRate: number;
 	updatedBy: string | null;
 	createdAt: Date;
 	updatedAt: Date;
@@ -26,6 +27,7 @@ const tuningSchema = new Schema<TuningRecord>(
 		xpCooldownSeconds: { type: Number, default: DEFAULT_TUNING.xpCooldownSeconds },
 		paceRate: { type: Number, default: DEFAULT_TUNING.paceRate },
 		passiveRate: { type: Number, default: DEFAULT_TUNING.passiveRate },
+		gatherRate: { type: Number, default: DEFAULT_TUNING.gatherRate },
 		updatedBy: { type: String, default: null },
 	},
 	{ timestamps: true },

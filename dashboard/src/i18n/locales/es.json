@@ -3600,6 +3600,8 @@
 		"paceRateHint": "Cuánto dura cada tiempo de espera de la economía. 50 % es el doble de rápido.",
 		"passiveRate": "Ingresos pasivos",
 		"passiveRateHint": "Ajusta lo que pagan cada hora las casas, los negocios y las mascotas.",
+		"gatherRate": "Recolección",
+		"gatherRateHint": "Ajusta lo que pagan la pesca, la caza y la exploración.",
 		"startingWallet": "Las cuentas nuevas empiezan con",
 		"startingWalletHint": "Se aplica a las cuentas que se abran a partir de ahora.",
 		"walletRange": "Escribe un número entero entre 0 y {{max}}.",

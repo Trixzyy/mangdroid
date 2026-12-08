@@ -3420,6 +3420,8 @@
 		"paceRateHint": "経済のクールダウンの長さ。50% なら 2 倍の速さです。",
 		"passiveRate": "不労所得",
 		"passiveRateHint": "家、ビジネス、ペットが 1 時間ごとに支払う額を調整します。",
+		"gatherRate": "採集",
+		"gatherRateHint": "釣り、狩り、探索で得られる額を調整します。",
 		"startingWallet": "新しい口座の初期額",
 		"startingWalletHint": "今後開設される口座に適用されます。",
 		"walletRange": "0〜{{max}} の整数を入力してください。",
