@@ -1,0 +1,76 @@
+# Changelog
+
+What changed in each release of mangdroid. The newest release is first.
+
+## 3.0.0
+
+The first release as mangdroid. It is a major version because the casino is gone and some commands moved (see
+**Moved and removed**). Every existing record is kept: old economy accounts are converted the first time they are
+read, and nothing has to be wiped.
+
+### Reliability
+
+- Every command, button and menu now answers Discord within its three seconds, even when the database is slow, so
+  "The application did not respond" should no longer appear.
+- Discord's own hiccups are logged as warnings and never reach the error channel. A moderation case says whether
+  the member's direct message arrived.
+- Settings that are read on every message stay fast while the database is briefly unreachable.
+- The verified role now decides who is verified, so a member who rejoined without it is no longer told they are
+  already verified. Each server chooses whether a returning member verifies again or gets the role back as they join.
+- A heist holds each stake from the moment somebody joins, so a restart can no longer lose or duplicate one.
+- Passive income is paid on the hour, and one bad pet record can no longer stop it for everybody.
+
+### Moderation
+
+- **Word filter.** Slurs are blocked in every server by default. Profanity and a server's own list of words can be
+  switched on, each deleting the message and warning the member. An optional matching Discord AutoMod rule catches
+  messages before they are posted.
+- **Anti-nuke.** A watchdog contains anybody who bans, kicks, deletes channels or roles, makes webhooks, or adds bots
+  faster than the server's limits. It also raises a server-wide alarm when two people act at once, and offers a
+  health check. Undo puts back what was removed from hourly snapshots, either on an admin's press or automatically if
+  the server turns that on. The server owner and the trusted list never trigger it.
+- **Staff levels.** Servers can give staff limits per person, require a second staff member to approve chosen
+  actions, and suspend a moderator.
+- **Cases for moderation done outside the bot.** Bans, kicks and timeouts made in Discord itself are read from the
+  audit log and numbered as cases too.
+- **Tickets.** Staff can add or remove a member or a role with a picker or `/ticket add` and `/ticket remove`.
+  Transcripts are now hosted on the bot's own site and open in the browser.
+- **Audit log media.** Attachments, stickers, voice messages and GIFs are named in the log. A bulk delete comes with
+  a file listing every message deleted. Servers can opt in to keeping short-lived copies of deleted pictures in
+  memory, never on disk.
+
+### Economy
+
+The full details, with every number, are in [the economy guide](docs/economy.md).
+
+- **Rebalanced.** Pay, cooldowns and odds were tuned with a 90-day simulation of 500 players. `/beg` stops paying
+  once you are rich, job levels count, heist odds are fairer, property pays for up to 24 hours away, and selling a
+  property back returns 60% of its price, or all of it within 30 days. Existing accounts are converted: Bank
+  Upgrades are refunded into the bank and job levels catch up with shifts already worked.
+- **Gathering.** `/gather` lets you fish, hunt and scout with tools that wear out, keep a bag, and sell what you find.
+- **Pets.** Pets have new furry species (old pets keep their identity and are shown under the new names). A
+  well-cared-for pet boosts pay by 3 to 30%, gains perks, helps on heists, and rare pets pay an allowance.
+- **Quests.** `/quests` gives three daily quests picked from what you can actually do. It also has 17 achievements
+  and prestige levels that add 5% each.
+- **Bounties.** `/bounty` pools money on a rich member, and a crew can raid their bank. A Vault Lock from the shop
+  protects against a raid.
+- **More per-server rates.** Servers can now set pace, passive income, gathering, pet strength, quests and a bounty
+  switch, beside the existing pay and XP rates.
+
+### Look and branding
+
+- The bot is now called mangdroid everywhere a reader sees it, with its own icon, banner, website and support server.
+- Each server theme colour is explained and previewed before it is picked.
+
+### Moved and removed
+
+- **The casino was removed.** Any stake it still held is refunded the first time the bot starts, and its records are
+  kept. `DISABLED_FEATURES=casino` is still accepted.
+- `/deposit` and `/withdraw` are now `/bank deposit` and `/bank withdraw`, and `/cooldowns` is now
+  `/economy-info cooldowns`. The old names still work as prefix aliases.
+
+### For hosts
+
+- Merged upstream Testify 2.5.5.
+- New settings: `AUDIT_MEDIA_MAX_MB` caps the memory used by audit log media copies.
+- The bot registers 100 commands, which is Discord's limit.

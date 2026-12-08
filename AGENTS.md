@@ -70,7 +70,7 @@ numbers, which drift):
 | Schemas/repositories | 51 / 52                           |
 | Scheduled jobs       | 11                                |
 | Switchable features  | 17                                |
-| Tests                | 4,283 across 614 suites           |
+| Tests                | 4,718 across 671 suites           |
 
 **The music system was removed and later rebuilt** on a different architecture — see
 [§21](#21-decisions-already-made--do-not-relitigate) before changing it.

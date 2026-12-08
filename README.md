@@ -71,7 +71,7 @@ The whole thing was rebuilt around the problems the old codebase actually had.
 | **Start-up**       | Command registration raced the login                                                   | Each step awaited in order; a malformed file names itself and stops the boot |
 | **Errors**         | Stack traces could reach chat                                                          | One error boundary — users get a plain apology, you get the full context     |
 | **Money**          | Read-modify-save, so balances could duplicate under load                               | Atomic database updates                                                      |
-| **Tests**          | A handful                                                                              | **About 4,200 tests** on Windows, Linux and macOS, with a 75% coverage floor |
+| **Tests**          | A handful                                                                              | **About 4,500 tests** on Windows, Linux and macOS, with a 75% coverage floor |
 | **Setup**          | Manual, including patching a file inside `node_modules`                                | `npm run setup`, and you are running                                         |
 | **Web**            | None                                                                                   | Its own website with the docs and the source, and an optional dashboard      |
 
@@ -94,17 +94,26 @@ Everything the old bot did is still here, apart from the integrations that neede
 - **Mod mail** — members write to staff by direct message, and each conversation is a thread
 - **Right-click actions** — warn or time out a member, report a message or put it on the starboard
 - **AutoMod** — Discord's own filters for words, spam, mentions and links
-- **Audit logging** — 18 event types, each switchable per server
-- **Tickets** — panels, claiming, locking and HTML transcripts
+- **Word filter** — slurs blocked in every server by default, plus profanity and a server's own words, with an optional matching Discord AutoMod rule
+- **Anti-nuke** — a watchdog that contains anybody mass-banning, deleting channels or adding bots, a server-wide alarm, a health check and one-press undo from hourly snapshots
+- **Staff levels** — limits per person, actions that need a second staff member's approval, and suspensions
+- **Cases for moderation done outside the bot**, read from Discord's audit log
+- **Audit logging** — every event type switchable per server, with attachments, stickers and voice messages named, a file of every bulk-deleted message, and optional short-lived copies of deleted pictures
+- **Tickets** — panels, claiming, locking, adding members or roles, and transcripts hosted on the bot's own site
 
 </td>
 <td width="50%" valign="top">
 
 ### 💰 Economy
 
-- **Wallet and bank** — work, daily, beg, rob, heists and transfers
-- **Shop, inventory and pets** that need feeding and walking, and server roles for sale
-- **Per-server rates** for pay, the starting wallet, robbing, XP and its cooldown
+- **Wallet and bank** — work, daily, beg, rob, heists and transfers, with heist stakes held safely until they settle
+- **Gathering** — fish, hunt and scout with tools that wear out, then sell what you find
+- **Pets** with furry species that boost what you earn, gain perks and help on heists when they are cared for
+- **Quests, achievements and prestige**, three daily quests picked from what you can actually do
+- **Bounties** — pool money on a rich member and raid their bank as a crew, unless they hold a Vault Lock
+- **Shop, inventory and server roles for sale**
+- **Per-server rates** for pay, pace, passive income, gathering, pets, quests, the starting wallet, robbing, bounties, XP and its cooldown
+- **Every number written down** in [the economy guide](docs/economy.md), generated from the code
 - **Lottery and treasure drops** run by the server
 - **Leaderboards** by total, wallet or bank, for one server or every server
 
