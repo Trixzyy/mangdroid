@@ -170,7 +170,7 @@ A pet gives its whole effect at 80 care and nothing at 20, in a straight line be
 | 🦊 Fox          | Rabbit     | Uncommon  |     7,500 |   11% |   33 |           — | +1 points   | Finder                      |
 | 🦨 Skunk        | Ferret     | Uncommon  |     9,000 |   12% |   36 |           — | +1 points   | Finder                      |
 | 🦌 Deer         | Cockatiel  | Uncommon  |    10,000 |   12% |   36 |           — | +1 points   | Finder                      |
-| 🐾 Hyena        | Hedgehog   | Uncommon  |    12,000 |   13% |   39 |           — | +1 points   | Finder                      |
+| 👽 Bob          | Hedgehog   | Uncommon  |    12,000 |   13% |   39 |           — | +1 points   | Finder                      |
 | 🦎 Kobold       | Gecko      | Uncommon  |    15,000 |   14% |   42 |           — | +1 points   | Finder                      |
 | 🐈 Lynx         | Cat        | Rare      |    20,000 |   15% |   45 |           — | +1.5 points | Finder, Guard               |
 | 🐕 Husky        | Dog        | Rare      |    25,000 |   16% |   48 |           — | +1.5 points | Finder, Guard               |

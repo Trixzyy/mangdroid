@@ -62,6 +62,8 @@ describe("petLook", () => {
 	it("gives a pet still called its old species name the new one, and keeps a name its owner chose", () => {
 		expect(petLook({ petId: "tiger", name: "Tiger", emoji: "🐯" })).toEqual({ name: "Protogen", emoji: "🤖" });
 		expect(petLook({ petId: "tiger", name: "Stripes", emoji: "🐯" })).toEqual({ name: "Stripes", emoji: "🤖" });
+		expect(petLook({ petId: "hedgehog", name: "Hyena", emoji: "🐾" })).toEqual({ name: "Bob", emoji: "👽" });
+		expect(petLook({ petId: "hedgehog", name: "Hedgehog", emoji: "🦔" })).toEqual({ name: "Bob", emoji: "👽" });
 		expect(petLook({ petId: "gone", name: null, emoji: null })).toEqual({ name: "Your pet", emoji: "🐾" });
 	});
 });

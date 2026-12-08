@@ -1,4 +1,4 @@
-import { MessageFlags } from "discord.js";
+import { ButtonStyle, MessageFlags } from "discord.js";
 import { parseCustomId } from "@core/button";
 import { SHOP_ID, SHOP_SECTIONS } from "@lib/economy/economy.constants";
 import { type Balances, type ShopState } from "@lib/economy/economy.types";
@@ -9,6 +9,7 @@ import {
 	entriesFor,
 	isPetRarity,
 	isShopSection,
+	rarityLook,
 	SHOP_PAGE_SIZE,
 	shopScreen,
 } from "@lib/economy/shopScreen.util";
@@ -188,6 +189,27 @@ describe("the detail screen", () => {
 	it("falls back to the catalogue when the selection no longer exists", () => {
 		const stale = shopScreen({ section: "items", selectedId: "no_such_item" }, RICH, OWNER);
 		expect(idsOf(stale).filter((id) => parseCustomId(id).action === "nav").length).toBeGreaterThan(0);
+	});
+});
+
+describe("pet rarity colours", () => {
+	it("colours a pet's Buy button, and its rarity tab, by rarity", () => {
+		const rare = shopScreen({ section: "pets", rarity: "rare" }, RICH, OWNER);
+		const buys = buttonsOf(rare).filter((entry) => String(entry.custom_id).includes(":buy:"));
+
+		expect(buys.length).toBeGreaterThan(0);
+		expect(buys.every((entry) => entry.style === ButtonStyle.Primary)).toBe(true);
+		const tabs = buttonsOf(rare).filter((entry) => entry.label === "Legendary");
+		expect(tabs[0]).toMatchObject({ style: ButtonStyle.Danger, emoji: { name: "✨" } });
+	});
+
+	it("leaves everything that is not a pet green", () => {
+		const buys = buttonsOf(shopScreen({ section: "items" }, RICH, OWNER)).filter((entry) =>
+			String(entry.custom_id).includes(":buy:"),
+		);
+
+		expect(buys.every((entry) => entry.style === ButtonStyle.Success)).toBe(true);
+		expect(rarityLook("Common").style).toBe(ButtonStyle.Secondary);
 	});
 });
 
