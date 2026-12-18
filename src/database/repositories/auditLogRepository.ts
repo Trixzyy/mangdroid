@@ -2,7 +2,12 @@ import { AuditLogConfig, type AuditLogSettings } from "@database/models/auditLog
 import { ReadCache } from "@database/readCache.util";
 import { auditMediaOf, type AuditMediaSettings } from "@testify/shared";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 /** Read on every message that carries media, so it is kept like the prefix. */
 const mediaCache = new ReadCache<AuditMediaSettings | null>();
@@ -36,7 +41,7 @@ export async function getAuditMedia(guildId: string): Promise<AuditMediaSettings
 
 /** Null when the server has no audit log to copy media into. */
 export async function setAuditMedia(guildId: string, media: AuditMediaSettings): Promise<AuditMediaSettings | null> {
-	const updated = await AuditLogConfig.findOneAndUpdate({ guildId }, { $set: { media } }, { new: true })
+	const updated = await AuditLogConfig.findOneAndUpdate({ guildId }, { $set: { media } }, { returnDocument: "after" })
 		.lean<AuditLogSettings>()
 		.exec();
 	if (updated === null) {

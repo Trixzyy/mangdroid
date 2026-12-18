@@ -1,3 +1,4 @@
+import os from "node:os";
 import mongoose from "mongoose";
 
 /** Set by `tests/helpers/mongoGlobal.ts` before any suite is built, so the decision below can be synchronous. */
@@ -29,7 +30,11 @@ export function describeWithMongo(name: string, suite: () => void): void {
 
 	describe(name, () => {
 		beforeAll(async () => {
-			await mongoose.connect(uri, { dbName: workerDatabase(process.env["JEST_WORKER_ID"] ?? "1") });
+			// The driver loads `os` with a dynamic import, which Jest refuses, and sends no client metadata without it.
+			await mongoose.connect(uri, {
+				dbName: workerDatabase(process.env["JEST_WORKER_ID"] ?? "1"),
+				runtimeAdapters: { os },
+			});
 			// Mongoose builds indexes in the background, and a test racing two writes needs the unique one already there.
 			await Promise.all(Object.values(mongoose.models).map((model) => model.syncIndexes()));
 		}, SETUP_MS);

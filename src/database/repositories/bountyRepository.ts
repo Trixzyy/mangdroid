@@ -2,7 +2,7 @@ import { isDuplicateKey } from "@database/duplicateKey.util";
 import { Bounty, type BountyPoster, type BountyRecord, type RaidOutcome } from "@database/models/bounty.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 
-const LEAN = { new: true as const, lean: true as const };
+const LEAN = { returnDocument: "after" as const, lean: true as const };
 
 /** Adds to the pot on a member, one row per poster; null while a raid on them is forming or settling. */
 export async function addToBounty(
