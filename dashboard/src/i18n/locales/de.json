@@ -2501,7 +2501,23 @@
 			"serversHint": "Die Server, die ihn am meisten ausführten.",
 			"subcommands": "Unterbefehle",
 			"subcommandsHint": "Welcher Teil davon ausgeführt wurde."
-		}
+		},
+		"hostChecks": "Hosting-Prüfungen",
+		"hostChecksHint": "Zwei Dinge, die bei einem neuen Host oft falsch sind: die Adresse, zu der die Anmeldung zurückkehrt, und Schriften für die Karten.",
+		"dashboardAddress": "Dashboard-Adresse",
+		"addressNotSet": "Nicht gesetzt",
+		"addressLocal": "Nur dieser Rechner öffnet diese Adresse, aber die Website wartet auch auf andere. Wer sich von einem anderen Rechner anmeldet, wird hierher zurückgeschickt und scheitert: Setze DASHBOARD_BASE_URL auf die Adresse, die dort geöffnet wird.",
+		"addressHttp": "Das ist reines http auf einer öffentlichen Adresse. Wird die Seite über https ausgeliefert, wie bei fast jedem Host, schlägt die Anmeldung fehl: Nutze stattdessen https://.",
+		"cardFontsEmoji": "Emojis auf Karten",
+		"cardFontsCjk": "Chinesisch, Japanisch und Koreanisch auf Karten",
+		"fontSystem": "Schriften dieses Hosts",
+		"fontBundled": "Die eigenen Schriften des Bots",
+		"fontMissing": "Fehlen",
+		"fontMissingHint": "Karten zeichnen Kästchen, wo diese Zeichen stehen sollten. Führe npm run fonts:fallback aus oder installiere die Schriften, die das Dockerfile installiert.",
+		"elsewhereTitle": "Unter anderen Adressen aufgerufen",
+		"elsewhereHint": "Die Website hat diese abgelehnt, weil sie nicht DASHBOARD_BASE_URL sind. Erreichen Leute das Dashboard unter einer davon, setze DASHBOARD_BASE_URL darauf, trage sie mit /api/auth/callback am Ende als Weiterleitung im Discord Developer Portal ein und starte den Bot neu.",
+		"elsewhereRow_one": "{{count, number}} Anfrage, zuletzt {{time}}",
+		"elsewhereRow_other": "{{count, number}} Anfragen, zuletzt {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Zurück zum Dashboard",
