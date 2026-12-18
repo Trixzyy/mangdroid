@@ -15,48 +15,42 @@ Nothing in the bot uses these yet. No production code, Discord ID or dependency 
 
 ## Style
 
-**One outline.** Every shape is outlined in plum `#2A1633` at 8 px (on the 128 px canvas), with round joins and
-caps. That is about 2 px at 32 and 1.4 px at 22, which keeps every shape separate on both Discord themes. No icon
-has a second outline, a halo, a tile or a background.
+**A badge and a glyph.** Every icon is the same squircle badge, a superellipse 122 px across, with transparent
+corners outside it. On the badge sits one white glyph. Details such as a tick, eyes, a keyhole or a leaf are cut
+out of the glyph, so the badge colour shows through. Each icon is exactly two colours.
 
-**Flat fills.** Each shape is one solid colour. There are no gradients, highlights, bevels, shadows or 3D effects,
-and no second shade.
+**No outlines and no effects.** There are no strokes round the badge or the glyph, and no gradients, shadows,
+bevels, gloss or text.
 
-**Palette.**
+**Spacing.** Glyphs are drawn on the 128 px grid and scaled to 70%, which leaves about 22% padding inside the
+badge. Lines and cuts keep round caps and joins.
 
-| Name | Hex | Used for |
+**Colour-coded badges.** The badge colour carries the meaning; the glyph is always white `#FFFFFF`.
+
+| Badge | Hex | Used for |
 | --- | --- | --- |
-| Plum (outline) | `#2A1633` | Every outline, and symbols drawn on light fills |
-| Mango orange | `#FF9F1C` | The brand, navigation, the Meso rim |
-| Mango yellow | `#FFC93C` | The Meso face, warnings, stars, trophies, the crown |
-| Leaf green | `#36B864` | Success, add, the Meso leaf, Community |
-| Red | `#EE4B4B` | Error, remove, moderation |
-| Blue | `#3E8EF0` | Info, the bank |
-| Cream | `#FFF6E5` | Paper, faces and symbols drawn on strong fills |
-| Purple | `#8F63F2` | Level up, Fun, Feedback |
-| Pink | `#FF5C9E` | Music, Giveaways |
-| Teal | `#21B5A6` | Wallet, verification, tickets, Community |
-| Indigo | `#5B6CF0` | Info category |
-| Grey | `#A3A6B8` | Metal: the gear, padlock shackles, the clipboard clip |
+| Slate | `#4E5058` | Navigation and UI: pages, lock, maintenance, audit log, clock, Settings |
+| Green | `#2F9E5E` | Success, add, Community |
+| Red | `#D9453F` | Error, remove |
+| Gold | `#DDA00C` | Warning, star, trophy, Owner |
+| Amber | `#E0870B` | Mesos, wallet, Economy |
+| Orange | `#EE860E` | Mangdroid itself |
+| Blue | `#3B82D6` | Info, bank, mail, the Info category |
+| Indigo | `#5A62C4` | Moderation |
+| Purple | `#7C5CD6` | Level up, Fun, Games |
+| Pink | `#D9488A` | Music, Giveaways |
+| Teal | `#1E9E91` | Verification, Tickets, Feedback |
 
-Colour carries meaning first: green is good, red is bad or destructive, yellow is caution or value. Categories
-differ by silhouette as well as colour, so none relies on colour alone.
+Categories that share a colour have clearly different glyphs, so no icon relies on colour alone.
 
-**Shape language.** Rounded geometry, large shapes, few parts. A symbol on a fill (a tick, an X, the `i`) is a
-13 px round-capped stroke with no outline of its own: cream on strong fills, plum on light ones. No text, letters
-or numbers appear anywhere.
-
-**Safe area.** Artwork, outline included, stays inside about 8–12 px of the edge. Round icons are 104 px across
-with their outline, so round and angular icons carry the same weight.
-
-**Export.** 128 × 128 RGBA PNG, rendered from the SVG by resvg. Every file is well under Discord's 256 KB emoji
-limit.
+**Export.** 128 × 128 RGBA PNG, rendered from the SVG by resvg. The cut-outs are SVG masks, so the sources stay
+editable. Every file is under 4 KB, far below Discord's 256 KB emoji limit.
 
 ## Mesos
 
-The currency is a **Meso** (plural **Mesos**). `meso.png` is an orange-rimmed gold token with a green mango leaf:
-no letter, no number. The same leaf marks the Economy category's bag, and the wallet shows a gold token over its
-edge. Bank and wallet otherwise stay their own shapes, so the coin is not repeated everywhere.
+The currency is a **Meso** (plural **Mesos**). `meso.png` is a coin with a ring and a mango leaf cut out of it, on the amber badge: no letter, no number. The
+same leaf is cut into the Economy category's bag, and the wallet and Economy share the amber badge. The bank stays
+its own colour and shape, so the coin is not repeated everywhere.
 
 ### Where the bot says "coins" today (follow-up, not done here)
 
@@ -84,8 +78,8 @@ The bot rarely names its currency. Most amounts are a bare number, and the words
 The previous 51-icon set was cut to the icons with a recurring use. The decisions:
 
 - **Success and tick:** one icon. `theme.emoji.tick` is unused, and the counting game's reaction is a success.
-- **Error and remove:** kept apart. Error is a refusal (an X in a red circle); remove is an action somebody chose
-  (a red minus).
+- **Error and remove:** kept apart. Error is a refusal (an X cut from a circle); remove is an action somebody chose
+  (a white minus on red).
 - **Add and plus:** one icon, `add`.
 - **Pagination:** previous and next are chevrons; first and last add a bar. `theme.emoji.arrow` is unused and
   maps to `next`.
@@ -93,10 +87,10 @@ The previous 51-icon set was cut to the icons with a recurring use. The decision
 - **Maintenance and settings:** kept apart. Maintenance is a traffic cone, "switched off for work"; settings is a
   gear.
 - **Bank, wallet and currency:** three distinct shapes sharing the Meso gold.
-- **Brand and mango:** one icon, `mangdroid`: a mango with a leaf and two robot eyes. It also replaces the
+- **Brand and mango:** one icon, `mangdroid`: a mango with a leaf and two robot eyes cut out. It also replaces the
   `confetti` key's `<:mango:…>`, which becomes `level_up` for level-ups.
-- **Moderation and verification:** a red shield for moderation and the Moderation category, a teal rosette with a
-  tick for verification.
+- **Moderation and verification:** an indigo shield for moderation and the Moderation category, a teal rosette
+  with a tick for verification.
 - **Levelling:** one up arrow serves the level-up message and the category.
 - **Dropped:** claim, close, refresh, search, the three status dots, bell, megaphone, alert and the separate
   counting and celebrate icons. Each had one or two uses, or Unicode already says it as well at emoji size.

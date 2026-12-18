@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync } from "nod
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { svg } from "./kit.mjs";
+import { BADGE, badge } from "./kit.mjs";
 import { GROUPS, ICONS } from "./icons.mjs";
 
 const { Resvg } = createRequire(import.meta.url)("@resvg/resvg-js");
@@ -17,8 +17,7 @@ for (const dir of ["svg", "png"]) {
 	mkdirSync(join(root, dir));
 }
 for (const icon of ICONS) {
-	const fit = icon.fit ?? 1;
-	const source = svg(fit === 1 ? icon.draw() : `<g transform="translate(64 64) scale(${fit}) translate(-64 -64)">${icon.draw()}</g>`);
+	const source = badge(BADGE[icon.badge], icon.glyph(), `${icon.file}-glyph`);
 	writeFileSync(join(root, "svg", `${icon.file}.svg`), source);
 	writeFileSync(join(root, "png", `${icon.file}.png`), render(source, 128));
 }
@@ -85,7 +84,7 @@ const page = (width, height, body) =>
 
 // The style test the pack was checked against before the rest was drawn.
 {
-	const TEST = ["success", "error", "next", "mangdroid", "meso", "category_music"];
+	const TEST = ["success", "error", "next", "mangdroid", "meso", "shield"];
 	const sizes = [128, 32, 22];
 	const rowH = (s) => s + 24;
 	const height = 2 * sizes.reduce((n, s) => n + rowH(s), 0);
@@ -110,6 +109,7 @@ const manifest = ICONS.map((icon) => ({
 	file: `png/${icon.file}.png`,
 	source: `svg/${icon.file}.svg`,
 	group: icon.group,
+	badge: BADGE[icon.badge],
 	replaces: icon.keys,
 	purpose: icon.purpose,
 	references: icon.refs,
