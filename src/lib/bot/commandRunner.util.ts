@@ -31,7 +31,6 @@ export const ALLOWED_IN_DASHBOARD: readonly string[] = [
 	"guild-list",
 	"member-count",
 	"permissions",
-	"ping",
 	"role-info",
 	"server-info",
 	"user-info",

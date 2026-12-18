@@ -20,10 +20,10 @@ const OWNER = "100000000000000001";
 const MANAGER = "100000000000000002";
 const GUILD = "900000000000000001";
 
-/** `ping` is on the allowlist, so it stands in for a real runnable command. */
-function pingCommand(overrides: Partial<Command> = {}): Command {
+/** `member-count` is on the allowlist, so it stands in for a real runnable command. */
+function runnableCommand(overrides: Partial<Command> = {}): Command {
 	return {
-		name: "ping",
+		name: "member-count",
 		description: "Checks the bot is awake.",
 		category: "info",
 		run: jest.fn(async (interaction) => {
@@ -33,7 +33,7 @@ function pingCommand(overrides: Partial<Command> = {}): Command {
 	};
 }
 
-function clientFor(commands: Command[] = [pingCommand()]): TestifyClient {
+function clientFor(commands: Command[] = [runnableCommand()]): TestifyClient {
 	const registry = new Collection<string, Command>();
 	for (const command of commands) registry.set(command.name, command);
 
@@ -89,7 +89,7 @@ beforeEach(() => {
 describe("who can run a command", () => {
 	it.each([
 		["GET", ""],
-		["POST", "/ping"],
+		["POST", "/member-count"],
 	])("hides %s from a manager", async (method, path) => {
 		expect((await send(path, { method, userId: MANAGER, body: { args: {} } })).status).toBe(404);
 	});
@@ -97,16 +97,16 @@ describe("who can run a command", () => {
 
 describe("what can be run", () => {
 	it("lists only the allowlisted commands", async () => {
-		const client = clientFor([pingCommand(), { ...pingCommand(), name: "ban" }]);
+		const client = clientFor([runnableCommand(), { ...runnableCommand(), name: "ban" }]);
 
 		const body = (await (await send("", { client })).json()) as CommandCatalogue;
 
-		expect(body.commands.map((command) => command.name)).toEqual(["ping"]);
+		expect(body.commands.map((command) => command.name)).toEqual(["member-count"]);
 	});
 
 	/** A command off the list cannot be run by guessing its URL, and the refusal does not say whether it exists. */
 	it("refuses to run a command that is not on the list", async () => {
-		const client = clientFor([pingCommand(), { ...pingCommand(), name: "ban" }]);
+		const client = clientFor([runnableCommand(), { ...runnableCommand(), name: "ban" }]);
 
 		expect((await send("/ban", { method: "POST", body: { args: {} }, client })).status).toBe(404);
 	});
@@ -117,7 +117,7 @@ describe("what can be run", () => {
 
 	/** `/eval` over HTTP is a shell, so it is refused even if it reached the allowlist. */
 	it("refuses eval", async () => {
-		const client = clientFor([{ ...pingCommand(), name: "eval" }]);
+		const client = clientFor([{ ...runnableCommand(), name: "eval" }]);
 
 		expect((await send("/eval", { method: "POST", body: { args: {} }, client })).status).toBe(404);
 	});
@@ -125,7 +125,7 @@ describe("what can be run", () => {
 
 describe("running one", () => {
 	it("runs it and returns what it replied with", async () => {
-		const response = await send("/ping", { method: "POST", body: { args: {} } });
+		const response = await send("/member-count", { method: "POST", body: { args: {} } });
 		const body = (await response.json()) as CommandRunResult;
 
 		expect(response.status).toBe(200);
@@ -134,19 +134,19 @@ describe("running one", () => {
 	});
 
 	it("records every run, with the arguments it was given", async () => {
-		await send("/ping", { method: "POST", body: { args: { text: "hello" } } });
+		await send("/member-count", { method: "POST", body: { args: { text: "hello" } } });
 
 		expect(recordAudit).toHaveBeenCalledWith(
 			expect.objectContaining({
 				action: "command.run",
-				after: expect.objectContaining({ command: "ping", args: { text: "hello" } }),
+				after: expect.objectContaining({ command: "member-count", args: { text: "hello" } }),
 			}),
 		);
 	});
 
 	it("says when part of the answer only works in Discord", async () => {
 		const client = clientFor([
-			pingCommand({
+			runnableCommand({
 				run: async (interaction) => {
 					await interaction.reply({ content: "pick one", components: [{ type: 1 }] });
 				},
@@ -154,7 +154,7 @@ describe("running one", () => {
 		]);
 
 		const body = (await (
-			await send("/ping", { method: "POST", body: { args: {} }, client })
+			await send("/member-count", { method: "POST", body: { args: {} }, client })
 		).json()) as CommandRunResult;
 
 		expect(body.degraded).toBe(true);
@@ -163,14 +163,14 @@ describe("running one", () => {
 
 	it("turns the command's own refusal into a 400 the browser can read", async () => {
 		const client = clientFor([
-			pingCommand({
+			runnableCommand({
 				run: () => {
 					throw new UserFacingError("You need to give me `text`.");
 				},
 			}),
 		]);
 
-		const response = await send("/ping", { method: "POST", body: { args: {} }, client });
+		const response = await send("/member-count", { method: "POST", body: { args: {} }, client });
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("You need to give me");
@@ -182,17 +182,21 @@ describe("running one", () => {
 });
 
 describe("a command that needs a server", () => {
-	const guildOnly = pingCommand({ guildOnly: true });
+	const guildOnly = runnableCommand({ guildOnly: true });
 
 	it("refuses to run without one", async () => {
-		const response = await send("/ping", { method: "POST", body: { args: {} }, client: clientFor([guildOnly]) });
+		const response = await send("/member-count", {
+			method: "POST",
+			body: { args: {} },
+			client: clientFor([guildOnly]),
+		});
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("needs a server");
 	});
 
 	it("runs when one is given", async () => {
-		const response = await send("/ping", {
+		const response = await send("/member-count", {
 			method: "POST",
 			body: { args: {}, guildId: GUILD },
 			client: clientFor([guildOnly]),
@@ -202,7 +206,7 @@ describe("a command that needs a server", () => {
 	});
 
 	it("404s for a server the bot is not in", async () => {
-		const response = await send("/ping", {
+		const response = await send("/member-count", {
 			method: "POST",
 			body: { args: {}, guildId: "900000000000000009" },
 			client: clientFor([guildOnly]),
@@ -213,7 +217,7 @@ describe("a command that needs a server", () => {
 });
 
 describe("subcommands", () => {
-	const parent = pingCommand({
+	const parent = runnableCommand({
 		run: undefined,
 		subcommands: [
 			{
@@ -228,7 +232,11 @@ describe("subcommands", () => {
 
 	it("runs the one that was named", async () => {
 		const body = (await (
-			await send("/ping", { method: "POST", body: { args: {}, subcommand: "info" }, client: clientFor([parent]) })
+			await send("/member-count", {
+				method: "POST",
+				body: { args: {}, subcommand: "info" },
+				client: clientFor([parent]),
+			})
 		).json()) as CommandRunResult;
 
 		expect(body.outputs).toEqual([{ kind: "text", content: "Some info" }]);
@@ -237,14 +245,14 @@ describe("subcommands", () => {
 
 	/** A parent with no top-level `run` would otherwise crash inside the router rather than answer. */
 	it("says which parts exist when none was named", async () => {
-		const response = await send("/ping", { method: "POST", body: { args: {} }, client: clientFor([parent]) });
+		const response = await send("/member-count", { method: "POST", body: { args: {} }, client: clientFor([parent]) });
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("info");
 	});
 
 	it("refuses a subcommand that does not exist", async () => {
-		const response = await send("/ping", {
+		const response = await send("/member-count", {
 			method: "POST",
 			body: { args: {}, subcommand: "nope" },
 			client: clientFor([parent]),
@@ -257,18 +265,18 @@ describe("subcommands", () => {
 describe("switched-off commands", () => {
 	/** "Off" that quietly still runs for one person is a much worse thing to debug than one that is simply off. */
 	it("refuses one switched off bot-wide, owner included", async () => {
-		jest.mocked(disabledGlobally).mockResolvedValue(["ping"]);
+		jest.mocked(disabledGlobally).mockResolvedValue(["member-count"]);
 
-		const response = await send("/ping", { method: "POST", body: { args: {} } });
+		const response = await send("/member-count", { method: "POST", body: { args: {} } });
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("switched off everywhere");
 	});
 
 	it("refuses one switched off in the server it was asked to run in", async () => {
-		jest.mocked(disabledInGuild).mockResolvedValue(["ping"]);
+		jest.mocked(disabledInGuild).mockResolvedValue(["member-count"]);
 
-		const response = await send("/ping", { method: "POST", body: { args: {}, guildId: GUILD } });
+		const response = await send("/member-count", { method: "POST", body: { args: {}, guildId: GUILD } });
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("switched off in that server");
