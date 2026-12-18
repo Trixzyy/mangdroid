@@ -2,6 +2,7 @@ import { type Guild } from "discord.js";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import { getAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { getAppealSettings } from "@database/repositories/appealRepository";
+import { getApplicationConfig } from "@database/repositories/applicationRepository";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { listAutoResponders } from "@database/repositories/autoResponderRepository";
 import { getAutoRoles } from "@database/repositories/autoRoleRepository";
@@ -264,6 +265,19 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: on,
 				detail: on && appeals.channelId !== null ? posting(appeals.channelId) : null,
 				places: at("posts", appeals?.channelId),
+			};
+		},
+	},
+	{
+		key: "applications",
+		label: "Moderation applications",
+		async read(guild) {
+			const applications = await getApplicationConfig(guild.id);
+			const on = applications?.enabled === true;
+			return {
+				enabled: on,
+				detail: on && applications.reviewChannelId !== null ? posting(applications.reviewChannelId) : null,
+				places: [...at("posts", applications?.reviewChannelId), ...at("panel", applications?.panelChannelId)],
 			};
 		},
 	},

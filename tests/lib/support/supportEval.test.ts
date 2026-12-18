@@ -88,7 +88,7 @@ const PARAPHRASES: [string, string[]][] = [
 	["how do I see my rank", ["leaderboards", "levelling", "command-rank"]],
 	["what does 8ball do", ["games", "command-game"]],
 	["how do I use t?bal", ["command-balance", "bank-and-wallet", "economy"]],
-	["check the bot's ping", ["status-page", "command-ping"]],
+	["check the bot's ping", ["status-page", "command-bot"]],
 	["is the bot down", ["status-page", "bot-not-responding"]],
 	["where are the settings on the dashboard", ["dashboard-tour", "dashboard-settings"]],
 	["how do prefix commands work", ["how-commands-work"]],

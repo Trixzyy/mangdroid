@@ -22,4 +22,4 @@ A heist is a group job. Everybody who joins puts in the same stake.
 ### The odds
 A crew of {fact:economy.heistMin} wins {fact:economy.heistChanceMin} of the time, and each extra member adds to that, up to {fact:economy.heistChanceMax}. A win pays each member {fact:economy.heistPayMin} to {fact:economy.heistPayMax} their stake back; a loss keeps every stake.
 
-Everybody in the crew then waits {fact:cooldown.heist} before joining or starting another.
+Everybody in the crew then waits {fact:cooldown.heist} before starting another. Waiting never stops you joining somebody else's crew, and a heist that is called off starts no wait.

@@ -90,6 +90,9 @@ jest.mock("@database/repositories/ideaRepository", () => ({
 jest.mock("@database/repositories/appealRepository", () => ({
 	getAppealSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/applicationRepository", () => ({
+	getApplicationConfig: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/inviteRepository", () => ({
 	getInviteSettings: jest.fn(() => Promise.resolve(null)),
 }));

@@ -8,4 +8,4 @@ related: how-commands-work
 ---
 Many commands act on a server, such as moderation, the economy and levelling, so they cannot run in a direct message. Run them in a channel of the server instead.
 
-Commands that do work in DMs include `/help`, `/ask`, `/ping`, `/profile` and the fun commands.
+Commands that do work in DMs include `/help`, `/ask`, `/bot status`, `/profile` and the fun commands.

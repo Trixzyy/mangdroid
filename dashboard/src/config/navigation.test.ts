@@ -76,6 +76,7 @@ describe("navigationFor", () => {
 				"/",
 				"/announcements",
 				"/appeals",
+				"/applications",
 				"/audit-log",
 				"/auto-responders",
 				"/automod",
@@ -137,6 +138,7 @@ describe("navigationFor", () => {
 			"nav.moderation": [
 				"/anti-nuke",
 				"/appeals",
+				"/applications",
 				"/audit-log",
 				"/automod",
 				"/bans",

@@ -16,6 +16,14 @@ export const keys = {
 	status: () => ["status"] as const,
 	notices: () => ["notices"] as const,
 	ownAppeals: () => ["own-appeals"] as const,
+	applyForm: (guildId: string) => ["apply", guildId] as const,
+	review: {
+		all: () => ["review"] as const,
+		servers: () => ["review", "servers"] as const,
+		server: (guildId: string) => ["review", guildId] as const,
+		inbox: (guildId: string, status: string, page: number) => ["review", guildId, "inbox", status, page] as const,
+		detail: (guildId: string, applicationId: string) => ["review", guildId, "detail", applicationId] as const,
+	},
 	account: {
 		all: () => ["account"] as const,
 		history: (page: number, server: string) => ["account", "history", page, server] as const,
@@ -58,6 +66,8 @@ export const keys = {
 		scheduledMessages: () => ["guild", id, "scheduled-messages"] as const,
 		roleMenus: () => ["guild", id, "role-menus"] as const,
 		appealSettings: () => ["guild", id, "appeals", "settings"] as const,
+		applications: () => ["guild", id, "applications"] as const,
+		applicationTemplates: () => ["guild", id, "applications", "templates"] as const,
 		modmailSettings: () => ["guild", id, "modmail", "settings"] as const,
 		invites: () => ["guild", id, "invites"] as const,
 		tuning: () => ["guild", id, "tuning"] as const,

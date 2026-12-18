@@ -1,5 +1,6 @@
 import { type AccessArea, type BotFeature, isAccessArea, screenIsOff } from "@testify/shared";
 import {
+	ClipboardList,
 	Activity,
 	ArchiveRestore,
 	Ban,
@@ -116,6 +117,13 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 				},
 				{ to: "/status", labelKey: "nav.status", icon: Activity, hintKey: "nav.statusHint" },
 				{ to: "/notifications", labelKey: "nav.notifications", icon: Bell, hintKey: "nav.notificationsHint" },
+				{
+					to: "/applications",
+					labelKey: "nav.reviewApplications",
+					icon: ClipboardList,
+					hintKey: "nav.reviewApplicationsHint",
+					exact: false,
+				},
 				{ to: "/help", labelKey: "nav.help", icon: LifeBuoy, hintKey: "nav.helpHint" },
 				{ to: "/docs", labelKey: "nav.docs", icon: BookOpen, hintKey: "nav.docsHint", exact: false },
 				{ to: "/source-code", labelKey: "nav.source", icon: FileCode, hintKey: "nav.sourceHint", exact: false },
@@ -196,6 +204,12 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 						{ to: at("/cases"), labelKey: "nav.cases", icon: Gavel, hintKey: "nav.casesHint" },
 						{ to: at("/bans"), labelKey: "nav.bans", icon: Ban, hintKey: "nav.bansHint" },
 						{ to: at("/appeals"), labelKey: "nav.appeals", icon: Scale, hintKey: "nav.appealsHint" },
+						{
+							to: at("/applications"),
+							labelKey: "nav.applications",
+							icon: ClipboardList,
+							hintKey: "nav.applicationsHint",
+						},
 						{ to: at("/modmail"), labelKey: "nav.modmail", icon: Mails, hintKey: "nav.modmailHint" },
 						{ to: at("/channel-tools"), labelKey: "nav.channelTools", icon: Lock, hintKey: "nav.channelToolsHint" },
 						{ to: at("/tickets"), labelKey: "nav.tickets", icon: LifeBuoy, hintKey: "nav.ticketsHint" },

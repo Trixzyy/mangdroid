@@ -2,6 +2,13 @@ import { type SupportReply, type WarnLadder } from "@testify/shared";
 import { http, HttpResponse } from "msw";
 import { helper, helperActivity } from "@/test/fixtures/access";
 import {
+	applicationDetail,
+	applicationSettings,
+	applyForm,
+	reviewableServers,
+	reviewInbox,
+} from "@/test/fixtures/applications";
+import {
 	botStatus,
 	catalogue,
 	levellingArticle,
@@ -190,6 +197,13 @@ export const handlers = [
 		HttpResponse.json(modmailConversations.items[0]),
 	),
 	http.get("/api/appeals", () => HttpResponse.json(ownAppeals)),
+	http.get("/api/guilds/:guildId/applications", () => HttpResponse.json(applicationSettings)),
+	http.patch("/api/guilds/:guildId/applications", () => HttpResponse.json(applicationSettings)),
+	http.get("/api/guilds/:guildId/applications/templates", () => HttpResponse.json([])),
+	http.get("/api/apply/:guildId", () => HttpResponse.json(applyForm)),
+	http.get("/api/applications", () => HttpResponse.json(reviewableServers)),
+	http.get("/api/applications/:guildId", () => HttpResponse.json(reviewInbox)),
+	http.get("/api/applications/:guildId/:applicationId", () => HttpResponse.json(applicationDetail)),
 	http.post("/api/appeals/:guildId", () => HttpResponse.json(ownAppeals.appeals[0], { status: 201 })),
 	http.get("/api/guilds/:guildId/channel-tools", () => HttpResponse.json(channelTools)),
 	http.get("/api/guilds/:guildId/audit-log", () => HttpResponse.json(auditLogConfig)),

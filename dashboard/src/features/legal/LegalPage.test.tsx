@@ -76,7 +76,7 @@ describe("the legal pages", () => {
 	it("says when the text last changed, and sums it up before the detail", () => {
 		renderWithProviders(<LegalPage document={TERMS} />, { path: "/terms" });
 
-		expect(screen.getByText("Last updated 7 Dec 2026")).toBeInTheDocument();
+		expect(screen.getByText("Last updated 18 Dec 2026")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { level: 2, name: "At a glance" })).toBeInTheDocument();
 		expect(screen.getByText(english("legal.termsGlanceCoinsV"))).toBeInTheDocument();
 	});
@@ -88,6 +88,9 @@ describe("the legal pages", () => {
 		expect(text).toMatch(/Messages in servers are never stored/);
 		// `directMessageLog.event.ts` writes a DM into the database, so the notice has to say so.
 		expect(text).toMatch(/Direct messages are the exception/);
+		// Applications keep only the applicant's own statement about their age, and staff notes stay with staff.
+		expect(text).toMatch(/never your age or date of birth/);
+		expect(text).toMatch(/Staff notes are never shown to you/);
 		expect(text).toMatch(/encrypted at rest/i);
 		// `recordScreenView` sends a route alone, and the server only beside one of its managers, never the person.
 		expect(botSource("src/lib/bot/shardlens.util.ts")).toMatch(/lens\.track\(LENS_EVENTS\.screen, \{ route \}\)/);

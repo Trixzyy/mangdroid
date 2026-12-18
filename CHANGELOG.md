@@ -2,6 +2,20 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+### Moderation
+
+- **Moderator applications.** A server writes its own questions, or picks them from a suggested bank, and says who
+  may apply. Members apply on the website with saved drafts, their weekly availability in their own time zone and
+  picture answers. Staff review by staff level: each scores a rubric, votes and leaves notes the applicant never
+  sees, and an admin makes the final decision, which can hand out a role.
+
+### Fixes
+
+- A member on a heist cooldown can join somebody else's heist again.
+- `/ping` and `/bot uptime` are now one `/bot status`.
+
 ## 3.0.0
 
 The first release as mangdroid. It is a major version because the casino is gone and some commands moved (see

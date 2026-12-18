@@ -190,6 +190,8 @@ server, and each should be before it is relied on.
 - **Birthdays:** the post on the day, once only across a restart, and a birthday forgotten when its member leaves.
 - **Moderation cases:** a case posted to the log channel for each kind of action, from Discord and from the dashboard,
   with nobody pinged.
+- **Moderator applications:** applying with a picture answer, the review channel post with nobody pinged, votes from
+  two staff levels, the decision giving its role, and the applicant's direct messages.
 - **Raid protection:** a timeout on a brand new account and the DM saying why, and one alert for a burst of joins that
   pings only the chosen role.
 - **The bans screen:** a server with hundreds of bans, a softban lifted from the list, and the case that records it.
