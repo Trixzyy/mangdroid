@@ -52,7 +52,7 @@ describe("the bag's buttons", () => {
 
 		expect(sellStack).toHaveBeenCalledWith("900000000000000001", OWNER, "sardine");
 		expect(sent(interaction).flags & MessageFlags.IsComponentsV2).toBeTruthy();
-		expect(textOf(sent(interaction))).toContain("Sold 3 for 🪙 **180** mesos");
+		expect(textOf(sent(interaction))).toContain("Sold 3 for **180 mesos**");
 	});
 
 	it("sells everything with Sell all, and says when there was nothing", async () => {

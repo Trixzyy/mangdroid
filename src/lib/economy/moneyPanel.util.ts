@@ -50,8 +50,8 @@ export function moneyTitle(action: MoneyAction): string {
 
 function balancesLine(balances: { wallet: number; bank: number }): string {
 	return (
-		`${theme.emoji.wallet} **Wallet** ${formatMesos(balances.wallet)}  ·  ` +
-		`${theme.emoji.bank} **Bank** ${formatMesos(balances.bank)}`
+		`${theme.emoji.wallet} **Wallet** ${mesosText(balances.wallet)}  ·  ` +
+		`${theme.emoji.bank} **Bank** ${mesosText(balances.bank)}`
 	);
 }
 
