@@ -1,7 +1,6 @@
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import { SetupError, UserFacingError } from "@core/errors";
 import { logAuthor, loggedUser, loggedUserText, postToLogChannel, placeFields } from "@lib/bot";
 import { embed, reply, successEmbed } from "@lib/discord";
@@ -28,7 +27,8 @@ export default defineCommand({
 				embed({
 					colour: theme.colours.info,
 					author: logAuthor(user),
-					title: `${plainIcon("bulb")} Suggestion`,
+					icon: "bulb",
+					title: "Suggestion",
 					description: suggestion,
 					fields: [{ name: "Suggested by", value: loggedUserText(user), inline: true }, ...placeFields(interaction)],
 					thumbnail: user.avatarUrl,

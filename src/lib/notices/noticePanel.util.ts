@@ -2,7 +2,7 @@ import { ButtonStyle, type EmbedBuilder } from "discord.js";
 import { type IconName } from "@config/icons";
 import { botName } from "@core/brand";
 import { customId } from "@core/button";
-import { icon, iconData, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { button, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -84,7 +84,7 @@ export function noticeBoard(
 								label: notice.title,
 								value: notice.id,
 								description: `${isScheduled(notice, now) ? "Goes up later · " : ""}${notice.body.replace(/\s+/g, " ")}`,
-								emoji: iconData(noticeToneLook()[notice.tone].icon),
+								icon: noticeToneLook()[notice.tone].icon,
 							}),
 						),
 					}),
@@ -98,7 +98,7 @@ export function noticeBoard(
 					button({
 						id: customId(NOTICE_PANEL_ID, "new", tone, ownerId),
 						label: `Post: ${noticeToneLook()[tone].label}`,
-						emoji: iconData(noticeToneLook()[tone].icon),
+						icon: noticeToneLook()[tone].icon,
 						style: tone === "info" ? ButtonStyle.Success : ButtonStyle.Secondary,
 						disabled: full,
 					}),
@@ -135,8 +135,8 @@ export function noticeEditor(state: NoticeEditorState, ownerId: string, now = ne
 			]
 		: [
 				waiting
-					? { action: "again", label: "Post now", emoji: iconData("megaphone"), style: ButtonStyle.Success, args }
-					: { action: "again", label: "Tell everybody again", emoji: iconData("bell"), args },
+					? { action: "again", label: "Post now", icon: "megaphone", style: ButtonStyle.Success, args }
+					: { action: "again", label: "Tell everybody again", icon: "bell", args },
 				{ action: "remove", label: "Remove", style: ButtonStyle.Danger, args },
 				{ action: "board", label: "All notifications" },
 			];
@@ -146,7 +146,8 @@ export function noticeEditor(state: NoticeEditorState, ownerId: string, now = ne
 			id: NOTICE_PANEL_ID,
 			ownerId,
 			category: "info",
-			title: `${plainIcon("megaphone")} Notification`,
+			icon: "megaphone",
+			title: "Notification",
 			status: state.confirmingRemove
 				? "Remove this notification? Nobody sees it after this."
 				: "Every change applies the moment you make it. Changing the words tells nobody again.",

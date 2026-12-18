@@ -101,7 +101,7 @@ describe("runChecks", () => {
 		const built = refusalEmbed(refusal!).toJSON();
 		const byName = Object.fromEntries((built.fields ?? []).map((field) => [field.name, field.value]));
 
-		expect(built.title).toContain("You are blocked from");
+		expect(built.description).toContain("You are blocked from");
 		expect(built.description).toContain("any other");
 		expect(byName.Reason).toBe("Spamming");
 		expect(byName["Blocked since"]).toBe("<t:1700000000:D> (<t:1700000000:R>)");
@@ -347,6 +347,7 @@ describe("commands that have been switched off", () => {
 		const refusal = await runChecks(createMockInteraction(), plain, createMockClient());
 
 		expect(refusal).toEqual({
+			icon: "wrench",
 			title: expect.stringMatching(/under maintenance/) as string,
 			message: expect.stringMatching(/`\/ping` off for now\. It may come back/) as string,
 		});

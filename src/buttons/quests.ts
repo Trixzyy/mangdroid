@@ -11,7 +11,7 @@ import {
 	QUESTS_PANEL_ID,
 	takePrestige,
 } from "@lib/economy";
-import { formatMesos, mesosText } from "@lib/format";
+import { formatMesos } from "@lib/format";
 
 export default defineButton({
 	id: QUESTS_PANEL_ID,
@@ -46,12 +46,12 @@ export default defineButton({
 			case "claim": {
 				const [questId = ""] = context.args;
 				const result = await claimQuest(guildId, userId, questId);
-				const earned = result.granted.map((entry) => ` ${animatedIcon("trophy")} **${entry.name}** earned.`).join("");
+				const earned = result.granted.map((entry) => `\n${animatedIcon("trophy")} **${entry.name}** earned.`).join("");
 				await show(
 					"today",
-					`${animatedIcon("mesos")} Claimed **${mesosText(result.reward)}**.` +
+					`Claimed ${formatMesos(result.reward, { bold: true, icon: "animated" })}.` +
 						(result.bonus > 0
-							? ` ${animatedIcon("mango")} Every quest done: ${formatMesos(result.bonus, { bold: true })} bonus.`
+							? `\n${animatedIcon("mango")} Every quest done: ${formatMesos(result.bonus, { bold: true })} bonus.`
 							: "") +
 						earned,
 				);

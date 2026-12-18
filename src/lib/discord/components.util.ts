@@ -1,5 +1,4 @@
 import {
-	type APIMessageComponentEmoji,
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
@@ -15,8 +14,9 @@ import {
 	TextInputBuilder,
 	TextInputStyle,
 } from "discord.js";
+import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
-import { iconData } from "@core/emoji";
+import { buttonIcon, iconData } from "@core/emoji";
 import { truncate } from "@lib/format/format.util";
 
 /** Discord's caps on component text; discord.js throws on anything longer, which fails the whole message. */
@@ -26,27 +26,32 @@ interface ButtonOptions {
 	id: string;
 	label?: string;
 	style?: ButtonStyle;
-	emoji?: string | APIMessageComponentEmoji;
+	/** One of the bot's icons, drawn in the version that suits the button's colour. */
+	icon?: IconName;
+	/** A thing's own Unicode emoji, such as a pet's; an interface symbol is an `icon`. */
+	emoji?: string;
 	disabled?: boolean;
 }
 
 export function button(options: ButtonOptions): ButtonBuilder {
+	const style = options.style ?? ButtonStyle.Secondary;
 	const builder = new ButtonBuilder()
 		.setCustomId(options.id)
-		.setStyle(options.style ?? ButtonStyle.Secondary)
+		.setStyle(style)
 		.setDisabled(options.disabled ?? false);
 
 	if (options.label !== undefined) builder.setLabel(truncate(options.label, CAPS.buttonLabel));
-	if (options.emoji !== undefined) builder.setEmoji(options.emoji);
+	if (options.icon !== undefined) builder.setEmoji(buttonIcon(options.icon, style));
+	else if (options.emoji !== undefined) builder.setEmoji(options.emoji);
 	return builder;
 }
 
-export function linkButton(label: string, url: string, emoji?: string | APIMessageComponentEmoji): ButtonBuilder {
+export function linkButton(label: string, url: string, icon?: IconName): ButtonBuilder {
 	const builder = new ButtonBuilder()
 		.setStyle(ButtonStyle.Link)
 		.setLabel(truncate(label, CAPS.buttonLabel))
 		.setURL(url);
-	if (emoji !== undefined) builder.setEmoji(emoji);
+	if (icon !== undefined) builder.setEmoji(buttonIcon(icon, ButtonStyle.Link));
 	return builder;
 }
 
@@ -149,7 +154,10 @@ export function option(config: {
 	label: string;
 	value: string;
 	description?: string;
-	emoji?: string | APIMessageComponentEmoji;
+	/** One of the bot's icons, drawn as its coloured glyph. */
+	icon?: IconName;
+	/** A thing's own Unicode emoji, such as a pet's. */
+	emoji?: string;
 	selected?: boolean;
 }): StringSelectMenuOptionBuilder {
 	const builder = new StringSelectMenuOptionBuilder()
@@ -158,7 +166,8 @@ export function option(config: {
 		.setDefault(config.selected ?? false);
 
 	if (config.description !== undefined) builder.setDescription(truncate(config.description, CAPS.optionText));
-	if (config.emoji !== undefined) builder.setEmoji(config.emoji);
+	if (config.icon !== undefined) builder.setEmoji(iconData(config.icon));
+	else if (config.emoji !== undefined) builder.setEmoji(config.emoji);
 	return builder;
 }
 
@@ -170,7 +179,7 @@ export function confirmRow(
 ): ActionRowBuilder<MessageActionRowComponentBuilder> {
 	return row(
 		button({ id: customId(id, `${action}-yes`, ...args, ownerId), label: "Confirm", style: ButtonStyle.Success }),
-		button({ id: customId(id, `${action}-no`, ...args, ownerId), label: "Cancel", style: ButtonStyle.Danger }),
+		button({ id: customId(id, `${action}-no`, ...args, ownerId), label: "Cancel", style: ButtonStyle.Secondary }),
 	);
 }
 
@@ -186,15 +195,15 @@ export function navRow(
 	const goto = (slot: string, target: number): string => customId(id, "goto", key, target, slot, ownerId);
 
 	return row(
-		button({ id: goto("first", 0), emoji: iconData("first"), disabled: atStart }),
-		button({ id: goto("prev", Math.max(0, page - 1)), emoji: iconData("previous"), disabled: atStart }),
+		button({ id: goto("first", 0), icon: "first", disabled: atStart }),
+		button({ id: goto("prev", Math.max(0, page - 1)), icon: "previous", disabled: atStart }),
 		button({
 			id: customId(id, "noop", key, page, "at", ownerId),
 			label: `${page + 1} / ${Math.max(1, total)}`,
 			disabled: true,
 		}),
-		button({ id: goto("next", Math.min(total - 1, page + 1)), emoji: iconData("next"), disabled: atEnd }),
-		button({ id: goto("last", Math.max(0, total - 1)), emoji: iconData("last"), disabled: atEnd }),
+		button({ id: goto("next", Math.min(total - 1, page + 1)), icon: "next", disabled: atEnd }),
+		button({ id: goto("last", Math.max(0, total - 1)), icon: "last", disabled: atEnd }),
 	);
 }
 

@@ -17,7 +17,7 @@ export function applicationPanel(
 ): Silent<ContainerMessage> {
 	const parts: ContainerPart[] = [text(`## ${config.panelTitle}\n${config.panelDescription}`)];
 	if (config.closed) parts.push(divider(), text("-# Applications are closed for now."));
-	parts.push(row(linkButton(config.buttonLabel, url, icon("pencil"))));
+	parts.push(row(linkButton(config.buttonLabel, url, "pencil")));
 	return withoutPings(containerMessage(container({ category: "moderation", parts })));
 }
 
@@ -48,7 +48,7 @@ export function reviewNotice(application: ReviewNotice, url: string | null): Sil
 		divider(),
 		text(statusLines()[application.status] ?? ""),
 	];
-	if (url !== null) parts.push(row(linkButton("Open the application", url, icon("search"))));
+	if (url !== null) parts.push(row(linkButton("Open the application", url, "search")));
 
 	const finished = application.status === "accepted" || application.status === "rejected";
 	const accent = application.status === "accepted" ? theme.colours.success : theme.colours.error;

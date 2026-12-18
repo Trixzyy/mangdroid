@@ -7,7 +7,6 @@ import {
 } from "discord.js";
 import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
-import { iconData } from "@core/emoji";
 import { renderBoardImage } from "@lib/canvas/boardCard.util";
 import { type BoardRow } from "@lib/canvas/canvas.types";
 import { button, row } from "@lib/discord/components.util";
@@ -102,7 +101,7 @@ export function boardControls(state: BoardState, userId: string): ActionRowBuild
 		button({
 			id: customId(LEADERBOARD_ID, action, sort, scope, userId),
 			label: look.label,
-			emoji: iconData(look.icon),
+			icon: look.icon,
 			// The board already showing is marked by being the one that cannot be pressed.
 			style: current ? ButtonStyle.Primary : ButtonStyle.Secondary,
 			disabled: current,

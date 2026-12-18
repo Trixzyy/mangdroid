@@ -97,7 +97,9 @@ describe("timeouts", () => {
 
 		await removeTimeout(guild as never, member as never, MOD, "Served its time");
 
-		const [message] = member.user.send.mock.calls[0] as unknown as [{ embeds: { toJSON(): { title?: string } }[] }];
-		expect(message.embeds[0]?.toJSON().title).toContain("Your timeout in Test Server was lifted");
+		const [message] = member.user.send.mock.calls[0] as unknown as [
+			{ embeds: { toJSON(): { description?: string } }[] },
+		];
+		expect(message.embeds[0]?.toJSON().description).toContain("Your timeout in Test Server was lifted");
 	});
 });

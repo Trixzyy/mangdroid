@@ -1,7 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { theme } from "@config/theme";
 import { customId } from "@core/button";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { type StoredAppeal } from "@database/repositories/appealRepository";
 import { APPEAL_ID, APPEAL_SETTINGS_ID } from "@lib/appeals/appeals.constants";
 import { button, channelSelect, option, row, select } from "@lib/discord/components.util";
@@ -81,7 +81,8 @@ export function appealSettingsPanel(settings: AppealSettings, ownerId: string, n
 		id: APPEAL_SETTINGS_ID,
 		ownerId,
 		category: "moderation",
-		title: `${plainIcon("warning")} Ban appeals`,
+		icon: "warning",
+		title: "Ban appeals",
 		status,
 		...(note !== undefined ? { note } : {}),
 		rows: [
@@ -89,7 +90,7 @@ export function appealSettingsPanel(settings: AppealSettings, ownerId: string, n
 			...(settings.channelId !== null && !settings.canSend
 				? [
 						{
-							label: `${plainIcon("warning")} I cannot post there`,
+							label: `${icon("warning")} I cannot post there`,
 							value: "Let me send messages in that channel, or pick another.",
 						},
 					]

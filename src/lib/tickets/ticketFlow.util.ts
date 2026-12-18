@@ -3,7 +3,6 @@ import { TICKET } from "@config/constants";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { iconData } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
@@ -23,36 +22,36 @@ import { type TranscriptSettings } from "@testify/shared";
 
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
 
-function ticketControls() {
+export function ticketControls() {
 	return row(
 		button({
 			id: customId(TICKET_ID, "close"),
 			label: strings.ticket.closeLabel,
-			emoji: iconData("cross"),
+			icon: "cross",
 			style: ButtonStyle.Danger,
 		}),
 		button({
 			id: customId(TICKET_ID, "lock"),
 			label: strings.ticket.lockLabel,
-			emoji: iconData("lock"),
+			icon: "lock",
 			style: ButtonStyle.Secondary,
 		}),
 		button({
 			id: customId(TICKET_ID, "unlock"),
 			label: strings.ticket.unlockLabel,
-			emoji: iconData("unlock"),
+			icon: "unlock",
 			style: ButtonStyle.Secondary,
 		}),
 		button({
 			id: customId(TICKET_ID, "claim"),
 			label: strings.ticket.claimLabel,
-			emoji: iconData("check"),
+			icon: "check",
 			style: ButtonStyle.Success,
 		}),
 		button({
 			id: customId(TICKET_ID, "members"),
 			label: strings.ticket.manageLabel,
-			emoji: iconData("plus"),
+			icon: "plus",
 			style: ButtonStyle.Primary,
 		}),
 	);

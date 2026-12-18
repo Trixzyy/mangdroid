@@ -1,7 +1,6 @@
 import { type Guild, type GuildMember, type User } from "discord.js";
 import { DAY_MS } from "@config/constants";
 import { strings } from "@config/strings";
-import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
@@ -48,7 +47,7 @@ export async function kickMember(
 		member.user,
 		dmEmbed({
 			action: `kicked from ${guild.name}`,
-			emoji: theme.plainEmoji.moderation,
+			icon: "shield",
 			guild,
 			moderator: { username: moderator.name },
 			reason,
@@ -83,7 +82,7 @@ export async function banUser(
 					user,
 					dmEmbed({
 						action: `banned from ${guild.name}`,
-						emoji: theme.plainEmoji.moderation,
+						icon: "shield",
 						guild,
 						moderator: { username: moderator.name },
 						reason,
@@ -128,7 +127,7 @@ export async function timeoutMember(
 		member.user,
 		dmEmbed({
 			action: `timed out in ${guild.name}`,
-			emoji: theme.plainEmoji.moderation,
+			icon: "shield",
 			guild,
 			moderator: { username: moderator.name },
 			reason,
@@ -158,7 +157,7 @@ export async function removeTimeout(
 		member.user,
 		dmEmbed({
 			headline: `Your timeout in ${guild.name} was lifted`,
-			emoji: theme.plainEmoji.success,
+			icon: "check",
 			guild,
 			moderator: { username: moderator.name },
 			reason,

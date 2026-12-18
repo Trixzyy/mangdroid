@@ -1,7 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { theme } from "@config/theme";
 import { customId } from "@core/button";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { type StoredIdea } from "@database/repositories/ideaRepository";
 import { button, channelSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
@@ -87,7 +87,8 @@ export function ideaSettingsPanel(settings: IdeaSettings, ownerId: string, note?
 		id: IDEA_SETTINGS_ID,
 		ownerId,
 		category: "community",
-		title: `${plainIcon("bulb")} Idea board`,
+		icon: "bulb",
+		title: "Idea board",
 		status,
 		...(note !== undefined ? { note } : {}),
 		rows: [
@@ -98,7 +99,7 @@ export function ideaSettingsPanel(settings: IdeaSettings, ownerId: string, note?
 			...(settings.channelId !== null && !settings.canSend
 				? [
 						{
-							label: `${plainIcon("warning")} I cannot post there`,
+							label: `${icon("warning")} I cannot post there`,
 							value: "Let me send messages in that channel, or pick another.",
 						},
 					]

@@ -12,7 +12,7 @@ export default defineCommand({
 	async run(interaction) {
 		const target = interaction.options.getUser("user") ?? interaction.user;
 		const iq = randomInt(2, 201);
-		const verdict = iq >= 120 ? "A genius. 🧠" : iq <= 50 ? "Keep learning and growing. 📚" : "Comfortably average.";
+		const verdict = iq >= 120 ? "A genius." : iq <= 50 ? "Keep learning and growing." : "Comfortably average.";
 
 		await reply(interaction, {
 			embeds: [

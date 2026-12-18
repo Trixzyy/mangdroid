@@ -88,7 +88,7 @@ describe("a scouting choice", () => {
 			new Date(1_800_000_000_000),
 			expect.any(Function),
 		);
-		expect(textOf(sent(interaction))).toContain("🪙 **50** mesos");
+		expect(textOf(sent(interaction))).toContain("found **50** mesos");
 	});
 
 	it("refuses a trip with no time on it", async () => {

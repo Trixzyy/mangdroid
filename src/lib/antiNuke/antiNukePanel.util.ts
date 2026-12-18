@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { ANTI_NUKE_PANEL_ID } from "@lib/antiNuke/antiNuke.constants";
 import { channelSelect, mentionableSelect, option, row, select } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
@@ -48,7 +48,7 @@ function warnings(settings: AntiNukeOverview): ScreenRow[] {
 			? []
 			: [
 					{
-						label: `${plainIcon("alarm")} Server-wide alarm`,
+						label: `${icon("alarm")} Server-wide alarm`,
 						value: `Raised until <t:${String(Math.floor(Date.parse(settings.alarmUntil) / 1000))}:t>: anybody's first watched action is contained.`,
 					},
 				];
@@ -57,7 +57,7 @@ function warnings(settings: AntiNukeOverview): ScreenRow[] {
 		: [
 				...alarm,
 				{
-					label: `${plainIcon("warning")} Worth fixing`,
+					label: `${icon("warning")} Worth fixing`,
 					value: `I need ${settings.botMissing.join(", ")} to see and stop an attack. Give my role them, and keep it near the top.`,
 				},
 			];
@@ -73,7 +73,8 @@ export function antiNukePanel(
 			id: ANTI_NUKE_PANEL_ID,
 			ownerId,
 			category: "moderation",
-			title: `${plainIcon("shield")} Anti-nuke`,
+			icon: "shield",
+			title: "Anti-nuke",
 			status: settings.enabled
 				? `${statusDot(true)} — I watch the audit log for somebody tearing the server down, and stop them.`
 				: `${statusDot(false)} — nothing is watched.`,

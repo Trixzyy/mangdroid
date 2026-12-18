@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { icon, iconData } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { button, roleSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -35,7 +35,7 @@ export function musicSystemPanel(
 			button({
 				id: customId(MUSIC_ID, settings.enabled ? "system-off" : "system-on", userId),
 				label: settings.enabled ? "Turn off" : "Turn on",
-				emoji: settings.enabled ? iconData("cross") : iconData("check"),
+				icon: settings.enabled ? "cross" : "check",
 				style: settings.enabled ? ButtonStyle.Danger : ButtonStyle.Success,
 			}),
 		),

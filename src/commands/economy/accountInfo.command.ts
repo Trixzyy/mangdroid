@@ -1,6 +1,5 @@
 import cooldowns from "@commands/economy/subcommands/cooldowns.command";
 import { asSubcommand, defineCommand, inGuild } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import { getGuildTotals, requireAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
@@ -39,11 +38,16 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "economy",
-							title: `${plainIcon("wallet")} ${target.username}'s account`,
+							icon: "wallet",
+							title: `${target.username}'s account`,
 							fields: [
 								{ name: "Wallet", value: formatMesos(account.wallet, { bold: true }), inline: true },
 								{ name: "Bank", value: formatMesos(account.bank, { bold: true }), inline: true },
-								{ name: "Net worth", value: formatMesos(account.wallet + account.bank, { bold: true }), inline: true },
+								{
+									name: "Net worth",
+									value: formatMesos(account.wallet + account.bank, { bold: true, icon: true }),
+									inline: true,
+								},
 								{ name: "Job", value: `${account.job} · level ${String(account.jobLevel)}`, inline: true },
 								{
 									name: "Daily streak",
@@ -102,12 +106,17 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "economy",
-							title: `${plainIcon("bank")} ${guild.name}'s economy`,
+							icon: "bank",
+							title: `${guild.name}'s economy`,
 							fields: [
 								{ name: "Accounts", value: formatNumber(totals.accounts), inline: true },
 								{ name: "In wallets", value: formatMesos(totals.wallet), inline: true },
 								{ name: "In banks", value: formatMesos(totals.bank), inline: true },
-								{ name: "Total in circulation", value: formatMesos(totals.wallet + totals.bank), inline: true },
+								{
+									name: "Total in circulation",
+									value: formatMesos(totals.wallet + totals.bank, { icon: true }),
+									inline: true,
+								},
 								{
 									name: "Average net worth",
 									value: formatNumber(

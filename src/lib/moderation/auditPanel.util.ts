@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { icon, iconData } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { button, channelSelect, option, row, select, selectRow } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -145,7 +145,7 @@ export function auditPanel(state: AuditPanelState, ownerId: string): ContainerMe
 					button({
 						id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId),
 						label: "Media copies",
-						emoji: iconData("image"),
+						icon: "image",
 						// Copies hang off a saved log, so a draft not yet saved has nowhere for them to go.
 						disabled: noChannel || state.dirty === true,
 					}),
@@ -181,7 +181,7 @@ export function auditSavedPanel(state: AuditPanelState, ownerId: string): Contai
 		divider(),
 		row(
 			button({ id: controlId("edit", state, ownerId), label: "Edit", style: ButtonStyle.Primary }),
-			button({ id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId), label: "Media copies", emoji: iconData("image") }),
+			button({ id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId), label: "Media copies", icon: "image" }),
 			button({ id: controlId("off", state, ownerId), label: "Turn off", style: ButtonStyle.Danger }),
 		),
 	);

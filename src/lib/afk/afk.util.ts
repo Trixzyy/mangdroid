@@ -1,6 +1,6 @@
 import { type EmbedBuilder } from "discord.js";
 import { AFK } from "@config/constants";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { setAfk, type StoredAfk } from "@database/repositories/afkRepository";
 import { embed } from "@lib/discord/embeds.util";
@@ -26,7 +26,8 @@ export async function goAway(guildId: string, userId: string, note: string | nul
 export function awayConfirm(record: StoredAfk): EmbedBuilder {
 	return embed({
 		category: "community",
-		title: `${plainIcon("clock")} You are away`,
+		icon: "clock",
+		title: "You are away",
 		description: [
 			record.note === ""
 				? "Anybody who mentions you here is told you are away."

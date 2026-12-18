@@ -34,6 +34,7 @@ import {
 	type Tool,
 	toolFor,
 	usesLeft,
+	BAIT_EMOJI,
 } from "@lib/economy/gathering.util";
 import { boosted, petEffects, type PetEffects, petWait } from "@lib/economy/petEffects.util";
 import { type ProgressNews, progressNote, recordProgress } from "@lib/economy/questActions.util";
@@ -137,8 +138,8 @@ export function gatherText(result: GatherResult, gatherRate: number): string {
 	const lines = [
 		`${caught.emoji} ${verb} **${caught.name}** (${RARITY_LABEL[caught.rarity]}), worth ${formatMesos(atRate(caught.price, gatherRate), { bold: true })}.`,
 	];
-	if (result.found) lines.push(`🐾 Your pet sniffed out a second ${caught.name}.`);
-	if (result.baited) lines.push("🪱 Your bait kept the junk away.");
+	if (result.found) lines.push(`${caught.emoji} Your pet sniffed out a second ${caught.name}.`);
+	if (result.baited) lines.push(`${BAIT_EMOJI} Your bait kept the junk away.`);
 	lines.push(
 		result.soldFor === undefined
 			? "It is in your bag: `/gather bag` to sell."
@@ -228,7 +229,7 @@ export function scoutText(result: ScoutResult): string {
 			: `${result.place.emoji} You searched ${result.place.name} and came back empty-handed.`,
 	];
 	if (result.find === "bait")
-		lines.push(`🪱 You also found **${String(BAIT_PER_FIND)} bait**: your next casts catch no junk.`);
+		lines.push(`${BAIT_EMOJI} You also found **${String(BAIT_PER_FIND)} bait**: your next casts catch no junk.`);
 	if (result.find === "padlock") lines.push(`${icon("lock")} You also found a **Padlock**. It is in your inventory.`);
 	const note = result.news ? progressNote(result.news) : "";
 	if (note !== "") lines.push(note);

@@ -1,6 +1,6 @@
 import { type MessageCreateOptions } from "discord.js";
 import { customId } from "@core/button";
-import { animatedIcon, plainIcon } from "@core/emoji";
+import { animatedIcon, icon } from "@core/emoji";
 import { channelSelect, linkButton, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
@@ -87,7 +87,7 @@ export function starboardSettingsPanel(settings: StarboardSettings, ownerId: str
 			...(settings.channelId !== null && !settings.canSend
 				? [
 						{
-							label: `${plainIcon("warning")} I cannot post there`,
+							label: `${icon("warning")} I cannot post there`,
 							value: "Let me send messages in that channel, or pick another.",
 						},
 					]

@@ -1,6 +1,6 @@
 import { escapeMarkdown as djsEscapeMarkdown } from "discord.js";
 import { CURRENCY, DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
-import { icon } from "@core/emoji";
+import { animatedInlineIcon, inlineIcon } from "@core/emoji";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** Compact duration: "2h 5m 3s". */
@@ -83,10 +83,18 @@ export function mesosText(amount: number): string {
 	return `${formatNumber(amount)} ${amount === 1 ? CURRENCY.singular : CURRENCY.plural}`;
 }
 
-/** An amount of money as the bot shows it everywhere: the mesos icon, the number and the currency's name. */
-export function formatMesos(amount: number, { bold = false }: { bold?: boolean } = {}): string {
+export interface MesosLook {
+	readonly bold?: boolean;
+	/** The coloured mesos glyph before it, only on a section's headline figure; `animated` for a reward. */
+	readonly icon?: boolean | "animated";
+}
+
+/** An amount of money: "**200,000** mesos", led by the mesos glyph only where `icon` asks for it. */
+export function formatMesos(amount: number, { bold = false, icon = false }: MesosLook = {}): string {
 	const number = bold ? `**${formatNumber(amount)}**` : formatNumber(amount);
-	return `${icon(CURRENCY.icon)} ${number} ${amount === 1 ? CURRENCY.singular : CURRENCY.plural}`;
+	const glyph =
+		icon === "animated" ? `${animatedInlineIcon(CURRENCY.icon)} ` : icon ? `${inlineIcon(CURRENCY.icon)} ` : "";
+	return `${glyph}${number} ${amount === 1 ? CURRENCY.singular : CURRENCY.plural}`;
 }
 
 export function formatBytes(bytes: number): string {
@@ -155,5 +163,5 @@ export function progressBar(value: number, total: number, size = 20): string {
 	if (total <= 0) return "▬".repeat(size);
 	const ratio = Math.min(1, Math.max(0, value / total));
 	const position = Math.min(size - 1, Math.floor(ratio * size));
-	return `${"▬".repeat(position)}🔘${"▬".repeat(size - position - 1)}`;
+	return `${"▬".repeat(position)}●${"▬".repeat(size - position - 1)}`;
 }

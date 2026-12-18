@@ -126,6 +126,23 @@ describe("confirmRow", () => {
 		const id = (confirm?.data as { custom_id: string }).custom_id;
 		expect(parseCustomId(id)).toEqual({ id: "reset", action: "economy-yes", args: [OWNER] });
 	});
+
+	/** Confirm is the green action; backing out of it is neutral, not a danger. */
+	it("draws Confirm green and Cancel grey", () => {
+		const [confirm, cancel] = confirmRow("reset", "economy", OWNER).components;
+		expect((confirm?.data as { style: ButtonStyle }).style).toBe(ButtonStyle.Success);
+		expect((cancel?.data as { style: ButtonStyle }).style).toBe(ButtonStyle.Secondary);
+	});
+});
+
+describe("button icons", () => {
+	/** Before the sync every version falls back to the Unicode emoji, so the style decides nothing visible yet. */
+	it("passes an icon through the version its style takes, and a Unicode emoji as it is", () => {
+		const emojiOf = (built: ReturnType<typeof button>): unknown => (built.toJSON() as { emoji?: unknown }).emoji;
+		expect(emojiOf(button({ id: "a:b", icon: "check", style: ButtonStyle.Success }))).toEqual({ name: "✅" });
+		expect(emojiOf(button({ id: "a:b", emoji: "🐉" }))).toMatchObject({ name: "🐉" });
+		expect(emojiOf(button({ id: "a:b", label: "Go" }))).toBeUndefined();
+	});
 });
 
 describe("disableAll", () => {

@@ -44,7 +44,11 @@ export default recordsSettings(
 								category: "economy",
 								title: "\u{1f39f}\ufe0f Server lottery",
 								fields: [
-									{ name: "Prize pool", value: `${formatMesos(lottery.prizePool, { bold: true })}`, inline: true },
+									{
+										name: "Prize pool",
+										value: formatMesos(lottery.prizePool, { bold: true, icon: true }),
+										inline: true,
+									},
 									{ name: "Entry fee", value: formatMesos(lottery.entryFee), inline: true },
 									{ name: "Winners per draw", value: formatNumber(lottery.maxWinners), inline: true },
 									{ name: "Tickets sold", value: formatNumber(tickets), inline: true },

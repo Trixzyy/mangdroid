@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
-import { animatedIcon, plainIcon } from "@core/emoji";
+import { animatedIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
@@ -79,9 +79,11 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "economy",
-					title: `${job?.emoji ?? plainIcon("moneybag")} ${job?.name ?? "Odd jobs"}`,
+					...(job === undefined
+						? { icon: "moneybag" as const, title: "Odd jobs" }
+						: { title: `${job.emoji} ${job.name}` }),
 					description:
-						`${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned ${formatMesos(pay, { bold: true })}.` +
+						`${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned ${formatMesos(pay, { bold: true, icon: "animated" })}.` +
 						(promoted
 							? `\n\n${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`
 							: "") +
@@ -92,9 +94,7 @@ export default defineCommand({
 						...(fromPet > 0 && pet !== null
 							? [{ name: `${pet.species.emoji} Pet boost`, value: `+${formatMesos(fromPet)}`, inline: true }]
 							: []),
-						...(fromPrestige > 0
-							? [{ name: `${plainIcon("star")} Prestige`, value: `+${formatMesos(fromPrestige)}`, inline: true }]
-							: []),
+						...(fromPrestige > 0 ? [{ name: "Prestige", value: `+${formatMesos(fromPrestige)}`, inline: true }] : []),
 						{ name: "Next shift", value: discordTime(now + wait, "R"), inline: true },
 					],
 				}),

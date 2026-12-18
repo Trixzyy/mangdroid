@@ -1,5 +1,4 @@
 import { PermissionFlagsBits } from "discord.js";
-import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { createSoftban, listActiveSoftbans } from "@database/repositories/moderationRepository";
@@ -62,7 +61,7 @@ export default defineCommand({
 					target,
 					dmEmbed({
 						action: `temporarily banned from ${guild.name}`,
-						emoji: theme.plainEmoji.moderation,
+						icon: "shield",
 						guild,
 						moderator: interaction.user,
 						reason,
@@ -93,7 +92,7 @@ export default defineCommand({
 					embeds: [
 						actionEmbed({
 							action: "User softbanned",
-							emoji: theme.plainEmoji.moderation,
+							icon: "shield",
 							guild,
 							target,
 							moderator: interaction.user,

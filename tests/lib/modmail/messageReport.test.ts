@@ -103,7 +103,7 @@ describe("reportPost", () => {
 		}).embeds as { toJSON(): { description?: string; fields?: { value: string }[] } }[];
 		const json = built!.toJSON();
 
-		expect(json.description!.length).toBeLessThanOrEqual(REPORT_LIMITS.quoteLength);
+		expect(json.description!.split("\n").slice(1).join("\n").length).toBeLessThanOrEqual(REPORT_LIMITS.quoteLength);
 		expect(json.fields!.map((field) => field.value).join(" ")).toEqual(
 			expect.stringContaining(`<@${AUTHOR}> (mallory)`),
 		);

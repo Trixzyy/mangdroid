@@ -1,7 +1,6 @@
 import { ButtonStyle } from "discord.js";
-import { theme } from "@config/theme";
 import { customId } from "@core/button";
-import { icon, iconData } from "@core/emoji";
+import { icon, inlineIcon } from "@core/emoji";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithThumbnail, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -28,9 +27,9 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 
 	const body =
 		`## ${icon("moneybag")} ${escapeMarkdown(view.username)}'s balance\n` +
-		`${theme.emoji.wallet} **Wallet** ${mesosText(view.wallet)}\n` +
-		`${theme.emoji.bank} **Bank** ${mesosText(view.bank)}\n` +
-		`${theme.emoji.coin} **Total** ${mesosText(total)}`;
+		`${inlineIcon("wallet")} **Wallet** ${mesosText(view.wallet)}\n` +
+		`${inlineIcon("bank")} **Bank** ${mesosText(view.bank)}\n\n` +
+		`${inlineIcon("mesos")} **Total ${mesosText(total)}**`;
 
 	const parts: ContainerPart[] = [
 		view.note !== undefined ? text(`${icon("check")} ${view.note}`) : undefined,
@@ -50,26 +49,27 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 					button({
 						id: customId(BALANCE_PANEL_ID, "dep", ownerId),
 						label: "Deposit",
-						emoji: iconData("bank"),
+						icon: "bank",
 						disabled: view.wallet <= 0,
 					}),
 					button({
 						id: customId(BALANCE_PANEL_ID, "wit", ownerId),
 						label: "Withdraw",
-						emoji: iconData("wallet"),
+						icon: "wallet",
 						disabled: view.bank <= 0,
 					}),
 					button({
 						id: customId(BALANCE_PANEL_ID, "daily", ownerId),
 						label: "Daily",
 						style: ButtonStyle.Success,
+						icon: "gift",
 						disabled: view.dailyReady === false,
 					}),
 				),
 				row(
-					button({ id: customId(BALANCE_PANEL_ID, "shop", ownerId), label: "Shop", emoji: iconData("cart") }),
-					button({ id: customId(BALANCE_PANEL_ID, "inv", ownerId), label: "Inventory", emoji: iconData("box") }),
-					button({ id: customId(BALANCE_PANEL_ID, "refresh", ownerId), label: "Refresh", emoji: iconData("refresh") }),
+					button({ id: customId(BALANCE_PANEL_ID, "shop", ownerId), label: "Shop", icon: "cart" }),
+					button({ id: customId(BALANCE_PANEL_ID, "inv", ownerId), label: "Inventory", icon: "box" }),
+					button({ id: customId(BALANCE_PANEL_ID, "refresh", ownerId), label: "Refresh", icon: "refresh" }),
 				),
 			],
 		}),

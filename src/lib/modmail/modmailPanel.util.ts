@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { icon, iconData, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { type StoredConversation } from "@database/repositories/modmailRepository";
 import { button, channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
@@ -50,7 +50,7 @@ export function writePanel(guildName: string, guildId: string, userId: string): 
 					button({
 						id: customId(MODMAIL_ID, "write", guildId, userId),
 						label: "Write to the staff",
-						emoji: iconData("pencil"),
+						icon: "pencil",
 					}),
 				),
 			],
@@ -92,7 +92,7 @@ export function openedNotice(guildName: string, conversationId: string, userId: 
 					button({
 						id: customId(MODMAIL_ID, "close-own", conversationId, userId),
 						label: "Close",
-						style: ButtonStyle.Secondary,
+						style: ButtonStyle.Danger,
 					}),
 				),
 			],
@@ -127,7 +127,8 @@ export function modmailSettingsPanel(settings: ModmailSettings, ownerId: string,
 		id: MODMAIL_SETTINGS_ID,
 		ownerId,
 		category: "moderation",
-		title: `${plainIcon("mail")} Mod mail`,
+		icon: "mail",
+		title: "Mod mail",
 		status,
 		...(note !== undefined ? { note } : {}),
 		rows: [
@@ -135,7 +136,7 @@ export function modmailSettingsPanel(settings: ModmailSettings, ownerId: string,
 			...(settings.channelId !== null && !settings.canUse
 				? [
 						{
-							label: `${plainIcon("warning")} I cannot work there`,
+							label: `${icon("warning")} I cannot work there`,
 							value: "Let me send messages, create public threads and manage threads in that channel.",
 						},
 					]

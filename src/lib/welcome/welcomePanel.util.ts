@@ -111,6 +111,7 @@ export function welcomePanel(
 			button({
 				id: control("clear-bg", ownerId),
 				label: "Remove background",
+				style: ButtonStyle.Danger,
 				// Only meaningful once a background exists and the card is what is shown.
 				disabled: off || !config.hasBackground,
 			}),

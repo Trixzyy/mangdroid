@@ -1,7 +1,7 @@
 import { model, Schema } from "mongoose";
 import { STARBOARD_LIMITS } from "@testify/shared";
 
-/** Whether a server's starboard is on, where it reposts, and how many ⭐ it takes. */
+/** Whether a server's starboard is on, where it reposts, and how many stars it takes. */
 export interface StarboardSettingsRecord {
 	guildId: string;
 	enabled: boolean;
@@ -38,7 +38,7 @@ export interface StarPostRecord {
 	/** Null until the repost is sent, and again once a moderator has taken it down. */
 	boardMessageId: string | null;
 	stars: number;
-	/** A repost a moderator deleted from the board stays off it, however many ⭐ follow. */
+	/** A repost a moderator deleted from the board stays off it, however many stars follow. */
 	removed: boolean;
 	createdAt: Date;
 	updatedAt: Date;

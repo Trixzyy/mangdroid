@@ -17,8 +17,8 @@ function clientWith(env: Record<string, string>, reachable = true) {
 						? {
 								isTextBased: () => true,
 								isSendable: () => true,
-								send: jest.fn((payload: { embeds: { data: { title: string } }[] }) => {
-									posted.push({ channelId, title: payload.embeds[0]!.data.title });
+								send: jest.fn((payload: { embeds: { data: { description?: string } }[] }) => {
+									posted.push({ channelId, title: payload.embeds[0]!.data.description!.split("\n")[0]! });
 									return Promise.resolve();
 								}),
 							}
@@ -44,8 +44,8 @@ describe("/bug-report and /suggest", () => {
 		await suggest.run?.(createMockInteraction({ options: { suggestion: "Add a back button" } }), client);
 
 		expect(posted).toEqual([
-			{ channelId: BUG_CHANNEL, title: "🚩 Bug report" },
-			{ channelId: SUGGESTION_CHANNEL, title: "💡 Suggestion" },
+			{ channelId: BUG_CHANNEL, title: "### 🚩 Bug report" },
+			{ channelId: SUGGESTION_CHANNEL, title: "### 💡 Suggestion" },
 		]);
 	});
 

@@ -1,6 +1,18 @@
 /** The bot's icons, looked up by name among its application emojis, with a Unicode emoji until one is uploaded. */
-import type { APIMessageComponentEmoji } from "discord.js";
-import { ANIMATED_SUFFIX, type AnimatedIconName, ICON_NAMES, ICON_PREFIX, ICONS, type IconName } from "@config/icons";
+import { type APIMessageComponentEmoji, ButtonStyle } from "discord.js";
+import {
+	ANIMATED_SUFFIX,
+	type AnimatedGlyphIconName,
+	type AnimatedIconName,
+	ICON_NAMES,
+	ICON_PREFIX,
+	ICONS,
+	type IconDefinition,
+	type IconName,
+	type IconVersion,
+	iconVersions,
+	VERSION_SUFFIX,
+} from "@config/icons";
 
 interface Uploaded {
 	readonly id: string;
@@ -15,16 +27,21 @@ export interface ApplicationEmojiLike {
 
 const uploaded = new Map<string, Uploaded>();
 
-/** The application emoji name an icon is uploaded under. */
-export function emojiName(name: IconName, animated = false): string {
-	return `${ICON_PREFIX}${name}${animated ? ANIMATED_SUFFIX : ""}`;
+/** The application emoji name an icon's version is uploaded under. */
+export function emojiName(name: IconName, version: IconVersion = "tile", animated = false): string {
+	return `${ICON_PREFIX}${name}${VERSION_SUFFIX[version]}${animated ? ANIMATED_SUFFIX : ""}`;
 }
 
-/** Every emoji name the registry expects to find uploaded, static and animated. */
+/** Every emoji name the registry expects to find uploaded: each version `icons.ts` asks for, still and moving. */
 export function expectedEmojiNames(): string[] {
-	return ICON_NAMES.flatMap((name) =>
-		"animated" in ICONS[name] ? [emojiName(name), emojiName(name, true)] : [emojiName(name)],
-	);
+	return ICON_NAMES.flatMap((name) => {
+		const look: IconDefinition = ICONS[name];
+		return [
+			...iconVersions(name).map((version) => emojiName(name, version)),
+			...(look.animated === true ? [emojiName(name, "tile", true)] : []),
+			...(look.animatedGlyph === true ? [emojiName(name, "glyph", true)] : []),
+		];
+	});
 }
 
 /** Replaces what is known with these emojis, keeping only the bot's own `md_` ones. */
@@ -45,32 +62,63 @@ export function missingIcons(): string[] {
 	return expectedEmojiNames().filter((name) => !uploaded.has(name));
 }
 
-function mention(name: string, emoji: Uploaded): string {
-	return `<${emoji.animated ? "a" : ""}:${name}:${emoji.id}>`;
+interface Found {
+	readonly key: string;
+	readonly emoji: Uploaded;
 }
 
-/** An icon for message text: the uploaded emoji, or its Unicode stand-in. */
+/** The first of these versions that is uploaded, trying the tile last of all. */
+function firstUploaded(name: IconName, versions: readonly IconVersion[], animated = false): Found | null {
+	for (const version of versions) {
+		const key = emojiName(name, version, animated);
+		const emoji = uploaded.get(key);
+		if (emoji !== undefined) return { key, emoji };
+	}
+	return null;
+}
+
+function mention(found: Found | null, name: IconName): string {
+	if (found === null) return ICONS[name].fallback;
+	return `<${found.emoji.animated ? "a" : ""}:${found.key}:${found.emoji.id}>`;
+}
+
+function data(found: Found | null, name: IconName): APIMessageComponentEmoji {
+	if (found === null) return { name: ICONS[name].fallback };
+	return { id: found.emoji.id, name: found.key, animated: found.emoji.animated };
+}
+
+/** The tile, for the start of a heading or a status line. */
 export function icon(name: IconName): string {
-	const key = emojiName(name);
-	const found = uploaded.get(key);
-	return found === undefined ? ICONS[name].fallback : mention(key, found);
+	return mention(firstUploaded(name, ["tile"]), name);
 }
 
-/** An icon for a button or a select option, which take the emoji as an object. */
+/** The symbol alone in its colour, for inside a sentence or beside a number. */
+export function inlineIcon(name: IconName): string {
+	return mention(firstUploaded(name, ["glyph", "tile"]), name);
+}
+
+/** A select option's icon: the coloured glyph, since the menu is grey. */
 export function iconData(name: IconName): APIMessageComponentEmoji {
-	const key = emojiName(name);
-	const found = uploaded.get(key);
-	return found === undefined ? { name: ICONS[name].fallback } : { id: found.id, name: key, animated: found.animated };
+	return data(firstUploaded(name, ["glyph", "tile"]), name);
 }
 
-/** The moving version of an icon for a reward or a celebration, or the still one until it is uploaded. */
+/** A grey or link button wears the coloured glyph; a solid Primary, Success or Danger button the white one, beside its white label. */
+export function buttonIcon(name: IconName, style: ButtonStyle = ButtonStyle.Secondary): APIMessageComponentEmoji {
+	const solid = style === ButtonStyle.Primary || style === ButtonStyle.Success || style === ButtonStyle.Danger;
+	return data(firstUploaded(name, solid ? ["white", "glyph", "tile"] : ["glyph", "tile"]), name);
+}
+
+/** The moving tile for a reward or a celebration, or the still one until it is uploaded. */
 export function animatedIcon(name: AnimatedIconName): string {
-	const key = emojiName(name, true);
-	const found = uploaded.get(key);
-	return found === undefined ? icon(name) : mention(key, found);
+	return mention(firstUploaded(name, ["tile"], true) ?? firstUploaded(name, ["tile"]), name);
 }
 
-/** Always the Unicode emoji: embed titles, field names, labels and placeholders show a custom emoji as text. */
+/** The moving glyph for a reward written into a sentence, falling back through the still glyph and the tile. */
+export function animatedInlineIcon(name: AnimatedGlyphIconName): string {
+	return mention(firstUploaded(name, ["glyph"], true) ?? firstUploaded(name, ["glyph", "tile"]), name);
+}
+
+/** Always the Unicode emoji: a modal title or a command description shows a custom emoji as its raw text. */
 export function plainIcon(name: IconName): string {
 	return ICONS[name].fallback;
 }

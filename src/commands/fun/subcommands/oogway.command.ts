@@ -27,7 +27,8 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "fun",
-					title: "🐢 Master Oogway's wisdom",
+					icon: "book",
+					title: "Master Oogway's wisdom",
 					description: `> *"${quote}"*\n> — Master Oogway`,
 					footer: `Requested by ${interaction.user.username}`,
 					footerIcon: interaction.user.displayAvatarURL(),

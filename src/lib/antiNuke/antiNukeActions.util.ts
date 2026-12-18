@@ -2,7 +2,7 @@ import { ButtonStyle, type Guild, type GuildAuditLogsEntry, type MessageCreateOp
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { toError } from "@core/errors";
 import {
 	addIncidentItems,
@@ -90,7 +90,8 @@ export function antiNukeAlert(
 		embeds: [
 			embed({
 				category: "moderation",
-				title: `${plainIcon("shield")} Anti-nuke`,
+				icon: "shield",
+				title: "Anti-nuke",
 				description: `${what}\n<@${seen.executorId}> (\`${seen.executorId}\`)\n\n${lines.join("\n")}`,
 				fields: [
 					{
@@ -133,7 +134,8 @@ export function alarmAlert(guildId: string, until: number): MessageCreateOptions
 		embeds: [
 			embed({
 				category: "moderation",
-				title: `${plainIcon("alarm")} Anti-nuke: server-wide alarm`,
+				icon: "alarm",
+				title: "Anti-nuke: server-wide alarm",
 				description:
 					`Watched actions from everybody together passed this server's limit in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes, which is how an attack spread over several accounts looks.\n\n` +
 					`Until <t:${String(Math.floor(until / SECOND_MS))}:t>, anybody who bans, removes, deletes a channel or role, or makes a webhook is contained on the first one. The owner and the trusted list are only reported.`,
@@ -154,7 +156,8 @@ export async function standDown(client: TestifyClient, guild: Guild, by: string)
 		embeds: [
 			embed({
 				category: "moderation",
-				title: `${plainIcon("shield")} Anti-nuke: alarm stood down`,
+				icon: "shield",
+				title: "Anti-nuke: alarm stood down",
 				description: `${by} stood the server-wide alarm down. Each person is counted on their own again.`,
 			}),
 		],
@@ -214,7 +217,8 @@ export function undoneMessage(lines: string[], by: string): MessageCreateOptions
 		embeds: [
 			embed({
 				category: "moderation",
-				title: `${plainIcon("shield")} Anti-nuke: undone`,
+				icon: "shield",
+				title: "Anti-nuke: undone",
 				description: `Undone ${by}.\n\n${lines.map((line) => `• ${line}`).join("\n")}`,
 			}),
 		],
@@ -318,7 +322,8 @@ export function cutShortMessage(
 		embeds: [
 			embed({
 				category: "moderation",
-				title: `${plainIcon("shield")} Anti-nuke: cut short`,
+				icon: "shield",
+				title: "Anti-nuke: cut short",
 				description:
 					`I restarted while dealing with **${incident.executorName}** (\`${incident.executorId}\`), who ${incident.detail}. ` +
 					"What I was doing may not have finished, so check their roles and the server.",

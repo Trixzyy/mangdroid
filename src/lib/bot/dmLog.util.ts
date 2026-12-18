@@ -1,6 +1,5 @@
 import { type BaseMessageOptions, ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { iconData, plainIcon } from "@core/emoji";
 import { logAuthor, type LoggedUser, loggedUserText } from "@lib/bot/logFields.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -37,7 +36,7 @@ export function dmLogRow(authorId: string, view: DmLogView): ReturnType<typeof r
 				: button({
 						id: customId(DM_LOG_ID, "back", authorId),
 						label: "Back to message",
-						emoji: iconData("reply"),
+						icon: "reply",
 						style: ButtonStyle.Secondary,
 					}),
 			button({ id: customId(DM_LOG_ID, "reply", authorId), label: "Reply", style: ButtonStyle.Success }),
@@ -53,7 +52,8 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 			embed({
 				category: "info",
 				author: logAuthor(author),
-				title: `${plainIcon("mail")} Direct message received`,
+				icon: "mail",
+				title: "Direct message received",
 				description: truncate(dm.content || "*No text content.*", 2_000),
 				fields: [
 					{ name: "From", value: loggedUserText(author), inline: true },

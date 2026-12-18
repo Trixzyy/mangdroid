@@ -1,6 +1,5 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { plainIcon } from "@core/emoji";
 import { option, row, select } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { TUNING_PANEL_ID } from "@lib/economy/economy.constants";
@@ -44,7 +43,8 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 		id: TUNING_PANEL_ID,
 		ownerId,
 		category: "economy",
-		title: `${plainIcon("settings")} Economy and XP rates`,
+		icon: "settings",
+		title: "Economy and XP rates",
 		status: "How this server's money and XP differ from the bot's own numbers.",
 		...(note !== undefined ? { note } : {}),
 		rows: [

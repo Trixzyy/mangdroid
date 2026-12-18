@@ -23,7 +23,7 @@ There are {fact:quests.achievements} achievements for milestones, such as 50 shi
 Once you are worth {fact:quests.prestigeFirst} (wallet, bank and house together), you can prestige.
 - **You give up** your wallet, your bank, your house and your businesses.
 - **You keep** your pet, your items and tools, your bag, your job level and your achievements.
-- **You get** {fact:quests.prestigeShare} more from `/work`, `/daily` and `/gather` for good, and a ⭐ badge.
+- **You get** {fact:quests.prestigeShare} more from `/work`, `/daily` and `/gather` for good, and a star badge beside your name.
 
 Each prestige needs {fact:quests.prestigeFirst} more than the one before, up to {fact:quests.prestigeMax}. You are asked to confirm before anything is given up, and it cannot be undone.
 

@@ -102,7 +102,8 @@ export function commandLogEmbed(entry: CommandLogEntry): EmbedBuilder {
 	return embed({
 		colour: entry.ok ? theme.colours.success : theme.colours.error,
 		author: logAuthor(entry.user),
-		title: `${entry.ok ? theme.plainEmoji.success : theme.plainEmoji.error} ${entry.prefix}${entry.name}`,
+		icon: entry.ok ? "check" : "cross",
+		title: `${entry.prefix}${entry.name}`,
 		fields,
 		thumbnail: entry.user.avatarUrl,
 		footer: `${entry.surface === "slash" ? "Slash" : "Prefix"} command · ${entry.guild?.name ?? "Direct message"}`,
