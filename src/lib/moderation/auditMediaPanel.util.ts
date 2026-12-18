@@ -1,5 +1,6 @@
 import { ButtonStyle, ChannelType } from "discord.js";
 import { customId } from "@core/button";
+import { plainIcon } from "@core/emoji";
 import { channelSelect, option, row, select, selectRow } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { AUDIT_MEDIA_PANEL_ID } from "@lib/moderation/moderation.constants";
@@ -68,7 +69,7 @@ export function auditMediaPanel(state: AuditMediaPanelState, ownerId: string): C
 		id: AUDIT_MEDIA_PANEL_ID,
 		ownerId,
 		category: "settings",
-		title: "🖼️ Media copies",
+		title: `${plainIcon("image")} Media copies`,
 		status: status(state),
 		note: notes.join(" "),
 		pickers: [

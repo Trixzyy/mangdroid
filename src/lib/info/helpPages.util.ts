@@ -8,15 +8,16 @@ import {
 	ALL_CATEGORIES,
 	type Category,
 	categoryEmoji,
+	categoryIcon,
 	categoryLabel,
 	HIDDEN_CATEGORIES,
 	isCategory,
 } from "@config/categories";
-import { theme } from "@config/theme";
 import { botName } from "@core/brand";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, subcommandsOf } from "@core/command";
+import { iconData, plainIcon } from "@core/emoji";
 import { dashboardUrl } from "@lib/bot/dashboard.util";
 import { projectLinkButtons } from "@lib/bot/projectLinks.util";
 import { button, option, row, select, selectRow } from "@lib/discord/components.util";
@@ -77,19 +78,22 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 		thumbnail: client.user?.displayAvatarURL(),
 		fields: [
 			{
-				name: "📊 Commands",
+				name: `${plainIcon("chart")} Commands`,
 				value: `> **${visible.length}** commands and **${subcommands}** subcommands across **${categories.length}** categories.`,
 			},
 			{
-				name: "🔤 Prefix here",
+				name: `${plainIcon("settings")} Prefix here`,
 				value: `> \`${prefix}\` — change it with \`/prefix set\`. Mentioning me works too.`,
 			},
 			{
-				name: "📂 Categories",
+				name: `${plainIcon("book")} Categories`,
 				value: `> ${categories.map((category) => `${categoryEmoji(category)} **${categoryLabel(category)}**`).join(" • ")}`,
 			},
 			...dashboardField(client),
-			{ name: "💬 Feedback", value: "> Use `/suggest` or `/bug-report` to tell me what to fix next." },
+			{
+				name: `${plainIcon("chat")} Feedback`,
+				value: "> Use `/suggest` or `/bug-report` to tell me what to fix next.",
+			},
 		],
 		footer: `Showing ${surface === "slash" ? "slash" : "prefix"} commands`,
 	});
@@ -102,7 +106,7 @@ function dashboardField(client: TestifyClient): { name: string; value: string }[
 
 	return [
 		{
-			name: "🖥️ Set it up in a browser",
+			name: `${plainIcon("chart")} Set it up in a browser`,
 			value: `> Everything below can be configured at ${url} — sign in with Discord and pick your server.`,
 		},
 	];
@@ -120,7 +124,7 @@ export function categoryPage(
 
 	return embed({
 		category,
-		title: `${categoryEmoji(category)} ${categoryLabel(category)}`,
+		title: `${plainIcon(categoryIcon(category))} ${categoryLabel(category)}`,
 		description: `Here is everything under ${categoryLabel(category).toLowerCase()}.`,
 		fields: (pages[current] ?? []).map((command) => {
 			const subs = subcommandsOf(command);
@@ -190,7 +194,7 @@ export function categoryMenu(client: TestifyClient, surface: Surface, chosen: Ca
 			label: "Help centre",
 			description: "Back to the front page.",
 			value: HELP_HOME,
-			emoji: "📚",
+			emoji: iconData("book"),
 			selected: chosen === null,
 		}),
 		...populatedCategories(client).map((category) =>
@@ -198,14 +202,18 @@ export function categoryMenu(client: TestifyClient, surface: Surface, chosen: Ca
 				label: categoryLabel(category),
 				description: `${String(commandsInCategory(client, category).length)} commands`,
 				value: category,
-				emoji: categoryEmoji(category),
+				emoji: iconData(categoryIcon(category)),
 				selected: category === chosen,
 			}),
 		),
 	];
 
 	return selectRow(
-		select({ id: customId("help", "pick", surface, ownerId), placeholder: "📚 Choose a category", options }),
+		select({
+			id: customId("help", "pick", surface, ownerId),
+			placeholder: `${plainIcon("book")} Choose a category`,
+			options,
+		}),
 	);
 }
 
@@ -222,7 +230,7 @@ export function categoryControls(
 		button({
 			// The slot keeps Previous and Next apart when both clamp to the same page, as on a one-page category.
 			id: customId("help", "page", surface, category, Math.max(0, page - 1), "prev", ownerId),
-			emoji: theme.emoji.previous,
+			emoji: iconData("previous"),
 			disabled: page <= 0,
 		}),
 		button({
@@ -232,7 +240,7 @@ export function categoryControls(
 		}),
 		button({
 			id: customId("help", "page", surface, category, Math.min(totalPages - 1, page + 1), "next", ownerId),
-			emoji: theme.emoji.next,
+			emoji: iconData("next"),
 			disabled: page >= totalPages - 1,
 		}),
 		button({

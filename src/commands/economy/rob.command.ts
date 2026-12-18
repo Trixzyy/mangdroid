@@ -3,6 +3,7 @@ import { ECONOMY } from "@config/constants";
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
+import { plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
@@ -16,7 +17,7 @@ import {
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { cooldownOf, petEffects, planRobbery } from "@lib/economy";
-import { discordTime, escapeMarkdown, formatDuration, formatNumber } from "@lib/format";
+import { discordTime, escapeMarkdown, formatDuration, formatMesos } from "@lib/format";
 
 interface Told {
 	title: string;
@@ -36,7 +37,7 @@ function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
 		fields: [
 			{ name: "Target", value: `<@${target.id}> · **@${escapeMarkdown(target.username)}**`, inline: true },
 			{ name: "Result", value: told.result, inline: true },
-			...(told.wallet === null ? [] : [{ name: "Your wallet", value: formatNumber(told.wallet), inline: true }]),
+			...(told.wallet === null ? [] : [{ name: "Your wallet", value: formatMesos(told.wallet), inline: true }]),
 			{ name: "Next try", value: discordTime(nextTry, "R"), inline: true },
 		],
 	});
@@ -94,7 +95,7 @@ export default defineCommand({
 		if (padlocked) {
 			await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 			await send({
-				title: `🔒 ${target.displayName}'s padlock held`,
+				title: `${plainIcon("lock")} ${target.displayName}'s padlock held`,
 				line: `You went for ${name}'s wallet, but their padlock held. It broke in the process, so next time it will not.`,
 				result: "Nothing taken, nothing lost",
 				colour: theme.colours.warning,
@@ -105,7 +106,7 @@ export default defineCommand({
 
 		const plan = planRobbery({ robber: account.wallet, target: victim.wallet });
 		const line = (amount: number): string =>
-			plan.line.replaceAll("{target}", name).replaceAll("{amount}", formatNumber(amount));
+			plan.line.replaceAll("{target}", name).replaceAll("{amount}", formatMesos(amount));
 
 		if (plan.rule.success) {
 			const guard = petEffects(victim.pet, now, tuning.petStrength);
@@ -117,13 +118,13 @@ export default defineCommand({
 			const after = await adjustWallet(guild.id, interaction.user.id, amount);
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
 			await send({
-				title: `💰 You robbed ${target.displayName}`,
+				title: `${plainIcon("moneybag")} You robbed ${target.displayName}`,
 				line:
 					line(amount) +
 					(stopped > 0 && guard !== null
-						? `\n-# ${guard.species.emoji} Their pet chased you off before you took another **${formatNumber(stopped)}**.`
+						? `\n-# ${guard.species.emoji} Their pet chased you off before you took another ${formatMesos(stopped, { bold: true })}.`
 						: ""),
-				result: `+${formatNumber(amount)}`,
+				result: `+${formatMesos(amount)}`,
 				colour: theme.colours.success,
 				wallet: after.wallet,
 			});
@@ -137,14 +138,14 @@ export default defineCommand({
 		await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 
 		await send({
-			title: `🚨 Your robbery of ${target.displayName} failed`,
+			title: `${plainIcon("alarm")} Your robbery of ${target.displayName} failed`,
 			line:
 				lost > 0 || plan.amount === 0
 					? line(lost)
 					: `${line(0)}\n-# Your wallet was already empty, so it cost you nothing.`,
 			result:
 				lost > 0
-					? `−${formatNumber(lost)}${plan.rule.toTarget === true ? ` to ${target.displayName}` : ""}`
+					? `−${formatMesos(lost)}${plan.rule.toTarget === true ? ` to ${target.displayName}` : ""}`
 					: "Nothing lost",
 			colour: lost > 0 ? theme.colours.error : theme.colours.warning,
 			wallet: paid?.wallet ?? null,

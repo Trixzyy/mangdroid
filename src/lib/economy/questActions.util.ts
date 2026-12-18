@@ -1,4 +1,5 @@
 import { QUESTS } from "@config/constants";
+import { animatedIcon, icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import {
@@ -23,7 +24,7 @@ import {
 	type Quest,
 	questDay,
 } from "@lib/economy/quests.util";
-import { formatNumber } from "@lib/format/format.util";
+import { formatMesos } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 export interface ProgressNews {
@@ -79,12 +80,12 @@ export function progressNote(news: ProgressNews): string {
 	const lines = [
 		...news.finished.map(
 			(quest) =>
-				`📜 Quest done: **${quest.text}**. Claim **${formatNumber(atRate(quest.reward, news.questRate))}** with \`/quests\`.`,
+				`${icon("clipboard")} Quest done: **${quest.text}**. Claim ${formatMesos(atRate(quest.reward, news.questRate), { bold: true })} with \`/quests\`.`,
 		),
 		...news.achievements.map(
 			(entry) =>
-				`🏆 Achievement: **${entry.name}**` +
-				(entry.reward > 0 ? ` (+${formatNumber(atRate(entry.reward, news.questRate))})` : "") +
+				`${animatedIcon("trophy")} Achievement: **${entry.name}**` +
+				(entry.reward > 0 ? ` (+${formatMesos(atRate(entry.reward, news.questRate))})` : "") +
 				".",
 		),
 	];
@@ -153,7 +154,7 @@ export async function takePrestige(guildId: string, userId: string, level: numbe
 	if ((account.prestige ?? 0) !== level) throw new UserFacingError("You have already taken that prestige.");
 	if (netWorthOf(account) < cost) {
 		throw new UserFacingError(
-			`Prestige needs a net worth of **${formatNumber(cost)}**. You have **${formatNumber(netWorthOf(account))}**.`,
+			`Prestige needs a net worth of ${formatMesos(cost, { bold: true })}. You have ${formatMesos(netWorthOf(account), { bold: true })}.`,
 		);
 	}
 	const tuning = await getTuning(guildId);

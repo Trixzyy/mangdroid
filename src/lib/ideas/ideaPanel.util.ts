@@ -1,6 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { theme } from "@config/theme";
 import { customId } from "@core/button";
+import { icon, plainIcon } from "@core/emoji";
 import { type StoredIdea } from "@database/repositories/ideaRepository";
 import { button, channelSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
@@ -10,19 +11,19 @@ import { IDEA_ID, IDEA_SETTINGS_ID } from "@lib/ideas/ideas.constants";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { type IdeaSettings, type IdeaStatus } from "@testify/shared";
 
-const STATUS_WORD: Record<Exclude<IdeaStatus, "open">, string> = {
-	accepted: "✅ **Accepted**",
-	declined: "❌ **Declined**",
-};
+const statusWord = (): Record<Exclude<IdeaStatus, "open">, string> => ({
+	accepted: `${icon("check")} **Accepted**`,
+	declined: `${icon("cross")} **Declined**`,
+});
 
 const STATUS_ACCENT = { accepted: theme.colours.success, declined: theme.colours.error } as const;
 
 function ideaStatusLine(idea: Pick<StoredIdea, "status" | "reason" | "decidedByName" | "decidedAt">): string {
-	if (idea.status === "open") return "🟡 **Open** — vote with the buttons below.";
+	if (idea.status === "open") return `${icon("clock")} **Open** — vote with the buttons below.`;
 
 	const by = idea.decidedByName === null ? "" : ` by ${idea.decidedByName}`;
 	const when = idea.decidedAt === null ? "" : ` ${discordTime(idea.decidedAt, "R")}`;
-	const line = `${STATUS_WORD[idea.status]}${by}${when}`;
+	const line = `${statusWord()[idea.status]}${by}${when}`;
 
 	return idea.reason === "" ? line : `${line}\n${blockquote(idea.reason)}`;
 }
@@ -47,7 +48,7 @@ export function ideaPost(idea: StoredIdea): ContainerMessage & { allowedMentions
 			];
 
 	const parts: ContainerPart[] = [
-		text(`## 💡 Idea #${String(idea.number)}\n${idea.text}`),
+		text(`## ${icon("bulb")} Idea #${String(idea.number)}\n${idea.text}`),
 		text(`-# From <@${idea.authorId}> (${idea.authorName}) · ${discordTime(idea.createdAt, "R")}`),
 		divider(),
 		text(ideaStatusLine(idea)),
@@ -66,7 +67,7 @@ export function ideaPost(idea: StoredIdea): ContainerMessage & { allowedMentions
 /** The private note staff get on deciding, and the DM the idea's author gets. */
 export function decisionText(idea: StoredIdea, guildName: string, link: string | null): string {
 	const verb = idea.status === "accepted" ? "accepted" : idea.status === "declined" ? "declined" : "reopened";
-	const lines = [`💡 Your idea #${String(idea.number)} in **${guildName}** was ${verb}.`];
+	const lines = [`${icon("bulb")} Your idea #${String(idea.number)} in **${guildName}** was ${verb}.`];
 	if (idea.reason !== "") lines.push(blockquote(idea.reason));
 	if (link !== null) lines.push(`-# ${link}`);
 
@@ -86,7 +87,7 @@ export function ideaSettingsPanel(settings: IdeaSettings, ownerId: string, note?
 		id: IDEA_SETTINGS_ID,
 		ownerId,
 		category: "community",
-		title: "💡 Idea board",
+		title: `${plainIcon("bulb")} Idea board`,
 		status,
 		...(note !== undefined ? { note } : {}),
 		rows: [
@@ -95,7 +96,12 @@ export function ideaSettingsPanel(settings: IdeaSettings, ownerId: string, note?
 				value: `${String(counts.open)} open · ${String(counts.accepted)} accepted · ${String(counts.declined)} declined`,
 			},
 			...(settings.channelId !== null && !settings.canSend
-				? [{ label: "⚠️ I cannot post there", value: "Let me send messages in that channel, or pick another." }]
+				? [
+						{
+							label: `${plainIcon("warning")} I cannot post there`,
+							value: "Let me send messages in that channel, or pick another.",
+						},
+					]
 				: []),
 		],
 		pickers: [

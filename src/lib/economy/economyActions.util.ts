@@ -1,11 +1,12 @@
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { animatedIcon } from "@core/emoji";
 import { adjustWallet, claimDailySlot, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { petEffects } from "@lib/economy/petEffects.util";
 import { progressNote, recordProgress } from "@lib/economy/questActions.util";
 import { prestigeShare } from "@lib/economy/quests.util";
 import { cooldownOf, dailyPay } from "@lib/economy/rewards.util";
-import { formatDuration, formatNumber } from "@lib/format/format.util";
+import { formatDuration, formatMesos, mesosText } from "@lib/format/format.util";
 
 /** Economy actions that more than one surface performs. */
 
@@ -52,8 +53,10 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 		reward,
 		streak,
 		message:
-			`You collected **${formatNumber(reward)}** — day **${streak}** of your streak.` +
-			(lucky > 0 && pet !== null ? ` ${pet.species.emoji} Your lucky pet added **${formatNumber(lucky)}**.` : "") +
+			`${animatedIcon("mesos")} You collected **${mesosText(reward)}** — day **${streak}** of your streak.` +
+			(lucky > 0 && pet !== null
+				? ` ${pet.species.emoji} Your lucky pet added ${formatMesos(lucky, { bold: true })}.`
+				: "") +
 			(note === "" ? "" : `\n\n${note}`),
 	};
 }

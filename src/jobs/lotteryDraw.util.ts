@@ -1,12 +1,13 @@
 import { randomInt } from "node:crypto";
 import { type EmbedBuilder } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { animatedIcon, plainIcon } from "@core/emoji";
 import { withGuildTheme } from "@core/theme";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { embed } from "@lib/discord";
-import { formatNumber } from "@lib/format";
+import { formatMesos, formatNumber } from "@lib/format";
 
 const DRAWS_PER_RUN = 10;
 
@@ -38,7 +39,7 @@ function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], ti
 	if (winners.length === 0) {
 		return embed({
 			category: "economy",
-			title: "🎟️ Lottery draw",
+			title: `${plainIcon("ticket")} Lottery draw`,
 			description: "Nobody entered this round, so the prize pool rolls over.",
 			fields: [{ ...nextDraw, inline: true }],
 		});
@@ -47,12 +48,14 @@ function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], ti
 	const shared = winners.length === 1 ? "went to one winner" : `was shared between ${String(winners.length)} winners`;
 	return embed({
 		category: "economy",
-		title: "🎟️ Lottery draw",
-		description: `**${formatNumber(lottery.prizePool)}** ${shared}.`,
+		title: `${plainIcon("ticket")} Lottery draw`,
+		description: `${animatedIcon("mango")} ${formatMesos(lottery.prizePool, { bold: true })} ${shared}.`,
 		fields: [
 			{
 				name: "Winners",
-				value: winners.map((winner) => `<@${winner.userId}> — **${formatNumber(winner.prizeAmount)}**`).join("\n"),
+				value: winners
+					.map((winner) => `<@${winner.userId}> — ${formatMesos(winner.prizeAmount, { bold: true })}`)
+					.join("\n"),
 			},
 			{ name: "Tickets sold", value: formatNumber(tickets), inline: true },
 			{ ...nextDraw, inline: true },

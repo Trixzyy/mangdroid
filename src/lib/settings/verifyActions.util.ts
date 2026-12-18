@@ -9,6 +9,7 @@ import { type BotLanguage } from "@config/languages";
 import { theme } from "@config/theme";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
+import { iconData } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { forgetVerified, getVerifyConfig } from "@database/repositories/verificationRepository";
 import { requirePostable } from "@lib/discord/channels.util";
@@ -51,7 +52,7 @@ export async function publishVerifyPanel(
 		embeds: [
 			embed({
 				category: "settings",
-				title: `${theme.emoji.verify} Verification`,
+				title: `${theme.plainEmoji.verify} Verification`,
 				description: config.message,
 				...(icon === null ? {} : { thumbnail: icon }),
 			}),
@@ -61,7 +62,7 @@ export async function publishVerifyPanel(
 				button({
 					id: customId("verify", "start"),
 					label: "Verify",
-					emoji: theme.emoji.verify,
+					emoji: iconData("unlock"),
 					style: ButtonStyle.Success,
 				}),
 			),

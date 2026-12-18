@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { delimiter, join } from "node:path";
 import { DAY_MS } from "@config/constants";
+import { icon } from "@core/emoji";
 import { repoRoot } from "@core/paths";
 import { type MusicBinaries } from "@lib/music/music.types";
 
@@ -172,7 +173,7 @@ export function statusLines(found: MusicBinaries, now = Date.now()): string[] {
 
 	if (age !== null && age > STALE_AFTER_DAYS) {
 		lines.push(
-			"-# ⚠️ YouTube changes often, and an extractor this old is the usual cause of `HTTP Error 403`. Run `npm run music:setup` on the host, then restart the bot.",
+			`-# ${icon("warning")} YouTube changes often, and an extractor this old is the usual cause of \`HTTP Error 403\`. Run \`npm run music:setup\` on the host, then restart the bot.`,
 		);
 	}
 

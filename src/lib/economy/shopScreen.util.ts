@@ -1,6 +1,7 @@
-import { ButtonStyle } from "discord.js";
+import { type APIMessageComponentEmoji, ButtonStyle } from "discord.js";
 import { ECONOMY } from "@config/constants";
 import { customId } from "@core/button";
+import { icon, iconData } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
@@ -19,7 +20,7 @@ import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
 import { BUSINESSES, findBusiness, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
-import { capitalise, formatNumber } from "@lib/format/format.util";
+import { capitalise, formatMesos, mesosText } from "@lib/format/format.util";
 
 /** The shop, as a drill-down rather than a list of IDs to copy. */
 
@@ -97,17 +98,19 @@ function sectionTabs(state: ShopState, ownerId: string): ReturnType<typeof row>[
 }
 
 // Discord buttons come in four colours, so the two rarest share red and Legendary adds a sparkle.
-const RARITY_LOOK: Readonly<Record<PetRarity, { style: ButtonStyle; emoji?: string }>> = {
+const RARITY_LOOK: Readonly<Record<PetRarity, { style: ButtonStyle; sparkle?: true }>> = {
 	Common: { style: ButtonStyle.Secondary },
 	Uncommon: { style: ButtonStyle.Success },
 	Rare: { style: ButtonStyle.Primary },
 	Epic: { style: ButtonStyle.Danger },
-	Legendary: { style: ButtonStyle.Danger, emoji: "✨" },
+	Legendary: { style: ButtonStyle.Danger, sparkle: true },
 };
 
 /** The colour, and any emoji, of a button that buys or filters by this rarity. */
-export function rarityLook(rarity: PetRarity | undefined): { style: ButtonStyle; emoji?: string } {
-	return rarity === undefined ? { style: ButtonStyle.Success } : RARITY_LOOK[rarity];
+export function rarityLook(rarity: PetRarity | undefined): { style: ButtonStyle; emoji?: APIMessageComponentEmoji } {
+	if (rarity === undefined) return { style: ButtonStyle.Success };
+	const look = RARITY_LOOK[rarity];
+	return look.sparkle === true ? { style: look.style, emoji: iconData("star") } : { style: look.style };
 }
 
 export interface Entry {
@@ -133,8 +136,8 @@ function petDetail(pet: PetSpecies): string {
 	return [
 		`**+${String(pet.boost)}%** pay`,
 		...(perks.length > 0 ? [perks.join(", ")] : []),
-		...(pet.allowance > 0 ? [`**${formatNumber(pet.allowance)}**/hour`] : []),
-		`feeding **${formatNumber(pet.feedCost)}**`,
+		...(pet.allowance > 0 ? [`${formatMesos(pet.allowance, { bold: true })}/hour`] : []),
+		`feeding ${formatMesos(pet.feedCost, { bold: true })}`,
 	].join(" · ");
 }
 
@@ -170,7 +173,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 					emoji: house.emoji,
 					price: house.price,
 					description: house.description,
-					detail: `Passive income **${formatNumber(house.income)}/hour**`,
+					detail: `Passive income ${formatMesos(house.income, { bold: true })}/hour`,
 					...(isMine ? ownedEntry(balances, house.id, house.price) : {}),
 					...(balances.ownsHouse && !isMine ? { blocked: "You already own a house. Sell it first." } : {}),
 				};
@@ -183,7 +186,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 				emoji: business.emoji,
 				price: business.price,
 				description: business.description,
-				detail: `Passive income **${formatNumber(business.income)}/hour**`,
+				detail: `Passive income ${formatMesos(business.income, { bold: true })}/hour`,
 				...(balances.ownedBusinessIds.includes(business.id)
 					? ownedEntry(balances, business.id, Math.floor(business.price * ECONOMY.sellBackShare))
 					: {}),
@@ -199,7 +202,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 					emoji: job.emoji,
 					price: 0,
 					description: job.description,
-					detail: `Pays **${formatNumber(job.basePay)}** per shift`,
+					detail: `Pays ${formatMesos(job.basePay, { bold: true })} per shift`,
 					...(balances.job === job.name
 						? { blocked: "This is already your job." }
 						: missing.length > 0
@@ -218,7 +221,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 			return balances.rolesForSale.map((role) => ({
 				id: role.roleId,
 				name: role.name,
-				emoji: "🎭",
+				emoji: icon("tag"),
 				price: role.price,
 				description: "A role in this server, yours to keep.",
 				...(role.held
@@ -248,7 +251,7 @@ export function findEntry(state: ShopState, balances: Balances, id: string): Ent
 }
 
 function priceLabel(entry: Entry): string {
-	return entry.price > 0 ? formatNumber(entry.price) : "Free";
+	return entry.price > 0 ? formatMesos(entry.price) : "Free";
 }
 
 function catalogue(state: ShopState, balances: Balances, ownerId: string, note?: string): ContainerMessage {
@@ -259,19 +262,19 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 
 	const parts: ContainerPart[] = [
 		text(
-			`## 🛒 Shop — ${SECTION_LABELS[state.section]}\n` +
-				`Wallet **${formatNumber(balances.wallet)}** · ${entries.length} for sale` +
+			`## ${icon("cart")} Shop — ${SECTION_LABELS[state.section]}\n` +
+				`Wallet ${formatMesos(balances.wallet, { bold: true })} · ${entries.length} for sale` +
 				(pages > 1 ? ` · Page ${page + 1} of ${pages}` : ""),
 		),
 		divider(),
 	];
 
-	if (note !== undefined) parts.push(text(`✅ ${note}`), divider());
+	if (note !== undefined) parts.push(text(`${icon("check")} ${note}`), divider());
 
 	for (const entry of shown) {
 		const owned = entry.owned === true;
 		const hint = owned
-			? `You own this · sells for **${formatNumber(entry.refund ?? 0)}**`
+			? `You own this · sells for ${formatMesos(entry.refund ?? 0, { bold: true })}`
 			: (entry.blocked ?? entry.detail);
 
 		parts.push(
@@ -339,7 +342,7 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 				button({
 					id: customId(BALANCE_PANEL_ID, "refresh", ownerId),
 					label: "Back to balance",
-					emoji: "⬅️",
+					emoji: iconData("previous"),
 					style: ButtonStyle.Secondary,
 				}),
 			),
@@ -359,15 +362,15 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 			parts: [
 				text(
 					`## ${entry.emoji} ${entry.name}\n${entry.description}\n\n` +
-						`**Price** ${priceLabel(entry)}  ·  **Wallet** ${formatNumber(balances.wallet)}` +
+						`**Price** ${priceLabel(entry)}  ·  **Wallet** ${formatMesos(balances.wallet)}` +
 						(entry.detail !== undefined ? `\n${entry.detail}` : "") +
-						(reason !== undefined ? `\n\n⚠️ ${reason}` : ""),
+						(reason !== undefined ? `\n\n${icon("warning")} ${reason}` : ""),
 				),
 				divider(),
 				row(
 					button({
 						id: encodeShopState("buy", { ...state, selectedId: entry.id }, ownerId),
-						label: entry.price > 0 ? `Buy — ${formatNumber(entry.price)}` : "Take this job",
+						label: entry.price > 0 ? `Buy — ${mesosText(entry.price)}` : "Take this job",
 						...rarityLook(entry.rarity),
 						disabled: reason !== undefined,
 					}),
@@ -410,14 +413,14 @@ export function sellConfirmScreen(
 			parts: [
 				text(
 					`## ${entry.emoji} Sell ${entry.name}?\n` +
-						`It costs **${formatNumber(entry.price)}** and you get **${formatNumber(refund)}** back: ${share}.\n` +
-						`-# Wallet after selling: **${formatNumber(balances.wallet + refund)}**`,
+						`It costs ${formatMesos(entry.price, { bold: true })} and you get ${formatMesos(refund, { bold: true })} back: ${share}.\n` +
+						`-# Wallet after selling: ${formatMesos(balances.wallet + refund, { bold: true })}`,
 				),
 				divider(),
 				row(
 					button({
 						id: encodeShopState("sell-yes", houses, ownerId),
-						label: `Sell for ${formatNumber(refund)}`,
+						label: `Sell for ${mesosText(refund)}`,
 						style: ButtonStyle.Danger,
 					}),
 					button({

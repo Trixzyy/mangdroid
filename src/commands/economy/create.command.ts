@@ -5,7 +5,7 @@ import { createAccount, deleteAccount, findAccount } from "@database/repositorie
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
 import { sellShopRole, tuningPanel, withdrawShopRole } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { formatMesos } from "@lib/format";
 import { SHOP_ROLE_LIMITS } from "@testify/shared";
 
 export default defineCommand({
@@ -26,7 +26,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`Your account is open with **${formatNumber(account.wallet)}** in your wallet. Try \`/daily\` next.`,
+							`Your account is open with ${formatMesos(account.wallet, { bold: true })} in your wallet. Try \`/daily\` next.`,
 						),
 					],
 				});
@@ -81,7 +81,7 @@ export default defineCommand({
 
 				await sellShopRole(guild, actor, role.id, price, interaction.user.id);
 				await reply(interaction, {
-					embeds: [successEmbed(`**${role.name}** is on sale in the shop for **${formatNumber(price)}**.`)],
+					embeds: [successEmbed(`**${role.name}** is on sale in the shop for ${formatMesos(price, { bold: true })}.`)],
 				});
 			},
 		},

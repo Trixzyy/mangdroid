@@ -110,7 +110,7 @@ describe("a notification with a time", () => {
 	it("says when one goes up and comes down", () => {
 		const text = textOf(noticeBoard([waiting, notice(2)], OWNER, undefined, NOW));
 
-		expect(text).toContain("⏳ goes up <t:1793523600:R> · comes down <t:1793610000:R>");
+		expect(text).toContain("⏰ goes up <t:1793523600:R> · comes down <t:1793610000:R>");
 		expect(text).toContain("posted <t:1793440800:R>");
 	});
 

@@ -107,11 +107,12 @@ Everything the old bot did is still here, apart from the integrations that neede
 
 ### 💰 Economy
 
+- **Mesos**, the economy's currency, each server's own
 - **Wallet and bank** — work, daily, beg, rob, heists and transfers, with heist stakes held safely until they settle
 - **Gathering** — fish, hunt and scout with tools that wear out, then sell what you find
 - **Pets** with furry species that boost what you earn, gain perks and help on heists when they are cared for
 - **Quests, achievements and prestige**, three daily quests picked from what you can actually do
-- **Bounties** — pool money on a rich member and raid their bank as a crew, unless they hold a Vault Lock
+- **Bounties** — pool mesos on a rich member and raid their bank as a crew, unless they hold a Vault Lock
 - **Shop, inventory and server roles for sale**
 - **Per-server rates** for pay, pace, passive income, gathering, pets, quests, the starting wallet, robbing, bounties, XP and its cooldown
 - **Every number written down** in [the economy guide](docs/economy.md), generated from the code

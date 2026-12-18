@@ -1,11 +1,12 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
+import { plainIcon } from "@core/emoji";
 import { reply } from "@lib/discord";
 import { readStarboardSettings, STARBOARD_COMMAND, starboardSettingsPanel } from "@lib/starboard";
 
 export default defineCommand({
 	name: STARBOARD_COMMAND,
-	description: "Sets up the starboard, where messages with enough ⭐ are reposted.",
+	description: `Sets up the starboard, where messages with enough ${plainIcon("star")} are reposted.`,
 	category: "community",
 	guildOnly: true,
 	private: true,

@@ -1,6 +1,8 @@
 import { ButtonStyle, type EmbedBuilder } from "discord.js";
+import { type IconName } from "@config/icons";
 import { botName } from "@core/brand";
 import { customId } from "@core/button";
+import { icon, iconData, plainIcon } from "@core/emoji";
 import { button, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -12,11 +14,11 @@ import { isScheduled, type Notice, NOTICE_LIMITS, NOTICE_TONES, type NoticeTone 
 
 type QuietPanel = ContainerMessage & { allowedMentions: { parse: [] } };
 
-const NOTICE_TONE_LOOK: Record<NoticeTone, { emoji: string; label: string }> = {
-	info: { emoji: "📣", label: "Notice" },
-	problem: { emoji: "⚠️", label: "Problem" },
-	fixed: { emoji: "✅", label: "Fixed" },
-};
+const noticeToneLook = (): Record<NoticeTone, { icon: IconName; label: string }> => ({
+	info: { icon: "megaphone", label: "Notice" },
+	problem: { icon: "warning", label: "Problem" },
+	fixed: { icon: "check", label: "Fixed" },
+});
 
 /** An edit within this long of posting is the same moment, not an edit worth mentioning. */
 const EDIT_GRACE_MS = 60_000;
@@ -30,16 +32,18 @@ const stamp = (iso: string, style: "R" | "f" = "R"): string => discordTime(Date.
 const fullStamp = (iso: string): string => `${stamp(iso, "f")} (${stamp(iso)})`;
 
 function noticeText(notice: Notice, now: Date): string {
-	const look = NOTICE_TONE_LOOK[notice.tone];
+	const look = noticeToneLook()[notice.tone];
 	const edited = Date.parse(notice.updatedAt) - Date.parse(notice.publishedAt) > EDIT_GRACE_MS;
 	const when = isScheduled(notice, now)
-		? `⏳ goes up ${stamp(notice.publishedAt)}`
+		? `${icon("clock")} goes up ${stamp(notice.publishedAt)}`
 		: `posted ${stamp(notice.publishedAt)}${edited ? ` · edited ${stamp(notice.updatedAt)}` : ""}`;
 	const ends = notice.endsAt === null ? "" : ` · comes down ${stamp(notice.endsAt)}`;
 
-	return [`### ${look.emoji} ${escapeMarkdown(notice.title)}`, notice.body, `-# ${look.label} · ${when}${ends}`].join(
-		"\n",
-	);
+	return [
+		`### ${icon(look.icon)} ${escapeMarkdown(notice.title)}`,
+		notice.body,
+		`-# ${look.label} · ${when}${ends}`,
+	].join("\n");
 }
 
 /** Every notification, newest first; one of the bot's owners also gets the controls, so `ownerId` is null for anybody else. */
@@ -49,7 +53,9 @@ export function noticeBoard(
 	note?: string,
 	now = new Date(),
 ): QuietPanel {
-	const parts: ContainerPart[] = [text(`## 📣 Bot notifications\n-# From the people who run ${botName()}.`)];
+	const parts: ContainerPart[] = [
+		text(`## ${icon("megaphone")} Bot notifications\n-# From the people who run ${botName()}.`),
+	];
 	if (note !== undefined) parts.push(text(`-# ${note}`));
 
 	if (notices.length === 0) {
@@ -78,7 +84,7 @@ export function noticeBoard(
 								label: notice.title,
 								value: notice.id,
 								description: `${isScheduled(notice, now) ? "Goes up later · " : ""}${notice.body.replace(/\s+/g, " ")}`,
-								emoji: NOTICE_TONE_LOOK[notice.tone].emoji,
+								emoji: iconData(noticeToneLook()[notice.tone].icon),
 							}),
 						),
 					}),
@@ -91,8 +97,8 @@ export function noticeBoard(
 				...NOTICE_TONES.map((tone) =>
 					button({
 						id: customId(NOTICE_PANEL_ID, "new", tone, ownerId),
-						label: `Post: ${NOTICE_TONE_LOOK[tone].label}`,
-						emoji: NOTICE_TONE_LOOK[tone].emoji,
+						label: `Post: ${noticeToneLook()[tone].label}`,
+						emoji: iconData(noticeToneLook()[tone].icon),
 						style: tone === "info" ? ButtonStyle.Success : ButtonStyle.Secondary,
 						disabled: full,
 					}),
@@ -119,7 +125,7 @@ interface NoticeEditorState {
 export function noticeEditor(state: NoticeEditorState, ownerId: string, now = new Date()): QuietPanel {
 	const { notice } = state;
 	const args = [notice.id];
-	const look = NOTICE_TONE_LOOK[notice.tone];
+	const look = noticeToneLook()[notice.tone];
 	const waiting = isScheduled(notice, now);
 
 	const actions: ScreenAction[] = state.confirmingRemove
@@ -129,8 +135,8 @@ export function noticeEditor(state: NoticeEditorState, ownerId: string, now = ne
 			]
 		: [
 				waiting
-					? { action: "again", label: "Post now", emoji: "📣", style: ButtonStyle.Success, args }
-					: { action: "again", label: "Tell everybody again", emoji: "🔔", args },
+					? { action: "again", label: "Post now", emoji: iconData("megaphone"), style: ButtonStyle.Success, args }
+					: { action: "again", label: "Tell everybody again", emoji: iconData("bell"), args },
 				{ action: "remove", label: "Remove", style: ButtonStyle.Danger, args },
 				{ action: "board", label: "All notifications" },
 			];
@@ -140,7 +146,7 @@ export function noticeEditor(state: NoticeEditorState, ownerId: string, now = ne
 			id: NOTICE_PANEL_ID,
 			ownerId,
 			category: "info",
-			title: "📣 Notification",
+			title: `${plainIcon("megaphone")} Notification`,
 			status: state.confirmingRemove
 				? "Remove this notification? Nobody sees it after this."
 				: "Every change applies the moment you make it. Changing the words tells nobody again.",
@@ -149,7 +155,7 @@ export function noticeEditor(state: NoticeEditorState, ownerId: string, now = ne
 				{ label: "Title", value: escapeMarkdown(notice.title), action: { action: "edit", label: "Edit", args } },
 				{
 					label: "Kind",
-					value: `${look.emoji} ${look.label}`,
+					value: `${icon(look.icon)} ${look.label}`,
 					action: { action: "tone", label: "Change", args },
 				},
 				{ label: "Message", value: notice.body },
@@ -177,6 +183,6 @@ export function noticeHint(unread: number, command: string): EmbedBuilder {
 
 	return embed({
 		category: "info",
-		description: `📣 There ${what} from the people who run ${botName()}. Run \`${command}\` to read ${unread === 1 ? "it" : "them"}.`,
+		description: `${icon("megaphone")} There ${what} from the people who run ${botName()}. Run \`${command}\` to read ${unread === 1 ? "it" : "them"}.`,
 	});
 }

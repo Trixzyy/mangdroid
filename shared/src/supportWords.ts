@@ -37,6 +37,8 @@ export const ALSO_MEANS: Record<string, string[]> = {
 	timeout: ["mute"],
 	coins: ["money"],
 	coin: ["money"],
+	mesos: ["money"],
+	meso: ["money"],
 	cash: ["money"],
 	currency: ["money"],
 	mod: ["moderator"],

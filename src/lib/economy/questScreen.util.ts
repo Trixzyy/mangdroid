@@ -1,6 +1,8 @@
 import { ButtonStyle } from "discord.js";
 import { QUESTS } from "@config/constants";
+import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
+import { icon, iconData } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
@@ -17,7 +19,7 @@ import {
 	questStates,
 	statOf,
 } from "@lib/economy/quests.util";
-import { discordTime, formatNumber } from "@lib/format/format.util";
+import { discordTime, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 export type QuestTab = (typeof QUEST_TABS)[number];
@@ -52,7 +54,7 @@ export interface QuestView {
 }
 
 const TAB_LABELS: Record<QuestTab, string> = { today: "Today", badges: "Achievements", prestige: "Prestige" };
-const TAB_EMOJI: Record<QuestTab, string> = { today: "📜", badges: "🏆", prestige: "⭐" };
+const TAB_ICON: Record<QuestTab, IconName> = { today: "clipboard", badges: "trophy", prestige: "star" };
 
 function tabRow(current: QuestTab, ownerId: string): ContainerPart {
 	return row(
@@ -60,7 +62,7 @@ function tabRow(current: QuestTab, ownerId: string): ContainerPart {
 			button({
 				id: customId(QUESTS_PANEL_ID, "tab", tab, ownerId),
 				label: TAB_LABELS[tab],
-				emoji: TAB_EMOJI[tab],
+				emoji: iconData(TAB_ICON[tab]),
 				style: tab === current ? ButtonStyle.Primary : ButtonStyle.Secondary,
 				disabled: tab === current,
 			}),
@@ -70,10 +72,10 @@ function tabRow(current: QuestTab, ownerId: string): ContainerPart {
 
 function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 	const states = questStates(view.account, questDay(view.now));
-	const parts: ContainerPart[] = [text("## 📜 Today's quests")];
+	const parts: ContainerPart[] = [text(`## ${icon("clipboard")} Today's quests`)];
 	for (const { quest, progress, done, claimed } of states) {
-		const reward = formatNumber(atRate(quest.reward, view.questRate));
-		const mark = claimed ? "✅" : done ? "🎉" : "▫️";
+		const reward = formatMesos(atRate(quest.reward, view.questRate));
+		const mark = claimed ? icon("check") : done ? icon("mango") : icon("todo");
 		parts.push(
 			sectionWithButton(
 				`${mark} **${quest.text}**\n${formatNumber(progress)} / ${formatNumber(quest.target)} · pays ${reward}`,
@@ -86,10 +88,10 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 			),
 		);
 	}
-	const bonus = formatNumber(atRate(QUESTS.allDoneBonus, view.questRate));
+	const bonus = formatMesos(atRate(QUESTS.allDoneBonus, view.questRate));
 	const bonusLine =
 		view.account.quests?.bonus === true
-			? `✅ The bonus of ${bonus} is paid.`
+			? `${icon("check")} The bonus of ${bonus} is paid.`
 			: `Claim all of them for a bonus of **${bonus}**.`;
 	parts.push(text(`${bonusLine}\n-# New quests ${discordTime(nextQuestDay(view.now), "R")}`));
 	return parts;
@@ -98,14 +100,14 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 function badgeParts(view: QuestView): ContainerPart[] {
 	const earned = new Set((view.account.achievements ?? []).map((entry) => entry.id));
 	const lines = ACHIEVEMENTS.map((entry) => {
-		const reward = entry.reward > 0 ? ` · ${formatNumber(atRate(entry.reward, view.questRate))}` : "";
-		if (earned.has(entry.id)) return `✅ **${entry.name}**: ${entry.text}${reward}`;
+		const reward = entry.reward > 0 ? ` · ${formatMesos(atRate(entry.reward, view.questRate))}` : "";
+		if (earned.has(entry.id)) return `${icon("check")} **${entry.name}**: ${entry.text}${reward}`;
 		const progress = Math.min(statOf(view.account, entry.stat), entry.target);
-		return `▫️ **${entry.name}**: ${entry.text} (${formatNumber(progress)} / ${formatNumber(entry.target)})${reward}`;
+		return `${icon("todo")} **${entry.name}**: ${entry.text} (${formatNumber(progress)} / ${formatNumber(entry.target)})${reward}`;
 	});
 	return [
 		text(
-			`## 🏆 Achievements\n${String(earned.size)} of ${String(ACHIEVEMENTS.length)} earned. Each pays once, as soon as it is reached.`,
+			`## ${icon("trophy")} Achievements\n${String(earned.size)} of ${String(ACHIEVEMENTS.length)} earned. Each pays once, as soon as it is reached.`,
 		),
 		text(lines.join("\n")),
 	];
@@ -115,7 +117,8 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 	const level = view.account.prestige ?? 0;
 	const worth = netWorthOf(view.account);
 	const boost = Math.round(prestigeShare(level) * 100);
-	const heading = `## ⭐ Prestige ${String(level)} of ${String(QUESTS.prestigeMax)} ${prestigeBadge(level)}`.trimEnd();
+	const heading =
+		`## ${icon("star")} Prestige ${String(level)} of ${String(QUESTS.prestigeMax)} ${prestigeBadge(level)}`.trimEnd();
 	const now = `Your prestige adds **${String(boost)}%** to work, the daily and gathering.`;
 
 	if (level >= QUESTS.prestigeMax)
@@ -125,7 +128,7 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 	const next = Math.round(prestigeShare(level + 1) * 100);
 	const body =
 		`${heading}\n${now}\n\n` +
-		`**Next:** ${String(next)}% for a net worth of **${formatNumber(cost)}**. You have **${formatNumber(worth)}**.\n` +
+		`**Next:** ${String(next)}% for a net worth of ${formatMesos(cost, { bold: true })}. You have ${formatMesos(worth, { bold: true })}.\n` +
 		"**You give up** your wallet, your bank and your house and businesses.\n" +
 		"**You keep** your pet, your items and tools, your bag, your job level and your achievements.";
 
@@ -137,7 +140,7 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 				button({
 					id: customId(QUESTS_PANEL_ID, "yes", String(level), ownerId),
 					label: `Prestige to ${String(level + 1)}`,
-					emoji: "⭐",
+					emoji: iconData("star"),
 					style: ButtonStyle.Danger,
 				}),
 				button({ id: customId(QUESTS_PANEL_ID, "cancel", ownerId), label: "Cancel" }),
@@ -149,8 +152,8 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 		row(
 			button({
 				id: customId(QUESTS_PANEL_ID, "ask", ownerId),
-				label: worth >= cost ? "Prestige" : `Need ${formatNumber(cost - worth)} more`,
-				emoji: "⭐",
+				label: worth >= cost ? "Prestige" : `Need ${mesosText(cost - worth)} more`,
+				emoji: iconData("star"),
 				style: ButtonStyle.Primary,
 				disabled: worth < cost,
 			}),

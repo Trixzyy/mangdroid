@@ -1,4 +1,5 @@
 import { instanceConfig } from "@config/instance";
+import { plainIcon } from "@core/emoji";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { PREFIX_LIMITS, PREFIX_PANEL_ID } from "@lib/settings/settings.constants";
 import { type PrefixPanelState } from "@lib/settings/settings.types";
@@ -24,7 +25,7 @@ export function prefixPanel(state: PrefixPanelState, ownerId: string): Container
 		id: PREFIX_PANEL_ID,
 		ownerId,
 		category: "settings",
-		title: "⌨️ Text command prefix",
+		title: `${plainIcon("settings")} Text command prefix`,
 		status: state.isEnabled
 			? `Members can run commands with \`${state.prefix}help\` as well as \`/help\`.`
 			: "Text commands are off here. Slash commands still work.",

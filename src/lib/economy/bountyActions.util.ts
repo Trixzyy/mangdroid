@@ -7,6 +7,7 @@ import {
 import { BOUNTIES } from "@config/constants";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
+import { animatedIcon, icon, iconData, plainIcon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { type BountyRecord, type RaidOutcome } from "@database/models/bounty.schema";
 import {
@@ -46,7 +47,7 @@ import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
 import { netWorthOf } from "@lib/economy/quests.util";
 import { findShopItem } from "@lib/economy/shop.util";
-import { discordTime, formatDuration, formatNumber } from "@lib/format/format.util";
+import { discordTime, formatDuration, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 
 export const VAULT_LOCK_ID = "vault_lock";
 
@@ -103,18 +104,18 @@ export async function placeBounty(place: {
 	const { guildId, posterId, targetId, amount } = place;
 	if (posterId === targetId) throw new UserFacingError("You cannot put a bounty on yourself.");
 	if (amount < BOUNTIES.minAmount) {
-		throw new UserFacingError(`A bounty starts at **${formatNumber(BOUNTIES.minAmount)}**.`);
+		throw new UserFacingError(`A bounty starts at ${formatMesos(BOUNTIES.minAmount, { bold: true })}.`);
 	}
 
 	const target = await findAccount(guildId, targetId);
 	if (target === null || netWorthOf(target) < BOUNTIES.minTargetWorth) {
 		throw new UserFacingError(
-			`Only members worth at least **${formatNumber(BOUNTIES.minTargetWorth)}** can have a bounty on them.`,
+			`Only members worth at least ${formatMesos(BOUNTIES.minTargetWorth, { bold: true })} can have a bounty on them.`,
 		);
 	}
 
 	if ((await debitWallet(guildId, posterId, amount)) === null) {
-		throw new UserFacingError(`You need **${formatNumber(amount)}** in your wallet to post that.`);
+		throw new UserFacingError(`You need ${formatMesos(amount, { bold: true })} in your wallet to post that.`);
 	}
 
 	const record = await addToBounty(guildId, targetId, posterId, amount);
@@ -128,9 +129,9 @@ export async function placeBounty(place: {
 /** The direct message a target gets, which never says who posted. */
 export function bountyNotice(serverName: string, amount: number, pot: number): string {
 	return (
-		`💀 Somebody has put a bounty of **${formatNumber(amount)}** on you in **${serverName}**. ` +
-		`The pot on you is now **${formatNumber(pot)}**.\n` +
-		"A crew can raid your bank once a day. A 🛡️ **Vault Lock** from the shop blocks one raid if you press it in time."
+		`${icon("target")} Somebody has put a bounty of ${formatMesos(amount, { bold: true })} on you in **${serverName}**. ` +
+		`The pot on you is now ${formatMesos(pot, { bold: true })}.\n` +
+		`A crew can raid your bank once a day. A ${icon("shield")} **Vault Lock** from the shop blocks one raid if you press it in time.`
 	);
 }
 
@@ -144,22 +145,22 @@ export function bountyBoard(records: readonly BountyRecord[], now: number = Date
 				: raidableAt(record.lastRaidAt) > now
 					? `can be raided ${discordTime(raidableAt(record.lastRaidAt), "R")}`
 					: "can be raided now";
-		return `**${String(index + 1)}.** <@${record.targetId}> · **${formatNumber(pot)}** · ${when}`;
+		return `**${String(index + 1)}.** <@${record.targetId}> · ${formatMesos(pot, { bold: true })} · ${when}`;
 	});
 	return embed({
 		category: "economy",
-		title: "💀 Bounties",
+		title: `${plainIcon("target")} Bounties`,
 		description:
 			lines.length > 0
 				? `${lines.join("\n")}\n-# \`/bounty raid\` opens a crew against one of them.`
 				: "Nobody is wanted right now. `/bounty place` puts money on somebody worth at least " +
-					`**${formatNumber(BOUNTIES.minTargetWorth)}**.`,
+					`${formatMesos(BOUNTIES.minTargetWorth, { bold: true })}.`,
 	});
 }
 
 function crewFields(view: RaidView): Field[] {
 	return [
-		{ name: "Pot", value: `**${formatNumber(view.pot)}**`, inline: true },
+		{ name: "Pot", value: `${formatMesos(view.pot, { bold: true })}`, inline: true },
 		{ name: "Crew", value: `${String(view.crew.length)} of ${String(BOUNTIES.maxCrew)}`, inline: true },
 		{ name: "Needs", value: `At least ${String(BOUNTIES.minCrew)}`, inline: true },
 		{ name: "In the crew", value: view.crew.map(({ userId }) => `<@${userId}>`).join(", ") || "Nobody" },
@@ -173,10 +174,10 @@ export function raidForming(view: RaidView): RaidPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: "💀 A raid is forming",
+				title: `${plainIcon("target")} A raid is forming`,
 				description:
 					`<@${leaderId}> is going after <@${targetId}>'s bank. It starts ${discordTime(view.startsAt, "R")}, or when they press **Start now**.\n` +
-					`<@${targetId}>, a 🛡️ **Vault Lock** stops it if you press it before then.\n` +
+					`<@${targetId}>, a ${icon("shield")} **Vault Lock** stops it if you press it before then.\n` +
 					`-# Joining holds ${String(BOUNTIES.stakeShare * 100)}% of your wallet (at least ${formatNumber(BOUNTIES.minStake)}). Lose and it goes to the target.`,
 				fields: crewFields(view),
 			}),
@@ -191,7 +192,7 @@ export function raidForming(view: RaidView): RaidPost {
 				button({
 					id: customId(BOUNTY_ID, "lock", guildId, targetId),
 					label: "Use a Vault Lock",
-					emoji: "🛡️",
+					emoji: iconData("shield"),
 					style: ButtonStyle.Danger,
 				}),
 				button({
@@ -211,7 +212,14 @@ export function raidForming(view: RaidView): RaidPost {
 
 function raidClosed(view: RaidView, outcome: string): RaidPost {
 	return {
-		embeds: [embed({ category: "economy", title: "💀 Raid", description: outcome, fields: crewFields(view) })],
+		embeds: [
+			embed({
+				category: "economy",
+				title: `${plainIcon("target")} Raid`,
+				description: outcome,
+				fields: crewFields(view),
+			}),
+		],
 		components: [],
 	};
 }
@@ -249,7 +257,7 @@ export async function beginRaid(start: {
 	const leader = await findAccount(guildId, leaderId);
 	const stake = raidStake(leader?.wallet ?? 0);
 	if ((leader?.wallet ?? 0) < stake) {
-		throw new UserFacingError(`You need at least **${formatNumber(stake)}** in your wallet to lead a raid.`);
+		throw new UserFacingError(`You need at least ${formatMesos(stake, { bold: true })} in your wallet to lead a raid.`);
 	}
 
 	const record = await openRaid(
@@ -263,7 +271,7 @@ export async function beginRaid(start: {
 
 	if ((await debitWallet(guildId, leaderId, stake)) === null) {
 		await undoRaid(guildId, targetId, leaderId);
-		throw new UserFacingError(`You need at least **${formatNumber(stake)}** in your wallet to lead a raid.`);
+		throw new UserFacingError(`You need at least ${formatMesos(stake, { bold: true })} in your wallet to lead a raid.`);
 	}
 	return record;
 }
@@ -302,7 +310,7 @@ export async function joinRaidAs(guildId: string, targetId: string, userId: stri
 export function raidJoinAnswer(outcome: RaidJoin): string {
 	switch (outcome.kind) {
 		case "joined":
-			return `You are in the crew. **${formatNumber(outcome.stake)}** is held from your wallet until the raid plays. You get it back if you win or it is called off.`;
+			return `You are in the crew. ${formatMesos(outcome.stake, { bold: true })} is held from your wallet until the raid plays. You get it back if you win or it is called off.`;
 		case "already":
 			return "You are already in this crew.";
 		case "full":
@@ -314,7 +322,7 @@ export function raidJoinAnswer(outcome: RaidJoin): string {
 		case "poster":
 			return "You put money on them, so you cannot raid them as well.";
 		case "broke":
-			return `You need at least **${formatNumber(outcome.stake)}** in your wallet to join.`;
+			return `You need at least ${formatMesos(outcome.stake, { bold: true })} in your wallet to join.`;
 	}
 }
 
@@ -411,13 +419,17 @@ function resultPost(view: RaidView, result: RaidResult): RaidPost {
 	const target = `<@${view.targetId}>`;
 	const shapes: Record<RaidOutcome, { title: string; description: string; fields: Field[] }> = {
 		won: {
-			title: "💰 The raid succeeded",
-			description: `The crew cracked ${target}'s vault for **${formatNumber(result.take)}** and collected the pot of **${formatNumber(view.pot)}**.`,
-			fields: [{ name: "Each member gets", value: `**${formatNumber(result.share)}**`, inline: true }, ...odds, crew],
+			title: `${plainIcon("moneybag")} The raid succeeded`,
+			description: `${animatedIcon("mesos")} The crew cracked ${target}'s vault for **${mesosText(result.take)}** and collected the pot of ${formatMesos(view.pot, { bold: true })}.`,
+			fields: [
+				{ name: "Each member gets", value: `${formatMesos(result.share, { bold: true })}`, inline: true },
+				...odds,
+				crew,
+			],
 		},
 		lost: {
-			title: "🚨 The raid failed",
-			description: `${target}'s vault held. The crew's stakes, **${formatNumber(result.stakes)}** in all, went to ${target}.`,
+			title: `${plainIcon("alarm")} The raid failed`,
+			description: `${target}'s vault held. The crew's stakes, ${formatMesos(result.stakes, { bold: true })} in all, went to ${target}.`,
 			fields: [
 				{ name: "Pot", value: `Back to whoever posted it, less ${String(BOUNTIES.refundFee * 100)}%`, inline: true },
 				...odds,
@@ -425,12 +437,12 @@ function resultPost(view: RaidView, result: RaidResult): RaidPost {
 			],
 		},
 		locked: {
-			title: "🛡️ Vault Lock",
+			title: `${plainIcon("shield")} Vault Lock`,
 			description: `${target} locked their vault in time. Every stake is back, and the bounty stays on them.`,
 			fields: [crew],
 		},
 		calledOff: {
-			title: "💀 Raid called off",
+			title: `${plainIcon("target")} Raid called off`,
 			description: "Every stake is back, and the bounty stays where it was.",
 			fields: [crew],
 		},

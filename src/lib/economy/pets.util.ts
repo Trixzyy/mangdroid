@@ -109,7 +109,7 @@ export const PETS_BY_RARITY: Record<Lowercase<PetRarity>, readonly PetSpecies[]>
 		species({
 			id: "gecko",
 			name: "Kobold",
-			description: "A small scaly tinkerer who loves hoarding coins",
+			description: "A small scaly tinkerer who loves hoarding mesos",
 			price: 15_000,
 			emoji: "🦎",
 			allowance: 0,

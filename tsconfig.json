@@ -63,6 +63,7 @@
 		"./shared/src/**/*.ts",
 		"tests/**/*.ts",
 		"scripts/**/*.ts",
+		"assets/emoji/src/**/*.ts",
 		"*.config.ts",
 		"shared/*.config.ts"
 	],

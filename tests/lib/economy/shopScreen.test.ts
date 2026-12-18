@@ -200,7 +200,7 @@ describe("pet rarity colours", () => {
 		expect(buys.length).toBeGreaterThan(0);
 		expect(buys.every((entry) => entry.style === ButtonStyle.Primary)).toBe(true);
 		const tabs = buttonsOf(rare).filter((entry) => entry.label === "Legendary");
-		expect(tabs[0]).toMatchObject({ style: ButtonStyle.Danger, emoji: { name: "✨" } });
+		expect(tabs[0]).toMatchObject({ style: ButtonStyle.Danger, emoji: { name: "⭐" } });
 	});
 
 	it("leaves everything that is not a pet green", () => {

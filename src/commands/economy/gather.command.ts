@@ -5,7 +5,7 @@ import { getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { type Activity, bagScreen, gather, gatherText, scoutScreen, sellBag, startScout } from "@lib/economy";
-import { discordTime, formatNumber } from "@lib/format";
+import { discordTime, formatMesos, formatNumber } from "@lib/format";
 
 const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
@@ -89,7 +89,7 @@ export default defineCommand({
 							description:
 								sold === 0
 									? "Your bag is empty. `/gather fish` and `/gather hunt` fill it."
-									: `You sold **${formatNumber(sold)}** catch${sold === 1 ? "" : "es"} for **${formatNumber(coins)}**.`,
+									: `You sold **${formatNumber(sold)}** catch${sold === 1 ? "" : "es"} for ${formatMesos(coins, { bold: true })}.`,
 						}),
 					],
 				});

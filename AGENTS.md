@@ -303,7 +303,8 @@ union type, so a mistyped category is a **compile error**. Adding a category the
 | Translate a command's menu text            | `assets/locales/commands/<lang>.json`, after `npm run i18n:commands`                |
 | Change a refusal every command shares      | `src/config/replies.ts`, in all eight languages at once                             |
 | Add or change a help article               | `assets/support/*.md` — the suite checks it against the real bot                    |
-| Change a colour or emoji                   | `src/config/theme.ts`                                                               |
+| Change a colour                            | `src/config/theme.ts`                                                               |
+| Add or change an icon (emoji)              | `src/config/icons.ts` + `assets/emoji/` — see its README                            |
 | Add a scheduled job                        | `src/jobs/*.util.ts` + `events/ready/scheduleJobs.event.ts`                         |
 | Change what the status page checks         | `src/lib/bot/status.util.ts`, thresholds in `shared/src/status.ts`                  |
 | Change how the owners' notifications work  | `src/lib/notices/` — `/bot-notifications`, the hint and the web share it            |
@@ -775,6 +776,18 @@ Gotchas found the hard way:
 
 Embeds are still correct for one-shot results — `/beg`, `/rob`, `/work` — where buttons would add noise. Do not
 convert something just to convert it.
+
+### Icons, never a typed emoji
+
+Every symbol the bot shows is one of its own icons, uploaded to the application as `md_<icon>` by `npm run emoji:sync`
+(see [`assets/emoji/README.md`](assets/emoji/README.md)) and found by name when the bot starts, so no emoji ID is
+written anywhere. `src/core/emoji.ts` is the only way to one: `icon(name)` in message text, `iconData(name)` on a
+button or select option, `animatedIcon(name)` only for a reward moment, and `plainIcon(name)` — the Unicode stand-in —
+where Discord draws no custom emoji: embed titles, authors and footers, field names, labels, placeholders, form
+titles, autocomplete choices and command descriptions. **Never call one at module load**: a table of icons holds the
+`IconName` and calls `icon()` where it is drawn, because the bot learns its emojis after every module has loaded.
+`theme.emoji` and `theme.plainEmoji` are the same lookups by the older names. Money is written with `formatMesos` or
+`mesosText` from `@lib/format`, never "coins"; stored fields keep their old names.
 
 ---
 

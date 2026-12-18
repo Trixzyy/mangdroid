@@ -40,7 +40,7 @@ export default defineCommand({
 			embeds: [
 				actionEmbed({
 					action: "Timeout removed",
-					emoji: theme.emoji.success,
+					emoji: theme.plainEmoji.success,
 					guild,
 					target,
 					moderator: interaction.user,

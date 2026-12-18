@@ -66,7 +66,7 @@ function failureEmbed(message: string, title?: string): EmbedBuilder {
 	const built = new EmbedBuilder().setColor(theme.colours.error);
 	return title === undefined
 		? built.setDescription(`${theme.emoji.error} ${message}`)
-		: built.setTitle(`${theme.emoji.error} ${title}`).setDescription(message);
+		: built.setTitle(`${theme.plainEmoji.error} ${title}`).setDescription(message);
 }
 
 /** Why a failure was Discord's side and not a bug: an interaction that expired or was answered, or Discord erroring. */
@@ -255,7 +255,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 	return embed({
 		colour: theme.colours.error,
 		author: logAuthor(user),
-		title: `${theme.emoji.error} ${title}`,
+		title: `${theme.plainEmoji.error} ${title}`,
 		description: `**${error.name}:** ${error.message.slice(0, 500)}`,
 		fields,
 		thumbnail: user.avatarUrl,

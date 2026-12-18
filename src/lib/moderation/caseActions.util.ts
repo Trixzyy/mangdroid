@@ -70,7 +70,7 @@ function toModCase(stored: StoredCase): ModCase {
 export function caseEmbed(modCase: ModCase): EmbedBuilder {
 	return embed({
 		category: "moderation",
-		title: `${theme.emoji.moderation} ${modCase.number === null ? "Earlier warning" : `Case ${String(modCase.number)}`} · ${CASE_ACTION_LABELS[modCase.action]}`,
+		title: `${theme.plainEmoji.moderation} ${modCase.number === null ? "Earlier warning" : `Case ${String(modCase.number)}`} · ${CASE_ACTION_LABELS[modCase.action]}`,
 		fields: [
 			{ name: "Member", value: `<@${modCase.userId}> · ${modCase.username} (\`${modCase.userId}\`)`, inline: false },
 			{

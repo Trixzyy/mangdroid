@@ -1,6 +1,7 @@
 import { BOUNTIES } from "@config/constants";
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { listBounties, setRaidMessage } from "@database/repositories/bountyRepository";
 import { reply, successEmbed } from "@lib/discord";
@@ -60,7 +61,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`💀 You added **${formatNumber(amount)}** to the bounty on <@${target.id}>. The pot is now **${formatNumber(record.pot)}**.\n` +
+							`${icon("target")} You added **${formatNumber(amount)}** to the bounty on <@${target.id}>. The pot is now **${formatNumber(record.pot)}**.\n` +
 								"They have been told there is a bounty on them, but not by whom. You cannot join a raid on them yourself.",
 						),
 					],

@@ -4,6 +4,7 @@ import { theme } from "@config/theme";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, type Subcommand, subcommandsOf } from "@core/command";
+import { plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { durationIn, eitherOf, permissionList, readerLanguage, say } from "@core/language";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
@@ -151,7 +152,7 @@ function blacklistRefusal(
 	const bot = botName();
 
 	return {
-		title: `🚫 ${say(language, "blockedTitle", { bot })}`,
+		title: `${plainIcon("cross")} ${say(language, "blockedTitle", { bot })}`,
 		message: say(language, "blocked", { bot }),
 		fields: [
 			{
@@ -246,7 +247,7 @@ async function checkSwitchedOff(name: string, guildId: string | null, language: 
 
 	if ((await disabledGlobally()).includes(name)) {
 		return refused("off_everywhere", {
-			title: `${theme.emoji.maintenance} ${say(language, "maintenanceTitle")}`,
+			title: `${theme.plainEmoji.maintenance} ${say(language, "maintenanceTitle")}`,
 			message: say(language, "maintenance", { name }),
 		});
 	}

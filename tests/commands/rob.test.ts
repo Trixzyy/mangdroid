@@ -62,10 +62,10 @@ describe("/rob", () => {
 		const built = await robbed();
 
 		expect(built.title).toBe("💰 You robbed Bob");
-		expect(built.description).toBe("**Bob** lost **1,000**.");
+		expect(built.description).toBe("**Bob** lost **🪙 1,000 mesos**.");
 		expect(fields(built).Target).toContain("<@300000000000000003>");
-		expect(fields(built).Result).toBe("+1,000");
-		expect(fields(built)["Your wallet"]).toBe("2,000");
+		expect(fields(built).Result).toBe("+🪙 1,000 mesos");
+		expect(fields(built)["Your wallet"]).toBe("🪙 2,000 mesos");
 		expect(built.thumbnail?.url).toBe("https://cdn.discord/avatar.png");
 		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 1_000);
 	});
@@ -76,7 +76,7 @@ describe("/rob", () => {
 		const built = await robbed();
 
 		expect(built.title).toBe("🚨 Your robbery of Bob failed");
-		expect(fields(built).Result).toBe("−100 to Bob");
+		expect(fields(built).Result).toBe("−🪙 100 mesos to Bob");
 		expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 100);
 	});
 

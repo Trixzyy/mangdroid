@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { type StoredReminder } from "@database/repositories/reminderRepository";
 import { button, navRow, row } from "@lib/discord/components.util";
 import { container, containerMessage, sectionWithButton, text, withoutPings } from "@lib/discord/containers.util";
@@ -35,7 +36,7 @@ export function reminderConfirm(
 	const due = reminder.dueAt;
 	const parts: ContainerPart[] = [
 		text(
-			`## ⏰ Reminder set\nI will remind you ${discordTime(due, "R")} (${discordTime(due, "f")}), ${whereLine(reminder)}.`,
+			`## ${icon("clock")} Reminder set\nI will remind you ${discordTime(due, "R")} (${discordTime(due, "f")}), ${whereLine(reminder)}.`,
 		),
 		text(blockquote(reminder.text)),
 	];
@@ -66,7 +67,10 @@ export function reminderCancelled(
 ): ContainerMessage & { allowedMentions: { parse: [] } } {
 	return withoutPings(
 		containerMessage(
-			container({ category: "community", parts: [text(`## ⏰ Reminder cancelled\n${blockquote(reminder.text)}`)] }),
+			container({
+				category: "community",
+				parts: [text(`## ${icon("clock")} Reminder cancelled\n${blockquote(reminder.text)}`)],
+			}),
 		),
 	);
 }
@@ -86,7 +90,7 @@ export function reminderList(
 	const shown = Math.min(Math.max(0, page), pages - 1);
 	const parts: ContainerPart[] = [
 		text(
-			`## ⏰ Your reminders\n${
+			`## ${icon("clock")} Your reminders\n${
 				reminders.length === 0
 					? "None. Set one with `/remind me`, such as `/remind me in:2h about:check the oven`."
 					: `${String(reminders.length)} of ${String(REMINDER_LIMITS.maxActive)}, soonest first.`
@@ -115,8 +119,8 @@ export function deliveredText(reminder: StoredReminder, where: "channel" | "dm")
 	const set = discordTime(reminder.createdAt, "R");
 	const lines = [
 		where === "channel"
-			? `⏰ <@${reminder.userId}>, you asked me to remind you ${set}:`
-			: `⏰ You asked me to remind you ${set}:`,
+			? `${icon("clock")} <@${reminder.userId}>, you asked me to remind you ${set}:`
+			: `${icon("clock")} You asked me to remind you ${set}:`,
 		blockquote(reminder.text),
 	];
 

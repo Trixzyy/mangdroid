@@ -7,6 +7,7 @@ export * from "./checks";
 export * from "./client";
 export * from "./command";
 export * from "./commandLocales";
+export * from "./emoji";
 export * from "./contextMenu";
 export * from "./errors";
 export * from "./event";

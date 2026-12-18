@@ -1,4 +1,5 @@
 import { QUESTS } from "@config/constants";
+import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { toolFor } from "@lib/economy/gathering.util";
 
@@ -203,5 +204,5 @@ export function prestigeShare(level: number | undefined): number {
 /** The badge beside a prestiged name; nothing before the first. */
 export function prestigeBadge(level: number | undefined): string {
 	const held = Math.min(Math.max(0, level ?? 0), QUESTS.prestigeMax);
-	return held === 0 ? "" : `⭐${held > 1 ? String(held) : ""}`;
+	return held === 0 ? "" : `${icon("star")}${held > 1 ? String(held) : ""}`;
 }

@@ -1,9 +1,10 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { plainIcon } from "@core/emoji";
 import { option, row, select } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { TUNING_PANEL_ID } from "@lib/economy/economy.constants";
-import { formatDurationLong, formatNumber } from "@lib/format/format.util";
+import { formatDurationLong, formatMesos } from "@lib/format/format.util";
 import { settingsScreen } from "@lib/settings/settingsScreen.util";
 import { type ServerTuning, TUNING_RATES, XP_COOLDOWN_SECONDS } from "@testify/shared";
 
@@ -43,13 +44,13 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 		id: TUNING_PANEL_ID,
 		ownerId,
 		category: "economy",
-		title: "⚙️ Economy and XP rates",
+		title: `${plainIcon("settings")} Economy and XP rates`,
 		status: "How this server's money and XP differ from the bot's own numbers.",
 		...(note !== undefined ? { note } : {}),
 		rows: [
 			{
 				label: "New accounts start with",
-				value: formatNumber(tuning.startingWallet),
+				value: formatMesos(tuning.startingWallet),
 				action: { action: "wallet", label: "Change", style: ButtonStyle.Secondary },
 			},
 			{

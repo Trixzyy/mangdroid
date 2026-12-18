@@ -62,7 +62,7 @@ export default defineCommand({
 					target,
 					dmEmbed({
 						action: `temporarily banned from ${guild.name}`,
-						emoji: theme.emoji.moderation,
+						emoji: theme.plainEmoji.moderation,
 						guild,
 						moderator: interaction.user,
 						reason,
@@ -93,7 +93,7 @@ export default defineCommand({
 					embeds: [
 						actionEmbed({
 							action: "User softbanned",
-							emoji: theme.emoji.moderation,
+							emoji: theme.plainEmoji.moderation,
 							guild,
 							target,
 							moderator: interaction.user,

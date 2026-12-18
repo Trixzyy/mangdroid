@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { LEVELLING } from "@config/constants";
-import { theme } from "@config/theme";
+import { animatedIcon } from "@core/emoji";
 import { type LevelReward, type LevelSettings, type XpBoost } from "@database/models/levelling.schema";
 import { type LevelConfig } from "@lib/levelling/levelling.types";
 import { LEVEL_LIMITS } from "@testify/shared";
@@ -162,7 +162,7 @@ const CONGRATULATIONS = [
 
 export function levelUpMessage(userId: string, level: number): string {
 	const template = CONGRATULATIONS[randomInt(CONGRATULATIONS.length)]!;
-	return `${theme.emoji.confetti} ${template.replace("{user}", `<@${userId}>`).replace("{level}", String(level))}`;
+	return `${animatedIcon("levelup")} ${template.replace("{user}", `<@${userId}>`).replace("{level}", String(level))}`;
 }
 
 /** Muted voice members receive XP on alternate runs, averaging exactly half a 3 XP minute. */

@@ -1,0 +1,989 @@
+[
+	{
+		"name": "md_check",
+		"file": "md_check.png",
+		"animated": false,
+		"meaning": "Success, done, accepted",
+		"colour": "green",
+		"usedBy": [
+			"src/commands/info/permissions.command.ts",
+			"src/commands/moderation/unban.command.ts",
+			"src/commands/moderation/unmute.command.ts",
+			"src/lib/account/erasePanel.util.ts",
+			"src/lib/antiNuke/antiNukeActions.util.ts",
+			"src/lib/appeals/appealPanel.util.ts",
+			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/bot/commandLog.util.ts",
+			"src/lib/discord/embeds.util.ts",
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/inventoryScreen.util.ts",
+			"src/lib/economy/moneyPanel.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/ideas/ideaPanel.util.ts",
+			"src/lib/moderation/auditPanel.util.ts",
+			"src/lib/moderation/sanctions.util.ts",
+			"src/lib/music/musicSystemPanel.util.ts",
+			"src/lib/notices/noticePanel.util.ts",
+			"src/lib/staff/staffRequestPost.util.ts",
+			"src/lib/tickets/ticketFlow.util.ts"
+		]
+	},
+	{
+		"name": "md_cross",
+		"file": "md_cross.png",
+		"animated": false,
+		"meaning": "Error, refused, closed",
+		"colour": "red",
+		"usedBy": [
+			"src/commands/info/permissions.command.ts",
+			"src/core/checks.ts",
+			"src/core/errors.ts",
+			"src/lib/antiNuke/healthPanel.util.ts",
+			"src/lib/appeals/appealPanel.util.ts",
+			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/bot/commandLog.util.ts",
+			"src/lib/discord/embeds.util.ts",
+			"src/lib/ideas/ideaPanel.util.ts",
+			"src/lib/music/musicSystemPanel.util.ts",
+			"src/lib/staff/staffLimits.util.ts",
+			"src/lib/staff/staffPanel.util.ts",
+			"src/lib/staff/staffRequestPost.util.ts",
+			"src/lib/tickets/ticketFlow.util.ts"
+		]
+	},
+	{
+		"name": "md_warning",
+		"file": "md_warning.png",
+		"animated": false,
+		"meaning": "Warning, something to fix",
+		"colour": "amber",
+		"usedBy": [
+			"src/api/routes/guildBackup.ts",
+			"src/lib/account/erasePanel.util.ts",
+			"src/lib/antiNuke/antiNukeActions.util.ts",
+			"src/lib/antiNuke/antiNukePanel.util.ts",
+			"src/lib/antiNuke/healthPanel.util.ts",
+			"src/lib/appeals/appealPanel.util.ts",
+			"src/lib/birthdays/birthdayPanel.util.ts",
+			"src/lib/discord/embeds.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/ideas/ideaPanel.util.ts",
+			"src/lib/invites/invitePanel.util.ts",
+			"src/lib/moderation/auditPanel.util.ts",
+			"src/lib/moderation/warnActions.util.ts",
+			"src/lib/moderation/warnLadderPanel.util.ts",
+			"src/lib/modmail/modmailActions.util.ts",
+			"src/lib/modmail/modmailPanel.util.ts",
+			"src/lib/music/musicBinaries.util.ts",
+			"src/lib/notices/noticePanel.util.ts",
+			"src/lib/raid/raidActions.util.ts",
+			"src/lib/raid/raidPanel.util.ts",
+			"src/lib/roles/roleMenuPanel.util.ts",
+			"src/lib/scheduledMessages/scheduledMessagePanel.util.ts",
+			"src/lib/settings/autoRolePanel.util.ts",
+			"src/lib/settings/verifyPanel.util.ts",
+			"src/lib/staff/staffPanel.util.ts",
+			"src/lib/staff/staffRequestPost.util.ts",
+			"src/lib/starboard/starboardPanel.util.ts",
+			"src/lib/tempVoice/tempVoicePanel.util.ts",
+			"src/lib/welcome/goodbyePanel.util.ts",
+			"src/lib/wordFilter/wordFilterActions.util.ts",
+			"src/lib/wordFilter/wordFilterPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_info",
+		"file": "md_info.png",
+		"animated": false,
+		"meaning": "Information",
+		"colour": "blue",
+		"usedBy": []
+	},
+	{
+		"name": "md_sort",
+		"file": "md_sort.png",
+		"animated": false,
+		"meaning": "Sorting and ordering",
+		"colour": "grey",
+		"usedBy": []
+	},
+	{
+		"name": "md_first",
+		"file": "md_first.png",
+		"animated": false,
+		"meaning": "First page, previous track",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/discord/components.util.ts",
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_previous",
+		"file": "md_previous.png",
+		"animated": false,
+		"meaning": "Previous page, back",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/discord/components.util.ts",
+			"src/lib/economy/moneyPanel.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/info/helpPages.util.ts"
+		]
+	},
+	{
+		"name": "md_next",
+		"file": "md_next.png",
+		"animated": false,
+		"meaning": "Next page",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/discord/components.util.ts",
+			"src/lib/info/helpPages.util.ts"
+		]
+	},
+	{
+		"name": "md_last",
+		"file": "md_last.png",
+		"animated": false,
+		"meaning": "Last page, skip track",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/discord/components.util.ts",
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_plus",
+		"file": "md_plus.png",
+		"animated": false,
+		"meaning": "Add, joined",
+		"colour": "green",
+		"usedBy": [
+			"src/lib/autoResponders/autoResponderPanel.util.ts",
+			"src/lib/bot/guildLifecycle.util.ts",
+			"src/lib/moderation/warnLadderPanel.util.ts",
+			"src/lib/music/musicPanel.util.ts",
+			"src/lib/roles/roleMenuPanel.util.ts",
+			"src/lib/tickets/ticketFlow.util.ts"
+		]
+	},
+	{
+		"name": "md_minus",
+		"file": "md_minus.png",
+		"animated": false,
+		"meaning": "Remove, left",
+		"colour": "red",
+		"usedBy": [
+			"src/lib/bot/guildLifecycle.util.ts"
+		]
+	},
+	{
+		"name": "md_lock",
+		"file": "md_lock.png",
+		"animated": false,
+		"meaning": "Locked, closed",
+		"colour": "grey",
+		"usedBy": [
+			"src/commands/economy/rob.command.ts",
+			"src/commands/info/serverInfo.command.ts",
+			"src/commands/moderation/lock.command.ts",
+			"src/commands/moderation/modmail.command.ts",
+			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/modmail/modmailActions.util.ts",
+			"src/lib/tickets/ticketFlow.util.ts"
+		]
+	},
+	{
+		"name": "md_unlock",
+		"file": "md_unlock.png",
+		"animated": false,
+		"meaning": "Unlocked, verification",
+		"colour": "grey",
+		"usedBy": [
+			"src/commands/moderation/unlock.command.ts",
+			"src/lib/settings/verifyActions.util.ts",
+			"src/lib/tickets/ticketFlow.util.ts"
+		]
+	},
+	{
+		"name": "md_mango",
+		"file": "md_mango.png",
+		"animated": false,
+		"meaning": "The brand, celebrations and confetti",
+		"colour": "mango",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/commands/economy/work.command.ts",
+			"src/config/theme.ts",
+			"src/jobs/lotteryDraw.util.ts",
+			"src/lib/economy/questScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_mango_anim",
+		"file": "md_mango_anim.gif",
+		"animated": true,
+		"meaning": "The brand, celebrations and confetti",
+		"colour": "mango",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/commands/economy/work.command.ts",
+			"src/config/theme.ts",
+			"src/jobs/lotteryDraw.util.ts",
+			"src/lib/economy/questScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_mesos",
+		"file": "md_mesos.png",
+		"animated": false,
+		"meaning": "The currency, mesos",
+		"colour": "mango",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/commands/economy/beg.command.ts",
+			"src/config/constants.ts",
+			"src/events/message/treasureDrops.event.ts",
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/economyActions.util.ts",
+			"src/lib/economy/heistActions.util.ts",
+			"src/lib/economy/leaderboardActions.util.ts"
+		]
+	},
+	{
+		"name": "md_mesos_anim",
+		"file": "md_mesos_anim.gif",
+		"animated": true,
+		"meaning": "The currency, mesos",
+		"colour": "mango",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/commands/economy/beg.command.ts",
+			"src/config/constants.ts",
+			"src/events/message/treasureDrops.event.ts",
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/economyActions.util.ts",
+			"src/lib/economy/heistActions.util.ts",
+			"src/lib/economy/leaderboardActions.util.ts"
+		]
+	},
+	{
+		"name": "md_wallet",
+		"file": "md_wallet.png",
+		"animated": false,
+		"meaning": "Wallet balance",
+		"colour": "mango",
+		"usedBy": [
+			"src/commands/economy/accountInfo.command.ts",
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/moneyPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_bank",
+		"file": "md_bank.png",
+		"animated": false,
+		"meaning": "Bank balance",
+		"colour": "blue",
+		"usedBy": [
+			"src/commands/economy/accountInfo.command.ts",
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/moneyPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_levelup",
+		"file": "md_levelup.png",
+		"animated": false,
+		"meaning": "Levelling, level up",
+		"colour": "purple",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/config/categories.ts",
+			"src/lib/levelling/levelPanel.util.ts",
+			"src/lib/levelling/levelling.util.ts"
+		]
+	},
+	{
+		"name": "md_levelup_anim",
+		"file": "md_levelup_anim.gif",
+		"animated": true,
+		"meaning": "Levelling, level up",
+		"colour": "purple",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/config/categories.ts",
+			"src/lib/levelling/levelPanel.util.ts",
+			"src/lib/levelling/levelling.util.ts"
+		]
+	},
+	{
+		"name": "md_clipboard",
+		"file": "md_clipboard.png",
+		"animated": false,
+		"meaning": "Logs, lists, quests",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/economy/questActions.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/moderation/auditLog.util.ts",
+			"src/lib/moderation/auditPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_verified",
+		"file": "md_verified.png",
+		"animated": false,
+		"meaning": "Verified",
+		"colour": "cyan",
+		"usedBy": []
+	},
+	{
+		"name": "md_star",
+		"file": "md_star.png",
+		"animated": false,
+		"meaning": "Star, prestige, perks",
+		"colour": "amber",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/buttons/starboardSettings.ts",
+			"src/commands/community/starboard.command.ts",
+			"src/commands/economy/work.command.ts",
+			"src/commands/info/serverInfo.command.ts",
+			"src/commands/moderation/add.command.ts",
+			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/quests.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/starboard/starboardActions.util.ts",
+			"src/lib/starboard/starboardPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_star_anim",
+		"file": "md_star_anim.gif",
+		"animated": true,
+		"meaning": "Star, prestige, perks",
+		"colour": "amber",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/buttons/starboardSettings.ts",
+			"src/commands/community/starboard.command.ts",
+			"src/commands/economy/work.command.ts",
+			"src/commands/info/serverInfo.command.ts",
+			"src/commands/moderation/add.command.ts",
+			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/quests.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/starboard/starboardActions.util.ts",
+			"src/lib/starboard/starboardPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_mail",
+		"file": "md_mail.png",
+		"animated": false,
+		"meaning": "Mail, messages, invites",
+		"colour": "blue",
+		"usedBy": [
+			"src/buttons/modmail.ts",
+			"src/commands/community/invites.command.ts",
+			"src/lib/bot/dmLog.util.ts",
+			"src/lib/invites/invitePanel.util.ts",
+			"src/lib/invites/inviteTracker.util.ts",
+			"src/lib/modmail/modmailActions.util.ts",
+			"src/lib/modmail/modmailPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_trophy",
+		"file": "md_trophy.png",
+		"animated": false,
+		"meaning": "Achievements, winners",
+		"colour": "amber",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/commands/economy/quests.command.ts",
+			"src/lib/economy/questActions.util.ts",
+			"src/lib/economy/questScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_trophy_anim",
+		"file": "md_trophy_anim.gif",
+		"animated": true,
+		"meaning": "Achievements, winners",
+		"colour": "amber",
+		"usedBy": [
+			"src/buttons/quests.ts",
+			"src/commands/economy/quests.command.ts",
+			"src/lib/economy/questActions.util.ts",
+			"src/lib/economy/questScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_clock",
+		"file": "md_clock.png",
+		"animated": false,
+		"meaning": "Time, reminders, waiting",
+		"colour": "grey",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/lib/afk/afk.util.ts",
+			"src/lib/appeals/appealPanel.util.ts",
+			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/ideas/ideaPanel.util.ts",
+			"src/lib/notices/noticePanel.util.ts",
+			"src/lib/reminders/reminderPanel.util.ts",
+			"src/lib/scheduledMessages/scheduledMessagePanel.util.ts",
+			"src/lib/staff/staffRequestPost.util.ts"
+		]
+	},
+	{
+		"name": "md_community",
+		"file": "md_community.png",
+		"animated": false,
+		"meaning": "Community, people, welcome",
+		"colour": "green",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/config/categories.ts",
+			"src/lib/afk/afk.util.ts",
+			"src/lib/music/musicPanel.util.ts",
+			"src/lib/music/musicSystemPanel.util.ts",
+			"src/lib/settings/voiceStatsPanel.util.ts",
+			"src/lib/welcome/goodbyePanel.util.ts",
+			"src/lib/welcome/welcomePanel.util.ts"
+		]
+	},
+	{
+		"name": "md_moneybag",
+		"file": "md_moneybag.png",
+		"animated": false,
+		"meaning": "The economy",
+		"colour": "mango",
+		"usedBy": [
+			"src/buttons/gather.ts",
+			"src/commands/economy/rob.command.ts",
+			"src/commands/economy/work.command.ts",
+			"src/config/categories.ts",
+			"src/events/message/treasureDrops.event.ts",
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/gatherScreen.util.ts",
+			"src/lib/economy/heistActions.util.ts",
+			"src/lib/economy/inventoryScreen.util.ts",
+			"src/lib/economy/petCard.util.ts"
+		]
+	},
+	{
+		"name": "md_controller",
+		"file": "md_controller.png",
+		"animated": false,
+		"meaning": "Fun",
+		"colour": "purple",
+		"usedBy": [
+			"src/config/categories.ts"
+		]
+	},
+	{
+		"name": "md_dice",
+		"file": "md_dice.png",
+		"animated": false,
+		"meaning": "Games",
+		"colour": "purple",
+		"usedBy": [
+			"src/config/categories.ts"
+		]
+	},
+	{
+		"name": "md_book",
+		"file": "md_book.png",
+		"animated": false,
+		"meaning": "Information, help, guides",
+		"colour": "blue",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/config/categories.ts",
+			"src/lib/info/helpPages.util.ts",
+			"src/lib/support/supportScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_shield",
+		"file": "md_shield.png",
+		"animated": false,
+		"meaning": "Moderation and protection",
+		"colour": "blue",
+		"usedBy": [
+			"src/buttons/antiNukeUndo.ts",
+			"src/commands/info/serverInfo.command.ts",
+			"src/commands/moderation/ban.command.ts",
+			"src/commands/moderation/kick.command.ts",
+			"src/commands/moderation/softban.command.ts",
+			"src/config/categories.ts",
+			"src/lib/antiNuke/antiNukeActions.util.ts",
+			"src/lib/antiNuke/antiNukePanel.util.ts",
+			"src/lib/antiNuke/healthPanel.util.ts",
+			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/moderation/antiLinkPanel.util.ts",
+			"src/lib/moderation/caseActions.util.ts",
+			"src/lib/moderation/moderationActions.util.ts",
+			"src/lib/moderation/sanctions.util.ts",
+			"src/lib/raid/raidActions.util.ts",
+			"src/lib/raid/raidPanel.util.ts",
+			"src/lib/settings/verifyPanel.util.ts",
+			"src/lib/staff/staffPanel.util.ts",
+			"src/lib/staff/staffRequestPost.util.ts",
+			"src/lib/wordFilter/wordFilterActions.util.ts",
+			"src/lib/wordFilter/wordFilterPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_music",
+		"file": "md_music.png",
+		"animated": false,
+		"meaning": "Music",
+		"colour": "pink",
+		"usedBy": [
+			"src/config/categories.ts",
+			"src/lib/music/musicPanel.util.ts",
+			"src/lib/music/musicSources.util.ts"
+		]
+	},
+	{
+		"name": "md_settings",
+		"file": "md_settings.png",
+		"animated": false,
+		"meaning": "Settings",
+		"colour": "grey",
+		"usedBy": [
+			"src/buttons/treasure.ts",
+			"src/config/categories.ts",
+			"src/lib/bot/ownerAudit.util.ts",
+			"src/lib/economy/tuningPanel.util.ts",
+			"src/lib/info/helpPages.util.ts",
+			"src/lib/music/musicSystemPanel.util.ts",
+			"src/lib/settings/prefixPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_ticket",
+		"file": "md_ticket.png",
+		"animated": false,
+		"meaning": "Tickets, lottery",
+		"colour": "cyan",
+		"usedBy": [
+			"src/commands/tickets/ticket.command.ts",
+			"src/config/categories.ts",
+			"src/jobs/lotteryDraw.util.ts",
+			"src/lib/tickets/ticketActions.util.ts"
+		]
+	},
+	{
+		"name": "md_gift",
+		"file": "md_gift.png",
+		"animated": false,
+		"meaning": "Giveaways, gifts",
+		"colour": "pink",
+		"usedBy": [
+			"src/config/categories.ts",
+			"src/lib/giveaways/giveawayActions.util.ts"
+		]
+	},
+	{
+		"name": "md_gift_anim",
+		"file": "md_gift_anim.gif",
+		"animated": true,
+		"meaning": "Giveaways, gifts",
+		"colour": "pink",
+		"usedBy": [
+			"src/config/categories.ts",
+			"src/lib/giveaways/giveawayActions.util.ts"
+		]
+	},
+	{
+		"name": "md_chat",
+		"file": "md_chat.png",
+		"animated": false,
+		"meaning": "Conversation, feedback",
+		"colour": "cyan",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/config/categories.ts",
+			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/autoResponders/autoResponderPanel.util.ts",
+			"src/lib/info/helpPages.util.ts",
+			"src/lib/support/supportScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_crown",
+		"file": "md_crown.png",
+		"animated": false,
+		"meaning": "The bot's owners",
+		"colour": "amber",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/config/categories.ts"
+		]
+	},
+	{
+		"name": "md_hash",
+		"file": "md_hash.png",
+		"animated": false,
+		"meaning": "Counting",
+		"colour": "purple",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/events/message/counting.event.ts",
+			"src/lib/settings/countingPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_wrench",
+		"file": "md_wrench.png",
+		"animated": false,
+		"meaning": "Maintenance, troubleshooting",
+		"colour": "grey",
+		"usedBy": [
+			"src/core/checks.ts"
+		]
+	},
+	{
+		"name": "md_arrow",
+		"file": "md_arrow.png",
+		"animated": false,
+		"meaning": "A pointer or bullet",
+		"colour": "grey",
+		"usedBy": []
+	},
+	{
+		"name": "md_play",
+		"file": "md_play.png",
+		"animated": false,
+		"meaning": "Play, resume",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_pause",
+		"file": "md_pause.png",
+		"animated": false,
+		"meaning": "Pause, frozen",
+		"colour": "grey",
+		"usedBy": [
+			"src/commands/economy/lottery.command.ts",
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_stop",
+		"file": "md_stop.png",
+		"animated": false,
+		"meaning": "Stop",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_shuffle",
+		"file": "md_shuffle.png",
+		"animated": false,
+		"meaning": "Shuffle",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_refresh",
+		"file": "md_refresh.png",
+		"animated": false,
+		"meaning": "Refresh, repeat",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_volume_down",
+		"file": "md_volume_down.png",
+		"animated": false,
+		"meaning": "Volume down",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/music/musicPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_volume_up",
+		"file": "md_volume_up.png",
+		"animated": false,
+		"meaning": "Volume up, voice",
+		"colour": "grey",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/lib/music/musicPanel.util.ts",
+			"src/lib/tempVoice/tempVoicePanel.util.ts"
+		]
+	},
+	{
+		"name": "md_trash",
+		"file": "md_trash.png",
+		"animated": false,
+		"meaning": "Delete",
+		"colour": "red",
+		"usedBy": [
+			"src/lib/account/erasePanel.util.ts",
+			"src/lib/moderation/warnLadderPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_search",
+		"file": "md_search.png",
+		"animated": false,
+		"meaning": "Search, look closer",
+		"colour": "grey",
+		"usedBy": [
+			"src/commands/info/ask.command.ts",
+			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/economy/gatherScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_megaphone",
+		"file": "md_megaphone.png",
+		"animated": false,
+		"meaning": "Announcements and notices",
+		"colour": "blue",
+		"usedBy": [
+			"src/lib/notices/noticePanel.util.ts"
+		]
+	},
+	{
+		"name": "md_bell",
+		"file": "md_bell.png",
+		"animated": false,
+		"meaning": "Notify again",
+		"colour": "amber",
+		"usedBy": [
+			"src/lib/notices/noticePanel.util.ts"
+		]
+	},
+	{
+		"name": "md_bulb",
+		"file": "md_bulb.png",
+		"animated": false,
+		"meaning": "Ideas and suggestions",
+		"colour": "amber",
+		"usedBy": [
+			"src/commands/developer/suggest.command.ts",
+			"src/lib/ideas/ideaPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_cake",
+		"file": "md_cake.png",
+		"animated": false,
+		"meaning": "Birthdays",
+		"colour": "pink",
+		"usedBy": [
+			"src/commands/community/birthday.command.ts",
+			"src/lib/birthdays/birthdayPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_tag",
+		"file": "md_tag.png",
+		"animated": false,
+		"meaning": "Roles",
+		"colour": "cyan",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/roles/roleMenuPanel.util.ts",
+			"src/lib/settings/autoRolePanel.util.ts"
+		]
+	},
+	{
+		"name": "md_cart",
+		"file": "md_cart.png",
+		"animated": false,
+		"meaning": "The shop",
+		"colour": "mango",
+		"usedBy": [
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/inventoryScreen.util.ts",
+			"src/lib/economy/shopScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_box",
+		"file": "md_box.png",
+		"animated": false,
+		"meaning": "Inventory and bag",
+		"colour": "mango",
+		"usedBy": [
+			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/gatherScreen.util.ts",
+			"src/lib/economy/inventoryScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_chart",
+		"file": "md_chart.png",
+		"animated": false,
+		"meaning": "Statistics",
+		"colour": "blue",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/lib/info/helpPages.util.ts",
+			"src/lib/settings/voiceStatsPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_image",
+		"file": "md_image.png",
+		"animated": false,
+		"meaning": "Pictures and media",
+		"colour": "blue",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/lib/moderation/auditMediaPanel.util.ts",
+			"src/lib/moderation/auditPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_pencil",
+		"file": "md_pencil.png",
+		"animated": false,
+		"meaning": "Forms, applications, editing",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/modmail/modmailPanel.util.ts"
+		]
+	},
+	{
+		"name": "md_alarm",
+		"file": "md_alarm.png",
+		"animated": false,
+		"meaning": "Alarm, a failure to look at now",
+		"colour": "red",
+		"usedBy": [
+			"src/commands/economy/rob.command.ts",
+			"src/lib/antiNuke/antiNukeActions.util.ts",
+			"src/lib/antiNuke/antiNukePanel.util.ts",
+			"src/lib/bot/ownerAudit.util.ts",
+			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/heistActions.util.ts",
+			"src/lib/raid/raidActions.util.ts"
+		]
+	},
+	{
+		"name": "md_target",
+		"file": "md_target.png",
+		"animated": false,
+		"meaning": "Bounties",
+		"colour": "red",
+		"usedBy": [
+			"src/commands/economy/bounty.command.ts",
+			"src/lib/economy/bountyActions.util.ts"
+		]
+	},
+	{
+		"name": "md_on",
+		"file": "md_on.png",
+		"animated": false,
+		"meaning": "Switched on, running",
+		"colour": "green",
+		"usedBy": [
+			"src/commands/economy/lottery.command.ts",
+			"src/commands/settings/automod.command.ts",
+			"src/lib/levelling/levelPanel.util.ts",
+			"src/lib/settings/settingsPanel.util.ts",
+			"src/lib/settings/settingsScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_off",
+		"file": "md_off.png",
+		"animated": false,
+		"meaning": "Switched off, stopped",
+		"colour": "grey",
+		"usedBy": [
+			"src/commands/economy/lottery.command.ts",
+			"src/commands/settings/automod.command.ts",
+			"src/lib/levelling/levelPanel.util.ts",
+			"src/lib/music/musicPanel.util.ts",
+			"src/lib/settings/settingsPanel.util.ts",
+			"src/lib/settings/settingsScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_todo",
+		"file": "md_todo.png",
+		"animated": false,
+		"meaning": "Not done yet",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/economy/questScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_reply",
+		"file": "md_reply.png",
+		"animated": false,
+		"meaning": "Reply, withdrawn",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/bot/dmLog.util.ts"
+		]
+	},
+	{
+		"name": "md_flag",
+		"file": "md_flag.png",
+		"animated": false,
+		"meaning": "Reports and bugs",
+		"colour": "red",
+		"usedBy": [
+			"src/commands/developer/bugReport.command.ts",
+			"src/lib/modmail/messageReport.util.ts"
+		]
+	},
+	{
+		"name": "md_globe",
+		"file": "md_globe.png",
+		"animated": false,
+		"meaning": "Every server",
+		"colour": "blue",
+		"usedBy": [
+			"src/commands/info/serverInfo.command.ts",
+			"src/lib/economy/leaderboardActions.util.ts"
+		]
+	},
+	{
+		"name": "md_home",
+		"file": "md_home.png",
+		"animated": false,
+		"meaning": "This server",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/economy/leaderboardActions.util.ts"
+		]
+	}
+]

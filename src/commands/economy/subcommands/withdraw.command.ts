@@ -4,7 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { requireAccount, withdraw } from "@database/repositories/economyRepository";
 import { reply, successEmbed } from "@lib/discord";
 import { amountPanel } from "@lib/economy";
-import { formatNumber, resolveAmount } from "@lib/format";
+import { formatMesos, resolveAmount } from "@lib/format";
 
 export default defineCommand({
 	name: "withdraw",
@@ -33,7 +33,7 @@ export default defineCommand({
 		await reply(interaction, {
 			embeds: [
 				successEmbed(
-					`Withdrew **${formatNumber(amount)}**.\nWallet: **${formatNumber(updated.wallet)}** • Bank: **${formatNumber(updated.bank)}**`,
+					`Withdrew ${formatMesos(amount, { bold: true })}.\nWallet: ${formatMesos(updated.wallet, { bold: true })} • Bank: ${formatMesos(updated.bank, { bold: true })}`,
 				),
 			],
 		});

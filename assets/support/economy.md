@@ -2,13 +2,13 @@
 id: economy
 title: Getting started with the economy
 topic: community
-keywords: economy, money, coins, cash, balance, wallet, bank, account, start, begin, create account, explainer
+keywords: economy, money, mesos, meso, coins, cash, balance, wallet, bank, account, start, begin, create account, explainer
 questions: How does the economy work? | How do I start the economy? | How do I get money?
 commands: economy, balance, shop, inventory, gather, economy-info
 related: earning-money, bank-and-wallet, shop
 featured: true
 ---
-Each server has its own economy, so money earned in one server stays there.
+Each server has its own economy, counted in **mesos**, so mesos earned in one server stay there.
 
 ### Getting started
 1. Run `/economy create` to open an account. You start with {fact:economy.startingWallet} in your wallet.

@@ -1,6 +1,7 @@
 import { type GiveawaysManager } from "discord-giveaways";
 import { type Guild, type User } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { animatedIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { Giveaway, type GiveawayRecord } from "@database/models/giveaway.schema";
 import { requireSendable } from "@lib/discord/channelPick.util";
@@ -26,7 +27,7 @@ export async function startGiveaway(client: TestifyClient, guild: Guild, draft: 
 		winnerCount: draft.winnerCount,
 		duration: draft.durationMs,
 		hostedBy: draft.hostedBy,
-		messages: GIVEAWAY_POST,
+		messages: { ...GIVEAWAY_POST, winMessage: `${animatedIcon("gift")} ${GIVEAWAY_POST.winMessage}` },
 		// The prize is typed by whoever started it, so its win message pings people and never a role or everyone.
 		allowedMentions: { parse: ["users"] },
 	});

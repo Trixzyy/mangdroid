@@ -119,6 +119,6 @@ describe("an eval run", () => {
 
 		expect(message.files).toHaveLength(1);
 		expect(embedOf(message).description).toContain("attached in full");
-		expect(embedOf(message).title).toBe("🧪 /eval threw");
+		expect(embedOf(message).title).toBe("⚙️ /eval threw");
 	});
 });

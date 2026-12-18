@@ -40,7 +40,7 @@ export default defineCommand({
 			embeds: [
 				actionEmbed({
 					action: "Member kicked",
-					emoji: theme.emoji.moderation,
+					emoji: theme.plainEmoji.moderation,
 					guild,
 					target,
 					moderator: interaction.user,

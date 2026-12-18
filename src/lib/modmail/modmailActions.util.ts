@@ -13,6 +13,7 @@ import {
 import { MINUTE_MS } from "@config/constants";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { type TestifyClient } from "@core/client";
+import { icon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import {
 	claimConversation,
@@ -228,7 +229,7 @@ export async function relayFromMember(
 	if (thread?.isThread() !== true || thread.locked === true) {
 		await closeConversation(conversation.guildId, conversation.id, null);
 		await message.reply({
-			content: "📬 That conversation was closed by the server's staff. Write to me again to start a new one.",
+			content: `${icon("mail")} That conversation was closed by the server's staff. Write to me again to start a new one.`,
 			...SILENT,
 		});
 		return;
@@ -241,7 +242,7 @@ export async function relayFromMember(
 			{ err: toError(error), guildId: conversation.guildId },
 			"[MODMAIL] A message could not be passed to staff. Check the bot can send messages in threads there.",
 		);
-		await message.reply({ content: "⚠️ I could not pass that on. Try again in a moment.", ...SILENT });
+		await message.reply({ content: `${icon("warning")} I could not pass that on. Try again in a moment.`, ...SILENT });
 		return;
 	}
 	await noteMessage(conversation.id, true);
@@ -273,8 +274,7 @@ export async function relayFromStaff(
 			"[MODMAIL] A reply could not be delivered.",
 		);
 		await message.reply({
-			content:
-				"⚠️ I could not deliver that: they have closed their direct messages, or no longer share a server with me.",
+			content: `${icon("warning")} I could not deliver that: they have closed their direct messages, or no longer share a server with me.`,
 			...SILENT,
 		});
 	}
@@ -297,7 +297,8 @@ export async function closeModmail(
 			? null
 			: await guild.channels.fetch(closed.threadId).catch(() => null);
 	if (thread?.isThread() === true) {
-		const line = side === "member" ? "🔒 They closed the conversation." : `🔒 Closed by ${by.name}.`;
+		const line =
+			side === "member" ? `${icon("lock")} They closed the conversation.` : `${icon("lock")} Closed by ${by.name}.`;
 		await thread.send({ content: line, ...SILENT }).catch(() => undefined);
 		await thread.edit({ locked: true, archived: true }).catch(() => undefined);
 	}
@@ -307,7 +308,7 @@ export async function closeModmail(
 			.fetch(closed.userId)
 			.then((user) =>
 				user.send({
-					content: `📬 Your conversation with the staff of **${guild?.name ?? "that server"}** is closed. Write to me again to start a new one.`,
+					content: `${icon("mail")} Your conversation with the staff of **${guild?.name ?? "that server"}** is closed. Write to me again to start a new one.`,
 					...SILENT,
 				}),
 			)
