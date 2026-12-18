@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { type VerifySettings } from "@database/models/verification.schema";
 import { button, channelSelect, roleSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
@@ -65,7 +66,7 @@ function summary(state: VerifyPanelState): string {
 		].filter((part): part is string => part !== null);
 
 		return (
-			"## 🛡️ Verification\n" +
+			`## ${icon("shield")} Verification\n` +
 			`Not set up yet — still needs ${missing.join(" and ")}.\n` +
 			"-# New members press a button, type a short code, and get the role."
 		);
@@ -74,7 +75,7 @@ function summary(state: VerifyPanelState): string {
 	const posted = config.messageId === null ? "Not posted yet." : "The panel is posted.";
 
 	return (
-		"## 🛡️ Verification\n" +
+		`## ${icon("shield")} Verification\n` +
 		`Members verify in <#${config.channelId}> and are given <@&${config.roleId}>.\n` +
 		`-# ${posted} **${formatNumber(config.verifiedCount)}** verified so far.`
 	);
@@ -91,14 +92,16 @@ export function verifyPanel(state: VerifyPanelState, ownerId: string): Container
 	if (state.roleTooHigh === true) {
 		parts.push(
 			text(
-				"⚠️ **That role sits above mine**, so I cannot give it to anyone. " +
+				`${icon("warning")} **That role sits above mine**, so I cannot give it to anyone. ` +
 					"Move my role higher in Server Settings → Roles, or pick a lower one.",
 			),
 		);
 	}
 
 	if (state.roleMissing === true) {
-		parts.push(text("⚠️ **The verified role was deleted**, so nobody can verify. Pick another role below."));
+		parts.push(
+			text(`${icon("warning")} **The verified role was deleted**, so nobody can verify. Pick another role below.`),
+		);
 	}
 
 	parts.push(

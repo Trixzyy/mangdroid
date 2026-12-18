@@ -5,7 +5,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { formatDuration, formatNumber } from "@lib/format";
+import { formatDuration, formatMesos, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 
 export default recordsSettings(
@@ -97,7 +97,7 @@ export default recordsSettings(
 												},
 												{
 													name: "Drop size",
-													value: `${formatNumber(config.minAmount)}\u2013${formatNumber(config.maxAmount)}`,
+													value: `${formatMesos(config.minAmount)}\u2013${formatNumber(config.maxAmount)}`,
 													inline: true,
 												},
 												{ name: "Cooldown", value: formatDuration(config.cooldownMs), inline: true },

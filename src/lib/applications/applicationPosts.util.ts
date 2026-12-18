@@ -1,4 +1,5 @@
 import { theme } from "@config/theme";
+import { icon } from "@core/emoji";
 import { linkButton, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -16,7 +17,7 @@ export function applicationPanel(
 ): Silent<ContainerMessage> {
 	const parts: ContainerPart[] = [text(`## ${config.panelTitle}\n${config.panelDescription}`)];
 	if (config.closed) parts.push(divider(), text("-# Applications are closed for now."));
-	parts.push(row(linkButton(config.buttonLabel, url, "📝")));
+	parts.push(row(linkButton(config.buttonLabel, url, icon("pencil"))));
 	return withoutPings(containerMessage(container({ category: "moderation", parts })));
 }
 
@@ -28,26 +29,26 @@ export interface ReviewNotice {
 	submittedAt: Date | null;
 }
 
-const STATUS_LINES: Partial<Record<ApplicationStatus, string>> = {
-	submitted: "🟡 **Waiting** for reviewers.",
-	reviewing: "🟡 **Being reviewed.**",
-	interview: "🗣️ **Interview requested.**",
-	accepted: "✅ **Accepted.**",
-	rejected: "❌ **Rejected.**",
-	withdrawn: "↩️ **Withdrawn** by the applicant.",
-	expired: "⌛ **Expired** without a decision.",
-};
+const statusLines = (): Partial<Record<ApplicationStatus, string>> => ({
+	submitted: `${icon("clock")} **Waiting** for reviewers.`,
+	reviewing: `${icon("clock")} **Being reviewed.**`,
+	interview: `${icon("chat")} **Interview requested.**`,
+	accepted: `${icon("check")} **Accepted.**`,
+	rejected: `${icon("cross")} **Rejected.**`,
+	withdrawn: `${icon("reply")} **Withdrawn** by the applicant.`,
+	expired: `${icon("clock")} **Expired** without a decision.`,
+});
 
 /** Staff's notice names who applied and links the review; the answers stay on the website, behind the reviewer check. */
 export function reviewNotice(application: ReviewNotice, url: string | null): Silent<ContainerMessage> {
 	const sent = application.submittedAt === null ? "" : ` · ${discordTime(application.submittedAt, "f")}`;
 	const parts: ContainerPart[] = [
-		text(`## 📝 New moderator application\n<@${application.userId}> (${application.username}) applied.`),
+		text(`## ${icon("pencil")} New moderator application\n<@${application.userId}> (${application.username}) applied.`),
 		text(`-# Reference \`${application.reference}\` · ${application.userId}${sent}`),
 		divider(),
-		text(STATUS_LINES[application.status] ?? ""),
+		text(statusLines()[application.status] ?? ""),
 	];
-	if (url !== null) parts.push(row(linkButton("Open the application", url, "🔍")));
+	if (url !== null) parts.push(row(linkButton("Open the application", url, icon("search"))));
 
 	const finished = application.status === "accepted" || application.status === "rejected";
 	const accent = application.status === "accepted" ? theme.colours.success : theme.colours.error;
@@ -65,9 +66,9 @@ export function applicantMessage(
 	url: string | null,
 ): string {
 	const opening: Record<ApplicantNotice, string> = {
-		submitted: `📝 Your application to **${guildName}** was sent. Staff will look at it soon.`,
-		interview: `🗣️ Staff at **${guildName}** would like to interview you about your application.`,
-		accepted: `✅ Your application to **${guildName}** was accepted.`,
+		submitted: `${icon("pencil")} Your application to **${guildName}** was sent. Staff will look at it soon.`,
+		interview: `${icon("chat")} Staff at **${guildName}** would like to interview you about your application.`,
+		accepted: `${icon("check")} Your application to **${guildName}** was accepted.`,
 		rejected: `Your application to **${guildName}** was not accepted this time.`,
 	};
 	const lines = [opening[kind]];

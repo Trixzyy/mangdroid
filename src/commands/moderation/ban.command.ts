@@ -43,7 +43,7 @@ export default defineCommand({
 			embeds: [
 				actionEmbed({
 					action: "User banned",
-					emoji: theme.emoji.moderation,
+					emoji: theme.plainEmoji.moderation,
 					guild,
 					target,
 					moderator: interaction.user,

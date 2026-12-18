@@ -32,7 +32,7 @@ export default defineCommand({
 			embeds: [
 				actionEmbed({
 					action: "User unbanned",
-					emoji: theme.emoji.success,
+					emoji: theme.plainEmoji.success,
 					guild,
 					target: unbanned,
 					moderator: interaction.user,

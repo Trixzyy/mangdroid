@@ -1,5 +1,6 @@
 import { escapeMarkdown as djsEscapeMarkdown } from "discord.js";
-import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
+import { CURRENCY, DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
+import { icon } from "@core/emoji";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** Compact duration: "2h 5m 3s". */
@@ -75,6 +76,17 @@ export function ordinal(n: number): string {
 
 export function formatNumber(n: number): string {
 	return n.toLocaleString("en-US");
+}
+
+/** "1,250 mesos", or "1 meso", for text that cannot show an icon: a title, a label or an option. */
+export function mesosText(amount: number): string {
+	return `${formatNumber(amount)} ${amount === 1 ? CURRENCY.singular : CURRENCY.plural}`;
+}
+
+/** An amount of money as the bot shows it everywhere: the mesos icon, the number and the currency's name. */
+export function formatMesos(amount: number, { bold = false }: { bold?: boolean } = {}): string {
+	const number = bold ? `**${formatNumber(amount)}**` : formatNumber(amount);
+	return `${icon(CURRENCY.icon)} ${number} ${amount === 1 ? CURRENCY.singular : CURRENCY.plural}`;
 }
 
 export function formatBytes(bytes: number): string {

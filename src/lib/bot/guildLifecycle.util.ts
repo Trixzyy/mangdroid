@@ -2,6 +2,7 @@ import { type EmbedBuilder, type Guild, PermissionFlagsBits, SnowflakeUtil } fro
 import { theme } from "@config/theme";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
+import { plainIcon } from "@core/emoji";
 import { toError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown, formatNumber } from "@lib/format/format.util";
@@ -49,7 +50,7 @@ export async function buildGuildEmbed(
 
 	return embed({
 		colour: kind === "joined" ? theme.colours.success : theme.colours.error,
-		title: kind === "joined" ? "📥 Joined a new server" : "📤 Left a server",
+		title: kind === "joined" ? `${plainIcon("plus")} Joined a new server` : `${plainIcon("minus")} Left a server`,
 		description:
 			kind === "joined"
 				? `**${escapeMarkdown(guild.name)}** added ${bot} to their server.`

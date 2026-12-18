@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+	<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+		<rect width="128" height="128" fill="#fff"/>
+		<circle cx="64" cy="64" r="11" fill="#000"/>
+	</mask>
+	<g mask="url(#cut)">
+		<path d="M67.63 27.18 L74.74 28.59 L77.2 39.31 L81.76 42.36 L92.6 40.53 L96.63 46.56 L90.79 55.87 L91.87 61.26 L100.82 67.63 L99.41 74.74 L88.69 77.2 L85.64 81.76 L87.47 92.6 L81.44 96.63 L72.13 90.79 L66.74 91.87 L60.37 100.82 L53.26 99.41 L50.8 88.69 L46.24 85.64 L35.4 87.47 L31.37 81.44 L37.21 72.13 L36.13 66.74 L27.18 60.37 L28.59 53.26 L39.31 50.8 L42.36 46.24 L40.53 35.4 L46.56 31.37 L55.87 37.21 L61.26 36.13 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+	</g>
+</svg>

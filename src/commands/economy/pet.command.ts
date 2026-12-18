@@ -23,7 +23,7 @@ import {
 	recordProgress,
 	shopScreen,
 } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { formatMesos } from "@lib/format";
 
 const GONE = "Your pet has just been rehomed, so nothing changed.";
 const NO_PET = "You do not have a pet yet. Adopt one with `/pet shop`.";
@@ -99,7 +99,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home. You received **${formatNumber(refund)}**.`,
+							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home. You received ${formatMesos(refund, { bold: true })}.`,
 						),
 					],
 				});
@@ -144,7 +144,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`You fed ${petLook(pet).emoji} **${petLook(pet).name}** for **${formatNumber(cost)}**.` +
+							`You fed ${petLook(pet).emoji} **${petLook(pet).name}** for ${formatMesos(cost, { bold: true })}.` +
 								(note === "" ? "" : `\n\n${note}`),
 						),
 					],

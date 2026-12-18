@@ -81,7 +81,7 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 			embeds: [
 				embed({
 					colour: entry.tone === undefined ? theme.colours.audit : TONES[entry.tone],
-					title: `${theme.emoji.auditLog} ${entry.title}`,
+					title: `${theme.plainEmoji.auditLog} ${entry.title}`,
 					...(entry.description !== undefined ? { description: entry.description } : {}),
 					...(fields.length > 0 ? { fields } : {}),
 					...(entry.thumbnail !== undefined ? { thumbnail: entry.thumbnail } : {}),

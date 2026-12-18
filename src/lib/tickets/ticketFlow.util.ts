@@ -3,6 +3,7 @@ import { TICKET } from "@config/constants";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
+import { iconData } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
@@ -27,31 +28,31 @@ function ticketControls() {
 		button({
 			id: customId(TICKET_ID, "close"),
 			label: strings.ticket.closeLabel,
-			emoji: strings.ticket.closeEmoji,
+			emoji: iconData("cross"),
 			style: ButtonStyle.Danger,
 		}),
 		button({
 			id: customId(TICKET_ID, "lock"),
 			label: strings.ticket.lockLabel,
-			emoji: strings.ticket.lockEmoji,
+			emoji: iconData("lock"),
 			style: ButtonStyle.Secondary,
 		}),
 		button({
 			id: customId(TICKET_ID, "unlock"),
 			label: strings.ticket.unlockLabel,
-			emoji: strings.ticket.unlockEmoji,
+			emoji: iconData("unlock"),
 			style: ButtonStyle.Secondary,
 		}),
 		button({
 			id: customId(TICKET_ID, "claim"),
 			label: strings.ticket.claimLabel,
-			emoji: strings.ticket.claimEmoji,
+			emoji: iconData("check"),
 			style: ButtonStyle.Success,
 		}),
 		button({
 			id: customId(TICKET_ID, "members"),
 			label: strings.ticket.manageLabel,
-			emoji: strings.ticket.manageEmoji,
+			emoji: iconData("plus"),
 			style: ButtonStyle.Primary,
 		}),
 	);

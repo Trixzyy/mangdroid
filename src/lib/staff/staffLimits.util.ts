@@ -2,6 +2,7 @@ import { type Guild, type GuildMember, PermissionFlagsBits, type PermissionsStri
 import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, dispatch, givenOptions } from "@core/command";
+import { icon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { type RequestArgs } from "@database/models/staffRequest.schema";
 import {
@@ -261,7 +262,9 @@ export async function countStrike(client: TestifyClient, guild: Guild, request: 
 	}
 	const owner = await guild.fetchOwner().catch(() => null);
 	await owner
-		?.send(`⛔ In **${guild.name}**, ${request.requesterName} can no longer use the moderation commands. ${reason}`)
+		?.send(
+			`${icon("cross")} In **${guild.name}**, ${request.requesterName} can no longer use the moderation commands. ${reason}`,
+		)
 		.catch(() => null);
 	return true;
 }

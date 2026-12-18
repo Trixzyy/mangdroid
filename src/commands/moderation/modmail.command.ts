@@ -1,5 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { conversationByThread } from "@database/repositories/modmailRepository";
 import { reply, successEmbed } from "@lib/discord";
@@ -42,7 +43,7 @@ export default defineCommand({
 					{ id: interaction.user.id, name: interaction.user.username },
 					"staff",
 				);
-				await reply(interaction, { embeds: [successEmbed("🔒 Closed. They have been told.")] });
+				await reply(interaction, { embeds: [successEmbed(`${icon("lock")} Closed. They have been told.`)] });
 			},
 		},
 		{

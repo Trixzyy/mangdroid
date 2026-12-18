@@ -94,7 +94,7 @@ describe("moving money", () => {
 		await money.run(interaction as never, { client, action: "dep-bal", args: ["250", "quarter", OWNER] });
 
 		expect(deposit).toHaveBeenCalledWith("900000000000000001", OWNER, 250);
-		expect(textOf(sent(interaction))).toContain("Deposited **250**.");
+		expect(textOf(sent(interaction))).toContain("Deposited 🪙 **250** mesos.");
 		expect(idsOf(sent(interaction))).toContain(`${BALANCE_PANEL_ID}:dep:${OWNER}`);
 	});
 

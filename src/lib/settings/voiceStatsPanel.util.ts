@@ -1,5 +1,6 @@
 import { ButtonStyle, ChannelType } from "discord.js";
 import { customId } from "@core/button";
+import { plainIcon } from "@core/emoji";
 import { channelSelect, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { VOICESTATS_PANEL_ID } from "@lib/settings/settings.constants";
@@ -18,7 +19,7 @@ export function voiceStatsPanel(state: VoiceStatsPanelState, ownerId: string): C
 		id: VOICESTATS_PANEL_ID,
 		ownerId,
 		category: "settings",
-		title: "📊 Voice counters",
+		title: `${plainIcon("chart")} Voice counters`,
 		status: off
 			? "No counters yet. Pick a voice channel and I will keep its name up to date."
 			: "The channel names below are rewritten whenever the counts change.",
@@ -31,7 +32,7 @@ export function voiceStatsPanel(state: VoiceStatsPanelState, ownerId: string): C
 				],
 		pickers: [
 			{
-				label: "👥 Member counter",
+				label: `${plainIcon("community")} Member counter`,
 				hint: "This channel is renamed to the member count. Deselect it to stop.",
 				control: row(
 					channelSelect({
@@ -44,7 +45,7 @@ export function voiceStatsPanel(state: VoiceStatsPanelState, ownerId: string): C
 				),
 			},
 			{
-				label: "🤖 Bot counter",
+				label: `${plainIcon("chart")} Bot counter`,
 				hint: "This one is renamed to how many bots are in the server.",
 				control: row(
 					channelSelect({

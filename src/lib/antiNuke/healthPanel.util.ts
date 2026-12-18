@@ -1,12 +1,14 @@
 import { ButtonStyle } from "discord.js";
+import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { ANTI_NUKE_PANEL_ID } from "@lib/antiNuke/antiNuke.constants";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { type AntiNukeHealth, type HealthCheck, type HealthLevel } from "@testify/shared";
 
-const MARK: Readonly<Record<HealthLevel, string>> = { ok: "✅", info: "ℹ️", warn: "⚠️", bad: "❌" };
+const MARK: Readonly<Record<HealthLevel, IconName>> = { ok: "check", info: "info", warn: "warning", bad: "cross" };
 
 const roles = (ids: readonly string[]) => ids.map((id) => `<@&${id}>`).join(", ");
 
@@ -58,16 +60,16 @@ export function healthPanel(
 	ownerId: string,
 ): ContainerMessage & { allowedMentions: { parse: [] } } {
 	const parts: ContainerPart[] = [
-		text("## 🩺 Health check"),
+		text(`## ${icon("shield")} Health check`),
 		text(
 			health.worst === "bad"
-				? "Something here stops anti-nuke working. Fix the ❌ lines first."
+				? `Something here stops anti-nuke working. Fix the ${icon("cross")} lines first.`
 				: health.worst === "warn"
-					? "Anti-nuke works, and the ⚠️ lines would make it stronger."
+					? `Anti-nuke works, and the ${icon("warning")} lines would make it stronger.`
 					: "Everything anti-nuke needs is in place.",
 		),
 		divider(),
-		text(health.checks.map((check) => `${MARK[check.level]} ${healthLine(check)}`).join("\n\n")),
+		text(health.checks.map((check) => `${icon(MARK[check.level])} ${healthLine(check)}`).join("\n\n")),
 		divider(),
 		row(button({ id: customId(ANTI_NUKE_PANEL_ID, "settings", ownerId), label: "Back", style: ButtonStyle.Secondary })),
 	];

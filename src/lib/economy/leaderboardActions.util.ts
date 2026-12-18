@@ -5,8 +5,9 @@ import {
 	type Guild,
 	type MessageActionRowComponentBuilder,
 } from "discord.js";
-import { theme } from "@config/theme";
+import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
+import { iconData } from "@core/emoji";
 import { renderBoardImage } from "@lib/canvas/boardCard.util";
 import { type BoardRow } from "@lib/canvas/canvas.types";
 import { button, row } from "@lib/discord/components.util";
@@ -75,15 +76,15 @@ function describe(kind: BoardKind, entry: BoardEntry, sort: MoneySort): Pick<Boa
 	};
 }
 
-const SCOPE_BUTTONS: Record<BoardScope, { label: string; emoji: string }> = {
-	server: { label: "This server", emoji: "🏠" },
-	global: { label: "Every server", emoji: "🌍" },
+const SCOPE_BUTTONS: Record<BoardScope, { label: string; icon: IconName }> = {
+	server: { label: "This server", icon: "home" },
+	global: { label: "Every server", icon: "globe" },
 };
 
-const SORT_BUTTONS: Record<MoneySort, { label: string; emoji: string }> = {
-	total: { label: "Total", emoji: theme.emoji.coin },
-	wallet: { label: "Wallet", emoji: theme.emoji.wallet },
-	bank: { label: "Bank", emoji: theme.emoji.bank },
+const SORT_BUTTONS: Record<MoneySort, { label: string; icon: IconName }> = {
+	total: { label: "Total", icon: "mesos" },
+	wallet: { label: "Wallet", icon: "wallet" },
+	bank: { label: "Bank", icon: "bank" },
 };
 
 /** The money board's switches, each carrying the whole state it leads to; the levels board has none. */
@@ -96,12 +97,12 @@ export function boardControls(state: BoardState, userId: string): ActionRowBuild
 		sort: MoneySort,
 		scope: BoardScope,
 		current: boolean,
-		look: { label: string; emoji: string },
+		look: { label: string; icon: IconName },
 	) =>
 		button({
 			id: customId(LEADERBOARD_ID, action, sort, scope, userId),
 			label: look.label,
-			emoji: look.emoji,
+			emoji: iconData(look.icon),
 			// The board already showing is marked by being the one that cannot be pressed.
 			style: current ? ButtonStyle.Primary : ButtonStyle.Secondary,
 			disabled: current,

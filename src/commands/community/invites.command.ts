@@ -1,5 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
+import { plainIcon } from "@core/emoji";
 import { latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
 import { embed, reply } from "@lib/discord";
 import { formatNumber, mentionOf } from "@lib/format";
@@ -36,7 +37,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "community",
-							title: `📨 ${target.username}'s invites`,
+							title: `${plainIcon("mail")} ${target.username}'s invites`,
 							description: `Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.`,
 							fields: [
 								{ name: "Still here", value: formatNumber(standing.joins - standing.left), inline: true },
@@ -57,7 +58,13 @@ export default defineCommand({
 				const top = await topInviters(guild.id, INVITE_LIMITS.top);
 
 				await reply(interaction, {
-					embeds: [embed({ category: "community", title: "📨 Top inviters", description: standingLines(top) })],
+					embeds: [
+						embed({
+							category: "community",
+							title: `${plainIcon("mail")} Top inviters`,
+							description: standingLines(top),
+						}),
+					],
 					allowedMentions: { parse: [] },
 				});
 			},

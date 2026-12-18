@@ -3,6 +3,7 @@ import { MINUTE_MS } from "@config/constants";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { chosenSubcommand, type Command, type CommandInput, givenOptions } from "@core/command";
+import { plainIcon } from "@core/emoji";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
 import { logAuthor, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -76,7 +77,7 @@ function ownerAttemptEmbed(input: CommandInput, command: Command, held: number):
 	return embed({
 		colour: theme.colours.severe,
 		author: logAuthor(user),
-		title: `🚨 Owner-only command refused · /${commandName(input, command)}`,
+		title: `${plainIcon("alarm")} Owner-only command refused · /${commandName(input, command)}`,
 		description: `Somebody who is not in \`DISCORD_OWNER_IDS\` tried to run it. Nothing ran.${tried === "" ? "" : `\n\n${tried}`}`,
 		fields,
 		thumbnail: user.avatarUrl,
@@ -127,7 +128,7 @@ export function evalLogMessage(input: CommandInput, record: EvalRecord): Message
 	const built = embed({
 		colour: record.failed ? theme.colours.error : theme.colours.success,
 		author: logAuthor(user),
-		title: `🧪 /eval ${record.failed ? "threw" : "ran"}`,
+		title: `${plainIcon("settings")} /eval ${record.failed ? "threw" : "ran"}`,
 		description: long
 			? `The code is ${String(record.code.length)} characters long, so it is attached in full.`
 			: codeBlock(record.code, OWNER_AUDIT_LIMITS.inlineCode),

@@ -4,7 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { getTuning, saveTuning } from "@database/repositories/tuningRepository";
 import { modalForm } from "@lib/discord";
 import { TUNING_PANEL_ID, tuningPanel } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { formatMesos, formatNumber } from "@lib/format";
 import { TUNING_LIMITS, TUNING_RATES, XP_COOLDOWN_SECONDS } from "@testify/shared";
 
 const pick = <T extends number>(list: readonly T[], value: string | undefined): T | undefined =>
@@ -108,7 +108,7 @@ export default defineButton({
 					`Give a whole number between 0 and ${formatNumber(TUNING_LIMITS.maxStartingWallet)}.`,
 				);
 			}
-			await update({ startingWallet: amount }, `New accounts start with ${formatNumber(amount)}.`);
+			await update({ startingWallet: amount }, `New accounts start with ${formatMesos(amount)}.`);
 		}
 	},
 });

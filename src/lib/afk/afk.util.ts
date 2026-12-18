@@ -1,5 +1,6 @@
 import { type EmbedBuilder } from "discord.js";
 import { AFK } from "@config/constants";
+import { icon, plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { setAfk, type StoredAfk } from "@database/repositories/afkRepository";
 import { embed } from "@lib/discord/embeds.util";
@@ -25,7 +26,7 @@ export async function goAway(guildId: string, userId: string, note: string | nul
 export function awayConfirm(record: StoredAfk): EmbedBuilder {
 	return embed({
 		category: "community",
-		title: "💤 You are away",
+		title: `${plainIcon("clock")} You are away`,
 		description: [
 			record.note === ""
 				? "Anybody who mentions you here is told you are away."
@@ -42,7 +43,7 @@ export function awayNotice(members: readonly AwayMember[]): EmbedBuilder {
 		description: members
 			.map((member) => {
 				const note = member.note === "" ? "" : `: ${member.note}`;
-				return `💤 **${escapeMarkdown(member.name)}** is away${note} · ${discordTime(member.since, "R")}`;
+				return `${icon("clock")} **${escapeMarkdown(member.name)}** is away${note} · ${discordTime(member.since, "R")}`;
 			})
 			.join("\n"),
 	});
@@ -51,7 +52,7 @@ export function awayNotice(members: readonly AwayMember[]): EmbedBuilder {
 export function welcomeBack(record: StoredAfk, now: number = Date.now()): EmbedBuilder {
 	return embed({
 		category: "community",
-		description: `👋 Welcome back. Your away note is off — you were away for ${formatDurationLong(now - record.updatedAt.getTime())}.`,
+		description: `${icon("community")} Welcome back. Your away note is off — you were away for ${formatDurationLong(now - record.updatedAt.getTime())}.`,
 	});
 }
 

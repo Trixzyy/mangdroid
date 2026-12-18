@@ -1,5 +1,6 @@
 import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
+import { plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
@@ -10,7 +11,7 @@ import {
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { begPay, cooldownOf } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
+import { formatDuration, formatMesos } from "@lib/format";
 
 export default defineCommand({
 	name: "beg",
@@ -46,12 +47,12 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "economy",
-					title: "🙏 Begging",
+					title: `${plainIcon("mesos")} Begging`,
 					description:
 						amount > 0
-							? `Someone took pity on you and handed over **${formatNumber(amount)}**.`
+							? `Someone took pity on you and handed over ${formatMesos(amount, { bold: true })}.`
 							: wealthy
-								? `Nobody gives spare change to someone with **${formatNumber(ECONOMY.begWealthLine)}** or more. Try \`/work\` instead.`
+								? `Nobody gives spare change to someone with ${formatMesos(ECONOMY.begWealthLine, { bold: true })} or more. Try \`/work\` instead.`
 								: "Nobody gave you anything. Better luck next time.",
 					footer: `You can beg again in ${formatDuration(wait)}.`,
 				}),

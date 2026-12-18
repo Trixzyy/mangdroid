@@ -77,8 +77,8 @@ describe("incomeText", () => {
 	it("names each source, the totals and when the next payout lands", () => {
 		const text = incomeText({ pet: pet(fresh, fresh), incomeHour: payoutHour(NOW), lastActive: new Date(NOW) }, NOW);
 
-		expect(text).toContain("🐉 Ember · **250**/hour");
-		expect(text).toContain("**250** an hour · **6,000** a day, into the bank");
+		expect(text).toContain("🐉 Ember · 🪙 **250** mesos/hour");
+		expect(text).toContain("🪙 **250** mesos an hour · 🪙 **6,000** mesos a day, into the bank");
 		expect(text).toContain("Next payout: <t:");
 		expect(text).toContain("Keeps paying until <t:");
 	});

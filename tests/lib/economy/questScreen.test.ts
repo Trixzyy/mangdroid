@@ -48,7 +48,7 @@ describe("questScreen", () => {
 			["scout_2", true],
 		]);
 		expect(button(rendered, "Claimed")[0]?.disabled).toBe(true);
-		expect(textOf(rendered)).toContain("bonus of **500**");
+		expect(textOf(rendered)).toContain("bonus of **🪙 500 mesos**");
 	});
 
 	/** The router lets only the person whose id is last press a button. */
@@ -66,7 +66,7 @@ describe("questScreen", () => {
 	});
 
 	it("scales rewards by the server's quest rate", () => {
-		expect(textOf(questScreen(view({ questRate: 200 }), OWNER))).toContain("pays 800");
+		expect(textOf(questScreen(view({ questRate: 200 }), OWNER))).toContain("pays 🪙 800 mesos");
 	});
 
 	it("lists achievements with progress and marks those earned", () => {
@@ -79,7 +79,7 @@ describe("questScreen", () => {
 
 	it("greys prestige out until it is affordable, then asks before anything is given up", () => {
 		const short = questScreen(view({ tab: "prestige" }), OWNER);
-		expect(button(short, "Need 50,000 more")[0]?.disabled).toBe(true);
+		expect(button(short, "Need 50,000 mesos more")[0]?.disabled).toBe(true);
 
 		const rich = view({ tab: "prestige" }, { wallet: 600_000 });
 		expect(button(questScreen(rich, OWNER), "Prestige")[0]?.disabled).toBe(false);

@@ -48,7 +48,7 @@ export async function kickMember(
 		member.user,
 		dmEmbed({
 			action: `kicked from ${guild.name}`,
-			emoji: theme.emoji.moderation,
+			emoji: theme.plainEmoji.moderation,
 			guild,
 			moderator: { username: moderator.name },
 			reason,
@@ -83,7 +83,7 @@ export async function banUser(
 					user,
 					dmEmbed({
 						action: `banned from ${guild.name}`,
-						emoji: theme.emoji.moderation,
+						emoji: theme.plainEmoji.moderation,
 						guild,
 						moderator: { username: moderator.name },
 						reason,
@@ -128,7 +128,7 @@ export async function timeoutMember(
 		member.user,
 		dmEmbed({
 			action: `timed out in ${guild.name}`,
-			emoji: theme.emoji.moderation,
+			emoji: theme.plainEmoji.moderation,
 			guild,
 			moderator: { username: moderator.name },
 			reason,
@@ -158,7 +158,7 @@ export async function removeTimeout(
 		member.user,
 		dmEmbed({
 			headline: `Your timeout in ${guild.name} was lifted`,
-			emoji: theme.emoji.success,
+			emoji: theme.plainEmoji.success,
 			guild,
 			moderator: { username: moderator.name },
 			reason,

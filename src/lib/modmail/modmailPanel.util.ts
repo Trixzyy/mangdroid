@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon, iconData, plainIcon } from "@core/emoji";
 import { type StoredConversation } from "@database/repositories/modmailRepository";
 import { button, channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
@@ -11,7 +12,7 @@ import { MODMAIL_NOTE_PREFIX, type ModmailSettings } from "@testify/shared";
 
 /** The thread's name in the staff channel, inside Discord's 100 characters. */
 export function threadName(username: string): string {
-	return `📬 ${username}`.slice(0, 100);
+	return `${icon("mail")} ${username}`.slice(0, 100);
 }
 
 /** The first post in a conversation's thread, carrying what the member wrote and the Close button. */
@@ -22,7 +23,9 @@ export function openingPost(
 ): ContainerMessage {
 	const ping = pingRoleId === null ? "" : `<@&${pingRoleId}> `;
 	const parts: ContainerPart[] = [
-		text(`## 📬 Mod mail\n${ping}<@${conversation.userId}> (${conversation.username}) · ${conversation.userId}`),
+		text(
+			`## ${icon("mail")} Mod mail\n${ping}<@${conversation.userId}> (${conversation.username}) · ${conversation.userId}`,
+		),
 		text(blockquote(firstMessage)),
 		divider(),
 		text(
@@ -41,9 +44,15 @@ export function writePanel(guildName: string, guildId: string, userId: string): 
 			category: "moderation",
 			parts: [
 				text(
-					`## 📬 Write to the staff of ${guildName}\nOnly they read it. Their replies come to you in a direct message, and anything you send me there goes back to them until one of you closes it.`,
+					`## ${icon("mail")} Write to the staff of ${guildName}\nOnly they read it. Their replies come to you in a direct message, and anything you send me there goes back to them until one of you closes it.`,
 				),
-				row(button({ id: customId(MODMAIL_ID, "write", guildId, userId), label: "Write to the staff", emoji: "✏️" })),
+				row(
+					button({
+						id: customId(MODMAIL_ID, "write", guildId, userId),
+						label: "Write to the staff",
+						emoji: iconData("pencil"),
+					}),
+				),
 			],
 		}),
 	);
@@ -56,7 +65,7 @@ export function offerPanel(servers: readonly { id: string; name: string }[], use
 			category: "moderation",
 			parts: [
 				text(
-					"## 📬 Write to a server's staff?\nPick the server and write your message. Its staff get it in a private thread, and their replies come back here.",
+					`## ${icon("mail")} Write to a server's staff?\nPick the server and write your message. Its staff get it in a private thread, and their replies come back here.`,
 				),
 				row(
 					select({
@@ -77,7 +86,7 @@ export function openedNotice(guildName: string, conversationId: string, userId: 
 			category: "moderation",
 			parts: [
 				text(
-					`## 📬 Sent to the staff of ${guildName}\nEverything you send me here now goes to them, and their replies come back here, until one of you closes it.`,
+					`## ${icon("mail")} Sent to the staff of ${guildName}\nEverything you send me here now goes to them, and their replies come back here, until one of you closes it.`,
 				),
 				row(
 					button({
@@ -96,7 +105,7 @@ export function closedNotice(): ContainerMessage {
 	return containerMessage(
 		container({
 			category: "moderation",
-			parts: [text("📬 Closed. Write to me again whenever you want to start a new one.")],
+			parts: [text(`${icon("mail")} Closed. Write to me again whenever you want to start a new one.`)],
 		}),
 	);
 }
@@ -118,7 +127,7 @@ export function modmailSettingsPanel(settings: ModmailSettings, ownerId: string,
 		id: MODMAIL_SETTINGS_ID,
 		ownerId,
 		category: "moderation",
-		title: "📬 Mod mail",
+		title: `${plainIcon("mail")} Mod mail`,
 		status,
 		...(note !== undefined ? { note } : {}),
 		rows: [
@@ -126,7 +135,7 @@ export function modmailSettingsPanel(settings: ModmailSettings, ownerId: string,
 			...(settings.channelId !== null && !settings.canUse
 				? [
 						{
-							label: "⚠️ I cannot work there",
+							label: `${plainIcon("warning")} I cannot work there`,
 							value: "Let me send messages, create public threads and manage threads in that channel.",
 						},
 					]

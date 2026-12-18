@@ -1,6 +1,12 @@
-import { type ActionRowBuilder, ButtonStyle, type MessageActionRowComponentBuilder } from "discord.js";
+import {
+	type ActionRowBuilder,
+	type APIMessageComponentEmoji,
+	ButtonStyle,
+	type MessageActionRowComponentBuilder,
+} from "discord.js";
 import { type Category } from "@config/categories";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { button, disableAll, row } from "@lib/discord/components.util";
 import { type RenderedScreen } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
@@ -18,7 +24,7 @@ interface SettingsAction {
 	action: string;
 	label: string;
 	style?: ButtonStyle;
-	emoji?: string;
+	emoji?: string | APIMessageComponentEmoji;
 	disabled?: boolean;
 }
 
@@ -74,9 +80,9 @@ export function settingsPanel(options: SettingsPanelOptions): RenderedScreen {
 	};
 }
 
-/** `🟢 Enabled` / `🔴 Disabled`, so status reads at a glance rather than as a word. */
+/** The on or off icon beside the word, so status reads at a glance. */
 export function statusValue(enabled: boolean): string {
-	return enabled ? "🟢 Enabled" : "🔴 Disabled";
+	return enabled ? `${icon("on")} Enabled` : `${icon("off")} Disabled`;
 }
 
 /** Reads a whole number out of a modal field, rejecting anything that is not one. */

@@ -4,6 +4,7 @@ import { badRequest } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { theme } from "@config/theme";
+import { plainIcon } from "@core/emoji";
 import { AttemptThrottle, ownerLogChannel, postToLogChannel } from "@lib/bot";
 import { embed } from "@lib/discord";
 import { programReport, runsAsProgram } from "@testify/shared";
@@ -45,7 +46,7 @@ guildBackup.post("/program", async (context) => {
 			embeds: [
 				embed({
 					colour: theme.colours.severe,
-					title: "⚠️ A program was chosen as a backup",
+					title: `${plainIcon("warning")} A program was chosen as a backup`,
 					description:
 						"They chose a program or a script on the dashboard's Back up and copy page. Nothing in it was opened or run, and nothing was blocked: somebody may have talked them into it.",
 					fields: [

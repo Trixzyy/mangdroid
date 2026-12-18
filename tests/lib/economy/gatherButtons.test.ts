@@ -52,7 +52,7 @@ describe("the bag's buttons", () => {
 
 		expect(sellStack).toHaveBeenCalledWith("900000000000000001", OWNER, "sardine");
 		expect(sent(interaction).flags & MessageFlags.IsComponentsV2).toBeTruthy();
-		expect(textOf(sent(interaction))).toContain("Sold 3 for **180**");
+		expect(textOf(sent(interaction))).toContain("Sold 3 for **180 mesos**");
 	});
 
 	it("sells everything with Sell all, and says when there was nothing", async () => {
@@ -88,7 +88,7 @@ describe("a scouting choice", () => {
 			new Date(1_800_000_000_000),
 			expect.any(Function),
 		);
-		expect(textOf(sent(interaction))).toContain("**50** coins");
+		expect(textOf(sent(interaction))).toContain("🪙 **50** mesos");
 	});
 
 	it("refuses a trip with no time on it", async () => {

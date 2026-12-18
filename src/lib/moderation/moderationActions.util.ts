@@ -124,7 +124,7 @@ export function timedOutEmbed(options: {
 }): EmbedBuilder {
 	return actionEmbed({
 		action: "Member timed out",
-		emoji: theme.emoji.moderation,
+		emoji: theme.plainEmoji.moderation,
 		guild: options.guild,
 		target: options.target,
 		moderator: options.moderator,

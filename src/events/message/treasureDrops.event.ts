@@ -1,9 +1,10 @@
 import { randomInt } from "node:crypto";
+import { animatedIcon, plainIcon } from "@core/emoji";
 import { defineMessageHandler } from "@core/message";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { getTreasureConfig } from "@database/repositories/treasureRepository";
 import { embed } from "@lib/discord";
-import { formatNumber } from "@lib/format";
+import { mesosText } from "@lib/format";
 
 interface DropState {
 	messagesUntilDrop: number;
@@ -48,8 +49,8 @@ export default defineMessageHandler({
 			embeds: [
 				embed({
 					category: "economy",
-					title: "💰 Treasure found",
-					description: `${message.author} stumbled across **${formatNumber(amount)}** and pocketed it.`,
+					title: `${plainIcon("moneybag")} Treasure found`,
+					description: `${animatedIcon("mesos")} ${message.author} stumbled across **${mesosText(amount)}** and pocketed it.`,
 				}),
 			],
 		});

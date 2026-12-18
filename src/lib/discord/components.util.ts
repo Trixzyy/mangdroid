@@ -1,4 +1,5 @@
 import {
+	type APIMessageComponentEmoji,
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
@@ -14,8 +15,8 @@ import {
 	TextInputBuilder,
 	TextInputStyle,
 } from "discord.js";
-import { theme } from "@config/theme";
 import { customId } from "@core/button";
+import { iconData } from "@core/emoji";
 import { truncate } from "@lib/format/format.util";
 
 /** Discord's caps on component text; discord.js throws on anything longer, which fails the whole message. */
@@ -25,7 +26,7 @@ interface ButtonOptions {
 	id: string;
 	label?: string;
 	style?: ButtonStyle;
-	emoji?: string;
+	emoji?: string | APIMessageComponentEmoji;
 	disabled?: boolean;
 }
 
@@ -40,7 +41,7 @@ export function button(options: ButtonOptions): ButtonBuilder {
 	return builder;
 }
 
-export function linkButton(label: string, url: string, emoji?: string): ButtonBuilder {
+export function linkButton(label: string, url: string, emoji?: string | APIMessageComponentEmoji): ButtonBuilder {
 	const builder = new ButtonBuilder()
 		.setStyle(ButtonStyle.Link)
 		.setLabel(truncate(label, CAPS.buttonLabel))
@@ -148,7 +149,7 @@ export function option(config: {
 	label: string;
 	value: string;
 	description?: string;
-	emoji?: string;
+	emoji?: string | APIMessageComponentEmoji;
 	selected?: boolean;
 }): StringSelectMenuOptionBuilder {
 	const builder = new StringSelectMenuOptionBuilder()
@@ -185,15 +186,15 @@ export function navRow(
 	const goto = (slot: string, target: number): string => customId(id, "goto", key, target, slot, ownerId);
 
 	return row(
-		button({ id: goto("first", 0), emoji: theme.emoji.first, disabled: atStart }),
-		button({ id: goto("prev", Math.max(0, page - 1)), emoji: theme.emoji.previous, disabled: atStart }),
+		button({ id: goto("first", 0), emoji: iconData("first"), disabled: atStart }),
+		button({ id: goto("prev", Math.max(0, page - 1)), emoji: iconData("previous"), disabled: atStart }),
 		button({
 			id: customId(id, "noop", key, page, "at", ownerId),
 			label: `${page + 1} / ${Math.max(1, total)}`,
 			disabled: true,
 		}),
-		button({ id: goto("next", Math.min(total - 1, page + 1)), emoji: theme.emoji.next, disabled: atEnd }),
-		button({ id: goto("last", Math.max(0, total - 1)), emoji: theme.emoji.last, disabled: atEnd }),
+		button({ id: goto("next", Math.min(total - 1, page + 1)), emoji: iconData("next"), disabled: atEnd }),
+		button({ id: goto("last", Math.max(0, total - 1)), emoji: iconData("last"), disabled: atEnd }),
 	);
 }
 

@@ -1,6 +1,7 @@
 export * from "./categories";
 export * from "./constants";
 export * from "./env";
+export * from "./icons";
 export * from "./instance";
 export * from "./languages";
 export * from "./permissionNames";

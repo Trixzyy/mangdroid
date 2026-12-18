@@ -1,3 +1,4 @@
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import {
@@ -37,7 +38,7 @@ import {
 import { boosted, petEffects, type PetEffects, petWait } from "@lib/economy/petEffects.util";
 import { type ProgressNews, progressNote, recordProgress } from "@lib/economy/questActions.util";
 import { findShopItem } from "@lib/economy/shop.util";
-import { formatDuration, formatNumber } from "@lib/format/format.util";
+import { formatDuration, formatMesos, formatNumber } from "@lib/format/format.util";
 import { atRate, type ServerTuning } from "@testify/shared";
 
 /** What `/gather`, the inventory's tool buttons and the bag share: one cooldown, one wear, one catch. */
@@ -134,20 +135,18 @@ export function gatherText(result: GatherResult, gatherRate: number): string {
 	const toolName = findShopItem(tool.itemId)?.name ?? "tool";
 	const verb = tool.activity === "fish" ? "You caught" : "You tracked down";
 	const lines = [
-		`${caught.emoji} ${verb} **${caught.name}** (${RARITY_LABEL[caught.rarity]}), worth **${formatNumber(
-			atRate(caught.price, gatherRate),
-		)}**.`,
+		`${caught.emoji} ${verb} **${caught.name}** (${RARITY_LABEL[caught.rarity]}), worth ${formatMesos(atRate(caught.price, gatherRate), { bold: true })}.`,
 	];
 	if (result.found) lines.push(`🐾 Your pet sniffed out a second ${caught.name}.`);
 	if (result.baited) lines.push("🪱 Your bait kept the junk away.");
 	lines.push(
 		result.soldFor === undefined
 			? "It is in your bag: `/gather bag` to sell."
-			: `Your bag was full, so it sold on the spot for **${formatNumber(result.soldFor)}**.`,
+			: `Your bag was full, so it sold on the spot for ${formatMesos(result.soldFor, { bold: true })}.`,
 	);
 	lines.push(
 		result.wear === "broke"
-			? `💥 Your ${toolName} wore out. ${result.left > 0 ? `You have ${formatNumber(result.left)} more.` : "Buy another from the `/shop`."}`
+			? `${icon("warning")} Your ${toolName} wore out. ${result.left > 0 ? `You have ${formatNumber(result.left)} more.` : "Buy another from the `/shop`."}`
 			: `-# ${toolName}: ${formatNumber(result.left)} use${result.left === 1 ? "" : "s"} left`,
 	);
 	const note = result.news ? progressNote(result.news) : "";
@@ -225,12 +224,12 @@ export async function finishScout(
 export function scoutText(result: ScoutResult): string {
 	const lines = [
 		result.coins > 0
-			? `${result.place.emoji} You searched ${result.place.name} and found **${formatNumber(result.coins)}** coins.`
+			? `${result.place.emoji} You searched ${result.place.name} and found ${formatMesos(result.coins, { bold: true })}.`
 			: `${result.place.emoji} You searched ${result.place.name} and came back empty-handed.`,
 	];
 	if (result.find === "bait")
 		lines.push(`🪱 You also found **${String(BAIT_PER_FIND)} bait**: your next casts catch no junk.`);
-	if (result.find === "padlock") lines.push("🔒 You also found a **Padlock**. It is in your inventory.");
+	if (result.find === "padlock") lines.push(`${icon("lock")} You also found a **Padlock**. It is in your inventory.`);
 	const note = result.news ? progressNote(result.news) : "";
 	if (note !== "") lines.push(note);
 	return lines.join("\n");

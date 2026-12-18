@@ -204,7 +204,7 @@ describe("a heist forming", () => {
 		const { client } = channelClient();
 		await forming(client as never);
 
-		await expect(press(client, "300000000000000003").run).rejects.toThrow(/need \*\*500\*\*/);
+		await expect(press(client, "300000000000000003").run).rejects.toThrow(/need 🪙 \*\*500\*\* mesos/);
 
 		jest.mocked(checkOpenControl).mockResolvedValueOnce("The bot is paused.");
 		await expect(press(client, "300000000000000004").run).rejects.toEqual(new UserFacingError("The bot is paused."));
@@ -323,7 +323,7 @@ describe("the heist cooldown", () => {
 		await forming(client as never);
 		lastHeists.set(JOINER, new Date());
 		wallets.set(JOINER, 100);
-		await expect(press(client, JOINER).run).rejects.toThrow(/need \*\*500\*\*/);
+		await expect(press(client, JOINER).run).rejects.toThrow(/need 🪙 \*\*500\*\* mesos/);
 		expect(wallets.get(JOINER)).toBe(100);
 
 		await playHeist(client, GUILD);

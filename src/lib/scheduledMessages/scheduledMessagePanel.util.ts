@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon, plainIcon } from "@core/emoji";
 import { channelSelect, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -27,7 +28,7 @@ function when(iso: string): string {
 export function scheduleHub(messages: readonly ScheduledMessage[], ownerId: string, note?: string): QuietPanel {
 	const parts: ContainerPart[] = [
 		text(
-			`## ⏰ Scheduled messages\n${
+			`## ${icon("clock")} Scheduled messages\n${
 				messages.length === 0
 					? "None yet. Use `/schedule add` to post a message later, once or every day or week."
 					: `${String(messages.length)} of ${String(SCHEDULE_LIMITS.maxPerGuild)}.`
@@ -91,7 +92,7 @@ export function scheduleEditor(state: ScheduleEditorState, ownerId: string): Qui
 	];
 	if (!schedule.canSend) {
 		rows.push({
-			label: "⚠️ Cannot post",
+			label: `${plainIcon("warning")} Cannot post`,
 			value: `I cannot post in <#${schedule.channelId}>, so this will be skipped. Give me Send Messages there, or move it.`,
 		});
 	}
@@ -111,7 +112,7 @@ export function scheduleEditor(state: ScheduleEditorState, ownerId: string): Qui
 			id: SCHEDULE_PANEL_ID,
 			ownerId,
 			category: "settings",
-			title: "⏰ Scheduled message",
+			title: `${plainIcon("clock")} Scheduled message`,
 			status: state.confirmingDelete
 				? "Delete this scheduled message? It will not be posted."
 				: `Posts in <#${schedule.channelId}>. Every change applies the moment you make it.`,

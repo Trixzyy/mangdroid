@@ -213,7 +213,7 @@ function nerdView(): string[] {
 	lines.push("### Scouting", "", "Every risk pays about the same on average; a wilder place swings further.", "");
 	lines.push(
 		...table(
-			["Risk", "Places", "Average coins"],
+			["Risk", "Places", "Average mesos"],
 			risks.map((risk) => [
 				risk,
 				SCOUT_PLACES.filter((place) => place.risk === risk)

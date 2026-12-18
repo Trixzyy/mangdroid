@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
+import { animatedIcon, plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
@@ -21,7 +22,7 @@ import {
 	recordProgress,
 	shiftPay,
 } from "@lib/economy";
-import { discordTime, formatDuration, formatNumber } from "@lib/format";
+import { discordTime, formatDuration, formatMesos } from "@lib/format";
 
 const SCENARIOS = [
 	"You covered a shift and nobody noticed you were on your phone.",
@@ -78,21 +79,21 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "economy",
-					title: `${job?.emoji ?? "\u{1f4bc}"} ${job?.name ?? "Odd jobs"}`,
+					title: `${job?.emoji ?? plainIcon("moneybag")} ${job?.name ?? "Odd jobs"}`,
 					description:
-						`${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned **${formatNumber(pay)}**.` +
+						`${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned ${formatMesos(pay, { bold: true })}.` +
 						(promoted
-							? `\n\n🎉 Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`
+							? `\n\n${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`
 							: "") +
 						(note === "" ? "" : `\n\n${note}`),
 					fields: [
-						{ name: "Base pay", value: formatNumber(shift.base), inline: true },
-						{ name: `Level ${String(account.jobLevel)} bonus`, value: formatNumber(shift.bonus), inline: true },
+						{ name: "Base pay", value: formatMesos(shift.base), inline: true },
+						{ name: `Level ${String(account.jobLevel)} bonus`, value: formatMesos(shift.bonus), inline: true },
 						...(fromPet > 0 && pet !== null
-							? [{ name: `${pet.species.emoji} Pet boost`, value: `+${formatNumber(fromPet)}`, inline: true }]
+							? [{ name: `${pet.species.emoji} Pet boost`, value: `+${formatMesos(fromPet)}`, inline: true }]
 							: []),
 						...(fromPrestige > 0
-							? [{ name: "⭐ Prestige", value: `+${formatNumber(fromPrestige)}`, inline: true }]
+							? [{ name: `${plainIcon("star")} Prestige`, value: `+${formatMesos(fromPrestige)}`, inline: true }]
 							: []),
 						{ name: "Next shift", value: discordTime(now + wait, "R"), inline: true },
 					],

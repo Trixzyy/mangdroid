@@ -4,6 +4,10 @@ node_modules/
 # Build output
 dist/
 coverage/
+# The icon images are built, but committed so a host can upload them without a build.
+!assets/emoji/dist/
+# What each application was last sent, per application id.
+assets/emoji/.sync/
 
 # Environment
 .env
