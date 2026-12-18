@@ -139,19 +139,17 @@ export async function beginHeist(start: {
 export type JoinOutcome =
 	| { kind: "joined"; record: HeistRecord }
 	| { kind: "finished" | "already" | "full" }
-	| { kind: "broke"; stake: number }
-	| { kind: "cooldown"; waitMs: number };
+	| { kind: "broke"; stake: number };
 
-/** Puts somebody in the crew with their stake taken first, so nobody who joined can be dropped for being short later. */
-export async function joinHeist(guildId: string, userId: string, now = Date.now()): Promise<JoinOutcome> {
+/**
+ * Puts somebody in the crew with their stake taken first, so nobody who joined can be dropped for being short later.
+ * Their own heist cooldown does not stop them joining: it is set when the heist they joined plays.
+ */
+export async function joinHeist(guildId: string, userId: string): Promise<JoinOutcome> {
 	const heist = await findHeist(guildId);
 	const why = whyNot(heist, userId);
 	if (why !== null) return { kind: why };
 	if (heist === null) return { kind: "finished" };
-
-	const account = await findAccount(guildId, userId);
-	const readyAt = (account?.lastHeist?.getTime() ?? 0) + cooldownOf("heist", await getTuning(guildId));
-	if (now < readyAt) return { kind: "cooldown", waitMs: readyAt - now };
 
 	if ((await debitWallet(guildId, userId, heist.stake)) === null) return { kind: "broke", stake: heist.stake };
 
@@ -183,8 +181,6 @@ export function joinAnswer(outcome: JoinOutcome): string {
 			return "That heist has already finished.";
 		case "broke":
 			return `You need **${formatNumber(outcome.stake)}** in your wallet to join.`;
-		case "cooldown":
-			return `The heat has not died down for you. Try again in **${formatDuration(outcome.waitMs)}**.`;
 	}
 }
 
