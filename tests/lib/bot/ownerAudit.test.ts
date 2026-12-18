@@ -77,7 +77,7 @@ describe("a refused owner-only attempt", () => {
 		expect(sent).toHaveLength(1);
 		const built = embedOf(sent[0]!.payload);
 		expect(sent[0]!.channelId).toBe(EVAL_CHANNEL);
-		expect(built.title).toBe("🚨 Owner-only command refused · /eval");
+		expect(built.description).toMatch(/^### \S+ Owner-only command refused · \/eval\n/);
 		expect(built.description).toContain("client.token");
 		expect(JSON.stringify(built.fields)).toContain(USER_ID);
 		expect(sent[0]!.payload.allowedMentions).toEqual({ parse: [] });
@@ -119,6 +119,6 @@ describe("an eval run", () => {
 
 		expect(message.files).toHaveLength(1);
 		expect(embedOf(message).description).toContain("attached in full");
-		expect(embedOf(message).title).toBe("⚙️ /eval threw");
+		expect(embedOf(message).description).toMatch(/^### \S+ \/eval threw\n/);
 	});
 });

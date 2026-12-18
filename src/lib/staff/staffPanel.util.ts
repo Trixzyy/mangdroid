@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
@@ -60,7 +60,7 @@ function warnings(staff: StaffOverview): ScreenRow[] {
 			`${listOf(staff.stillHolding.map((entry) => entry.roleId))} still hold Discord's own moderation permissions, which skip my checks. Take them away once your staff use the commands.`,
 		);
 	}
-	return lines.length === 0 ? [] : [{ label: `${plainIcon("warning")} Worth fixing`, value: lines.join("\n") }];
+	return lines.length === 0 ? [] : [{ label: `${icon("warning")} Worth fixing`, value: lines.join("\n") }];
 }
 
 function limitsLine(staff: StaffOverview): string {
@@ -79,7 +79,7 @@ function suspendedRows(staff: StaffOverview): ScreenRow[] {
 	if (staff.suspended.length === 0) return [];
 	return [
 		{
-			label: `${plainIcon("cross")} Suspended`,
+			label: `${icon("cross")} Suspended`,
 			value: staff.suspended.map((entry) => `<@${entry.userId}> (${entry.username})`).join(", "),
 		},
 	];
@@ -114,7 +114,8 @@ export function staffPanel(
 			id: STAFF_PANEL_ID,
 			ownerId,
 			category: "moderation",
-			title: `${plainIcon("shield")} Staff levels`,
+			icon: "shield",
+			title: "Staff levels",
 			status,
 			...(options.note !== undefined ? { note: options.note } : {}),
 			rows: [

@@ -1,7 +1,6 @@
 import { ButtonStyle, type Guild, MessageFlags, PermissionFlagsBits } from "discord.js";
 import { customId, defineButton } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { plainIcon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { findIncident } from "@database";
 import {
@@ -68,7 +67,8 @@ export default defineButton({
 				embeds: [
 					embed({
 						category: "moderation",
-						title: `${plainIcon("shield")} Undo this attack?`,
+						icon: "shield",
+						title: "Undo this attack?",
 						description:
 							(lines.length === 0 ? "There is nothing I can put back." : lines.map((line) => `• ${line}`).join("\n")) +
 							(lost.length === 0 ? "" : `\n\n**Cannot be put back**\n${lost.map((line) => `• ${line}`).join("\n")}`),
@@ -96,7 +96,8 @@ export default defineButton({
 			embeds: [
 				embed({
 					category: "moderation",
-					title: `${plainIcon("shield")} Undoing…`,
+					icon: "shield",
+					title: "Undoing…",
 					description: "I will post what I did where the alert went.",
 				}),
 			],

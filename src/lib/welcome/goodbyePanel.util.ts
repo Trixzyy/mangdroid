@@ -1,5 +1,5 @@
 import { customId } from "@core/button";
-import { plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { channelSelect, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
@@ -30,7 +30,8 @@ export function goodbyePanel(
 			id: GOODBYE_PANEL_ID,
 			ownerId,
 			category: "settings",
-			title: `${plainIcon("community")} Goodbye messages`,
+			icon: "community",
+			title: "Goodbye messages",
 			status,
 			...(note !== undefined ? { note } : {}),
 			rows: [
@@ -47,7 +48,7 @@ export function goodbyePanel(
 				...(settings.channelId !== null && !settings.canSend
 					? [
 							{
-								label: `${plainIcon("warning")} I cannot post there`,
+								label: `${icon("warning")} I cannot post there`,
 								value: "Let me send messages in that channel, or pick another.",
 							},
 						]

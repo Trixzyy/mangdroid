@@ -75,6 +75,11 @@ describe("progressBar", () => {
 	it("is always the requested width", () => {
 		for (const value of [0, 3, 10]) expect([...progressBar(value, 10, 20)]).toHaveLength(20);
 	});
+
+	/** The knob was 🔘, a standard emoji the interface no longer uses. */
+	it("draws its knob as text rather than an emoji", () => {
+		expect(progressBar(5, 10, 10)).not.toMatch(/\p{Extended_Pictographic}/u);
+	});
 });
 
 describe("discordTime", () => {

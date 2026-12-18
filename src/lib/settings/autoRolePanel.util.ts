@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { roleSelect, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { AUTOROLE_PANEL_ID, MAX_AUTO_ROLES } from "@lib/settings/settings.constants";
@@ -22,7 +22,8 @@ export function autoRolePanel(state: AutoRolePanelState, ownerId: string): Conta
 		id: AUTOROLE_PANEL_ID,
 		ownerId,
 		category: "settings",
-		title: `${plainIcon("tag")} Auto-roles`,
+		icon: "tag",
+		title: "Auto-roles",
 		status:
 			state.roleIds.length === 0
 				? "New members are given nothing yet. Pick the roles below."
@@ -33,7 +34,7 @@ export function autoRolePanel(state: AutoRolePanelState, ownerId: string): Conta
 				? []
 				: [
 						{
-							label: `${plainIcon("warning")} I cannot assign these`,
+							label: `${icon("warning")} I cannot assign these`,
 							value: `${roleValue(unusable)}\nMove my role above them in Server Settings → Roles, or deselect them.`,
 						},
 					],

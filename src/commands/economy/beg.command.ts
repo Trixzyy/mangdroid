@@ -1,6 +1,5 @@
 import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
@@ -47,10 +46,11 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "economy",
-					title: `${plainIcon("mesos")} Begging`,
+					icon: "moneybag",
+					title: "Begging",
 					description:
 						amount > 0
-							? `Someone took pity on you and handed over ${formatMesos(amount, { bold: true })}.`
+							? `Someone took pity on you and handed over ${formatMesos(amount, { bold: true, icon: "animated" })}.`
 							: wealthy
 								? `Nobody gives spare change to someone with ${formatMesos(ECONOMY.begWealthLine, { bold: true })} or more. Try \`/work\` instead.`
 								: "Nobody gave you anything. Better luck next time.",

@@ -1,6 +1,5 @@
 import { PermissionFlagsBits } from "discord.js";
 import { channelOption, defineCommand, inGuild, inTextChannel } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import { embed, reply } from "@lib/discord";
 import { DEFAULT_REASON, setLocked } from "@lib/moderation";
 
@@ -31,7 +30,8 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "moderation",
-					title: `${plainIcon("unlock")} Channel unlocked`,
+					icon: "unlock",
+					title: "Channel unlocked",
 					description: `${channel} has been unlocked.`,
 					fields: [{ name: "Reason", value: reason }],
 				}),

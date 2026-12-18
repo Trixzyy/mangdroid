@@ -264,7 +264,7 @@ export default defineButton({
 					},
 					await balancesFor(guild, userId, updated),
 					userId,
-					`Sold **${sold.name}** for ${formatMesos(sold.refund, { bold: true })}.`,
+					`Sold **${sold.name}** for ${formatMesos(sold.refund, { bold: true, icon: true })}.`,
 				),
 			);
 			return;

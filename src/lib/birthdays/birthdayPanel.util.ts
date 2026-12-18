@@ -1,5 +1,5 @@
 import { customId } from "@core/button";
-import { plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { BIRTHDAY_PANEL_ID } from "@lib/birthdays/birthdays.constants";
 import { channelSelect, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
@@ -24,7 +24,8 @@ export function birthdaySettingsPanel(
 			id: BIRTHDAY_PANEL_ID,
 			ownerId,
 			category: "settings",
-			title: `${plainIcon("cake")} Birthdays`,
+			icon: "cake",
+			title: "Birthdays",
 			status,
 			...(note !== undefined ? { note } : {}),
 			rows: [
@@ -36,7 +37,7 @@ export function birthdaySettingsPanel(
 				...(settings.channelId !== null && !settings.canSend
 					? [
 							{
-								label: `${plainIcon("warning")} I cannot post there`,
+								label: `${icon("warning")} I cannot post there`,
 								value: "Let me send messages in that channel, or pick another.",
 							},
 						]

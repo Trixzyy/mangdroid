@@ -1,8 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { type IconName } from "@config/icons";
-import { theme } from "@config/theme";
 import { customId } from "@core/button";
-import { icon, iconData } from "@core/emoji";
+import { icon, inlineIcon } from "@core/emoji";
 import { button, quickAmountRow, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -50,8 +49,8 @@ export function moneyTitle(action: MoneyAction): string {
 
 function balancesLine(balances: { wallet: number; bank: number }): string {
 	return (
-		`${theme.emoji.wallet} **Wallet** ${mesosText(balances.wallet)}  ·  ` +
-		`${theme.emoji.bank} **Bank** ${mesosText(balances.bank)}`
+		`${inlineIcon("wallet")} **Wallet** ${mesosText(balances.wallet)}  ·  ` +
+		`${inlineIcon("bank")} **Bank** ${mesosText(balances.bank)}`
 	);
 }
 
@@ -83,7 +82,7 @@ export function amountPanel(
 				button({
 					id: customId(BALANCE_PANEL_ID, "refresh", ownerId),
 					label: "Back",
-					emoji: iconData("previous"),
+					icon: "previous",
 					style: ButtonStyle.Secondary,
 				}),
 			),

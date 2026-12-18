@@ -6,6 +6,11 @@ export const ICON_PREFIX = "md_";
 /** An animated icon's emoji is its static name with this on the end. */
 export const ANIMATED_SUFFIX = "_anim";
 
+/** The tile is every icon's own; a glyph is the symbol alone in its colour, a white glyph the symbol alone in white. */
+export type IconVersion = "tile" | "glyph" | "white";
+
+export const VERSION_SUFFIX: Record<IconVersion, string> = { tile: "", glyph: "_g", white: "_w" };
+
 /** The tile colours, by token; `assets/emoji/palette.json` holds what each one is. */
 export const ICON_COLOURS = ["green", "red", "amber", "mango", "blue", "grey", "purple", "pink", "cyan"] as const;
 
@@ -16,76 +21,97 @@ export interface IconDefinition {
 	readonly fallback: string;
 	readonly meaning: string;
 	readonly animated?: true;
+	/** Uploaded as `md_<icon>_g`, for text and grey buttons. */
+	readonly glyph?: true;
+	/** Uploaded as `md_<icon>_w`, for Primary, Success and Danger buttons. */
+	readonly white?: true;
+	/** Uploaded as `md_<icon>_g_anim`, for a reward written into a sentence. */
+	readonly animatedGlyph?: true;
 }
 
 export const ICONS = {
-	check: { colour: "green", fallback: "✅", meaning: "Success, done, accepted" },
-	cross: { colour: "red", fallback: "❌", meaning: "Error, refused, closed" },
-	warning: { colour: "amber", fallback: "⚠️", meaning: "Warning, something to fix" },
+	check: { colour: "green", fallback: "✅", meaning: "Success, done, accepted", glyph: true, white: true },
+	cross: { colour: "red", fallback: "❌", meaning: "Error, refused, closed", white: true },
+	warning: { colour: "amber", fallback: "⚠️", meaning: "Warning, something to fix", glyph: true },
 	info: { colour: "blue", fallback: "ℹ️", meaning: "Information" },
 	sort: { colour: "grey", fallback: "↕️", meaning: "Sorting and ordering" },
-	first: { colour: "grey", fallback: "⏮️", meaning: "First page, previous track" },
-	previous: { colour: "grey", fallback: "⬅️", meaning: "Previous page, back" },
+	first: { colour: "grey", fallback: "⏮️", meaning: "First page, previous track", glyph: true },
+	previous: { colour: "grey", fallback: "⬅️", meaning: "Previous page, back", glyph: true },
 	next: { colour: "grey", fallback: "➡️", meaning: "Next page" },
-	last: { colour: "grey", fallback: "⏭️", meaning: "Last page, skip track" },
-	plus: { colour: "green", fallback: "➕", meaning: "Add, joined" },
+	last: { colour: "grey", fallback: "⏭️", meaning: "Last page, skip track", glyph: true },
+	plus: { colour: "green", fallback: "➕", meaning: "Add, joined", glyph: true, white: true },
 	minus: { colour: "red", fallback: "➖", meaning: "Remove, left" },
-	lock: { colour: "grey", fallback: "🔒", meaning: "Locked, closed" },
-	unlock: { colour: "grey", fallback: "🔓", meaning: "Unlocked, verification" },
+	lock: { colour: "grey", fallback: "🔒", meaning: "Locked, closed", glyph: true },
+	unlock: { colour: "grey", fallback: "🔓", meaning: "Unlocked, verification", glyph: true, white: true },
 	mango: { colour: "mango", fallback: "🥭", meaning: "The brand, celebrations and confetti", animated: true },
-	mesos: { colour: "mango", fallback: "🪙", meaning: "The currency, mesos", animated: true },
-	wallet: { colour: "mango", fallback: "👛", meaning: "Wallet balance" },
-	bank: { colour: "blue", fallback: "🏦", meaning: "Bank balance" },
-	levelup: { colour: "purple", fallback: "📈", meaning: "Levelling, level up", animated: true },
-	clipboard: { colour: "grey", fallback: "📋", meaning: "Logs, lists, quests" },
+	mesos: {
+		colour: "mango",
+		fallback: "🪙",
+		meaning: "The currency, mesos",
+		animated: true,
+		glyph: true,
+		white: true,
+		animatedGlyph: true,
+	},
+	wallet: { colour: "mango", fallback: "👛", meaning: "Wallet balance", glyph: true, white: true },
+	bank: { colour: "blue", fallback: "🏦", meaning: "Bank balance", glyph: true, white: true },
+	levelup: { colour: "purple", fallback: "📈", meaning: "Levelling, level up", animated: true, glyph: true },
+	clipboard: { colour: "grey", fallback: "📋", meaning: "Logs, lists, quests", glyph: true, white: true },
 	verified: { colour: "cyan", fallback: "☑️", meaning: "Verified" },
-	star: { colour: "amber", fallback: "⭐", meaning: "Star, prestige, perks", animated: true },
+	star: { colour: "amber", fallback: "⭐", meaning: "Star, prestige, perks", animated: true, glyph: true, white: true },
 	mail: { colour: "blue", fallback: "📬", meaning: "Mail, messages, invites" },
-	trophy: { colour: "amber", fallback: "🏆", meaning: "Achievements, winners", animated: true },
+	trophy: {
+		colour: "amber",
+		fallback: "🏆",
+		meaning: "Achievements, winners",
+		animated: true,
+		glyph: true,
+		white: true,
+	},
 	clock: { colour: "grey", fallback: "⏰", meaning: "Time, reminders, waiting" },
-	community: { colour: "green", fallback: "👥", meaning: "Community, people, welcome" },
-	moneybag: { colour: "mango", fallback: "💰", meaning: "The economy" },
-	controller: { colour: "purple", fallback: "🎮", meaning: "Fun" },
-	dice: { colour: "purple", fallback: "🎲", meaning: "Games" },
-	book: { colour: "blue", fallback: "📚", meaning: "Information, help, guides" },
-	shield: { colour: "blue", fallback: "🛡️", meaning: "Moderation and protection" },
-	music: { colour: "pink", fallback: "🎵", meaning: "Music" },
-	settings: { colour: "grey", fallback: "⚙️", meaning: "Settings" },
-	ticket: { colour: "cyan", fallback: "🎫", meaning: "Tickets, lottery" },
-	gift: { colour: "pink", fallback: "🎁", meaning: "Giveaways, gifts", animated: true },
-	chat: { colour: "cyan", fallback: "💬", meaning: "Conversation, feedback" },
-	crown: { colour: "amber", fallback: "👑", meaning: "The bot's owners" },
+	community: { colour: "green", fallback: "👥", meaning: "Community, people, welcome", glyph: true },
+	moneybag: { colour: "mango", fallback: "💰", meaning: "The economy", glyph: true, white: true },
+	controller: { colour: "purple", fallback: "🎮", meaning: "Fun", glyph: true },
+	dice: { colour: "purple", fallback: "🎲", meaning: "Games", glyph: true },
+	book: { colour: "blue", fallback: "📚", meaning: "Information, help, guides", glyph: true },
+	shield: { colour: "blue", fallback: "🛡️", meaning: "Moderation and protection", glyph: true, white: true },
+	music: { colour: "pink", fallback: "🎵", meaning: "Music", glyph: true },
+	settings: { colour: "grey", fallback: "⚙️", meaning: "Settings", glyph: true },
+	ticket: { colour: "cyan", fallback: "🎫", meaning: "Tickets, lottery", glyph: true, white: true },
+	gift: { colour: "pink", fallback: "🎁", meaning: "Giveaways, gifts", animated: true, glyph: true, white: true },
+	chat: { colour: "cyan", fallback: "💬", meaning: "Conversation, feedback", glyph: true },
+	crown: { colour: "amber", fallback: "👑", meaning: "The bot's owners", glyph: true },
 	hash: { colour: "purple", fallback: "🔢", meaning: "Counting" },
 	wrench: { colour: "grey", fallback: "🛠️", meaning: "Maintenance, troubleshooting" },
 	arrow: { colour: "grey", fallback: "➜", meaning: "A pointer or bullet" },
-	play: { colour: "grey", fallback: "▶️", meaning: "Play, resume" },
-	pause: { colour: "grey", fallback: "⏸️", meaning: "Pause, frozen" },
-	stop: { colour: "grey", fallback: "⏹️", meaning: "Stop" },
-	shuffle: { colour: "grey", fallback: "🔀", meaning: "Shuffle" },
-	refresh: { colour: "grey", fallback: "🔄", meaning: "Refresh, repeat" },
-	volume_down: { colour: "grey", fallback: "🔉", meaning: "Volume down" },
-	volume_up: { colour: "grey", fallback: "🔊", meaning: "Volume up, voice" },
-	trash: { colour: "red", fallback: "🗑️", meaning: "Delete" },
-	search: { colour: "grey", fallback: "🔍", meaning: "Search, look closer" },
-	megaphone: { colour: "blue", fallback: "📣", meaning: "Announcements and notices" },
-	bell: { colour: "amber", fallback: "🔔", meaning: "Notify again" },
+	play: { colour: "grey", fallback: "▶️", meaning: "Play, resume", glyph: true, white: true },
+	pause: { colour: "grey", fallback: "⏸️", meaning: "Pause, frozen", glyph: true, white: true },
+	stop: { colour: "grey", fallback: "⏹️", meaning: "Stop", white: true },
+	shuffle: { colour: "grey", fallback: "🔀", meaning: "Shuffle", glyph: true },
+	refresh: { colour: "grey", fallback: "🔄", meaning: "Refresh, repeat", glyph: true, white: true },
+	volume_down: { colour: "grey", fallback: "🔉", meaning: "Volume down", glyph: true },
+	volume_up: { colour: "grey", fallback: "🔊", meaning: "Volume up, voice", glyph: true },
+	trash: { colour: "red", fallback: "🗑️", meaning: "Delete", white: true },
+	search: { colour: "grey", fallback: "🔍", meaning: "Search, look closer", glyph: true },
+	megaphone: { colour: "blue", fallback: "📣", meaning: "Announcements and notices", glyph: true, white: true },
+	bell: { colour: "amber", fallback: "🔔", meaning: "Notify again", glyph: true },
 	bulb: { colour: "amber", fallback: "💡", meaning: "Ideas and suggestions" },
 	cake: { colour: "pink", fallback: "🎂", meaning: "Birthdays" },
-	tag: { colour: "cyan", fallback: "🏷️", meaning: "Roles" },
-	cart: { colour: "mango", fallback: "🛒", meaning: "The shop" },
-	box: { colour: "mango", fallback: "📦", meaning: "Inventory and bag" },
+	tag: { colour: "cyan", fallback: "🏷️", meaning: "Roles", glyph: true, white: true },
+	cart: { colour: "mango", fallback: "🛒", meaning: "The shop", glyph: true },
+	box: { colour: "mango", fallback: "📦", meaning: "Inventory and bag", glyph: true },
 	chart: { colour: "blue", fallback: "📊", meaning: "Statistics" },
-	image: { colour: "blue", fallback: "🖼️", meaning: "Pictures and media" },
-	pencil: { colour: "grey", fallback: "📝", meaning: "Forms, applications, editing" },
+	image: { colour: "blue", fallback: "🖼️", meaning: "Pictures and media", glyph: true },
+	pencil: { colour: "grey", fallback: "📝", meaning: "Forms, applications, editing", glyph: true },
 	alarm: { colour: "red", fallback: "🚨", meaning: "Alarm, a failure to look at now" },
 	target: { colour: "red", fallback: "🎯", meaning: "Bounties" },
 	on: { colour: "green", fallback: "🟢", meaning: "Switched on, running" },
 	off: { colour: "grey", fallback: "🔴", meaning: "Switched off, stopped" },
 	todo: { colour: "grey", fallback: "▫️", meaning: "Not done yet" },
-	reply: { colour: "grey", fallback: "↩️", meaning: "Reply, withdrawn" },
+	reply: { colour: "grey", fallback: "↩️", meaning: "Reply, withdrawn", glyph: true },
 	flag: { colour: "red", fallback: "🚩", meaning: "Reports and bugs" },
-	globe: { colour: "blue", fallback: "🌍", meaning: "Every server" },
-	home: { colour: "grey", fallback: "🏠", meaning: "This server" },
+	globe: { colour: "blue", fallback: "🌍", meaning: "Every server", glyph: true, white: true },
+	home: { colour: "grey", fallback: "🏠", meaning: "This server", glyph: true, white: true },
 } as const satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof ICONS;
@@ -94,4 +120,18 @@ export type AnimatedIconName = {
 	[K in IconName]: (typeof ICONS)[K] extends { readonly animated: true } ? K : never;
 }[IconName];
 
+export type AnimatedGlyphIconName = {
+	[K in IconName]: (typeof ICONS)[K] extends { readonly animatedGlyph: true } ? K : never;
+}[IconName];
+
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
+
+/** The versions an icon is uploaded in, the tile always first. */
+export function iconVersions(name: IconName): IconVersion[] {
+	const look: IconDefinition = ICONS[name];
+	return [
+		"tile",
+		...(look.glyph === true ? (["glyph"] as const) : []),
+		...(look.white === true ? (["white"] as const) : []),
+	];
+}

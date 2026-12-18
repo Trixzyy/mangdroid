@@ -1,7 +1,7 @@
 import { ButtonStyle, type Guild } from "discord.js";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { icon, iconData } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
@@ -106,7 +106,7 @@ export async function publishTicketPanel(
 				button({
 					id: customId(TICKET_ID, "open"),
 					label: settings.buttonLabel,
-					emoji: iconData("ticket"),
+					icon: "ticket",
 					style: ButtonStyle.Primary,
 				}),
 			),

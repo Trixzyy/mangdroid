@@ -563,7 +563,7 @@ straight away.
 ```ts
 // src/commands/fun/coinflip.command.ts
 import { defineCommand } from "@core/command";
-import { reply, successEmbed } from "@lib/discord";
+import { embed, reply } from "@lib/discord";
 
 export default defineCommand({
 	name: "coinflip",
@@ -572,7 +572,7 @@ export default defineCommand({
 	aliases: ["flip", "cf"],
 	async run(interaction) {
 		const side = Math.random() < 0.5 ? "Heads" : "Tails";
-		await reply(interaction, { embeds: [successEmbed(`🪙 ${side}!`)] });
+		await reply(interaction, { embeds: [embed({ category: "fun", icon: "mesos", title: `${side}!` })] });
 	},
 });
 ```

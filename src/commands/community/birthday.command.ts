@@ -1,6 +1,5 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import {
 	BIRTHDAY_COMMAND,
 	birthdaySettingsPanel,
@@ -57,7 +56,8 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "community",
-							title: `${plainIcon("cake")} Birthday shared`,
+							icon: "cake",
+							title: "Birthday shared",
 							description: [
 								`This server will wish you a happy birthday on **${dayMonth(shared.day, shared.month)}**. Only the day and month are kept.`,
 								settings.enabled
@@ -102,7 +102,8 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "community",
-							title: `${plainIcon("cake")} Coming up`,
+							icon: "cake",
+							title: "Coming up",
 							description:
 								lines.length === 0
 									? "Nobody has shared a birthday with this server yet. Share yours with `/birthday set`."

@@ -1,14 +1,18 @@
 import { type APIEmbedField, type ColorResolvable, EmbedBuilder } from "discord.js";
 import { type Category } from "@config/categories";
 import { LIMITS } from "@config/constants";
+import type { IconName } from "@config/icons";
 import { categoryColour, theme } from "@config/theme";
 import { botName } from "@core/brand";
+import { icon as tileOf } from "@core/emoji";
 import { resolvedTheme } from "@core/theme";
 import { truncate } from "@lib/format/format.util";
 
 interface EmbedOptions {
 	category?: Category | undefined;
 	colour?: ColorResolvable | undefined;
+	/** Puts the title, after this icon's tile, as the description's first line: a title shows a custom emoji as text. */
+	icon?: IconName | undefined;
 	title?: string | undefined;
 	description?: string | undefined;
 	url?: string | undefined;
@@ -25,9 +29,11 @@ interface EmbedOptions {
 export function embed(options: EmbedOptions): EmbedBuilder {
 	const builder = new EmbedBuilder().setColor(pickColour(options));
 
-	if (options.title !== undefined) builder.setTitle(truncate(options.title, LIMITS.embedTitle));
-	if (options.description !== undefined) builder.setDescription(truncate(options.description, LIMITS.embedDescription));
-	if (options.url !== undefined) builder.setURL(options.url);
+	const description = headed(options);
+	if (options.title !== undefined && options.icon === undefined)
+		builder.setTitle(truncate(options.title, LIMITS.embedTitle));
+	if (description !== undefined) builder.setDescription(truncate(description, LIMITS.embedDescription));
+	if (options.url !== undefined && options.icon === undefined) builder.setURL(options.url);
 	if (options.fields !== undefined) builder.addFields(...options.fields.map(clampField));
 	if (options.thumbnail !== undefined) builder.setThumbnail(options.thumbnail);
 	if (options.image !== undefined) builder.setImage(options.image);
@@ -54,6 +60,14 @@ export function embed(options: EmbedOptions): EmbedBuilder {
 	return builder;
 }
 
+/** The description, led by the icon and the title as a heading when there is an icon to show. */
+function headed(options: EmbedOptions): string | undefined {
+	if (options.icon === undefined || options.title === undefined) return options.description;
+	const title = truncate(options.title, LIMITS.embedTitle);
+	const heading = `### ${tileOf(options.icon)} ${options.url === undefined ? title : `[${title}](${options.url})`}`;
+	return options.description === undefined ? heading : `${heading}\n${options.description}`;
+}
+
 function pickColour(options: EmbedOptions): ColorResolvable {
 	if (options.colour !== undefined) return options.colour;
 	if (options.category !== undefined) return categoryColour(options.category);
@@ -75,11 +89,19 @@ export function errorEmbed(message: string): EmbedBuilder {
 /** A refusal with a heading is a state rather than a mistake, so it reads as a warning rather than an error. */
 export function refusalEmbed(
 	refusal:
-		string | { title: string; message: string; fields?: { name: string; value: string }[]; tone?: "notice" | "error" },
+		| string
+		| {
+				title: string;
+				message: string;
+				icon?: IconName;
+				fields?: { name: string; value: string }[];
+				tone?: "notice" | "error";
+		  },
 ): EmbedBuilder {
 	if (typeof refusal === "string") return errorEmbed(refusal);
 	return embed({
 		colour: refusal.tone === "error" ? theme.colours.error : theme.colours.warning,
+		icon: refusal.icon,
 		title: refusal.title,
 		description: refusal.message,
 		...(refusal.fields === undefined ? {} : { fields: refusal.fields }),

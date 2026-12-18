@@ -1,7 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -41,7 +41,7 @@ export function choiceName(name: string): string {
 }
 
 export function suggestionName(link: SupportArticleLink): string {
-	return choiceName(`${plainIcon(TOPIC_ICON[link.topic])} ${link.title}`);
+	return choiceName(link.title);
 }
 
 const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
@@ -101,8 +101,8 @@ export function supportScreen(reply: SupportReply, options: SupportScreenOptions
 	const links = [
 		...(options.dashboard === null
 			? []
-			: [linkButton("Help page", `${options.dashboard.replace(/\/$/, "")}/help`, icon("book"))]),
-		...(options.supportServer === null ? [] : [linkButton("Support server", options.supportServer, icon("chat"))]),
+			: [linkButton("Help page", `${options.dashboard.replace(/\/$/, "")}/help`, "book")]),
+		...(options.supportServer === null ? [] : [linkButton("Support server", options.supportServer, "chat")]),
 	];
 	if (links.length > 0) parts.push(divider(), row(...links));
 

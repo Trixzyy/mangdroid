@@ -1,5 +1,6 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { defineCommand } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
 import { HACK_STAGES, hackData, hackFields, hackProgress } from "@lib/games";
@@ -28,7 +29,9 @@ export default defineCommand({
 
 		for (const [index, stage] of HACK_STAGES.entries()) {
 			await wait(STAGE_MS);
-			await interaction.editReply({ content: `${stage}\n${hackProgress(index + 1, HACK_STAGES.length)}` });
+			await interaction.editReply({
+				content: `${icon(stage.icon)} ${stage.text}\n${hackProgress(index + 1, HACK_STAGES.length)}`,
+			});
 		}
 
 		await wait(STAGE_MS);
@@ -42,6 +45,6 @@ export default defineCommand({
 			footer: `Requested by ${interaction.user.username}`,
 		});
 
-		await interaction.editReply({ content: "✅ Mission complete.", embeds: [result] });
+		await interaction.editReply({ content: `${icon("check")} Mission complete.`, embeds: [result] });
 	},
 });

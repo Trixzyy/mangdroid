@@ -1,6 +1,5 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import { latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
 import { embed, reply } from "@lib/discord";
 import { formatNumber, mentionOf } from "@lib/format";
@@ -37,7 +36,8 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "community",
-							title: `${plainIcon("mail")} ${target.username}'s invites`,
+							icon: "mail",
+							title: `${target.username}'s invites`,
 							description: `Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.`,
 							fields: [
 								{ name: "Still here", value: formatNumber(standing.joins - standing.left), inline: true },
@@ -61,7 +61,8 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "community",
-							title: `${plainIcon("mail")} Top inviters`,
+							icon: "mail",
+							title: "Top inviters",
 							description: standingLines(top),
 						}),
 					],

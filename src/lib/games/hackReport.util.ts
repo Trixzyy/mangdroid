@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import type { IconName } from "@config/icons";
 import { dataPath } from "@core/paths";
 
 /** The joke `/fun hack` report: every value is invented, and some are impossible on purpose. */
@@ -24,15 +25,15 @@ export function hackData(): HackData {
 	return cached;
 }
 
-export const HACK_STAGES = [
-	"💻 Getting the process ready…",
-	"📦 Installing the payload on their devices…",
-	"🔑 Recovering device passwords…",
-	"📡 Breaking into their Wi-Fi…",
-	"💳 Locating their mum’s credit card…",
-	"🔍 Reading their search history…",
-	"☁️ Uploading everything to the cloud…",
-] as const;
+export const HACK_STAGES: readonly { icon: IconName; text: string }[] = [
+	{ icon: "settings", text: "Getting the process ready…" },
+	{ icon: "box", text: "Installing the payload on their devices…" },
+	{ icon: "lock", text: "Recovering device passwords…" },
+	{ icon: "globe", text: "Breaking into their Wi-Fi…" },
+	{ icon: "cart", text: "Locating their mum’s credit card…" },
+	{ icon: "search", text: "Reading their search history…" },
+	{ icon: "arrow", text: "Uploading everything to the cloud…" },
+];
 
 /** An upper bound, exclusive, like `crypto.randomInt`; injected so a test can choose each value. */
 type Roll = (max: number) => number;

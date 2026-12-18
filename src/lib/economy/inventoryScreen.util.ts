@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { icon, iconData } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
@@ -109,8 +109,8 @@ export function inventoryScreen(
 	if (own) {
 		parts.push(
 			row(
-				button({ id: customId(INVENTORY_PANEL_ID, "shop", ownerId), label: "Shop", emoji: iconData("cart") }),
-				button({ id: customId(INVENTORY_PANEL_ID, "bal", ownerId), label: "Balance", emoji: iconData("moneybag") }),
+				button({ id: customId(INVENTORY_PANEL_ID, "shop", ownerId), label: "Shop", icon: "cart" }),
+				button({ id: customId(INVENTORY_PANEL_ID, "bal", ownerId), label: "Balance", icon: "moneybag" }),
 			),
 		);
 	}

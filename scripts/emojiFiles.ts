@@ -24,6 +24,8 @@ export interface ManifestEntry {
 	readonly name: string;
 	readonly file: string;
 	readonly animated: boolean;
+	/** `tile`, `glyph` or `white`: see src/config/icons.ts. */
+	readonly version: "tile" | "glyph" | "white";
 	readonly meaning: string;
 	readonly colour: string;
 	readonly usedBy: readonly string[];

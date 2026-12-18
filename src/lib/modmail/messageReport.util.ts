@@ -7,7 +7,6 @@ import {
 	PermissionFlagsBits,
 } from "discord.js";
 import { HOUR_MS } from "@config/constants";
-import { plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { linkButton, modalForm, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -101,7 +100,8 @@ export function reportPost(report: {
 		embeds: [
 			embed({
 				category: "moderation",
-				title: `${plainIcon("flag")} Message reported`,
+				icon: "flag",
+				title: "Message reported",
 				description: quote,
 				fields: [
 					{ name: "Written by", value: `<@${message.author.id}> (${message.author.username})`, inline: true },

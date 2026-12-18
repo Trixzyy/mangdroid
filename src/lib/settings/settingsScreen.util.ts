@@ -1,5 +1,6 @@
-import { type APIMessageComponentEmoji, ButtonStyle } from "discord.js";
+import { ButtonStyle } from "discord.js";
 import { type Category } from "@config/categories";
+import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
 import { button, row } from "@lib/discord/components.util";
@@ -13,7 +14,7 @@ export interface ScreenAction {
 	action: string;
 	label: string;
 	style?: ButtonStyle;
-	emoji?: string | APIMessageComponentEmoji;
+	icon?: IconName;
 	disabled?: boolean;
 	/** Extra arguments before the owner ID. */
 	args?: (string | number)[];
@@ -50,6 +51,7 @@ interface SettingsScreenOptions {
 	id: string;
 	ownerId: string;
 	category: Category;
+	icon?: IconName;
 	title: string;
 	status: string;
 	note?: string;
@@ -69,13 +71,14 @@ function toButton(id: string, action: ScreenAction, ownerId: string): ReturnType
 		id: control(id, action, ownerId),
 		label: action.label,
 		...(action.style !== undefined ? { style: action.style } : {}),
-		...(action.emoji !== undefined ? { emoji: action.emoji } : {}),
+		...(action.icon !== undefined ? { icon: action.icon } : {}),
 		...(action.disabled !== undefined ? { disabled: action.disabled } : {}),
 	});
 }
 
 export function settingsScreen(options: SettingsScreenOptions): ContainerMessage {
-	const parts: ContainerPart[] = [text(`## ${options.title}\n${options.status}`)];
+	const heading = options.icon === undefined ? options.title : `${icon(options.icon)} ${options.title}`;
+	const parts: ContainerPart[] = [text(`## ${heading}\n${options.status}`)];
 	if (options.note !== undefined) parts.push(text(`-# ${options.note}`));
 
 	const rows = options.rows ?? [];

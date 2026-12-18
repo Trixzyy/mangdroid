@@ -1,7 +1,6 @@
 import { randomInt } from "node:crypto";
 import { type EmbedBuilder } from "discord.js";
 import { type TestifyClient } from "@core/client";
-import { animatedIcon, plainIcon } from "@core/emoji";
 import { withGuildTheme } from "@core/theme";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
@@ -39,7 +38,8 @@ function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], ti
 	if (winners.length === 0) {
 		return embed({
 			category: "economy",
-			title: `${plainIcon("ticket")} Lottery draw`,
+			icon: "ticket",
+			title: "Lottery draw",
 			description: "Nobody entered this round, so the prize pool rolls over.",
 			fields: [{ ...nextDraw, inline: true }],
 		});
@@ -48,8 +48,9 @@ function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], ti
 	const shared = winners.length === 1 ? "went to one winner" : `was shared between ${String(winners.length)} winners`;
 	return embed({
 		category: "economy",
-		title: `${plainIcon("ticket")} Lottery draw`,
-		description: `${animatedIcon("mango")} ${formatMesos(lottery.prizePool, { bold: true })} ${shared}.`,
+		icon: "ticket",
+		title: "Lottery draw",
+		description: `The pot of ${formatMesos(lottery.prizePool, { bold: true, icon: "animated" })} ${shared}.`,
 		fields: [
 			{
 				name: "Winners",

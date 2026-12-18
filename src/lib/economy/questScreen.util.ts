@@ -2,7 +2,7 @@ import { ButtonStyle } from "discord.js";
 import { QUESTS } from "@config/constants";
 import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
-import { icon, iconData } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
@@ -62,7 +62,7 @@ function tabRow(current: QuestTab, ownerId: string): ContainerPart {
 			button({
 				id: customId(QUESTS_PANEL_ID, "tab", tab, ownerId),
 				label: TAB_LABELS[tab],
-				emoji: iconData(TAB_ICON[tab]),
+				icon: TAB_ICON[tab],
 				style: tab === current ? ButtonStyle.Primary : ButtonStyle.Secondary,
 				disabled: tab === current,
 			}),
@@ -82,7 +82,7 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 				button({
 					id: customId(QUESTS_PANEL_ID, "claim", quest.id, ownerId),
 					label: claimed ? "Claimed" : "Claim",
-					style: done && !claimed ? ButtonStyle.Success : ButtonStyle.Secondary,
+					style: ButtonStyle.Success,
 					disabled: !done || claimed,
 				}),
 			),
@@ -140,7 +140,7 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 				button({
 					id: customId(QUESTS_PANEL_ID, "yes", String(level), ownerId),
 					label: `Prestige to ${String(level + 1)}`,
-					emoji: iconData("star"),
+					icon: "star",
 					style: ButtonStyle.Danger,
 				}),
 				button({ id: customId(QUESTS_PANEL_ID, "cancel", ownerId), label: "Cancel" }),
@@ -153,7 +153,7 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 			button({
 				id: customId(QUESTS_PANEL_ID, "ask", ownerId),
 				label: worth >= cost ? "Prestige" : `Need ${mesosText(cost - worth)} more`,
-				emoji: iconData("star"),
+				icon: "star",
 				style: ButtonStyle.Primary,
 				disabled: worth < cost,
 			}),

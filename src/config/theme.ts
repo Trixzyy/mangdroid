@@ -2,7 +2,7 @@ import { type ColorResolvable } from "discord.js";
 import { CATEGORIES, type Category } from "@config/categories";
 import type { IconName } from "@config/icons";
 import { instanceConfig } from "@config/instance";
-import { animatedIcon, icon, plainIcon } from "@core/emoji";
+import { animatedIcon, icon } from "@core/emoji";
 import { resolvedTheme } from "@core/theme";
 
 /** Which icon each `theme.emoji` key shows. */
@@ -42,8 +42,6 @@ export const theme = {
 
 	/** Each key reads its icon when it is used, so a module loaded before the icons were fetched still gets them. */
 	emoji: themeEmoji(THEME_EMOJI_ICONS),
-	/** The same keys as Unicode, for a title, a label or anything else that cannot show a custom emoji. */
-	plainEmoji: plainEmoji(THEME_EMOJI_ICONS),
 } as const;
 
 type ThemeEmoji<T extends Record<string, IconName>> = { readonly [K in keyof T]: string } & {
@@ -56,12 +54,6 @@ function themeEmoji<const T extends Record<string, IconName>>(names: T): ThemeEm
 		Object.defineProperty(emoji, key, { get: () => icon(name), enumerable: true });
 	Object.defineProperty(emoji, "confetti", { get: () => animatedIcon("mango"), enumerable: true });
 	return emoji as ThemeEmoji<T>;
-}
-
-function plainEmoji<const T extends Record<string, IconName>>(names: T): { readonly [K in keyof T]: string } {
-	return Object.fromEntries(Object.entries(names).map(([key, name]) => [key, plainIcon(name)])) as {
-		readonly [K in keyof T]: string;
-	};
 }
 
 const THEMED_CATEGORIES: ReadonlySet<Category> = new Set([

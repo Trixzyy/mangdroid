@@ -239,7 +239,9 @@ describe("guardJoin", () => {
 			await guardJoin(client, memberOf(guild) as unknown as GuildMember, watch, NOW + n * 1_000);
 		}
 
-		const titles = guild.send.mock.calls.map((call) => /"title":"([^"]+)"/.exec(JSON.stringify(call[0]))?.[1]);
+		const titles = guild.send.mock.calls.map(
+			(call) => /"description":"### ([^\\]+)\\n/.exec(JSON.stringify(call[0]))?.[1],
+		);
 		expect(titles).toEqual(["🛡️ Held back a new account", "🛡️ Held back a new account", "🚨 Joins are spiking"]);
 	});
 

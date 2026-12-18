@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { channelSelect, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -92,7 +92,7 @@ export function scheduleEditor(state: ScheduleEditorState, ownerId: string): Qui
 	];
 	if (!schedule.canSend) {
 		rows.push({
-			label: `${plainIcon("warning")} Cannot post`,
+			label: `${icon("warning")} Cannot post`,
 			value: `I cannot post in <#${schedule.channelId}>, so this will be skipped. Give me Send Messages there, or move it.`,
 		});
 	}
@@ -112,7 +112,8 @@ export function scheduleEditor(state: ScheduleEditorState, ownerId: string): Qui
 			id: SCHEDULE_PANEL_ID,
 			ownerId,
 			category: "settings",
-			title: `${plainIcon("clock")} Scheduled message`,
+			icon: "clock",
+			title: "Scheduled message",
 			status: state.confirmingDelete
 				? "Delete this scheduled message? It will not be posted."
 				: `Posts in <#${schedule.channelId}>. Every change applies the moment you make it.`,

@@ -1,9 +1,9 @@
 import { type ColorResolvable, type User } from "discord.js";
 import { ECONOMY } from "@config/constants";
+import type { IconName } from "@config/icons";
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
@@ -20,6 +20,7 @@ import { cooldownOf, petEffects, planRobbery } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatDuration, formatMesos } from "@lib/format";
 
 interface Told {
+	icon: IconName;
 	title: string;
 	line: string;
 	result: string;
@@ -31,6 +32,7 @@ function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
 	return embed({
 		colour: told.colour,
 		author: { name: robber.username, iconURL: robber.displayAvatarURL() },
+		icon: told.icon,
 		title: told.title,
 		description: told.line,
 		thumbnail: target.displayAvatarURL(),
@@ -95,7 +97,8 @@ export default defineCommand({
 		if (padlocked) {
 			await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 			await send({
-				title: `${plainIcon("lock")} ${target.displayName}'s padlock held`,
+				icon: "lock",
+				title: `${target.displayName}'s padlock held`,
 				line: `You went for ${name}'s wallet, but their padlock held. It broke in the process, so next time it will not.`,
 				result: "Nothing taken, nothing lost",
 				colour: theme.colours.warning,
@@ -118,13 +121,14 @@ export default defineCommand({
 			const after = await adjustWallet(guild.id, interaction.user.id, amount);
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
 			await send({
-				title: `${plainIcon("moneybag")} You robbed ${target.displayName}`,
+				icon: "moneybag",
+				title: `You robbed ${target.displayName}`,
 				line:
 					line(amount) +
 					(stopped > 0 && guard !== null
 						? `\n-# ${guard.species.emoji} Their pet chased you off before you took another ${formatMesos(stopped, { bold: true })}.`
 						: ""),
-				result: `+${formatMesos(amount)}`,
+				result: `+${formatMesos(amount, { icon: true })}`,
 				colour: theme.colours.success,
 				wallet: after.wallet,
 			});
@@ -138,7 +142,8 @@ export default defineCommand({
 		await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 
 		await send({
-			title: `${plainIcon("alarm")} Your robbery of ${target.displayName} failed`,
+			icon: "alarm",
+			title: `Your robbery of ${target.displayName} failed`,
 			line:
 				lost > 0 || plan.amount === 0
 					? line(lost)

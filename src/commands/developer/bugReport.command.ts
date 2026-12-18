@@ -1,6 +1,5 @@
 import { theme } from "@config/theme";
 import { defineCommand } from "@core/command";
-import { plainIcon } from "@core/emoji";
 import { SetupError } from "@core/errors";
 import { logAuthor, loggedUser, loggedUserText, postToLogChannel, placeFields } from "@lib/bot";
 import { embed, reply, successEmbed } from "@lib/discord";
@@ -26,7 +25,8 @@ export default defineCommand({
 				embed({
 					colour: theme.colours.notice,
 					author: logAuthor(user),
-					title: `${plainIcon("flag")} Bug report`,
+					icon: "flag",
+					title: "Bug report",
 					description: `### ${interaction.options.getString("summary", true)}\n${interaction.options.getString("details", true)}`,
 					fields: [{ name: "Reported by", value: loggedUserText(user), inline: true }, ...placeFields(interaction)],
 					thumbnail: user.avatarUrl,

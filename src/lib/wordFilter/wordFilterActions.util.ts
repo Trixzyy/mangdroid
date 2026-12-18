@@ -1,7 +1,7 @@
 import { type Guild, type GuildMember, type Message, PermissionFlagsBits, type User } from "discord.js";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { getWordFilter, saveWordFilter } from "@database/repositories/wordFilterRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
@@ -200,7 +200,8 @@ export function wordFilterAlert(options: {
 		embeds: [
 			embed({
 				category: "moderation",
-				title: `${plainIcon("shield")} Word filter`,
+				icon: "shield",
+				title: "Word filter",
 				description: `<@${options.user.id}> (${options.user.username}) ${options.where}`,
 				fields: [
 					{ name: "List", value: TIER_LABELS[options.match.tier], inline: true },

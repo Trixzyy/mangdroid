@@ -1,7 +1,6 @@
 import { ButtonStyle, MessageFlags, PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { defineButton } from "@core/button";
-import { plainIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { confirmRow, errorEmbed, modalForm, type RenderedScreen, warningEmbed } from "@lib/discord";
@@ -27,7 +26,8 @@ export function treasurePanel(settings: Settings, configured: boolean): Rendered
 	return settingsPanel({
 		id: TREASURE_PANEL_ID,
 		category: "economy",
-		title: `${plainIcon("settings")} Treasure drops — settings`,
+		icon: "settings",
+		title: "Treasure drops — settings",
 		description: configured
 			? "Random money drops in chat. Press a setting to change it."
 			: "Not set up yet. These are the defaults — press **Toggle** to switch drops on.",

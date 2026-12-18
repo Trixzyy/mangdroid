@@ -5,9 +5,10 @@ import {
 	type MessageActionRowComponentBuilder,
 } from "discord.js";
 import { BOUNTIES } from "@config/constants";
+import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { animatedIcon, icon, iconData, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { type BountyRecord, type RaidOutcome } from "@database/models/bounty.schema";
 import {
@@ -47,7 +48,7 @@ import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
 import { netWorthOf } from "@lib/economy/quests.util";
 import { findShopItem } from "@lib/economy/shop.util";
-import { discordTime, formatDuration, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
+import { discordTime, formatDuration, formatMesos, formatNumber } from "@lib/format/format.util";
 
 export const VAULT_LOCK_ID = "vault_lock";
 
@@ -149,7 +150,8 @@ export function bountyBoard(records: readonly BountyRecord[], now: number = Date
 	});
 	return embed({
 		category: "economy",
-		title: `${plainIcon("target")} Bounties`,
+		icon: "target",
+		title: "Bounties",
 		description:
 			lines.length > 0
 				? `${lines.join("\n")}\n-# \`/bounty raid\` opens a crew against one of them.`
@@ -174,7 +176,8 @@ export function raidForming(view: RaidView): RaidPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: `${plainIcon("target")} A raid is forming`,
+				icon: "target",
+				title: "A raid is forming",
 				description:
 					`<@${leaderId}> is going after <@${targetId}>'s bank. It starts ${discordTime(view.startsAt, "R")}, or when they press **Start now**.\n` +
 					`<@${targetId}>, a ${icon("shield")} **Vault Lock** stops it if you press it before then.\n` +
@@ -192,7 +195,7 @@ export function raidForming(view: RaidView): RaidPost {
 				button({
 					id: customId(BOUNTY_ID, "lock", guildId, targetId),
 					label: "Use a Vault Lock",
-					emoji: iconData("shield"),
+					icon: "shield",
 					style: ButtonStyle.Danger,
 				}),
 				button({
@@ -215,7 +218,8 @@ function raidClosed(view: RaidView, outcome: string): RaidPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: `${plainIcon("target")} Raid`,
+				icon: "target",
+				title: "Raid",
 				description: outcome,
 				fields: crewFields(view),
 			}),
@@ -417,10 +421,11 @@ function resultPost(view: RaidView, result: RaidResult): RaidPost {
 	const crew = { name: "Crew", value: result.paid.map((id) => `<@${id}>`).join(", ") || "Nobody" };
 	const odds = result.odds === null ? [] : [{ name: "Odds", value: percentText(result.odds * 100), inline: true }];
 	const target = `<@${view.targetId}>`;
-	const shapes: Record<RaidOutcome, { title: string; description: string; fields: Field[] }> = {
+	const shapes: Record<RaidOutcome, { icon: IconName; title: string; description: string; fields: Field[] }> = {
 		won: {
-			title: `${plainIcon("moneybag")} The raid succeeded`,
-			description: `${animatedIcon("mesos")} The crew cracked ${target}'s vault for **${mesosText(result.take)}** and collected the pot of ${formatMesos(view.pot, { bold: true })}.`,
+			icon: "moneybag",
+			title: "The raid succeeded",
+			description: `The crew cracked ${target}'s vault for ${formatMesos(result.take, { bold: true, icon: "animated" })} and collected the pot of ${formatMesos(view.pot, { bold: true })}.`,
 			fields: [
 				{ name: "Each member gets", value: `${formatMesos(result.share, { bold: true })}`, inline: true },
 				...odds,
@@ -428,7 +433,8 @@ function resultPost(view: RaidView, result: RaidResult): RaidPost {
 			],
 		},
 		lost: {
-			title: `${plainIcon("alarm")} The raid failed`,
+			icon: "alarm",
+			title: "The raid failed",
 			description: `${target}'s vault held. The crew's stakes, ${formatMesos(result.stakes, { bold: true })} in all, went to ${target}.`,
 			fields: [
 				{ name: "Pot", value: `Back to whoever posted it, less ${String(BOUNTIES.refundFee * 100)}%`, inline: true },
@@ -437,19 +443,29 @@ function resultPost(view: RaidView, result: RaidResult): RaidPost {
 			],
 		},
 		locked: {
-			title: `${plainIcon("shield")} Vault Lock`,
+			icon: "shield",
+			title: "Vault Lock",
 			description: `${target} locked their vault in time. Every stake is back, and the bounty stays on them.`,
 			fields: [crew],
 		},
 		calledOff: {
-			title: `${plainIcon("target")} Raid called off`,
+			icon: "target",
+			title: "Raid called off",
 			description: "Every stake is back, and the bounty stays where it was.",
 			fields: [crew],
 		},
 	};
 	const shape = shapes[result.outcome];
 	return {
-		embeds: [embed({ category: "economy", title: shape.title, description: shape.description, fields: shape.fields })],
+		embeds: [
+			embed({
+				category: "economy",
+				icon: shape.icon,
+				title: shape.title,
+				description: shape.description,
+				fields: shape.fields,
+			}),
+		],
 		components: [],
 	};
 }
@@ -479,18 +495,19 @@ export async function callOffRaid(
 
 /** The target spends a Vault Lock to end the raid; the lock goes back if the raid had already finished. */
 export async function lockRaid(client: TestifyClient, guildId: string, targetId: string): Promise<boolean> {
-	if ((await removeInventoryItem(guildId, targetId, VAULT_LOCK_ID, 1)) === null) {
+	const held = await removeInventoryItem(guildId, targetId, VAULT_LOCK_ID, 1);
+	if (held === null) {
 		throw new UserFacingError("You have no Vault Lock. The shop sells them under **Items**.");
 	}
 
 	client.timers.stop(raidTimer(guildId, targetId));
 	const record = await claimRaid(guildId, targetId, "locked", null, new Date());
 	if (record === null) {
-		const lock = findShopItem(VAULT_LOCK_ID);
+		const lock = held.inventory.find((item) => item.itemId === VAULT_LOCK_ID);
 		await addInventoryItem(guildId, targetId, {
 			itemId: VAULT_LOCK_ID,
 			name: lock?.name ?? "Vault Lock",
-			emoji: lock?.emoji ?? "🛡️",
+			emoji: lock?.emoji ?? findShopItem(VAULT_LOCK_ID)?.emoji ?? "",
 			quantity: 1,
 		});
 		throw new UserFacingError("That raid has already finished, so your Vault Lock is still yours.");

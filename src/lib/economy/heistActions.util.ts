@@ -7,7 +7,6 @@ import {
 import { ECONOMY } from "@config/constants";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { animatedIcon, plainIcon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { type HeistRecord } from "@database/models/heist.schema";
 import {
@@ -36,7 +35,7 @@ import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { recordProgress } from "@lib/economy/questActions.util";
 import { cooldownOf, heistChance, heistMultiplier } from "@lib/economy/rewards.util";
-import { discordTime, formatDuration, formatMesos, mesosText } from "@lib/format/format.util";
+import { discordTime, formatDuration, formatMesos } from "@lib/format/format.util";
 
 interface HeistPost {
 	embeds: EmbedBuilder[];
@@ -72,7 +71,8 @@ export function heistForming(view: HeistView): HeistPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: `${plainIcon("moneybag")} A heist is forming`,
+				icon: "moneybag",
+				title: "A heist is forming",
 				description:
 					`<@${view.leaderId}> is putting a crew together. It starts ${discordTime(view.startsAt, "R")}, or when they press **Start now**.\n` +
 					"-# Joining takes the stake from your wallet straight away. You get it back if the heist is called off.",
@@ -103,7 +103,8 @@ export function heistClosed(view: HeistView, outcome: string): HeistPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: `${plainIcon("moneybag")} Heist`,
+				icon: "moneybag",
+				title: "Heist",
 				description: outcome,
 				fields: crewFields(view),
 			}),
@@ -234,7 +235,8 @@ function calledOff(reason: string): HeistPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: `${plainIcon("moneybag")} Heist called off`,
+				icon: "moneybag",
+				title: "Heist called off",
 				description: `${reason} Everybody's stake is back in their wallet.`,
 			}),
 		],
@@ -311,8 +313,9 @@ export async function playHeist(
 				embeds: [
 					embed({
 						category: "economy",
-						title: `${plainIcon("moneybag")} The heist succeeded`,
-						description: `${animatedIcon("mesos")} The crew got away with **${mesosText(payout * settled.length)}**.`,
+						icon: "moneybag",
+						title: "The heist succeeded",
+						description: `The crew got away with ${formatMesos(payout * settled.length, { bold: true, icon: "animated" })}.`,
 						fields: [
 							{ name: "Each member gets", value: `${formatMesos(payout, { bold: true })}`, inline: true },
 							{ name: "Profit each", value: `+${formatMesos(payout - record.stake)}`, inline: true },
@@ -327,7 +330,8 @@ export async function playHeist(
 				embeds: [
 					embed({
 						category: "economy",
-						title: `${plainIcon("alarm")} The heist failed`,
+						icon: "alarm",
+						title: "The heist failed",
 						description: `Security caught the crew, and the pot of ${formatMesos(record.stake * settled.length, { bold: true })} is gone.`,
 						fields: [
 							{ name: "Each member lost", value: formatMesos(record.stake), inline: true },

@@ -46,7 +46,7 @@ export function petCard(pet: Pet, now: number, petStrength: number): EmbedBuilde
 			doing.push(`${icon("star")} **${PERK_TEXT[perk].name}** (${percentText(amount * 100)}): ${PERK_TEXT[perk].does}`);
 		}
 		if (effects.species.allowance > 0) {
-			doing.push(`${formatMesos(effects.allowance, { bold: true })} an hour allowance, into the bank`);
+			doing.push(`${formatMesos(effects.allowance, { bold: true, icon: true })} an hour allowance, into the bank`);
 		}
 		fields.push({ name: "What it does for you now", value: doing.join("\n") });
 		fields.push({ name: "Care", value: careLine(careOf(pet, now)) });

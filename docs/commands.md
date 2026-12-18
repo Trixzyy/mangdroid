@@ -17,7 +17,7 @@
 | [👥 Community](#-community)   |    11    |     17      |
 | [💰 Economy](#-economy)       |    21    |     41      |
 | [🎮 Fun](#-fun)               |    2     |     15      |
-| [🎯 Games](#-games)           |    1     |      6      |
+| [🎲 Games](#-games)           |    1     |      6      |
 | [📚 Info](#-info)             |    14    |     12      |
 | [📈 Levelling](#-levelling)   |    2     |      6      |
 | [🛡️ Moderation](#️-moderation) |    22    |     23      |
@@ -40,7 +40,7 @@
 | `/lookup`      | Looks something up for you.                                             | `advice`, `animal-fact`, `meme`, `minecraft`, `translate`, `wiki` | `t?advice`, `t?animal-fact`, `t?animalfact`, `t?meme`, `t?minecraft`, `t?translate`, `t?wiki` | —               |
 | `/poll`        | Posts a poll people vote on.                                            | —                                                                 | —                                                                                             | Send polls      |
 | `/remind`      | Reminds you of something later.                                         | `me`, `list`                                                      | `t?remindme`, `t?reminders`                                                                   | —               |
-| `/starboard`   | Sets up the starboard, where messages with enough ⭐ are reposted.      | —                                                                 | —                                                                                             | Manage guild    |
+| `/starboard`   | Sets up the starboard, where messages with enough stars are reposted.   | —                                                                 | —                                                                                             | Manage guild    |
 | `/temp-voice`  | Sets up join-to-create voice channels, deleted once they empty.         | —                                                                 | —                                                                                             | Manage guild    |
 
 ## 💰 Economy
@@ -76,7 +76,7 @@
 | `/fun`  | Jokes, generators and other nonsense.                                      | `ascii`, `dad-joke`, `fake-tweet`, `hack`, `iq`, `nitro`, `master-oogway`, `pepe-sign`, `relationship` | `t?ascii`, `t?dad-joke`, `t?dadjoke`, `t?fake-tweet`, `t?faketweet`, `t?tweet`, `t?hack`, `t?iq`, `t?nitro`, `t?master-oogway`, `t?oogway`, `t?pepe-sign`, `t?sign`, `t?pepesign`, `t?relationship`, `t?ship` | —     |
 | `/how`  | Calculates how much of something you are. Results are definitely accurate. | `gay`, `sus`, `stupid`, `simp`, `drunk`, `high`                                                        | —                                                                                                                                                                                                             | —     |
 
-## 🎯 Games
+## 🎲 Games
 
 | Command | Description        | Subcommands                                                                              | Prefix aliases                                                                                                                                                              | Needs |
 | ------- | ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |

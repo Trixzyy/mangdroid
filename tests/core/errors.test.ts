@@ -1,6 +1,5 @@
 import { type APIEmbed, DiscordAPIError, HTTPError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
 import { isCategory } from "@config/categories";
-import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
 import { discordHiccup, runButton, runCommand, toError, UserFacingError } from "@core/errors";
@@ -163,7 +162,7 @@ describe("the error channel", () => {
 		await runButton(interaction as never, boom, clientWithChannel(send, "123"), "shop");
 
 		const built = (send.mock.calls[0]?.[0] as { embeds: { toJSON(): APIEmbed }[] }).embeds[0]!.toJSON();
-		expect(built.title).toBe(`${theme.emoji.error} Button failed · shop`);
+		expect(built.description).toMatch(/^### \S+ Button failed · shop\n/);
 		expect(JSON.stringify(built.fields)).toContain("shop:buy:1");
 	});
 
