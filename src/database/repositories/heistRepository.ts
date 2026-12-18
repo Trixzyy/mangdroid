@@ -2,7 +2,7 @@ import { isDuplicateKey } from "@database/duplicateKey.util";
 import { Heist, type HeistRecord } from "@database/models/heist.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 
-const LEAN = { new: true as const, lean: true as const };
+const LEAN = { returnDocument: "after" as const, lean: true as const };
 
 export type NewHeist = Pick<HeistRecord, "guildId" | "channelId" | "leaderId" | "stake" | "startsAt">;
 

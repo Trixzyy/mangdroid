@@ -26,7 +26,7 @@ export async function saveStaffSettings(
 		return await StaffSettingsConfig.findOneAndUpdate(
 			{ guildId },
 			{ $set: { ...settings, updatedBy } },
-			{ upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+			{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true, runValidators: true },
 		)
 			.select(FIELDS)
 			.lean<StoredStaffSettings>()

@@ -64,7 +64,7 @@ export async function decideStaffRequest(
 	const doc = await StaffRequestModel.findOneAndUpdate(
 		{ ...filter, status: "pending", expiresAt: { $gt: now } },
 		{ $set: { status, decidedBy: by.id, decidedByName: by.username } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -76,7 +76,7 @@ export async function expireNextRequest(now = new Date()): Promise<StaffRequest 
 	const doc = await StaffRequestModel.findOneAndUpdate(
 		{ status: "pending", expiresAt: { $lte: now } },
 		{ $set: { status: "expired" } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();

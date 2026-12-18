@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Ticket, type TicketRecord, TicketSetup, type TicketSetupRecord } from "@database/models/tickets.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 export async function getTicketSetup(guildId: string): Promise<TicketSetupRecord | null> {
 	return TicketSetup.findOne({ guildId }).lean<TicketSetupRecord>().exec();
@@ -21,7 +26,7 @@ export async function saveTranscriptSettings(
 		"transcriptMode" | "keepDays" | "copyImages" | "openerCanView" | "membersCanView" | "dmOpener"
 	>,
 ): Promise<TicketSetupRecord | null> {
-	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, { new: true, lean: true })
+	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, { returnDocument: "after", lean: true })
 		.lean<TicketSetupRecord>()
 		.exec();
 }
@@ -64,7 +69,7 @@ export async function createTicket(input: {
 }
 
 export async function setTicketLocked(channelId: string, isLocked: boolean): Promise<TicketRecord | null> {
-	return Ticket.findOneAndUpdate({ channelId }, { $set: { isLocked } }, { new: true, lean: true })
+	return Ticket.findOneAndUpdate({ channelId }, { $set: { isLocked } }, { returnDocument: "after", lean: true })
 		.lean<TicketRecord>()
 		.exec();
 }
@@ -74,32 +79,44 @@ export async function claimTicket(channelId: string, moderatorId: string): Promi
 	return Ticket.findOneAndUpdate(
 		{ channelId, isClaimed: false },
 		{ $set: { isClaimed: true, claimedById: moderatorId } },
-		{ new: true, lean: true },
+		{ returnDocument: "after", lean: true },
 	)
 		.lean<TicketRecord>()
 		.exec();
 }
 
 export async function addTicketMember(channelId: string, userId: string): Promise<TicketRecord | null> {
-	return Ticket.findOneAndUpdate({ channelId }, { $addToSet: { memberIds: userId } }, { new: true, lean: true })
+	return Ticket.findOneAndUpdate(
+		{ channelId },
+		{ $addToSet: { memberIds: userId } },
+		{ returnDocument: "after", lean: true },
+	)
 		.lean<TicketRecord>()
 		.exec();
 }
 
 export async function removeTicketMember(channelId: string, userId: string): Promise<TicketRecord | null> {
-	return Ticket.findOneAndUpdate({ channelId }, { $pull: { memberIds: userId } }, { new: true, lean: true })
+	return Ticket.findOneAndUpdate(
+		{ channelId },
+		{ $pull: { memberIds: userId } },
+		{ returnDocument: "after", lean: true },
+	)
 		.lean<TicketRecord>()
 		.exec();
 }
 
 export async function addTicketRole(channelId: string, roleId: string): Promise<TicketRecord | null> {
-	return Ticket.findOneAndUpdate({ channelId }, { $addToSet: { roleIds: roleId } }, { new: true, lean: true })
+	return Ticket.findOneAndUpdate(
+		{ channelId },
+		{ $addToSet: { roleIds: roleId } },
+		{ returnDocument: "after", lean: true },
+	)
 		.lean<TicketRecord>()
 		.exec();
 }
 
 export async function removeTicketRole(channelId: string, roleId: string): Promise<TicketRecord | null> {
-	return Ticket.findOneAndUpdate({ channelId }, { $pull: { roleIds: roleId } }, { new: true, lean: true })
+	return Ticket.findOneAndUpdate({ channelId }, { $pull: { roleIds: roleId } }, { returnDocument: "after", lean: true })
 		.lean<TicketRecord>()
 		.exec();
 }

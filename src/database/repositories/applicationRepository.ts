@@ -61,7 +61,7 @@ export async function saveQuestions(
 		const row = await ApplicationSettingsConfig.findOneAndUpdate(
 			{ guildId, version: expectedVersion },
 			{ $set: { questions, updatedBy }, $inc: { version: 1 } },
-			{ new: true, upsert: expectedVersion === 0, setDefaultsOnInsert: true },
+			{ returnDocument: "after", upsert: expectedVersion === 0, setDefaultsOnInsert: true },
 		)
 			.select("version")
 			.lean<{ version: number }>()
@@ -154,7 +154,7 @@ export async function saveDraft(fields: DraftFields): Promise<DraftSaved> {
 	const existing = await Application.findOneAndUpdate(
 		{ guildId: fields.guildId, userId: fields.userId, active: true, status: "draft" },
 		{ $set: update },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -210,7 +210,7 @@ export async function submitDraft(
 				expiresAt: null,
 			},
 		},
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -250,7 +250,7 @@ export async function withdrawApplication(
 				expiresAt: new Date(now.getTime() + active.retentionDays * DAY_MS),
 			},
 		},
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -369,6 +369,7 @@ export async function castVote(
 				},
 			},
 		],
+		{ updatePipeline: true },
 	).exec();
 	if (pushed.modifiedCount === 1) return "cast";
 
@@ -449,7 +450,7 @@ export async function requestInterview(
 	const row = await Application.findOneAndUpdate(
 		{ ...filter, status: { $in: ["submitted", "reviewing"] }, userId: { $ne: interview.requestedBy } },
 		{ $set: { status: "interview", interview, message: interview.message } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -463,7 +464,7 @@ export async function endInterview(guildId: string, id: string): Promise<StoredA
 	const row = await Application.findOneAndUpdate(
 		{ ...filter, status: "interview" },
 		[{ $set: { status: { $cond: [{ $gt: [{ $size: "$votes" }, 0] }, "reviewing", "submitted"] } } }],
-		{ new: true },
+		{ returnDocument: "after", updatePipeline: true },
 	)
 		.lean<Lean>()
 		.exec();
@@ -508,7 +509,7 @@ export async function decideApplication(
 				},
 			},
 		],
-		{ new: true },
+		{ returnDocument: "after", updatePipeline: true },
 	)
 		.lean<Lean>()
 		.exec();
@@ -532,7 +533,7 @@ export async function claimRoleRetry(guildId: string, id: string): Promise<Store
 	const row = await Application.findOneAndUpdate(
 		{ ...filter, status: "accepted", roleState: "failed" },
 		{ $set: { roleState: "none", roleProblem: null } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -558,7 +559,7 @@ export async function expireNextDue(now: Date): Promise<StoredApplication | null
 				},
 			},
 		],
-		{ new: true },
+		{ returnDocument: "after", updatePipeline: true },
 	)
 		.lean<Lean>()
 		.exec();

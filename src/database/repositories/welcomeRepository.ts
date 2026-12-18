@@ -1,6 +1,11 @@
 import { Welcome, type WelcomeSettings } from "@database/models/welcome.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 /**
  * `.lean()` hands stored bytes back as a BSON Binary rather than a Buffer, and canvas cannot

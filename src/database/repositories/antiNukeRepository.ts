@@ -26,7 +26,7 @@ export async function saveAntiNukeSettings(
 		return await AntiNukeSettingsConfig.findOneAndUpdate(
 			{ guildId },
 			{ $set: { ...settings, updatedBy } },
-			{ upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+			{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true, runValidators: true },
 		)
 			.select(FIELDS)
 			.lean<StoredAntiNuke>()
