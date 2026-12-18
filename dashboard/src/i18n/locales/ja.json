@@ -2429,7 +2429,22 @@
 			"serversHint": "最も多く実行したサーバー。",
 			"subcommands": "サブコマンド",
 			"subcommandsHint": "どの部分が実行されたか。"
-		}
+		},
+		"hostChecks": "ホスティングの確認",
+		"hostChecksHint": "新しいホストでよく間違える 2 つの点：サインインの戻り先アドレスと、カードのフォントです。",
+		"dashboardAddress": "ダッシュボードのアドレス",
+		"addressNotSet": "未設定",
+		"addressLocal": "このアドレスを開けるのはこのマシンだけですが、サイトはほかのマシンからの接続も受け付けています。ほかのマシンからサインインするとここに戻されて失敗するので、DASHBOARD_BASE_URL をそのマシンで開くアドレスにしてください。",
+		"addressHttp": "公開アドレスで暗号化なしの http を使っています。ほとんどのホストのようにサイトが https で配信されている場合、サインインに失敗します。https:// を使ってください。",
+		"cardFontsEmoji": "カードの絵文字",
+		"cardFontsCjk": "カードの中国語・日本語・韓国語",
+		"fontSystem": "このホストのフォント",
+		"fontBundled": "ボット同梱のフォント",
+		"fontMissing": "なし",
+		"fontMissingHint": "カードではこれらの文字が四角で表示されます。npm run fonts:fallback を実行するか、Dockerfile がインストールするフォントを入れてください。",
+		"elsewhereTitle": "他のアドレスでのアクセス",
+		"elsewhereHint": "DASHBOARD_BASE_URL ではないため、サイトはこれらを拒否しました。利用者がそのどれかでダッシュボードを開くなら、DASHBOARD_BASE_URL をそのアドレスにし、末尾に /api/auth/callback を付けて Discord Developer Portal のリダイレクトに追加し、ボットを再起動してください。",
+		"elsewhereRow_other": "{{count, number}} 件、最終 {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "ダッシュボードに戻る",

@@ -2573,7 +2573,24 @@
 			"serversHint": "Les serveurs qui l’ont le plus exécutée.",
 			"subcommands": "Sous-commandes",
 			"subcommandsHint": "Quelle partie a été exécutée."
-		}
+		},
+		"hostChecks": "Vérifications de l’hébergement",
+		"hostChecksHint": "Deux choses qu’un nouvel hébergement règle souvent mal : l’adresse où revient la connexion, et les polices des cartes.",
+		"dashboardAddress": "Adresse du tableau de bord",
+		"addressNotSet": "Non définie",
+		"addressLocal": "Seule cette machine ouvre cette adresse, mais le site écoute aussi les autres. Quiconque se connecte depuis une autre machine est renvoyé ici et échoue : mettez dans DASHBOARD_BASE_URL l’adresse ouverte là-bas.",
+		"addressHttp": "C’est du http simple sur une adresse publique. Si le site est servi en https, comme chez presque tous les hébergeurs, la connexion échoue : utilisez https://.",
+		"cardFontsEmoji": "Emojis sur les cartes",
+		"cardFontsCjk": "Chinois, japonais et coréen sur les cartes",
+		"fontSystem": "Les polices de cet hébergement",
+		"fontBundled": "Les polices du bot",
+		"fontMissing": "Manquantes",
+		"fontMissingHint": "Les cartes dessinent des carrés là où ces caractères devraient être. Lancez npm run fonts:fallback, ou installez les polices que le Dockerfile installe.",
+		"elsewhereTitle": "Demandé à d’autres adresses",
+		"elsewhereHint": "Le site les a refusées, car ce ne sont pas DASHBOARD_BASE_URL. Si les gens atteignent le tableau de bord par l’une d’elles, mettez-la dans DASHBOARD_BASE_URL, ajoutez-la avec /api/auth/callback à la fin comme redirection dans le Discord Developer Portal, puis redémarrez le bot.",
+		"elsewhereRow_one": "{{count, number}} requête, la dernière {{time}}",
+		"elsewhereRow_many": "{{count, number}} requêtes, la dernière {{time}}",
+		"elsewhereRow_other": "{{count, number}} requêtes, la dernière {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Retour au tableau de bord",
