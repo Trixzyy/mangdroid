@@ -9,7 +9,7 @@ export const GROUPS = {
 	category: "Command categories",
 };
 
-const MANGO = "M52 36 C82 26 112 48 110 78 C108 104 86 118 60 116 C34 114 18 96 20 72 C22 52 34 40 52 36 Z";
+const MANGO = "M54 40 C82 30 110 50 108 78 C106 102 86 116 64 115 C40 114 20 98 21 74 C22 56 36 44 54 40 Z";
 
 export const ICONS = [
 	// Status
@@ -56,7 +56,7 @@ export const ICONS = [
 		purpose: "A command or feature is switched off for maintenance.",
 		refs: ["src/config/theme.ts (emoji.maintenance)", "checkSwitchedOff in src/core/checks.ts", "🛠️ today"],
 		badge: "slate",
-		glyph: () => solid("M54 18 L74 18 L94 96 L34 96 Z", 8) + cut("M42 54 L86 54 L91 72 L37 72 Z") + solid(box(14, 98, 100, 16, 6)),
+		glyph: () => solid("M54 20 Q64 10 74 20 L94 92 L34 92 Z", 10) + cutLine("M10 44 L118 44", 13) + cutLine("M10 70 L118 70", 13) + cutLine("M10 98 L118 98", 6) + solid(box(14, 100, 100, 16, 6)),
 	},
 
 	// Navigation and controls
@@ -141,7 +141,7 @@ export const ICONS = [
 		purpose: "The bot itself: greetings, /bot info, the inviter greeting and the footer of the bot's own posts.",
 		refs: ["inviterGreeting in src/lib/bot", "src/commands/info (bot info)", "<:mango:…> in theme.ts today"],
 		badge: "orange",
-		glyph: () => solid("M56 34 Q60 8 94 8 Q90 34 58 38 Z") + solid(MANGO) + cut(box(38, 60, 20, 26, 6)) + cut(box(74, 60, 20, 26, 6)),
+		glyph: () => solid("M58 30 Q62 4 96 4 Q92 30 60 34 Z") + cut(MANGO, 12) + solid(MANGO) + cut(box(38, 56, 20, 26, 6)) + cut(box(72, 56, 20, 26, 6)),
 	},
 	{
 		file: "meso",
@@ -150,7 +150,7 @@ export const ICONS = [
 		purpose: "The currency, Mesos: beside every balance, price, reward and payout.",
 		refs: ["src/config/theme.ts (emoji.coin)", "balancePanel and leaderboardActions in src/lib/economy", "🪙 today"],
 		badge: "amber",
-		glyph: () => solid(circle(64, 64, 50)) + cutLine(circle(64, 64, 38), 8) + cut("M45 83 Q45 45 83 45 Q83 83 45 83 Z"),
+		glyph: () => solid(circle(64, 64, 50)) + cut("M40 88 Q40 40 88 40 Q88 88 40 88 Z"),
 	},
 	{
 		file: "wallet",
@@ -159,7 +159,7 @@ export const ICONS = [
 		purpose: "The wallet: Mesos in hand, which /rob can take.",
 		refs: ["src/config/theme.ts (emoji.wallet)", "5 uses of theme.emoji.wallet"],
 		badge: "amber",
-		glyph: () => solid(circle(54, 34, 20)) + cutLine("M18 44 L110 44", 10) + solid(box(14, 44, 100, 68, 14)) + cut(box(66, 62, 48, 32, 10)) + solid(circle(84, 78, 7)),
+		glyph: () => solid(box(10, 28, 104, 80, 16)) + cut(box(68, 48, 60, 40, 12)) + solid(box(78, 56, 40, 24, 8)) + cut(circle(92, 68, 5.5)),
 	},
 	{
 		file: "bank",
@@ -168,7 +168,7 @@ export const ICONS = [
 		purpose: "The bank: Mesos kept safe from /rob.",
 		refs: ["src/config/theme.ts (emoji.bank)", "5 uses of theme.emoji.bank", "/bank deposit and withdraw"],
 		badge: "blue",
-		glyph: () => solid("M14 52 L64 14 L114 52 Z", 6) + cut(circle(64, 38, 9)) + solid(box(26, 58, 18, 34, 3)) + solid(box(55, 58, 18, 34, 3)) + solid(box(84, 58, 18, 34, 3)) + solid(box(14, 96, 100, 18, 5)),
+		glyph: () => solid("M10 50 L64 12 L118 50 Z", 8) + cut(circle(64, 36, 9)) + solid(box(24, 60, 16, 32, 3)) + solid(box(56, 60, 16, 32, 3)) + solid(box(88, 60, 16, 32, 3)) + solid(box(10, 94, 108, 22, 6)),
 	},
 	{
 		file: "level_up",
@@ -253,7 +253,7 @@ export const ICONS = [
 		purpose: "The Economy category: a bag of Mesos.",
 		refs: ["src/config/categories.ts (economy)", "💰 in 12 places"],
 		badge: "amber",
-		glyph: () => solid("M42 14 Q64 28 86 14 L76 44 L52 44 Z", 6) + solid("M50 44 C16 62 12 116 64 116 C116 116 112 62 78 44 Z") + cutLine("M50 48 L78 48", 8) + cut("M48 98 Q48 66 80 66 Q80 98 48 98 Z"),
+		glyph: () => solid("M44 12 Q64 24 84 12 L76 42 L52 42 Z", 6) + solid("M48 46 C20 58 10 90 14 104 Q18 116 32 116 H96 Q110 116 114 104 C118 90 108 58 80 46 Z") + cutLine("M46 47 L82 47", 8) + cut("M44 106 Q44 66 84 66 Q84 106 44 106 Z"),
 	},
 	{
 		file: "category_fun",
@@ -262,7 +262,7 @@ export const ICONS = [
 		purpose: "The Fun category.",
 		refs: ["src/config/categories.ts (fun)", "🎮 today"],
 		badge: "purple",
-		glyph: () => solid("M36 36 L92 36 C114 36 120 60 118 80 C116 100 98 104 88 92 L80 82 L48 82 L40 92 C30 104 12 100 10 80 C8 60 14 36 36 36 Z") + cutLine("M38 48 L38 70 M27 59 L49 59", 10) + cut(circle(88, 52, 7)) + cut(circle(100, 66, 7)),
+		glyph: () => `<g transform="translate(64 64) scale(1.13) translate(-64 -64)">${solid("M36 36 L92 36 C114 36 120 60 118 80 C116 100 98 104 88 92 L80 82 L48 82 L40 92 C30 104 12 100 10 80 C8 60 14 36 36 36 Z") + cutLine("M38 46 L38 72 M25 59 L51 59", 12) + cut(circle(88, 52, 8.5)) + cut(circle(101, 67, 8.5))}</g>`,
 	},
 	{
 		file: "category_games",
@@ -280,7 +280,7 @@ export const ICONS = [
 		purpose: "The Info category.",
 		refs: ["src/config/categories.ts (info)", "📚 in 4 places"],
 		badge: "blue",
-		glyph: () => solid(box(36, 20, 74, 94, 10)) + cutLine("M30 22 L30 114", 8) + solid(box(18, 14, 76, 94, 12)) + cut(box(36, 32, 42, 16, 6)),
+		glyph: () => solid(box(16, 12, 96, 104, 12)) + cutLine("M38 18 L38 110", 9) + cutLine("M46 96 L118 96", 9) + cut(box(52, 30, 44, 16, 6)),
 	},
 	{
 		file: "shield",
@@ -289,7 +289,7 @@ export const ICONS = [
 		purpose: "Moderation: warnings, cases, bans, raid protection and the Moderation category.",
 		refs: ["src/config/theme.ts (emoji.moderation)", "src/config/categories.ts (moderation)", "9 uses of theme.emoji.moderation", "🛡️ in 24 places"],
 		badge: "indigo",
-		glyph: () => solid("M64 12 L108 28 L108 58 C108 90 88 108 64 118 C40 108 20 90 20 58 L20 28 Z", 4) + cutLine("M64 32 L90 42 L90 62 C90 82 79 94 64 100 C49 94 38 82 38 62 L38 42 Z", 9),
+		glyph: () => solid("M64 12 L108 28 L108 58 C108 90 88 108 64 118 C40 108 20 90 20 58 L20 28 Z", 4) + cutLine("M42 64 L58 80 L88 46", 15),
 	},
 	{
 		file: "category_music",
