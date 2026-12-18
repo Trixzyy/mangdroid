@@ -14,6 +14,7 @@ export const BOT_FEATURE_KEYS = [
 	"fun",
 	"modmail",
 	"appeals",
+	"applications",
 	"starboard",
 	"ideas",
 	"temp-voice",
@@ -185,6 +186,15 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		screens: [guild("appeals"), "/appeals"],
 		articles: ["ban-appeals"],
 		overview: ["appeals"],
+	},
+	applications: {
+		label: "Moderation applications",
+		commands: [],
+		jobs: ["applications-expire"],
+		routes: [guild("applications"), "/apply", "/applications"],
+		screens: [guild("applications"), "/apply/:guildId", "/applications"],
+		articles: ["applications"],
+		overview: ["applications"],
 	},
 	starboard: {
 		label: "Starboard",

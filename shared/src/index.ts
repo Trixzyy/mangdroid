@@ -4,6 +4,7 @@ export * from "./analytics";
 export * from "./announcements";
 export * from "./api";
 export * from "./appeals";
+export * from "./applications";
 export * from "./auditLog";
 export * from "./automod";
 export * from "./autoResponders";

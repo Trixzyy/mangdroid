@@ -47,6 +47,17 @@ const RoleMenusPage = page(async () => import("@/features/role-menus/RoleMenusPa
 const IdeasPage = page(async () => import("@/features/ideas/IdeasPage"), "IdeasPage");
 const BanAppealsPage = page(async () => import("@/features/appeals/BanAppealsPage"), "BanAppealsPage");
 const AppealBanPage = page(async () => import("@/features/appeals/AppealBanPage"), "AppealBanPage");
+const ApplicationSettingsPage = page(
+	async () => import("@/features/applications/ApplicationSettingsPage"),
+	"ApplicationSettingsPage",
+);
+const ApplyPage = page(async () => import("@/features/applications/ApplyPage"), "ApplyPage");
+const ReviewServersPage = page(async () => import("@/features/applications/ReviewServersPage"), "ReviewServersPage");
+const ReviewInboxPage = page(async () => import("@/features/applications/ReviewInboxPage"), "ReviewInboxPage");
+const ApplicationDetailPage = page(
+	async () => import("@/features/applications/ApplicationDetailPage"),
+	"ApplicationDetailPage",
+);
 const ModmailPage = page(async () => import("@/features/modmail/ModmailPage"), "ModmailPage");
 const InvitesPage = page(async () => import("@/features/invites/InvitesPage"), "InvitesPage");
 const EconomyPage = page(async () => import("@/features/economy/EconomyPage"), "EconomyPage");
@@ -157,6 +168,7 @@ export const routes = [
 									{ path: "/guilds/:guildId/anti-nuke", element: lazily(<AntiNukePage />) },
 									{ path: "/guilds/:guildId/bans", element: lazily(<BansPage />) },
 									{ path: "/guilds/:guildId/appeals", element: lazily(<BanAppealsPage />) },
+									{ path: "/guilds/:guildId/applications", element: lazily(<ApplicationSettingsPage />) },
 									{ path: "/guilds/:guildId/modmail", element: lazily(<ModmailPage />) },
 									{ path: "/guilds/:guildId/channel-tools", element: lazily(<ChannelToolsPage />) },
 									{ path: "/guilds/:guildId/announcements", element: lazily(<AnnouncementsPage />) },
@@ -194,6 +206,10 @@ export const routes = [
 							{ path: "/notifications", element: lazily(<NotificationsPage />) },
 							{ path: "/account", element: lazily(<AccountPage />) },
 							{ path: "/appeals", element: lazily(<AppealBanPage />) },
+							{ path: "/apply/:guildId", element: lazily(<ApplyPage />) },
+							{ path: "/applications", element: lazily(<ReviewServersPage />) },
+							{ path: "/applications/:guildId", element: lazily(<ReviewInboxPage />) },
+							{ path: "/applications/:guildId/:applicationId", element: lazily(<ApplicationDetailPage />) },
 							{
 								element: <RequireOwner />,
 								children: [{ path: "/owner", element: lazily(<OwnerPage />), errorElement: <OwnerRouteError /> }],

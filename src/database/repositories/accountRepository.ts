@@ -4,6 +4,12 @@ import { AntiNukeSettingsConfig } from "@database/models/antiNuke.schema";
 import { AntiNukeIncidentModel } from "@database/models/antiNukeIncident.schema";
 import { AntiNukeSnapshotModel } from "@database/models/antiNukeSnapshot.schema";
 import { Appeal, AppealSettingsConfig } from "@database/models/appeal.schema";
+import {
+	Application,
+	ApplicationImage,
+	ApplicationSettingsConfig,
+	ApplicationTemplate,
+} from "@database/models/application.schema";
 import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
 import { BotSettingsConfig } from "@database/models/botSettings.schema";
@@ -61,6 +67,18 @@ export const ERASURE = {
 	analyticsoptouts: { userId: "keep" },
 	appeals: { userId: "delete", decidedBy: "anonymise" },
 	appealsettings: { updatedBy: "anonymise" },
+	// Their own applications go; what they wrote as a reviewer stays on the applicant's, without their name.
+	applications: {
+		userId: "delete",
+		"votes.reviewerId": "anonymise",
+		"assessments.reviewerId": "anonymise",
+		"notes.authorId": "anonymise",
+		"interview.requestedBy": "anonymise",
+		decidedBy: "anonymise",
+	},
+	applicationsettings: { updatedBy: "anonymise" },
+	applicationtemplates: { createdBy: "anonymise" },
+	applicationimages: { uploadedBy: "anonymise" },
 	autoresponders: { updatedBy: "anonymise" },
 	birthdays: { userId: "delete" },
 	birthdaysettings: { updatedBy: "anonymise" },
@@ -146,13 +164,30 @@ interface ErasedPost {
 
 type Place = { channelId?: string | null; messageId?: string | null }[];
 
+/** Staff's notices of this person's applications, which name them; the channel is the server's review channel. */
+async function applicationNotices(userId: string): Promise<Place> {
+	const sent = await Application.find({ userId, reviewMessageId: { $ne: null } }, { guildId: 1, reviewMessageId: 1 })
+		.lean<{ guildId: string; reviewMessageId: string }[]>()
+		.exec();
+	if (sent.length === 0) return [];
+	const settings = await ApplicationSettingsConfig.find(
+		{ guildId: { $in: [...new Set(sent.map((row) => row.guildId))] } },
+		{ guildId: 1, reviewChannelId: 1 },
+	)
+		.lean<{ guildId: string; reviewChannelId: string | null }[]>()
+		.exec();
+	const channels = new Map(settings.map((row) => [row.guildId, row.reviewChannelId]));
+	return sent.map((row) => ({ channelId: channels.get(row.guildId) ?? null, messageId: row.reviewMessageId }));
+}
+
 /** Applies `ERASURE` to one person; it cannot be undone, and the posts it returns are the caller's to take down. */
 export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	const gone = DELETED_USER_ID;
 	const name = DELETED_USER_NAME;
-	const [ideas, appeals] = await Promise.all([
+	const [ideas, appeals, applications] = await Promise.all([
 		Idea.find({ authorId: userId }, { channelId: 1, messageId: 1 }).lean<Place>().exec(),
 		Appeal.find({ userId }, { channelId: 1, messageId: 1 }).lean<Place>().exec(),
+		applicationNotices(userId),
 	]);
 	// Before anything else, so the money in a pot on them goes back to accounts that still exist.
 	await dropBountiesOn(userId);
@@ -160,6 +195,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	await Promise.all([
 		AfkStatus.deleteMany({ userId }).exec(),
 		Appeal.deleteMany({ userId }).exec(),
+		Application.deleteMany({ userId }).exec(),
 		StaffRequestModel.deleteMany({ requesterId: userId }).exec(),
 		SharedBirthday.deleteMany({ userId }).exec(),
 		eraseRetiredCasino(userId, gone, name),
@@ -187,6 +223,29 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		).exec(),
 		Idea.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
 		Appeal.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
+		Application.updateMany({ decidedBy: userId }, { $set: { decidedBy: gone, decidedByName: name } }).exec(),
+		Application.updateMany(
+			{ "votes.reviewerId": userId },
+			{ $set: { "votes.$[vote].reviewerId": gone, "votes.$[vote].reviewerName": name } },
+			{ arrayFilters: [{ "vote.reviewerId": userId }] },
+		).exec(),
+		Application.updateMany(
+			{ "assessments.reviewerId": userId },
+			{ $set: { "assessments.$[mark].reviewerId": gone, "assessments.$[mark].reviewerName": name } },
+			{ arrayFilters: [{ "mark.reviewerId": userId }] },
+		).exec(),
+		Application.updateMany(
+			{ "notes.authorId": userId },
+			{ $set: { "notes.$[note].authorId": gone, "notes.$[note].authorName": name } },
+			{ arrayFilters: [{ "note.authorId": userId }] },
+		).exec(),
+		Application.updateMany(
+			{ "interview.requestedBy": userId },
+			{ $set: { "interview.requestedBy": gone, "interview.requestedByName": name } },
+		).exec(),
+		ApplicationSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		ApplicationTemplate.updateMany({ createdBy: userId }, { $set: { createdBy: null } }).exec(),
+		ApplicationImage.updateMany({ uploadedBy: userId }, { $set: { uploadedBy: null } }).exec(),
 		StaffRequestModel.updateMany({ decidedBy: userId }, { $set: { decidedBy: null, decidedByName: null } }).exec(),
 		StaffSuspensionModel.updateMany({ liftedBy: userId }, { $set: { liftedBy: null } }).exec(),
 		ModmailThread.updateMany({ closedBy: userId }, { $set: { closedBy: null } }).exec(),
@@ -266,7 +325,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	]);
 
 	// A record written before its post went up has neither field, and nothing to take down.
-	return [...ideas, ...appeals].flatMap(({ channelId, messageId }) =>
+	return [...ideas, ...appeals, ...applications].flatMap(({ channelId, messageId }) =>
 		typeof channelId === "string" && typeof messageId === "string" ? [{ channelId, messageId }] : [],
 	);
 }

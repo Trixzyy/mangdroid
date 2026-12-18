@@ -91,6 +91,7 @@ Everything the old bot did is still here, apart from the integrations that neede
 - **Moderation cases** — every warning, timeout, kick and ban numbered, whichever surface it came from
 - **Raid protection** — brand new accounts held back and staff told about a join spike, never a kick or a ban
 - **Ban appeals** written on the web and decided in Discord or on the dashboard
+- **Moderator applications** — members apply on the web, staff score and vote by staff level, and an admin decides
 - **Mod mail** — members write to staff by direct message, and each conversation is a thread
 - **Right-click actions** — warn or time out a member, report a message or put it on the starboard
 - **AutoMod** — Discord's own filters for words, spam, mentions and links

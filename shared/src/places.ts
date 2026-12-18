@@ -23,6 +23,7 @@ export const FEATURE_PLACES = {
 	verification: { reach: "channel" },
 	cases: { reach: "everywhere" },
 	appeals: { reach: "channel" },
+	applications: { reach: "channel" },
 	modmail: { reach: "channel" },
 	invites: { reach: "channel" },
 	"raid-protection": { reach: "everywhere" },

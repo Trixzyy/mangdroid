@@ -39,7 +39,8 @@ interface WriteOptions {
 
 async function request<T>(method: string, path: string, body?: unknown, options: WriteOptions = {}): Promise<T> {
 	const headers: Record<string, string> = {};
-	if (body !== undefined) headers["content-type"] = "application/json";
+	const raw = body instanceof Blob;
+	if (body !== undefined) headers["content-type"] = raw ? body.type : "application/json";
 	if (options.via !== undefined) headers[CHANGE_WAY_HEADER] = options.via;
 
 	if (method !== "GET") {
@@ -54,7 +55,7 @@ async function request<T>(method: string, path: string, body?: unknown, options:
 		credentials: "same-origin",
 		// Only a keepalive request outlives the page, which is when an undoable delete is sent.
 		keepalive: method === "DELETE",
-		...(body === undefined ? {} : { body: JSON.stringify(body) }),
+		...(body === undefined ? {} : { body: raw ? body : JSON.stringify(body) }),
 	});
 
 	if (!response.ok) throw new ApiError(response.status, await errorBody(response));
@@ -79,4 +80,6 @@ export const api = {
 		request<T>("PATCH", path, body, options),
 	put: <T>(path: string, body?: unknown, options?: WriteOptions): Promise<T> => request<T>("PUT", path, body, options),
 	delete: <T>(path: string): Promise<T> => request<T>("DELETE", path),
+	/** The file itself is the body, sent as the type the browser read it as; the server checks it again. */
+	upload: <T>(path: string, file: Blob): Promise<T> => request<T>("POST", path, file),
 };

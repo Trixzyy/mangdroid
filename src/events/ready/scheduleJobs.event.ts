@@ -15,6 +15,7 @@ import { recordHeartbeat } from "@jobs/statusHeartbeat.util";
 import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
 import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
 import { takeAntiNukeSnapshots } from "@lib/antiNuke";
+import { expireDueApplications } from "@lib/applications";
 import { flushCommandLog, startEventLoopMonitor, watchDiscordApi } from "@lib/bot";
 import { recoverHeists, recoverRaids } from "@lib/economy";
 import { giveaways } from "@lib/giveaways";
@@ -39,6 +40,9 @@ export default defineEvent({
 		every("reminders", INTERVALS.reminderCheckMs, () => deliverDueReminders(client));
 		every("scheduled-messages", INTERVALS.scheduledMessageCheckMs, () => postDueSchedules(client));
 		every("staff-requests", MINUTE_MS, () => expireStaffRequests(client));
+		every("applications-expire", 15 * MINUTE_MS, async () => {
+			await expireDueApplications(client);
+		});
 		// Undo gives a recreated role back to whoever held it, so who holds what is noted while nothing is wrong.
 		after("anti-nuke-snapshot-first", 3 * MINUTE_MS, () => takeAntiNukeSnapshots(client));
 		every("anti-nuke-snapshot", HOUR_MS, () => takeAntiNukeSnapshots(client));

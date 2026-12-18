@@ -236,7 +236,7 @@ async function guildsFor(
 }
 
 /** A recent list is reused, and one up to a quarter of an hour old stands in while Discord is refusing. */
-async function rawGuilds(oauth: OauthConfig, session: DashboardSession): Promise<OauthGuild[]> {
+export async function rawGuilds(oauth: OauthConfig, session: DashboardSession): Promise<OauthGuild[]> {
 	const fresh = guildLists.fresh(session.userId);
 	if (fresh !== null) return fresh;
 
@@ -255,7 +255,7 @@ async function rawGuilds(oauth: OauthConfig, session: DashboardSession): Promise
 /** A refresh spends the refresh token it sends, so requests arriving together share the one already on its way. */
 const refreshing = new Map<string, Promise<string>>();
 
-async function usableToken(oauth: OauthConfig, session: DashboardSession): Promise<string> {
+export async function usableToken(oauth: OauthConfig, session: DashboardSession): Promise<string> {
 	const tokens = readTokens(oauth.box, session);
 	// The session secret has been rotated since they signed in, so the sealed tokens no longer open.
 	if (tokens === null) throw unauthorised();

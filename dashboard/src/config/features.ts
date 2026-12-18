@@ -1,4 +1,5 @@
 import {
+	ClipboardList,
 	AudioLines,
 	Cake,
 	CalendarClock,
@@ -59,6 +60,11 @@ const LOOKS: Record<string, FeatureLook> = {
 		icon: Scale,
 		tint: "text-hue-red",
 		path: (guildId) => `/guilds/${guildId}/appeals`,
+	},
+	applications: {
+		icon: ClipboardList,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/applications`,
 	},
 	invites: {
 		icon: Mailbox,

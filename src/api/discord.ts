@@ -166,6 +166,12 @@ export async function fetchUser(accessToken: string): Promise<DashboardUser & { 
 	};
 }
 
+/** Whether the account has two-factor sign-in on; null when Discord does not say, which is never read as off. */
+export async function fetchMfa(accessToken: string): Promise<boolean | null> {
+	const user = await authed<{ mfa_enabled?: boolean }>("/users/@me", accessToken);
+	return typeof user.mfa_enabled === "boolean" ? user.mfa_enabled : null;
+}
+
 export async function fetchGuilds(accessToken: string): Promise<OauthGuild[]> {
 	return authed<OauthGuild[]>("/users/@me/guilds", accessToken);
 }
