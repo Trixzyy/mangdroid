@@ -303,7 +303,8 @@ union type, so a mistyped category is a **compile error**. Adding a category the
 | Translate a command's menu text            | `assets/locales/commands/<lang>.json`, after `npm run i18n:commands`                |
 | Change a refusal every command shares      | `src/config/replies.ts`, in all eight languages at once                             |
 | Add or change a help article               | `assets/support/*.md` — the suite checks it against the real bot                    |
-| Change a colour or emoji                   | `src/config/theme.ts`                                                               |
+| Change a colour                            | `src/config/theme.ts`                                                               |
+| Add or change an icon (emoji)              | `src/config/icons.ts` + `assets/emoji/` — see its README                            |
 | Add a scheduled job                        | `src/jobs/*.util.ts` + `events/ready/scheduleJobs.event.ts`                         |
 | Change what the status page checks         | `src/lib/bot/status.util.ts`, thresholds in `shared/src/status.ts`                  |
 | Change how the owners' notifications work  | `src/lib/notices/` — `/bot-notifications`, the hint and the web share it            |
@@ -520,7 +521,7 @@ Create **one file**. The loader finds it, `/help` lists it, and it works as both
 ```ts
 // src/commands/fun/coinflip.command.ts
 import { defineCommand } from "@core/command";
-import { reply, successEmbed } from "@lib/discord";
+import { embed, reply } from "@lib/discord";
 
 export default defineCommand({
 	name: "coinflip",
@@ -529,7 +530,7 @@ export default defineCommand({
 	aliases: ["flip", "cf"],
 	async run(interaction) {
 		const side = Math.random() < 0.5 ? "Heads" : "Tails";
-		await reply(interaction, { embeds: [successEmbed(`🪙 ${side}!`)] });
+		await reply(interaction, { embeds: [embed({ category: "fun", icon: "mesos", title: `${side}!` })] });
 	},
 });
 ```
@@ -708,6 +709,8 @@ acts on — a Buy button next to an item, a Use button next to an inventory row 
 a list where the reader has to count to match them up.
 
 ```ts
+import { ButtonStyle } from "discord.js";
+import { icon } from "@core/emoji";
 import { button, row } from "@lib/discord/components.util";
 import {
 	container,
@@ -718,8 +721,10 @@ import {
 	text,
 } from "@lib/discord/containers.util";
 
-const parts: ContainerPart[] = [text("## 🛒 Shop"), divider()];
-parts.push(sectionWithButton("**🎣 Fishing Rod** — 2,500", button({ id, label: "Buy" })));
+const parts: ContainerPart[] = [text(`## ${icon("cart")} Shop`), divider()];
+parts.push(
+	sectionWithButton("🎣 **Fishing Rod** — 2,500 mesos", button({ id, label: "Buy", style: ButtonStyle.Success })),
+);
 
 return containerMessage(container({ category: "economy", parts }));
 ```
@@ -775,6 +780,32 @@ Gotchas found the hard way:
 
 Embeds are still correct for one-shot results — `/beg`, `/rob`, `/work` — where buttons would add noise. Do not
 convert something just to convert it.
+
+### Icons, never a typed emoji
+
+Every symbol the bot shows is one of its own icons, uploaded to the application as `md_<icon>` by `npm run emoji:sync`
+(see [`assets/emoji/README.md`](assets/emoji/README.md)) and found by name when the bot starts, so no emoji ID is
+written anywhere. Each icon comes in up to three versions, declared in `src/config/icons.ts`: the tile, a coloured
+glyph (`_g`) and a white glyph (`_w`). `src/core/emoji.ts` is the only way to one, and five rules say which:
+
+- **One tile per line.** `icon(name)` leads a heading or a status line; anything else on that line is
+  `inlineIcon(name)`, the coloured glyph. `animatedIcon` is a reward moment's leading icon.
+- **A button or a select option passes `icon: name`**, never an emoji: `button()` picks the white glyph for Primary,
+  Success and Danger and the coloured one for Secondary (`buttonIcon`), and `option()` the coloured one. `emoji:` is
+  only for an item's own Unicode emoji. Close, Delete, Sell and Remove are Danger; Confirm, Claim, Buy and Daily
+  Success; a panel's main neutral action Primary; the rest Secondary.
+- **Discord draws no custom emoji in an embed title**, so `embed({ icon, title })` moves both into a `###` heading at
+  the top of the description. Field names, labels, placeholders, form titles, autocomplete choices and command
+  descriptions get no icon. `plainIcon`, the Unicode stand-in, is for the rare place that needs one there and is
+  approved in `tests/config/iconUse.test.ts`; nothing calls it today.
+- **Mesos are words.** `formatMesos(n)` is "200,000 mesos"; `{ icon: true }` adds the glyph to a headline figure and
+  `{ icon: "animated" }` the animated glyph to a reward. Never "coins"; stored fields keep their old names.
+- **Items keep their own emoji** — pets, catches, tools, places, shop items, houses, businesses, jobs — and nothing
+  else in `src/` holds a standard emoji. `tests/config/iconUse.test.ts` fails on one outside its approved list, and on
+  a version the code asks for that `icons.ts` does not build.
+
+**Never call one at module load**: a table of icons holds the `IconName` and calls `icon()` where it is drawn, because
+the bot learns its emojis after every module has loaded. `theme.emoji` is the same lookup by the older names.
 
 ---
 
@@ -2126,6 +2157,38 @@ appeal; banned members write theirs on the dashboard's `/appeals` page, which th
   Delete my data removes the person's appeals and takes their posts down, and keeps a decision with the decider's
   name taken off.
 
+### A moderator application is reviewed by staff level, and nothing about it is judged by a machine
+
+`/guilds/:id/applications` sets a server's form, who may apply and who reviews; members apply at `/apply/:guildId`,
+and staff review at `/applications`. `src/lib/applications/` holds the rules, `shared/src/applications.ts` the limits
+and schemas both surfaces read. Seven things about it are load-bearing:
+
+- **Reviewers are the staff levels, never a second role list.** `reviewerOf` reads `staffLevelOf` live on every
+  request and maps it through the server's `ReviewLevels` (by default view, vote and note at Moderator, interview at
+  Senior, decide at Admin); Manage Server, the server's owner and the bot's owners review at every level. The review
+  routes under `/api/applications` are their own narrow path: they open no other screen, a suspended or demoted
+  reviewer loses them on the next click, and anybody else is answered 404 `not_reviewer`.
+- **Nobody reviews their own application**, which reads as not found to them, and a vote, assessment or decision is
+  one conditional update on an application still under review, so two reviewers cannot both decide it.
+- **A decision against the votes needs a written explanation** (`isOverride`), and taking the accepted role asks
+  `roleProblem` (Manage Roles, below the bot, never one that moderates) first; a role Discord refused can be retried
+  without accepting twice.
+- **Eligibility is judged on the server, on every send** (`judgeEligibility`). An age is a self-attested yes or no
+  against the server's minimum; no date of birth or document is stored. Two-factor comes from the applicant's own
+  OAuth answer, and an answer Discord would not give reads as unknown, never as off.
+- **Pictures are checked by their bytes and redrawn.** `POST /api/apply/:guildId/images` is mounted outside the 128 KiB
+  body limit, takes PNG, JPEG, WebP or GIF only by its first bytes (`checkImage`), never SVG, and redraws what it keeps,
+  so anything appended after the image is dropped. Each person may upload `uploadsPerMinute`, a server holds
+  `imagesPerServer`, and a picture is only served to its applicant and the server's reviewers. `requireReach` reads a
+  body as bytes before JSON, because Hono keeps the first form read and bytes rebuilt from text break a picture.
+- **Nothing is scored but knowledge checks with a right answer.** Written answers are read by people; staff notes and
+  the rubric are never shown to the applicant (`forApplicant`). The review channel's post names the application and
+  links it, never its answers, and pings nobody.
+- **It expires and forgets.** Drafts, applications waiting and finished ones each expire on the server's chosen
+  window (`applications-expire` job and TTLs), `purgeApplications` runs in `purgeGuild`, and Delete my data deletes the
+  person's applications and takes their name off reviews they gave. The privacy notice says so (`legal.storedL25`,
+  `legal.retentionL28`).
+
 ### Mod mail relays both ways through direct messages, and keeps none of the words
 
 `/modmail` and the **Mod mail** screen pick a staff-only channel, a role to ping when a conversation opens, and
@@ -2685,6 +2748,7 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/cases`               | Every numbered case, searched and filtered, and where new ones are posted                   |
 | `/guilds/:id/bans`                | Everybody banned, searched, with Unban beside each                                          |
 | `/guilds/:id/appeals`             | Where appeals are posted, the wait after a refusal, and every appeal with Accept and Refuse |
+| `/guilds/:id/applications`        | The application form, who may apply, who reviews at which staff level, the panel post       |
 | `/guilds/:id/modmail`             | Where conversations become threads, who is pinged, and every one open now with Close        |
 | `/guilds/:id/channel-tools`       | Lock a channel or set its slowmode, and every channel restricted now                        |
 | `/guilds/:id/raid-protection`     | The minimum account age, the spike alert and who it pings                                   |
@@ -2717,6 +2781,8 @@ four tabs, three shared components and two testable modules.
 | `/notifications`                  | What the bot's owners want everybody to know; opening it reads them                         |
 | `/account`                        | The reader's own: profile, changes, reminders, sign-ins and Delete my data                  |
 | `/appeals`                        | Appeal a ban: every server that banned the reader and takes appeals, and past appeals       |
+| `/apply/:guildId`                 | Apply to a server: eligibility, a draft saved as it is typed, availability, pictures        |
+| `/applications`, `…/:guildId`     | Review applications by staff level: the inbox, then one application with votes and notes    |
 | `/help`                           | Getting started, and the support assistant that answers from help articles                  |
 | `/terms`, `/privacy`              | Public — outside the sign-in gate, deliberately                                             |
 | `/appearance`                     | Theme, an accent or a colour of your own, motion and language; public, in any frame         |

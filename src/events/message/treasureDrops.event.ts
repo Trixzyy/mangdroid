@@ -3,7 +3,7 @@ import { defineMessageHandler } from "@core/message";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { getTreasureConfig } from "@database/repositories/treasureRepository";
 import { embed } from "@lib/discord";
-import { formatNumber } from "@lib/format";
+import { formatMesos } from "@lib/format";
 
 interface DropState {
 	messagesUntilDrop: number;
@@ -48,8 +48,9 @@ export default defineMessageHandler({
 			embeds: [
 				embed({
 					category: "economy",
-					title: "💰 Treasure found",
-					description: `${message.author} stumbled across **${formatNumber(amount)}** and pocketed it.`,
+					icon: "moneybag",
+					title: "Treasure found",
+					description: `${message.author} stumbled across ${formatMesos(amount, { bold: true, icon: "animated" })} and pocketed it.`,
 				}),
 			],
 		});

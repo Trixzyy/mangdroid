@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { button, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -12,7 +13,7 @@ import { WARN_EXPIRY_DAYS, WARN_LIMITS, WARN_STEP_CHOICES, type WarnLadder, step
 export function warnLadderPanel(ladder: WarnLadder, userId: string, note?: string): ContainerMessage {
 	const { steps } = ladder;
 	const parts: ContainerPart[] = [
-		text("## ⚖️ Warning punishments"),
+		text(`## ${icon("warning")} Warning punishments`),
 		text(
 			[
 				...(note === undefined ? [] : [`-# ${note}`]),
@@ -65,14 +66,14 @@ export function warnLadderPanel(ladder: WarnLadder, userId: string, note?: strin
 			button({
 				id: customId(WARN_LADDER_ID, "add", userId),
 				label: "Add a step",
-				emoji: "➕",
+				icon: "plus",
 				style: ButtonStyle.Secondary,
 				disabled: steps.length >= WARN_LIMITS.maxSteps,
 			}),
 			button({
 				id: customId(WARN_LADDER_ID, "pop", userId),
 				label: "Remove the last step",
-				emoji: "🗑️",
+				icon: "trash",
 				style: ButtonStyle.Danger,
 				disabled: steps.length === 0,
 			}),

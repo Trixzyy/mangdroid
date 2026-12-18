@@ -328,7 +328,7 @@ describe("handleStarChange", () => {
 
 		await handleStarChange(client(), reaction(guild, { voters: [voter(AUTHOR)] }) as never);
 
-		expect(logger.debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining("author's own ⭐"));
+		expect(logger.debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining("author's own star"));
 	});
 });
 

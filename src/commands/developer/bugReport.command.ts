@@ -25,7 +25,8 @@ export default defineCommand({
 				embed({
 					colour: theme.colours.notice,
 					author: logAuthor(user),
-					title: "🐛 Bug report",
+					icon: "flag",
+					title: "Bug report",
 					description: `### ${interaction.options.getString("summary", true)}\n${interaction.options.getString("details", true)}`,
 					fields: [{ name: "Reported by", value: loggedUserText(user), inline: true }, ...placeFields(interaction)],
 					thumbnail: user.avatarUrl,

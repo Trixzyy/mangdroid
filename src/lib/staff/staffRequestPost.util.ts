@@ -1,6 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { theme } from "@config/theme";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { type StaffRequest } from "@database/repositories/staffRequestRepository";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
@@ -27,14 +28,14 @@ function outcomeLines(outcome: RequestOutcome): string[] {
 		case "approved":
 			return [
 				outcome.ok
-					? `✅ **Approved** by ${outcome.by} and done.`
-					: `⚠️ **Approved** by ${outcome.by}, but it could not be done.`,
+					? `${icon("check")} **Approved** by ${outcome.by} and done.`
+					: `${icon("warning")} **Approved** by ${outcome.by}, but it could not be done.`,
 				...outcome.lines.map((line) => `> ${line}`),
 			];
 		case "denied":
-			return [`❌ **Refused** by ${outcome.by}.`];
+			return [`${icon("cross")} **Refused** by ${outcome.by}.`];
 		case "expired":
-			return ["⌛ **Expired** — nobody approved it in time."];
+			return [`${icon("clock")} **Expired** — nobody approved it in time.`];
 	}
 }
 
@@ -43,7 +44,7 @@ export function staffRequestPost(request: StaffRequest, outcome: RequestOutcome)
 	const who = request.level === null ? "" : ` (${LEVEL_NAMES[request.level]})`;
 	const parts: ContainerPart[] = [
 		text(
-			`## 🛡️ Approval needed\n<@${request.requesterId}>${who} has reached their limit for **${ACTION_NAMES[request.action]}** ` +
+			`## ${icon("shield")} Approval needed\n<@${request.requesterId}>${who} has reached their limit for **${ACTION_NAMES[request.action]}** ` +
 				`in ${String(STAFF_LIMITS.windowMinutes)} minutes and asked to run:\n\`\`\`\n${request.summary}\n\`\`\``,
 		),
 		text(`-# From ${request.requesterName} · ${request.requesterId} · ${discordTime(request.createdAt, "R")}`),
@@ -77,7 +78,7 @@ export function suspensionPost(
 ): Quiet {
 	const parts: ContainerPart[] = [
 		text(
-			`## ⛔ Staff member suspended\n<@${suspended.userId}> (${suspended.username}) can no longer use the moderation ` +
+			`## ${icon("cross")} Staff member suspended\n<@${suspended.userId}> (${suspended.username}) can no longer use the moderation ` +
 				`commands here. ${suspended.reason}\nTheir roles are left alone.`,
 		),
 	];
@@ -92,7 +93,7 @@ export function suspensionPost(
 			),
 		);
 	} else {
-		parts.push(divider(), text(`✅ **Lifted** by ${lifted.by}.`));
+		parts.push(divider(), text(`${icon("check")} **Lifted** by ${lifted.by}.`));
 	}
 	return withoutPings(containerMessage(container({ category: "moderation", parts })));
 }

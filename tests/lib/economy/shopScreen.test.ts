@@ -193,14 +193,17 @@ describe("the detail screen", () => {
 });
 
 describe("pet rarity colours", () => {
-	it("colours a pet's Buy button, and its rarity tab, by rarity", () => {
+	/** A buy is always green; the rarity is named in the entry, and only the filter tabs wear its colour. */
+	it("keeps every Buy green and names the rarity in the entry, colouring only the tabs", () => {
 		const rare = shopScreen({ section: "pets", rarity: "rare" }, RICH, OWNER);
 		const buys = buttonsOf(rare).filter((entry) => String(entry.custom_id).includes(":buy:"));
 
 		expect(buys.length).toBeGreaterThan(0);
-		expect(buys.every((entry) => entry.style === ButtonStyle.Primary)).toBe(true);
+		expect(buys.every((entry) => entry.style === ButtonStyle.Success && entry.emoji === undefined)).toBe(true);
+		expect(textOf(rare)).toContain("**Rare**");
+		expect(buttonsOf(rare).find((entry) => entry.label === "Rare")).toMatchObject({ style: ButtonStyle.Primary });
 		const tabs = buttonsOf(rare).filter((entry) => entry.label === "Legendary");
-		expect(tabs[0]).toMatchObject({ style: ButtonStyle.Danger, emoji: { name: "✨" } });
+		expect(tabs[0]).toMatchObject({ style: ButtonStyle.Danger, emoji: { name: "⭐" } });
 	});
 
 	it("leaves everything that is not a pet green", () => {

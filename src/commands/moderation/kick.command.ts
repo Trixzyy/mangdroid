@@ -1,6 +1,5 @@
 import { PermissionFlagsBits } from "discord.js";
 import { strings } from "@config/strings";
-import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
@@ -40,7 +39,7 @@ export default defineCommand({
 			embeds: [
 				actionEmbed({
 					action: "Member kicked",
-					emoji: theme.emoji.moderation,
+					icon: "shield",
 					guild,
 					target,
 					moderator: interaction.user,

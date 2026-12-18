@@ -1,6 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { theme } from "@config/theme";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { type StoredAppeal } from "@database/repositories/appealRepository";
 import { APPEAL_ID, APPEAL_SETTINGS_ID } from "@lib/appeals/appeals.constants";
 import { button, channelSelect, option, row, select } from "@lib/discord/components.util";
@@ -11,9 +12,12 @@ import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsS
 import { APPEAL_LIMITS, type AppealSettings } from "@testify/shared";
 
 function statusLine(appeal: StoredAppeal): string {
-	if (appeal.status === "open") return "🟡 **Waiting** for somebody with Ban Members to decide.";
+	if (appeal.status === "open") return `${icon("clock")} **Waiting** for somebody with Ban Members to decide.`;
 
-	const word = appeal.status === "accepted" ? "✅ **Accepted** — the ban was lifted" : "❌ **Refused**";
+	const word =
+		appeal.status === "accepted"
+			? `${icon("check")} **Accepted** — the ban was lifted`
+			: `${icon("cross")} **Refused**`;
 	const by = appeal.decidedByName === null ? "" : ` by ${appeal.decidedByName}`;
 	const when = appeal.decidedAt === null ? "" : ` ${discordTime(appeal.decidedAt, "R")}`;
 	const line = `${word}${by}${when}`;
@@ -24,7 +28,7 @@ function statusLine(appeal: StoredAppeal): string {
 /** What staff are shown in the appeals channel; the buttons go once it is decided. */
 export function appealPost(appeal: StoredAppeal): ContainerMessage {
 	const parts: ContainerPart[] = [
-		text(`## ⚖️ Ban appeal\n${blockquote(appeal.text)}`),
+		text(`## ${icon("warning")} Ban appeal\n${blockquote(appeal.text)}`),
 		text(`-# From <@${appeal.userId}> (${appeal.username}) · ${appeal.userId} · ${discordTime(appeal.createdAt, "R")}`),
 		divider(),
 		text(statusLine(appeal)),
@@ -51,8 +55,8 @@ export function appealPost(appeal: StoredAppeal): ContainerMessage {
 export function appealDecisionText(appeal: StoredAppeal, guildName: string): string {
 	const lines = [
 		appeal.status === "accepted"
-			? `⚖️ Your appeal to **${guildName}** was accepted, and your ban has been lifted.`
-			: `⚖️ Your appeal to **${guildName}** was refused.`,
+			? `${icon("warning")} Your appeal to **${guildName}** was accepted, and your ban has been lifted.`
+			: `${icon("warning")} Your appeal to **${guildName}** was refused.`,
 	];
 	if (appeal.reason !== "") lines.push(blockquote(appeal.reason));
 
@@ -77,13 +81,19 @@ export function appealSettingsPanel(settings: AppealSettings, ownerId: string, n
 		id: APPEAL_SETTINGS_ID,
 		ownerId,
 		category: "moderation",
-		title: "⚖️ Ban appeals",
+		icon: "warning",
+		title: "Ban appeals",
 		status,
 		...(note !== undefined ? { note } : {}),
 		rows: [
 			{ label: "Waiting for a decision", value: String(settings.open) },
 			...(settings.channelId !== null && !settings.canSend
-				? [{ label: "⚠️ I cannot post there", value: "Let me send messages in that channel, or pick another." }]
+				? [
+						{
+							label: `${icon("warning")} I cannot post there`,
+							value: "Let me send messages in that channel, or pick another.",
+						},
+					]
 				: []),
 		],
 		pickers: [

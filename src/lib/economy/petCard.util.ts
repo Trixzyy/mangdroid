@@ -1,10 +1,11 @@
 import { type EmbedBuilder } from "discord.js";
 import { PETS } from "@config/constants";
+import { icon } from "@core/emoji";
 import { type Pet } from "@database/models/economy.schema";
 import { embed } from "@lib/discord/embeds.util";
 import { careFactor, careOf, PERK_TEXT, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { findPet, petLook, petMeters, petStatus } from "@lib/economy/pets.util";
-import { discordTime, formatNumber, progressBar } from "@lib/format/format.util";
+import { discordTime, formatMesos, formatNumber, progressBar } from "@lib/format/format.util";
 
 /** `/pet view`: how the pet is, and exactly what it is doing for its owner right now. */
 
@@ -32,8 +33,8 @@ export function petCard(pet: Pet, now: number, petStrength: number): EmbedBuilde
 
 	if (effects !== null) {
 		const doing = [
-			`💼 **+${percentText(effects.boost)}** on work, catches and scouting (up to ${percentText(effects.species.boost)})`,
-			`🎭 **+${percentText(effects.heistBonus * 100)}** to a heist's odds`,
+			`${icon("moneybag")} **+${percentText(effects.boost)}** on work, catches and scouting (up to ${percentText(effects.species.boost)})`,
+			`${icon("moneybag")} **+${percentText(effects.heistBonus * 100)}** to a heist's odds`,
 		];
 		for (const perk of effects.perks) {
 			const amount = {
@@ -42,10 +43,10 @@ export function petCard(pet: Pet, now: number, petStrength: number): EmbedBuilde
 				swift: effects.swiftShare,
 				lucky: effects.luckyShare,
 			}[perk];
-			doing.push(`✨ **${PERK_TEXT[perk].name}** (${percentText(amount * 100)}): ${PERK_TEXT[perk].does}`);
+			doing.push(`${icon("star")} **${PERK_TEXT[perk].name}** (${percentText(amount * 100)}): ${PERK_TEXT[perk].does}`);
 		}
 		if (effects.species.allowance > 0) {
-			doing.push(`🪙 **${formatNumber(effects.allowance)}** an hour allowance, into the bank`);
+			doing.push(`${formatMesos(effects.allowance, { bold: true, icon: true })} an hour allowance, into the bank`);
 		}
 		fields.push({ name: "What it does for you now", value: doing.join("\n") });
 		fields.push({ name: "Care", value: careLine(careOf(pet, now)) });

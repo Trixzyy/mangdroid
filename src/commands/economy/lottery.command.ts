@@ -1,6 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { strings } from "@config/strings";
 import { defineCommand, inGuild, textChannelOption } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { type LotteryFrequency } from "@database/models/lottery.schema";
@@ -13,7 +14,7 @@ import {
 	saveLottery,
 } from "@database/repositories/lotteryRepository";
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
-import { capitalise, discordTime, formatNumber } from "@lib/format";
+import { capitalise, discordTime, formatMesos, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 
 const FREQUENCIES: LotteryFrequency[] = ["hourly", "daily", "weekly"];
@@ -43,8 +44,12 @@ export default recordsSettings(
 								category: "economy",
 								title: "\u{1f39f}\ufe0f Server lottery",
 								fields: [
-									{ name: "Prize pool", value: `**${formatNumber(lottery.prizePool)}**`, inline: true },
-									{ name: "Entry fee", value: formatNumber(lottery.entryFee), inline: true },
+									{
+										name: "Prize pool",
+										value: formatMesos(lottery.prizePool, { bold: true, icon: true }),
+										inline: true,
+									},
+									{ name: "Entry fee", value: formatMesos(lottery.entryFee), inline: true },
 									{ name: "Winners per draw", value: formatNumber(lottery.maxWinners), inline: true },
 									{ name: "Tickets sold", value: formatNumber(tickets), inline: true },
 									{ name: "Your tickets", value: formatNumber(mine), inline: true },
@@ -52,7 +57,11 @@ export default recordsSettings(
 									{ name: "Next draw", value: discordTime(lottery.nextDrawTime, "R"), inline: true },
 									{
 										name: "Status",
-										value: lottery.isFrozen ? "❄️ Frozen" : lottery.isActive ? "🟢 Running" : "⚪ Stopped",
+										value: lottery.isFrozen
+											? `${icon("pause")} Frozen`
+											: lottery.isActive
+												? `${icon("on")} Running`
+												: `${icon("off")} Stopped`,
 										inline: true,
 									},
 								],
@@ -93,7 +102,7 @@ export default recordsSettings(
 					await reply(interaction, {
 						embeds: [
 							successEmbed(
-								`You bought **${formatNumber(tickets)}** ${tickets === 1 ? "ticket" : "tickets"} for **${formatNumber(cost)}**. The prize pool is now **${formatNumber(updated.prizePool)}**.`,
+								`You bought **${formatNumber(tickets)}** ${tickets === 1 ? "ticket" : "tickets"} for ${formatMesos(cost, { bold: true })}. The prize pool is now ${formatMesos(updated.prizePool, { bold: true })}.`,
 							),
 						],
 					});

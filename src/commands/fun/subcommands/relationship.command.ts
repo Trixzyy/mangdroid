@@ -11,11 +11,11 @@ function compatibility(firstId: string, secondId: string): number {
 }
 
 function verdict(score: number): string {
-	if (score >= 90) return "A perfect match. 💞";
-	if (score >= 70) return "There is real potential here. 💖";
-	if (score >= 50) return "Could work with some effort. 💗";
-	if (score >= 30) return "It would be complicated. 💔";
-	return "Best left as friends. 🙃";
+	if (score >= 90) return "A perfect match.";
+	if (score >= 70) return "There is real potential here.";
+	if (score >= 50) return "Could work with some effort.";
+	if (score >= 30) return "It would be complicated.";
+	return "Best left as friends.";
 }
 
 export default defineCommand({
@@ -41,9 +41,10 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "fun",
-					title: "💘 Compatibility check",
+					icon: "community",
+					title: "Compatibility check",
 					description: [
-						`**${first.displayName}** 💞 **${second.displayName}**`,
+						`**${first.displayName}** and **${second.displayName}**`,
 						"",
 						`${progressBar(score, 100)} **${score}%**`,
 						"",

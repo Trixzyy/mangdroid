@@ -45,7 +45,8 @@ guildBackup.post("/program", async (context) => {
 			embeds: [
 				embed({
 					colour: theme.colours.severe,
-					title: "⚠️ A program was chosen as a backup",
+					icon: "warning",
+					title: "A program was chosen as a backup",
 					description:
 						"They chose a program or a script on the dashboard's Back up and copy page. Nothing in it was opened or run, and nothing was blocked: somebody may have talked them into it.",
 					fields: [

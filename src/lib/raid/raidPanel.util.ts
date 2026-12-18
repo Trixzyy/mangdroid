@@ -1,4 +1,5 @@
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { channelSelect, roleSelect, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
@@ -12,17 +13,20 @@ const minutes = (count: number): string => (count === 1 ? "minute" : `${String(c
 function warnings(raid: RaidOverview): ScreenRow[] {
 	const rows: ScreenRow[] = [];
 	if (raid.minAccountAgeMinutes > 0 && !raid.canHold) {
-		rows.push({ label: "⚠️ I cannot hold anybody back", value: "Give me the Moderate Members permission." });
+		rows.push({
+			label: `${icon("warning")} I cannot hold anybody back`,
+			value: "Give me the Moderate Members permission.",
+		});
 	}
 	if (raid.alertChannelId !== null && !raid.canSend) {
 		rows.push({
-			label: "⚠️ I cannot post alerts there",
+			label: `${icon("warning")} I cannot post alerts there`,
 			value: "Let me send messages in that channel, or pick another.",
 		});
 	}
 	if (!raid.canPing) {
 		rows.push({
-			label: "⚠️ That role will not be pinged",
+			label: `${icon("warning")} That role will not be pinged`,
 			value: "Make it mentionable, or give me Mention Everyone.",
 		});
 	}
@@ -45,7 +49,8 @@ export function raidPanel(
 			id: RAID_PANEL_ID,
 			ownerId,
 			category: "moderation",
-			title: "🛡️ Raid protection",
+			icon: "shield",
+			title: "Raid protection",
 			status,
 			...(note !== undefined ? { note } : {}),
 			rows: [

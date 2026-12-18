@@ -1,5 +1,7 @@
 import { ButtonStyle } from "discord.js";
+import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
+import { icon, inlineIcon } from "@core/emoji";
 import { button, row } from "@lib/discord/components.util";
 import {
 	container,
@@ -36,11 +38,11 @@ const TITLE_MAX = 60;
 /** How wide the bar under the current track is drawn; more cells is a finer step per refresh. */
 const BAR_CELLS = 24;
 
-const SOURCE_EMOJI: Record<MusicSource, string> = {
-	youtube: "📺",
-	soundcloud: "🔊",
-	spotify: "🟢",
-	other: "🎧",
+const SOURCE_ICON: Record<MusicSource, IconName> = {
+	youtube: "play",
+	soundcloud: "music",
+	spotify: "music",
+	other: "music",
 };
 
 export interface PanelState {
@@ -76,7 +78,7 @@ export function trackLine(track: Track): string {
 function headlineFor(track: Track): string {
 	const author = track.author === null ? "" : `\n-# ${truncate(track.author, 60)}`;
 
-	return `${SOURCE_EMOJI[track.source]} ${link(`**${truncate(track.title, TITLE_MAX)}**`, track.url)}${author}`;
+	return `${inlineIcon(SOURCE_ICON[track.source])} ${link(`**${truncate(track.title, TITLE_MAX)}**`, track.url)}${author}`;
 }
 
 /** The bar in box characters inside a code span, so every cell is the same width as the head moves. */
@@ -89,12 +91,13 @@ export function musicBar(playedMs: number, durationMs: number, cells = BAR_CELLS
 
 /** The elapsed/total line, or nothing for a stream with no end; a paused track says so rather than counting down. */
 export function progressLine(track: Track, playedMs: number, now = Date.now(), paused = false): string {
-	if (track.durationMs === null) return paused ? "`🔴 live`\n-# ⏸️ Paused" : "`🔴 live`";
+	if (track.durationMs === null)
+		return paused ? `\`${icon("off")} live\`\n-# ${icon("pause")} Paused` : `\`${icon("off")} live\``;
 
 	const played = Math.min(playedMs, track.durationMs);
 	const endsAt = Math.round((now + track.durationMs - played) / 1_000);
 	const when = paused
-		? `-# ⏸️ Paused · ${formatClock(track.durationMs - played)} left`
+		? `-# ${icon("pause")} Paused · ${formatClock(track.durationMs - played)} left`
 		: `-# Ends <t:${String(endsAt)}:R>`;
 
 	return [
@@ -109,9 +112,9 @@ const LOOP_WORDS = { off: "off", track: "track", queue: "queue" } as const;
 export function statusLine(state: PanelState, track: Track): string {
 	const volume = clampVolume(state.volume ?? UNITY_VOLUME);
 	const parts = [
-		state.canSetVolume === true ? `🔊 ${String(volume)}%` : "🔊 track level",
-		`🔁 ${LOOP_WORDS[state.queue.loop]}`,
-		`👤 <@${track.requestedBy}>`,
+		state.canSetVolume === true ? `${icon("volume_up")} ${String(volume)}%` : `${icon("volume_up")} track level`,
+		`${icon("refresh")} ${LOOP_WORDS[state.queue.loop]}`,
+		`${icon("community")} <@${track.requestedBy}>`,
 	];
 
 	return `-# ${parts.join(" · ")}`;
@@ -134,7 +137,7 @@ function addButton(): ReturnType<typeof button> {
 	return button({
 		id: customId(MUSIC_ADD_ID, "open"),
 		label: "Add to queue",
-		emoji: "➕",
+		icon: "plus",
 		style: ButtonStyle.Primary,
 	});
 }
@@ -146,27 +149,27 @@ function transport(state: PanelState, userId: string): ContainerPart {
 		button({
 			id: customId(MUSIC_ID, "previous", userId),
 			label: "Previous",
-			emoji: "⏮️",
+			icon: "first",
 			disabled: state.queue.tracks.length === 0,
 		}),
 		button({
 			id: customId(MUSIC_ID, state.paused ? "resume" : "pause", userId),
 			label: state.paused ? "Resume" : "Pause",
-			emoji: state.paused ? "▶️" : "⏸️",
+			icon: state.paused ? "play" : "pause",
 			style: state.paused ? ButtonStyle.Success : ButtonStyle.Secondary,
 			disabled: !playing,
 		}),
-		button({ id: customId(MUSIC_ID, "skip", userId), label: "Skip", emoji: "⏭️", disabled: !playing }),
+		button({ id: customId(MUSIC_ID, "skip", userId), label: "Skip", icon: "last", disabled: !playing }),
 		button({
 			id: customId(MUSIC_ID, "loop", userId),
 			label: LOOP_LABELS[state.queue.loop],
-			emoji: "🔁",
+			icon: "refresh",
 			style: state.queue.loop === "off" ? ButtonStyle.Secondary : ButtonStyle.Primary,
 		}),
 		button({
 			id: customId(MUSIC_ID, "stop", userId),
 			label: "Stop",
-			emoji: "⏹️",
+			icon: "stop",
 			style: ButtonStyle.Danger,
 			disabled: !playing,
 		}),
@@ -187,22 +190,22 @@ function extras(state: PanelState, userId: string): ContainerPart {
 		button({
 			id: customId(MUSIC_ID, "shuffle", userId),
 			label: "Shuffle",
-			emoji: "🔀",
+			icon: "shuffle",
 			disabled: state.queue.tracks.length - state.queue.index < 3,
 		}),
 		button({
 			id: customId(MUSIC_ID, "volume", String(volumeStep(volume, -1)), userId),
 			label: `-${String(VOLUME_STEP)}%`,
-			emoji: "🔉",
+			icon: "volume_down",
 			disabled: !adjustable || volume <= MIN_VOLUME,
 		}),
 		button({
 			id: customId(MUSIC_ID, "volume", String(volumeStep(volume, 1)), userId),
 			label: `+${String(VOLUME_STEP)}%`,
-			emoji: "🔊",
+			icon: "volume_up",
 			disabled: !adjustable || volume >= MAX_VOLUME,
 		}),
-		button({ id: customId(MUSIC_ID, "refresh", userId), label: "Refresh", emoji: "🔄" }),
+		button({ id: customId(MUSIC_ID, "refresh", userId), label: "Refresh", icon: "refresh" }),
 	);
 }
 
@@ -234,7 +237,9 @@ function paging(state: PanelState, pageCount: number, userId: string): Container
 /** Names who asked for each track and what the service called it, so nothing on it may ping. */
 export function musicPanel(state: PanelState, userId: string): ContainerMessage & { allowedMentions: { parse: [] } } {
 	const track = currentTrack(state.queue);
-	const parts: ContainerPart[] = [text(state.paused ? "## ⏸️ Paused" : "## 🎵 Now playing")];
+	const parts: ContainerPart[] = [
+		text(state.paused ? `## ${icon("pause")} Paused` : `## ${icon("music")} Now playing`),
+	];
 
 	if (state.note !== undefined) parts.push(text(`-# ${state.note}`));
 
@@ -253,7 +258,7 @@ export function musicPanel(state: PanelState, userId: string): ContainerMessage 
 							button({
 								id: customId(MUSIC_ID, "previous", userId),
 								label: "Play the last one again",
-								emoji: "⏮️",
+								icon: "first",
 							}),
 						]
 					: []),
@@ -273,7 +278,7 @@ export function musicPanel(state: PanelState, userId: string): ContainerMessage 
 		parts.push(
 			gallery(state.card, `Now playing: ${track.title}${author}`),
 			text(
-				`${progress}\n-# ${SOURCE_EMOJI[track.source]} ${link(`Open on ${MUSIC_SOURCE_NAMES[track.source]}`, track.url)}`,
+				`${progress}\n-# ${inlineIcon(SOURCE_ICON[track.source])} ${link(`Open on ${MUSIC_SOURCE_NAMES[track.source]}`, track.url)}`,
 			),
 		);
 	}

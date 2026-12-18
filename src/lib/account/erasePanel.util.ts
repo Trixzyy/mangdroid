@@ -9,6 +9,7 @@ import {
 import { theme } from "@config/theme";
 import { botName } from "@core/brand";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { ERASE_CONFIRM_FIELD, ERASE_PANEL_ID } from "@lib/account/account.constants";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
@@ -21,7 +22,7 @@ export function erasePanel(userId: string, notice?: string): ContainerMessage {
 
 	parts.push(
 		text(
-			`## 🗑️ Delete my data\nThis deletes everything ${botName()} keeps about you, in every server, straight away. **It can’t be undone, and there is no way to bring it back.**`,
+			`## ${icon("trash")} Delete my data\nThis deletes everything ${botName()} keeps about you, in every server, straight away. **It can’t be undone, and there is no way to bring it back.**`,
 		),
 		divider(),
 		text(

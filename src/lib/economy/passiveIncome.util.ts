@@ -4,7 +4,7 @@ import { petEffects } from "@lib/economy/petEffects.util";
 import { petLook, petMeters, petStatus } from "@lib/economy/pets.util";
 import { earnsPassively } from "@lib/economy/rewards.util";
 import { findBusiness, findHouse } from "@lib/economy/shop.util";
-import { discordTime, formatNumber } from "@lib/format/format.util";
+import { discordTime, formatMesos } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 /** What an account earns each hour and from what, shared by the hourly payout and `/economy-info account`. */
@@ -98,10 +98,12 @@ export function incomeText(
 
 	const lines = income.sources.map((source) =>
 		source.pausedBecause === undefined
-			? `${source.emoji} ${source.name} · **${formatNumber(source.perHour)}**/hour`
+			? `${source.emoji} ${source.name} · ${formatMesos(source.perHour, { bold: true })}/hour`
 			: `${source.emoji} ${source.name} · no allowance while ${source.pausedBecause}. Feed and walk it to start again.`,
 	);
-	lines.push(`**${formatNumber(income.perHour)}** an hour · **${formatNumber(income.perDay)}** a day, into the bank`);
+	lines.push(
+		`${formatMesos(income.perHour, { bold: true })} an hour · ${formatMesos(income.perDay, { bold: true })} a day, into the bank`,
+	);
 	if (!earnsPassively(account.lastActive, now)) {
 		lines.push("Paused: income lands for a day after your last economy command, so it starts again as you play.");
 		return lines.join("\n");

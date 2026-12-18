@@ -1,7 +1,31 @@
 import { type ColorResolvable } from "discord.js";
 import { CATEGORIES, type Category } from "@config/categories";
+import type { IconName } from "@config/icons";
 import { instanceConfig } from "@config/instance";
+import { animatedIcon, icon } from "@core/emoji";
 import { resolvedTheme } from "@core/theme";
+
+/** Which icon each `theme.emoji` key shows. */
+export const THEME_EMOJI_ICONS = {
+	error: "cross",
+	success: "check",
+	warning: "warning",
+	info: "info",
+	arrow: "arrow",
+	auditLog: "clipboard",
+	coin: "mesos",
+	bank: "bank",
+	wallet: "wallet",
+	counting: "hash",
+	moderation: "shield",
+	verify: "unlock",
+	first: "first",
+	previous: "previous",
+	next: "next",
+	last: "last",
+	tick: "check",
+	maintenance: "wrench",
+} as const satisfies Record<string, IconName>;
 
 export const theme = {
 	/** Fixed meanings: outcomes, moderation and operator notices never follow the server theme. */
@@ -16,28 +40,21 @@ export const theme = {
 		notice: "Orange",
 	} satisfies Record<string, ColorResolvable>,
 
-	emoji: {
-		error: "<:cross:1570961043583410287>",
-		success: "<:check:1570959183392546836>",
-		warning: "<:warning:1570959189298126959>",
-		info: "<:info:1570959184994897961>",
-		arrow: "<:arrow:1570959157203443754>",
-		auditLog: "📋",
-		coin: "🪙",
-		bank: "🏦",
-		wallet: "👛",
-		confetti: "<:mango:1570943864997428328>",
-		counting: "🔢",
-		moderation: "<:shield:1570959187553423410>",
-		verify: "<:unlock:1570963016734744586>",
-		first: "<:first:1570959180670697482>",
-		previous: "<:previous:1570959178682470521>",
-		next: "<:next:1570959174987292873>",
-		last: "<:last:1570959625740746902>",
-		tick: "<:tick:1570959181937115206>",
-		maintenance: "🛠️",
-	},
+	/** Each key reads its icon when it is used, so a module loaded before the icons were fetched still gets them. */
+	emoji: themeEmoji(THEME_EMOJI_ICONS),
 } as const;
+
+type ThemeEmoji<T extends Record<string, IconName>> = { readonly [K in keyof T]: string } & {
+	readonly confetti: string;
+};
+
+function themeEmoji<const T extends Record<string, IconName>>(names: T): ThemeEmoji<T> {
+	const emoji = {} as Record<string, string>;
+	for (const [key, name] of Object.entries(names))
+		Object.defineProperty(emoji, key, { get: () => icon(name), enumerable: true });
+	Object.defineProperty(emoji, "confetti", { get: () => animatedIcon("mango"), enumerable: true });
+	return emoji as ThemeEmoji<T>;
+}
 
 const THEMED_CATEGORIES: ReadonlySet<Category> = new Set([
 	"community",

@@ -1,5 +1,6 @@
 import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificationLevel } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
+import { icon } from "@core/emoji";
 import { embed, reply } from "@lib/discord";
 import { discordTime, formatNumber, titleCase, truncate } from "@lib/format";
 
@@ -37,50 +38,54 @@ export default defineCommand({
 				{
 					name: "General",
 					value: [
-						`📜 **Created** ${discordTime(guild.createdAt, "R")}`,
-						`💳 **ID** ${guild.id}`,
-						`👑 **Owner** <@${guild.ownerId}>`,
-						`🌍 **Language** ${localeName(guild.preferredLocale)}`,
-						`💻 **Vanity URL** ${guild.vanityURLCode ?? "None"}`,
+						`${icon("clock")} **Created** ${discordTime(guild.createdAt, "R")}`,
+						`${icon("hash")} **ID** ${guild.id}`,
+						`${icon("crown")} **Owner** <@${guild.ownerId}>`,
+						`${icon("globe")} **Language** ${localeName(guild.preferredLocale)}`,
+						`${icon("globe")} **Vanity URL** ${guild.vanityURLCode ?? "None"}`,
 					].join("\n"),
 				},
 				{
 					name: "Security",
 					value: [
-						`👀 **Explicit filter** ${titleCase(GuildExplicitContentFilter[guild.explicitContentFilter])}`,
-						`🔞 **NSFW level** ${titleCase(GuildNSFWLevel[guild.nsfwLevel])}`,
-						`🔒 **Verification** ${titleCase(GuildVerificationLevel[guild.verificationLevel])}`,
+						`${icon("shield")} **Explicit filter** ${titleCase(GuildExplicitContentFilter[guild.explicitContentFilter])}`,
+						`${icon("shield")} **NSFW level** ${titleCase(GuildNSFWLevel[guild.nsfwLevel])}`,
+						`${icon("lock")} **Verification** ${titleCase(GuildVerificationLevel[guild.verificationLevel])}`,
 					].join("\n"),
 					inline: true,
 				},
 				{
 					name: `Members (${formatNumber(guild.memberCount)})`,
-					value: [`👥 **People** ${formatNumber(humans)}`, `🤖 **Bots** ${formatNumber(bots)}`].join("\n"),
+					value: [
+						`${icon("community")} **People** ${formatNumber(humans)}`,
+						`${icon("chart")} **Bots** ${formatNumber(bots)}`,
+					].join("\n"),
 					inline: true,
 				},
 				{
 					name: "Boosts",
-					value: [`📈 **Tier** ${guild.premiumTier}`, `💎 **Boosts** ${guild.premiumSubscriptionCount ?? 0}`].join(
-						"\n",
-					),
+					value: [
+						`${icon("levelup")} **Tier** ${guild.premiumTier}`,
+						`${icon("star")} **Boosts** ${guild.premiumSubscriptionCount ?? 0}`,
+					].join("\n"),
 					inline: true,
 				},
 				{
 					name: `Channels (${guild.channels.cache.size})`,
 					value: [
-						`💬 **Text** ${count(TEXT_TYPES)}`,
-						`🔊 **Voice** ${count(VOICE_TYPES)}`,
-						`🧵 **Threads** ${count(THREAD_TYPES)}`,
-						`📑 **Categories** ${count([ChannelType.GuildCategory])}`,
+						`${icon("chat")} **Text** ${count(TEXT_TYPES)}`,
+						`${icon("volume_up")} **Voice** ${count(VOICE_TYPES)}`,
+						`${icon("chat")} **Threads** ${count(THREAD_TYPES)}`,
+						`${icon("book")} **Categories** ${count([ChannelType.GuildCategory])}`,
 					].join("\n"),
 					inline: true,
 				},
 				{
 					name: `Emojis & stickers (${guild.emojis.cache.size + guild.stickers.cache.size})`,
 					value: [
-						`📺 **Animated** ${guild.emojis.cache.filter((emoji) => emoji.animated).size}`,
-						`🗿 **Static** ${guild.emojis.cache.filter((emoji) => !emoji.animated).size}`,
-						`🏷 **Stickers** ${guild.stickers.cache.size}`,
+						`${icon("image")} **Animated** ${guild.emojis.cache.filter((emoji) => emoji.animated).size}`,
+						`${icon("image")} **Static** ${guild.emojis.cache.filter((emoji) => !emoji.animated).size}`,
+						`${icon("tag")} **Stickers** ${guild.stickers.cache.size}`,
 					].join("\n"),
 					inline: true,
 				},

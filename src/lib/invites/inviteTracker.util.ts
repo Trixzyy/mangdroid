@@ -1,5 +1,6 @@
 import { type Guild, type GuildMember, type Invite, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { icon } from "@core/emoji";
 import { toError } from "@core/errors";
 import { getInviteSettings, markLeft, recordJoin, standingOf } from "@database/repositories/inviteRepository";
 import { formatNumber } from "@lib/format/format.util";
@@ -122,7 +123,7 @@ async function postJoin(
 	}
 
 	const inviterId = how.invite?.inviterId ?? null;
-	let line = `📨 ${member} (${member.user.username}) joined`;
+	let line = `${icon("mail")} ${member} (${member.user.username}) joined`;
 	if (how.vanity) line += " with the server's own link.";
 	else if (inviterId === null) line += ", but I could not tell which invite they used.";
 	else {

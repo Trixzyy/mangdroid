@@ -16,7 +16,8 @@ export function countingPanel(state: CountingPanelState, ownerId: string): Conta
 		id: COUNTING_PANEL_ID,
 		ownerId,
 		category: "settings",
-		title: "🔢 Counting",
+		icon: "hash",
+		title: "Counting",
 		status: off
 			? "Not running yet. Pick a channel and members can start counting from **1**."
 			: `Members are counting in ${channelValue(state.channelId)}.`,

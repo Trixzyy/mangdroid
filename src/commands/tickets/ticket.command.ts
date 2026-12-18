@@ -8,6 +8,7 @@ import {
 	roleOption,
 	textChannelOption,
 } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { deleteTicketSetup, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
@@ -130,7 +131,7 @@ export default defineCommand({
 					everyoneRoleId: guild.roles.everyone.id,
 					description,
 					buttonLabel,
-					buttonEmoji: "🎫",
+					buttonEmoji: icon("ticket"),
 					messageId,
 				});
 

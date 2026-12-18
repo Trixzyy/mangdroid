@@ -22,36 +22,36 @@ import { type TranscriptSettings } from "@testify/shared";
 
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
 
-function ticketControls() {
+export function ticketControls() {
 	return row(
 		button({
 			id: customId(TICKET_ID, "close"),
 			label: strings.ticket.closeLabel,
-			emoji: strings.ticket.closeEmoji,
+			icon: "cross",
 			style: ButtonStyle.Danger,
 		}),
 		button({
 			id: customId(TICKET_ID, "lock"),
 			label: strings.ticket.lockLabel,
-			emoji: strings.ticket.lockEmoji,
+			icon: "lock",
 			style: ButtonStyle.Secondary,
 		}),
 		button({
 			id: customId(TICKET_ID, "unlock"),
 			label: strings.ticket.unlockLabel,
-			emoji: strings.ticket.unlockEmoji,
+			icon: "unlock",
 			style: ButtonStyle.Secondary,
 		}),
 		button({
 			id: customId(TICKET_ID, "claim"),
 			label: strings.ticket.claimLabel,
-			emoji: strings.ticket.claimEmoji,
+			icon: "check",
 			style: ButtonStyle.Success,
 		}),
 		button({
 			id: customId(TICKET_ID, "members"),
 			label: strings.ticket.manageLabel,
-			emoji: strings.ticket.manageEmoji,
+			icon: "plus",
 			style: ButtonStyle.Primary,
 		}),
 	);

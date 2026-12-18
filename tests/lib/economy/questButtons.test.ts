@@ -56,7 +56,7 @@ describe("the quests panel's buttons", () => {
 		expect(claimQuest).toHaveBeenCalledWith(GUILD, OWNER, "work_2");
 		expect(sent(interaction).flags & MessageFlags.IsComponentsV2).toBeTruthy();
 		expect(textOf(sent(interaction))).toContain(
-			"Claimed **400**. 🎉 Every quest done: **500** bonus. 🏆 **Questing** earned.",
+			"Claimed 🪙 **400** mesos.\n🥭 Every quest done: **500** mesos bonus.\n🏆 **Questing** earned.",
 		);
 	});
 

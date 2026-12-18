@@ -67,7 +67,8 @@ export default defineButton({
 				embeds: [
 					embed({
 						category: "moderation",
-						title: "🛡️ Undo this attack?",
+						icon: "shield",
+						title: "Undo this attack?",
 						description:
 							(lines.length === 0 ? "There is nothing I can put back." : lines.map((line) => `• ${line}`).join("\n")) +
 							(lost.length === 0 ? "" : `\n\n**Cannot be put back**\n${lost.map((line) => `• ${line}`).join("\n")}`),
@@ -95,7 +96,8 @@ export default defineButton({
 			embeds: [
 				embed({
 					category: "moderation",
-					title: "🛡️ Undoing…",
+					icon: "shield",
+					title: "Undoing…",
 					description: "I will post what I did where the alert went.",
 				}),
 			],

@@ -27,7 +27,8 @@ export default defineCommand({
 				embed({
 					colour: theme.colours.info,
 					author: logAuthor(user),
-					title: "💡 Suggestion",
+					icon: "bulb",
+					title: "Suggestion",
 					description: suggestion,
 					fields: [{ name: "Suggested by", value: loggedUserText(user), inline: true }, ...placeFields(interaction)],
 					thumbnail: user.avatarUrl,

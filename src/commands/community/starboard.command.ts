@@ -5,7 +5,7 @@ import { readStarboardSettings, STARBOARD_COMMAND, starboardSettingsPanel } from
 
 export default defineCommand({
 	name: STARBOARD_COMMAND,
-	description: "Sets up the starboard, where messages with enough ⭐ are reposted.",
+	description: "Sets up the starboard, where messages with enough stars are reposted.",
 	category: "community",
 	guildOnly: true,
 	private: true,

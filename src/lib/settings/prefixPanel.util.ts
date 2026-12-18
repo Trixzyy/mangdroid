@@ -24,7 +24,8 @@ export function prefixPanel(state: PrefixPanelState, ownerId: string): Container
 		id: PREFIX_PANEL_ID,
 		ownerId,
 		category: "settings",
-		title: "⌨️ Text command prefix",
+		icon: "settings",
+		title: "Text command prefix",
 		status: state.isEnabled
 			? `Members can run commands with \`${state.prefix}help\` as well as \`/help\`.`
 			: "Text commands are off here. Slash commands still work.",

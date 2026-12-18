@@ -100,7 +100,8 @@ export function reportPost(report: {
 		embeds: [
 			embed({
 				category: "moderation",
-				title: "🚩 Message reported",
+				icon: "flag",
+				title: "Message reported",
 				description: quote,
 				fields: [
 					{ name: "Written by", value: `<@${message.author.id}> (${message.author.username})`, inline: true },

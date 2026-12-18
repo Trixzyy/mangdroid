@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { button, channelSelect, option, row, select, selectRow } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -55,7 +56,7 @@ function controlId(action: string, state: AuditPanelState, ownerId: string): str
 function summary(state: AuditPanelState): string {
 	if (state.channelId === null) {
 		return (
-			"## 📋 Audit logging\n" +
+			`## ${icon("clipboard")} Audit logging\n` +
 			"Pick a channel below to start logging server events.\n" +
 			`-# ${AUDIT_EVENTS.length} event types available`
 		);
@@ -66,16 +67,18 @@ function summary(state: AuditPanelState): string {
 
 	if (state.dirty === true) {
 		return (
-			"## 📋 Audit logging\n" +
+			`## ${icon("clipboard")} Audit logging\n` +
 			`Ready to log ${scope} to <#${state.channelId}>.\n` +
-			"-# ⚠️ Nothing is saved yet — press **Save** to apply these changes."
+			`-# ${icon("warning")} Nothing is saved yet — press **Save** to apply these changes.`
 		);
 	}
 
 	return (
-		"## 📋 Audit logging\n" +
+		`## ${icon("clipboard")} Audit logging\n` +
 		`Logging ${scope} to <#${state.channelId}>.\n` +
-		(active.length === 0 ? "-# ⚠️ No events selected, so nothing will be logged." : `-# ${labelsOf(active)}`)
+		(active.length === 0
+			? `-# ${icon("warning")} No events selected, so nothing will be logged.`
+			: `-# ${labelsOf(active)}`)
 	);
 }
 
@@ -142,7 +145,7 @@ export function auditPanel(state: AuditPanelState, ownerId: string): ContainerMe
 					button({
 						id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId),
 						label: "Media copies",
-						emoji: "🖼️",
+						icon: "image",
 						// Copies hang off a saved log, so a draft not yet saved has nowhere for them to go.
 						disabled: noChannel || state.dirty === true,
 					}),
@@ -163,13 +166,13 @@ export function auditSavedPanel(state: AuditPanelState, ownerId: string): Contai
 		active.length === 0
 			? [
 					text(
-						"## ⚠️ Audit logging saved, but silent\n" +
+						`## ${icon("warning")} Audit logging saved, but silent\n` +
 							`No events are selected, so nothing will be logged to <#${state.channelId}>.\n` +
 							"-# Press Edit to pick some, or Turn off to stop logging altogether.",
 					),
 				]
 			: [
-					text(`## ✅ Audit logging is active\nSending ${scope} to <#${state.channelId}>.`),
+					text(`## ${icon("check")} Audit logging is active\nSending ${scope} to <#${state.channelId}>.`),
 					divider(),
 					text(`**Now logging**\n${labelsOf(active)}`),
 				];
@@ -178,7 +181,7 @@ export function auditSavedPanel(state: AuditPanelState, ownerId: string): Contai
 		divider(),
 		row(
 			button({ id: controlId("edit", state, ownerId), label: "Edit", style: ButtonStyle.Primary }),
-			button({ id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId), label: "Media copies", emoji: "🖼️" }),
+			button({ id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId), label: "Media copies", icon: "image" }),
 			button({ id: controlId("off", state, ownerId), label: "Turn off", style: ButtonStyle.Danger }),
 		),
 	);

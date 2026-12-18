@@ -6,7 +6,7 @@ import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { embed } from "@lib/discord";
-import { formatNumber } from "@lib/format";
+import { formatMesos, formatNumber } from "@lib/format";
 
 const DRAWS_PER_RUN = 10;
 
@@ -38,7 +38,8 @@ function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], ti
 	if (winners.length === 0) {
 		return embed({
 			category: "economy",
-			title: "🎟️ Lottery draw",
+			icon: "ticket",
+			title: "Lottery draw",
 			description: "Nobody entered this round, so the prize pool rolls over.",
 			fields: [{ ...nextDraw, inline: true }],
 		});
@@ -47,12 +48,15 @@ function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], ti
 	const shared = winners.length === 1 ? "went to one winner" : `was shared between ${String(winners.length)} winners`;
 	return embed({
 		category: "economy",
-		title: "🎟️ Lottery draw",
-		description: `**${formatNumber(lottery.prizePool)}** ${shared}.`,
+		icon: "ticket",
+		title: "Lottery draw",
+		description: `The pot of ${formatMesos(lottery.prizePool, { bold: true, icon: "animated" })} ${shared}.`,
 		fields: [
 			{
 				name: "Winners",
-				value: winners.map((winner) => `<@${winner.userId}> — **${formatNumber(winner.prizeAmount)}**`).join("\n"),
+				value: winners
+					.map((winner) => `<@${winner.userId}> — ${formatMesos(winner.prizeAmount, { bold: true })}`)
+					.join("\n"),
 			},
 			{ name: "Tickets sold", value: formatNumber(tickets), inline: true },
 			{ ...nextDraw, inline: true },

@@ -1,5 +1,6 @@
 import { MessageFlags, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { openConversationOf } from "@database/repositories/modmailRepository";
 import { modalForm } from "@lib/discord";
@@ -85,8 +86,8 @@ export default defineButton({
 			const { told } = await startConversation(client, guild, presser, parsed.data);
 			await interaction.editReply(
 				told
-					? `📬 Sent to the staff of **${guild.name}**. Their replies will come to you in a direct message.`
-					: `📬 Sent to the staff of **${guild.name}**, but I could not message you, so you will not see their replies. Allow direct messages from this server's members, then write to me.`,
+					? `${icon("mail")} Sent to the staff of **${guild.name}**. Their replies will come to you in a direct message.`
+					: `${icon("mail")} Sent to the staff of **${guild.name}**, but I could not message you, so you will not see their replies. Allow direct messages from this server's members, then write to me.`,
 			);
 			return;
 		}

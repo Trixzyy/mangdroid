@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { type StoredRoleMenu } from "@database/repositories/roleMenuRepository";
 import { button, channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import {
@@ -40,7 +41,7 @@ export function roleMenuPost(menu: StoredRoleMenu): ContainerMessage & { allowed
 			button({
 				id: customId(ROLE_MENU_ID, "open", menu.id),
 				label: "Choose your roles",
-				emoji: "🎭",
+				icon: "tag",
 				style: ButtonStyle.Primary,
 			}),
 		),
@@ -103,7 +104,7 @@ export function roleMenuHub(
 	const full = menus.length >= ROLE_MENU_LIMITS.maxPerGuild;
 	const parts: ContainerPart[] = [
 		text(
-			`## 🎭 Role menus\n${
+			`## ${icon("tag")} Role menus\n${
 				menus.length === 0
 					? "None yet. Make one, then post it where members will see it."
 					: `${String(menus.length)} of ${String(ROLE_MENU_LIMITS.maxPerGuild)} menus.`
@@ -129,7 +130,7 @@ export function roleMenuHub(
 			button({
 				id: customId(ROLE_MENU_ADMIN_ID, "new", ownerId),
 				label: "New menu",
-				emoji: "➕",
+				icon: "plus",
 				style: ButtonStyle.Success,
 				disabled: full,
 			}),
@@ -174,7 +175,7 @@ export function roleMenuEditor(
 		},
 	];
 	if ((state.refused ?? []).length > 0) {
-		rows.push({ label: "⚠️ Not added", value: (state.refused ?? []).join("\n") });
+		rows.push({ label: `${icon("warning")} Not added`, value: (state.refused ?? []).join("\n") });
 	}
 
 	const actions: ScreenAction[] = state.confirmingDelete
@@ -204,7 +205,8 @@ export function roleMenuEditor(
 			id: ROLE_MENU_ADMIN_ID,
 			ownerId,
 			category: "settings",
-			title: `🎭 ${menu.title}`,
+			icon: "tag",
+			title: `${menu.title}`,
 			status,
 			...(state.note !== undefined ? { note: state.note } : {}),
 			rows,

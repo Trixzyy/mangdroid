@@ -1,5 +1,6 @@
 import { defineCommand, inGuild } from "@core/command";
 import { type CommandInput } from "@core/command";
+import { icon } from "@core/emoji";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { reply } from "@lib/discord";
 import { openQuests, type QuestTab, questScreen } from "@lib/economy";
@@ -9,7 +10,7 @@ async function showTab(interaction: CommandInput, tab: QuestTab): Promise<void> 
 	const now = Date.now();
 	const { account, granted } = await openQuests(guild.id, interaction.user.id, now);
 	const { questRate } = await getTuning(guild.id);
-	const note = granted.map((entry) => `🏆 Achievement: **${entry.name}**.`).join("\n");
+	const note = granted.map((entry) => `${icon("trophy")} Achievement: **${entry.name}**.`).join("\n");
 	await reply(
 		interaction,
 		questScreen({ account, tab, questRate, now, ...(note !== "" ? { note } : {}) }, interaction.user.id),

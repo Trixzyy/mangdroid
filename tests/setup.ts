@@ -1,9 +1,11 @@
 /** Module-level caches the harness empties between tests, so no test inherits another's state. */
 const RESETS: readonly (readonly [module: string, name: string])[] = [
+	["@api/applicationProblems", "clearMfaAnswers"],
 	["@api/routes/guildBackup", "clearProgramReports"],
 	["@config/env", "resetEnv"],
 	["@config/instance", "resetInstance"],
 	["@core/checks", "clearCooldowns"],
+	["@core/emoji", "forgetIcons"],
 	["@core/errors", "resetHiccups"],
 	["@lib/economy/heistRedraw.util", "resetHeistRedraws"],
 	["@database/repositories/afkRepository", "clearAfkCache"],

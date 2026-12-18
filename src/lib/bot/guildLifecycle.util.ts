@@ -49,7 +49,8 @@ export async function buildGuildEmbed(
 
 	return embed({
 		colour: kind === "joined" ? theme.colours.success : theme.colours.error,
-		title: kind === "joined" ? "📥 Joined a new server" : "📤 Left a server",
+		icon: kind === "joined" ? "plus" : "minus",
+		title: kind === "joined" ? "Joined a new server" : "Left a server",
 		description:
 			kind === "joined"
 				? `**${escapeMarkdown(guild.name)}** added ${bot} to their server.`

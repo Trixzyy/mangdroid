@@ -5,7 +5,7 @@ import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { confirmRow, errorEmbed, modalForm, type RenderedScreen, warningEmbed } from "@lib/discord";
 import { normaliseTreasure } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
+import { formatDuration, formatMesos, formatNumber } from "@lib/format";
 import { parseRange, parseWholeNumber, settingsPanel, statusValue, recordsSettings } from "@lib/settings";
 import { TREASURE_DEFAULTS, TREASURE_LIMITS, type TreasureSettings } from "@testify/shared";
 
@@ -26,14 +26,15 @@ export function treasurePanel(settings: Settings, configured: boolean): Rendered
 	return settingsPanel({
 		id: TREASURE_PANEL_ID,
 		category: "economy",
-		title: "⚙️ Treasure drops — settings",
+		icon: "settings",
+		title: "Treasure drops — settings",
 		description: configured
 			? "Random money drops in chat. Press a setting to change it."
 			: "Not set up yet. These are the defaults — press **Toggle** to switch drops on.",
 		fields: [
 			{ name: "Status", value: statusValue(settings.enabled) },
 			{ name: "Messages between drops", value: `${settings.minMessages}–${settings.maxMessages}` },
-			{ name: "Drop size", value: `${formatNumber(settings.minAmount)}–${formatNumber(settings.maxAmount)}` },
+			{ name: "Drop size", value: `${formatMesos(settings.minAmount)}–${formatNumber(settings.maxAmount)}` },
 			{ name: "Cooldown", value: formatDuration(settings.cooldownMs) },
 		].map((field) => ({ label: field.name, value: field.value })),
 		actions: [

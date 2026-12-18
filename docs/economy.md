@@ -135,7 +135,7 @@ Expected value is one use before the server's gathering rate. Bait leaves junk o
 
 Every risk pays about the same on average; a wilder place swings further.
 
-| Risk   | Places                          | Average coins |
+| Risk   | Places                          | Average mesos |
 | ------ | ------------------------------- | ------------: |
 | safe   | the park, the market square     |            55 |
 | steady | the riverbank, a dusty attic    |            60 |

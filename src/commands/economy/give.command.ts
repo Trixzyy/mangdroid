@@ -5,7 +5,7 @@ import { UserFacingError } from "@core/errors";
 import { adjustBank, adjustWallet } from "@database/repositories/economyRepository";
 import { addXp } from "@database/repositories/levelRepository";
 import { reply, successEmbed } from "@lib/discord";
-import { formatNumber } from "@lib/format";
+import { formatMesos, formatNumber } from "@lib/format";
 
 export default defineCommand({
 	name: "give",
@@ -47,7 +47,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`Gave **${formatNumber(amount)}** to ${target}'s ${destination}.\nNew balance: **${formatNumber(updated.wallet + updated.bank)}**.`,
+							`Gave ${formatMesos(amount, { bold: true })} to ${target}'s ${destination}.\nNew balance: ${formatMesos(updated.wallet + updated.bank, { bold: true })}.`,
 						),
 					],
 				});

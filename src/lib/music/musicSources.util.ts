@@ -1,3 +1,4 @@
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getBotSettings, saveBotSettings, type StoredBotSettings } from "@database/repositories/botSettingsRepository";
 import { type MusicSource, type Query } from "@lib/music/music.types";
@@ -43,15 +44,15 @@ export function allowsSource(sources: MusicSourceChoice, source: MusicSource): b
 	return true;
 }
 
-const SOURCE_LINES: Record<MusicSourceChoice, string> = {
-	both: "🎵 **Sources** — YouTube and SoundCloud. `/play` suggests from both, and falls back to SoundCloud when YouTube refuses.",
-	youtube: "🎵 **Sources** — YouTube only. The bot's owner has switched SoundCloud off.",
-	soundcloud: "🎵 **Sources** — SoundCloud only. The bot's owner has switched YouTube off.",
-};
+const sourceLines = (): Record<MusicSourceChoice, string> => ({
+	both: `${icon("music")} **Sources** — YouTube and SoundCloud. \`/play\` suggests from both, and falls back to SoundCloud when YouTube refuses.`,
+	youtube: `${icon("music")} **Sources** — YouTube only. The bot's owner has switched SoundCloud off.`,
+	soundcloud: `${icon("music")} **Sources** — SoundCloud only. The bot's owner has switched YouTube off.`,
+});
 
 /** What `/music status` says about the owner's choice. */
 export function sourcesLine(sources: MusicSourceChoice): string {
-	return SOURCE_LINES[sources];
+	return sourceLines()[sources];
 }
 
 /** Where a search that names no service goes. */

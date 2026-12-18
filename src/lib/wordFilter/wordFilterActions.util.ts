@@ -1,6 +1,7 @@
 import { type Guild, type GuildMember, type Message, PermissionFlagsBits, type User } from "discord.js";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
+import { icon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { getWordFilter, saveWordFilter } from "@database/repositories/wordFilterRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
@@ -173,16 +174,16 @@ function mayWarn(guildId: string, userId: string, tier: WordFilterTier, now = Da
 type Outcome =
 	"deleted" | "notDeleted" | "warned" | "warnSkipped" | "timedOut" | "notTimedOut" | "renamed" | "notRenamed";
 
-const OUTCOME_TEXT: Record<Outcome, string> = {
+const outcomeText = (): Record<Outcome, string> => ({
 	deleted: "Message deleted",
-	notDeleted: "⚠️ Could not delete the message",
+	notDeleted: `${icon("warning")} Could not delete the message`,
 	warned: "Warned",
 	warnSkipped: "Already warned in the last minute",
 	timedOut: "Timed out",
-	notTimedOut: "⚠️ Could not time them out",
+	notTimedOut: `${icon("warning")} Could not time them out`,
 	renamed: `Renamed to “${MODERATED_NAME}”`,
-	notRenamed: "⚠️ Could not change their nickname",
-};
+	notRenamed: `${icon("warning")} Could not change their nickname`,
+});
 
 export function filterReason(match: WordMatch): string {
 	return `Word filter: ${TIER_LABELS[match.tier]} (${redact(match.word)})`;
@@ -199,7 +200,8 @@ export function wordFilterAlert(options: {
 		embeds: [
 			embed({
 				category: "moderation",
-				title: "🛡️ Word filter",
+				icon: "shield",
+				title: "Word filter",
 				description: `<@${options.user.id}> (${options.user.username}) ${options.where}`,
 				fields: [
 					{ name: "List", value: TIER_LABELS[options.match.tier], inline: true },
@@ -207,7 +209,7 @@ export function wordFilterAlert(options: {
 					{
 						name: "Done",
 						value:
-							options.outcomes.length === 0 ? "Nothing" : options.outcomes.map((key) => OUTCOME_TEXT[key]).join("\n"),
+							options.outcomes.length === 0 ? "Nothing" : options.outcomes.map((key) => outcomeText()[key]).join("\n"),
 					},
 				],
 			}),

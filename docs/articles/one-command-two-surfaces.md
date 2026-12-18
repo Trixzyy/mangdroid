@@ -14,7 +14,7 @@ written once.
 
 ## A command is written against a contract, not against Discord
 
-A command is one default export. Here is the whole of `/ping`:
+A command is one default export. Here is the whole of `/ping`, as it read before it was folded into `/bot status`:
 
 ```ts
 export default defineCommand({

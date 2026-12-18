@@ -1,6 +1,6 @@
 import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type ApiBindings } from "@api/context";
 import { type ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
@@ -15,6 +15,8 @@ import { oauthConfigFrom } from "@api/oauth";
 import { account } from "@api/routes/account";
 import { analytics } from "@api/routes/analytics";
 import { appeals } from "@api/routes/appeals";
+import { applications } from "@api/routes/applications";
+import { apply } from "@api/routes/apply";
 import { auth } from "@api/routes/auth";
 import { bot } from "@api/routes/bot";
 import { commands } from "@api/routes/commands";
@@ -35,10 +37,21 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { botVersion, siteUrl } from "@lib/bot";
 import { GitHubReader, readLinkPreview } from "@lib/site";
-import { APPEAL_LIMITS } from "@testify/shared";
+import { APPEAL_LIMITS, APPLICATION_LIMITS } from "@testify/shared";
 
 /** Config patches, not uploads. Anything larger than this is a mistake or an attempt. */
 const MAX_BODY_BYTES = 128 * 1024;
+
+/** A scenario picture is the one body larger than a settings change, and only its own route takes one. */
+const MAX_PICTURE_BYTES = APPLICATION_LIMITS.imageMaxBytes + 1024;
+
+const PICTURE_UPLOAD = /^\/api\/guilds\/\d{17,20}\/applications\/images\/?$/;
+
+/** Each picture is up to two megabytes, so one person cannot fill a server's quota in a burst. */
+const UPLOAD_LIMIT = { limit: APPLICATION_LIMITS.uploadsPerMinute, windowMs: 60_000 };
+
+/** Saving a draft and sending an application, counted apart from reading the form. */
+const APPLY_LIMIT = { limit: APPLICATION_LIMITS.writesPerMinute, windowMs: 60_000 };
 
 /** Generous for a person clicking around, and nowhere near enough to scrape with. */
 const GENERAL_LIMIT = { limit: 300, windowMs: 60_000 };
@@ -87,6 +100,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	const appealing = limiterPair(APPEAL_LIMIT);
 	const reading = limiterPair(SOURCE_LIMIT);
 	const transcriptReading = limiterPair(TRANSCRIPT_LIMIT);
+	const uploading = limiterPair(UPLOAD_LIMIT);
+	const applying = limiterPair(APPLY_LIMIT);
 	const oauth = oauthConfigFrom(env);
 	const github = new GitHubReader({
 		repository: instanceConfig().repository,
@@ -105,7 +120,14 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.use("*", securityHeaders(env));
 	app.use("*", refuseUnknownHost(env));
 	app.use("*", rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: () => raise(badRequest("That request is too large.")) }));
+	const tooLarge = () => raise(badRequest("That request is too large."));
+	const settingsBody = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
+	const pictureBody = bodyLimit({ maxSize: MAX_PICTURE_BYTES, onError: tooLarge });
+	const sizedBody: MiddlewareHandler<ApiBindings> = async (context, next) =>
+		context.req.method === "POST" && PICTURE_UPLOAD.test(context.req.path)
+			? pictureBody(context, next)
+			: settingsBody(context, next);
+	app.use("*", sizedBody);
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.
 	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	app.use("/api/auth/callback", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
@@ -115,6 +137,11 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	// Sending an appeal posts to a staff channel; reading the list does not, so only the send takes this limit.
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	}
+	if (env.DASHBOARD_ENABLED) {
+		const trust = { trustProxy: env.DASHBOARD_TRUST_PROXY };
+		app.on("POST", "/api/guilds/:guildId/applications/images", rateLimit(uploading, { name: "upload", ...trust }));
+		app.on(["PUT", "POST"], "/api/apply/*", rateLimit(applying, { name: "apply", ...trust }));
 	}
 	const hostsTranscripts = env.DASHBOARD_ENABLED && !client.featuresOff.has("tickets");
 	if (hostsTranscripts) {
@@ -174,6 +201,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		app.route("/api/auth", auth);
 		app.route("/api/account", account);
 		app.route("/api/appeals", appeals);
+		app.route("/api/apply", apply);
+		app.route("/api/applications", applications);
 		app.route("/api/commands", commands);
 		app.route("/api/guilds", guilds);
 		app.route("/api/owner", owner);

@@ -222,5 +222,11 @@ export function scoutExpectedCoins(risk: ScoutRisk): number {
 	return (1 - odds.nothing) * ((odds.min + odds.max) / 2);
 }
 
+/** How the bait a scout finds is drawn beside its count. */
+export const BAIT_EMOJI = "🪱";
+
+/** The tool each activity is named by. */
+export const ACTIVITY_EMOJI = { fish: "🎣", hunt: "🏹" } as const;
+
 /** How much bait one find is. */
 export const BAIT_PER_FIND = 2;

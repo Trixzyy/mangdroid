@@ -5,7 +5,7 @@ import { UserFacingError } from "@core/errors";
 import { Economy, type EconomyAccount, type InventoryItem, type Pet } from "@database/models/economy.schema";
 import { getTuning } from "@database/repositories/tuningRepository";
 
-const LEAN = { lean: true as const, new: true as const };
+const LEAN = { lean: true as const, returnDocument: "after" as const };
 
 /** Bumped whenever stored accounts need converting on read, which `convertAccount` does once per record. */
 export const ECONOMY_VERSION = 1;
@@ -28,30 +28,34 @@ const owedUpgrades = {
  * Upgrade is refunded into the bank, and the job level catches up with the shifts already worked.
  */
 async function convertAccount(guildId: string, userId: string, now: Date): Promise<void> {
-	await Economy.updateOne({ guildId, userId, economyVersion: { $exists: false } }, [
-		{ $set: { upgradeRefund: { $multiply: [owedUpgrades, ECONOMY.bankUpgradeRefund] } } },
-		{
-			$set: {
-				bank: { $add: [{ $ifNull: ["$bank", 0] }, "$upgradeRefund"] },
-				inventory: {
-					$filter: { input: { $ifNull: ["$inventory", []] }, cond: { $ne: ["$$this.itemId", "bank_upgrade"] } },
+	await Economy.updateOne(
+		{ guildId, userId, economyVersion: { $exists: false } },
+		[
+			{ $set: { upgradeRefund: { $multiply: [owedUpgrades, ECONOMY.bankUpgradeRefund] } } },
+			{
+				$set: {
+					bank: { $add: [{ $ifNull: ["$bank", 0] }, "$upgradeRefund"] },
+					inventory: {
+						$filter: { input: { $ifNull: ["$inventory", []] }, cond: { $ne: ["$$this.itemId", "bank_upgrade"] } },
+					},
+					jobLevel: {
+						$max: [
+							{ $ifNull: ["$jobLevel", 0] },
+							{
+								$min: [
+									ECONOMY.jobLevelCap,
+									{ $floor: { $divide: [{ $ifNull: ["$worked", 0] }, ECONOMY.jobShiftsPerLevel] } },
+								],
+							},
+						],
+					},
+					economyVersion: ECONOMY_VERSION,
+					convertedAt: now,
 				},
-				jobLevel: {
-					$max: [
-						{ $ifNull: ["$jobLevel", 0] },
-						{
-							$min: [
-								ECONOMY.jobLevelCap,
-								{ $floor: { $divide: [{ $ifNull: ["$worked", 0] }, ECONOMY.jobShiftsPerLevel] } },
-							],
-						},
-					],
-				},
-				economyVersion: ECONOMY_VERSION,
-				convertedAt: now,
 			},
-		},
-	]).exec();
+		],
+		{ updatePipeline: true },
+	).exec();
 }
 
 /** Converts a record read before the rebalance and reads it again; a current one comes straight back. */

@@ -1,4 +1,5 @@
 import { defineButton } from "@core/button";
+import { animatedIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getTuning } from "@database/repositories/tuningRepository";
 import {
@@ -10,7 +11,7 @@ import {
 	QUESTS_PANEL_ID,
 	takePrestige,
 } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { formatMesos } from "@lib/format";
 
 export default defineButton({
 	id: QUESTS_PANEL_ID,
@@ -25,7 +26,7 @@ export default defineButton({
 			const now = Date.now();
 			const { account, granted } = await openQuests(guildId, userId, now);
 			const { questRate } = await getTuning(guildId);
-			const earned = granted.map((entry) => `🏆 Achievement: **${entry.name}**.`);
+			const earned = granted.map((entry) => `${animatedIcon("trophy")} Achievement: **${entry.name}**.`);
 			const lines = [note, ...earned].filter((line) => line !== undefined);
 			await interaction.update(
 				questScreen(
@@ -45,11 +46,13 @@ export default defineButton({
 			case "claim": {
 				const [questId = ""] = context.args;
 				const result = await claimQuest(guildId, userId, questId);
-				const earned = result.granted.map((entry) => ` 🏆 **${entry.name}** earned.`).join("");
+				const earned = result.granted.map((entry) => `\n${animatedIcon("trophy")} **${entry.name}** earned.`).join("");
 				await show(
 					"today",
-					`💰 Claimed **${formatNumber(result.reward)}**.` +
-						(result.bonus > 0 ? ` 🎉 Every quest done: **${formatNumber(result.bonus)}** bonus.` : "") +
+					`Claimed ${formatMesos(result.reward, { bold: true, icon: "animated" })}.` +
+						(result.bonus > 0
+							? `\n${animatedIcon("mango")} Every quest done: ${formatMesos(result.bonus, { bold: true })} bonus.`
+							: "") +
 						earned,
 				);
 				return;
@@ -70,7 +73,7 @@ export default defineButton({
 				const reached = await takePrestige(guildId, userId, level);
 				await show(
 					"prestige",
-					`⭐ You are now prestige **${String(reached)}**. Your money starts again; the boost stays for good.`,
+					`${animatedIcon("star")} You are now prestige **${String(reached)}**. Your money starts again; the boost stays for good.`,
 				);
 				return;
 			}

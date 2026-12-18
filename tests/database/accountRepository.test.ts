@@ -55,6 +55,15 @@ const NOT_A_PERSON = new Set([
 	"announcementChannelId",
 	"boardChannelId",
 	"boardMessageId",
+	"acceptedRoleId",
+	"panelChannelId",
+	"panelMessageId",
+	"pendingRoleId",
+	"reviewChannelId",
+	"reviewMessageId",
+	"reviewBy",
+	"noteId",
+	"imageId",
 	"botChannelId",
 	"businessId",
 	"categoryId",
@@ -126,7 +135,7 @@ describe("what deleting somebody's data covers", () => {
 		const stale: string[] = [];
 
 		for (const name of mongoose.modelNames()) {
-			const paths = personPaths(mongoose.model(name).schema);
+			const paths = personPaths(mongoose.model(name).schema as Schema);
 			for (const path of paths) if (covered[name]?.[path] === undefined) missing.push(`${name}.${path}`);
 			for (const path of Object.keys(covered[name] ?? {})) if (!paths.includes(path)) stale.push(`${name}.${path}`);
 		}

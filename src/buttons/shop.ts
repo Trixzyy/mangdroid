@@ -31,7 +31,7 @@ import {
 	type ShopState,
 	rolesForSale,
 } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { formatMesos } from "@lib/format";
 
 /** The roles on sale are read with every screen, since a role can be moved or deleted while the shop is open. */
 async function balancesFor(guild: Guild, userId: string, account: EconomyAccount): Promise<Balances> {
@@ -157,7 +157,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				);
 			}
 
-			return `Bought ${item.emoji} **${item.name}** for **${formatNumber(item.price)}**.`;
+			return `Bought ${item.emoji} **${item.name}** for ${formatMesos(item.price, { bold: true })}.`;
 		}
 
 		case "roles": {
@@ -264,7 +264,7 @@ export default defineButton({
 					},
 					await balancesFor(guild, userId, updated),
 					userId,
-					`Sold **${sold.name}** for **${formatNumber(sold.refund)}**.`,
+					`Sold **${sold.name}** for ${formatMesos(sold.refund, { bold: true, icon: true })}.`,
 				),
 			);
 			return;

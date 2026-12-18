@@ -35,7 +35,7 @@ import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { recordProgress } from "@lib/economy/questActions.util";
 import { cooldownOf, heistChance, heistMultiplier } from "@lib/economy/rewards.util";
-import { discordTime, formatDuration, formatNumber } from "@lib/format/format.util";
+import { discordTime, formatDuration, formatMesos } from "@lib/format/format.util";
 
 interface HeistPost {
 	embeds: EmbedBuilder[];
@@ -58,7 +58,7 @@ export function viewOf(record: HeistRecord): HeistView {
 
 function crewFields(view: HeistView): { name: string; value: string; inline?: boolean }[] {
 	return [
-		{ name: "Stake", value: `**${formatNumber(view.stake)}** each, held until it plays`, inline: true },
+		{ name: "Stake", value: `${formatMesos(view.stake, { bold: true })} each, held until it plays`, inline: true },
 		{ name: "Crew", value: `${String(view.crew.length)} of ${String(ECONOMY.heistMaxPlayers)}`, inline: true },
 		{ name: "Needs", value: `At least ${String(ECONOMY.heistMinPlayers)}`, inline: true },
 		{ name: "In the crew", value: view.crew.map((id) => `<@${id}>`).join(", ") || "Nobody" },
@@ -71,7 +71,8 @@ export function heistForming(view: HeistView): HeistPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: "🎭 A heist is forming",
+				icon: "moneybag",
+				title: "A heist is forming",
 				description:
 					`<@${view.leaderId}> is putting a crew together. It starts ${discordTime(view.startsAt, "R")}, or when they press **Start now**.\n` +
 					"-# Joining takes the stake from your wallet straight away. You get it back if the heist is called off.",
@@ -99,7 +100,15 @@ export function heistForming(view: HeistView): HeistPost {
 /** The same message once the heist is over, with nothing left to press. */
 export function heistClosed(view: HeistView, outcome: string): HeistPost {
 	return {
-		embeds: [embed({ category: "economy", title: "🎭 Heist", description: outcome, fields: crewFields(view) })],
+		embeds: [
+			embed({
+				category: "economy",
+				icon: "moneybag",
+				title: "Heist",
+				description: outcome,
+				fields: crewFields(view),
+			}),
+		],
 		components: [],
 	};
 }
@@ -130,7 +139,7 @@ export async function beginHeist(start: {
 
 	if ((await debitWallet(start.guildId, start.leaderId, start.stake)) === null) {
 		await deleteHeist(start.guildId);
-		throw new UserFacingError(`You need **${formatNumber(start.stake)}** in your wallet to start this.`);
+		throw new UserFacingError(`You need ${formatMesos(start.stake, { bold: true })} in your wallet to start this.`);
 	}
 
 	return record;
@@ -139,19 +148,17 @@ export async function beginHeist(start: {
 export type JoinOutcome =
 	| { kind: "joined"; record: HeistRecord }
 	| { kind: "finished" | "already" | "full" }
-	| { kind: "broke"; stake: number }
-	| { kind: "cooldown"; waitMs: number };
+	| { kind: "broke"; stake: number };
 
-/** Puts somebody in the crew with their stake taken first, so nobody who joined can be dropped for being short later. */
-export async function joinHeist(guildId: string, userId: string, now = Date.now()): Promise<JoinOutcome> {
+/**
+ * Puts somebody in the crew with their stake taken first, so nobody who joined can be dropped for being short later.
+ * Their own heist cooldown does not stop them joining: it is set when the heist they joined plays.
+ */
+export async function joinHeist(guildId: string, userId: string): Promise<JoinOutcome> {
 	const heist = await findHeist(guildId);
 	const why = whyNot(heist, userId);
 	if (why !== null) return { kind: why };
 	if (heist === null) return { kind: "finished" };
-
-	const account = await findAccount(guildId, userId);
-	const readyAt = (account?.lastHeist?.getTime() ?? 0) + cooldownOf("heist", await getTuning(guildId));
-	if (now < readyAt) return { kind: "cooldown", waitMs: readyAt - now };
 
 	if ((await debitWallet(guildId, userId, heist.stake)) === null) return { kind: "broke", stake: heist.stake };
 
@@ -174,7 +181,7 @@ function whyNot(heist: HeistRecord | null, userId: string): "finished" | "alread
 export function joinAnswer(outcome: JoinOutcome): string {
 	switch (outcome.kind) {
 		case "joined":
-			return `You are in the crew. **${formatNumber(outcome.record.stake)}** has been taken from your wallet and is held until the heist plays. You get it back if it is called off.`;
+			return `You are in the crew. ${formatMesos(outcome.record.stake, { bold: true })} has been taken from your wallet and is held until the heist plays. You get it back if it is called off.`;
 		case "already":
 			return "You are already part of this crew.";
 		case "full":
@@ -182,9 +189,7 @@ export function joinAnswer(outcome: JoinOutcome): string {
 		case "finished":
 			return "That heist has already finished.";
 		case "broke":
-			return `You need **${formatNumber(outcome.stake)}** in your wallet to join.`;
-		case "cooldown":
-			return `The heat has not died down for you. Try again in **${formatDuration(outcome.waitMs)}**.`;
+			return `You need ${formatMesos(outcome.stake, { bold: true })} in your wallet to join.`;
 	}
 }
 
@@ -230,7 +235,8 @@ function calledOff(reason: string): HeistPost {
 		embeds: [
 			embed({
 				category: "economy",
-				title: "🎭 Heist called off",
+				icon: "moneybag",
+				title: "Heist called off",
 				description: `${reason} Everybody's stake is back in their wallet.`,
 			}),
 		],
@@ -307,11 +313,12 @@ export async function playHeist(
 				embeds: [
 					embed({
 						category: "economy",
-						title: "💰 The heist succeeded",
-						description: `The crew got away with **${formatNumber(payout * settled.length)}**.`,
+						icon: "moneybag",
+						title: "The heist succeeded",
+						description: `The crew got away with ${formatMesos(payout * settled.length, { bold: true, icon: "animated" })}.`,
 						fields: [
-							{ name: "Each member gets", value: `**${formatNumber(payout)}**`, inline: true },
-							{ name: "Profit each", value: `+${formatNumber(payout - record.stake)}`, inline: true },
+							{ name: "Each member gets", value: `${formatMesos(payout, { bold: true })}`, inline: true },
+							{ name: "Profit each", value: `+${formatMesos(payout - record.stake)}`, inline: true },
 							oddsField,
 							crewField,
 						],
@@ -323,10 +330,11 @@ export async function playHeist(
 				embeds: [
 					embed({
 						category: "economy",
-						title: "🚨 The heist failed",
-						description: `Security caught the crew, and the pot of **${formatNumber(record.stake * settled.length)}** is gone.`,
+						icon: "alarm",
+						title: "The heist failed",
+						description: `Security caught the crew, and the pot of ${formatMesos(record.stake * settled.length, { bold: true })} is gone.`,
 						fields: [
-							{ name: "Each member lost", value: formatNumber(record.stake), inline: true },
+							{ name: "Each member lost", value: formatMesos(record.stake), inline: true },
 							oddsField,
 							crewField,
 						],

@@ -1,6 +1,8 @@
 import { type ActionRowBuilder, ButtonStyle, type MessageActionRowComponentBuilder } from "discord.js";
 import { type Category } from "@config/categories";
+import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { button, disableAll, row } from "@lib/discord/components.util";
 import { type RenderedScreen } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
@@ -18,13 +20,14 @@ interface SettingsAction {
 	action: string;
 	label: string;
 	style?: ButtonStyle;
-	emoji?: string;
+	icon?: IconName;
 	disabled?: boolean;
 }
 
 interface SettingsPanelOptions {
 	id: string;
 	category: Category;
+	icon?: IconName;
 	title: string;
 	description?: string;
 	fields: SettingsField[];
@@ -48,7 +51,7 @@ export function settingsPanel(options: SettingsPanelOptions): RenderedScreen {
 						id: customId(options.id, action.action, ...(options.args ?? [])),
 						label: action.label,
 						style: action.style ?? ButtonStyle.Secondary,
-						...(action.emoji !== undefined ? { emoji: action.emoji } : {}),
+						...(action.icon !== undefined ? { icon: action.icon } : {}),
 						...(action.disabled !== undefined ? { disabled: action.disabled } : {}),
 					}),
 				),
@@ -60,6 +63,7 @@ export function settingsPanel(options: SettingsPanelOptions): RenderedScreen {
 		embeds: [
 			embed({
 				category: options.category,
+				icon: options.icon,
 				title: options.title,
 				...(options.description !== undefined ? { description: options.description } : {}),
 				fields: options.fields.map((field) => ({
@@ -74,9 +78,9 @@ export function settingsPanel(options: SettingsPanelOptions): RenderedScreen {
 	};
 }
 
-/** `🟢 Enabled` / `🔴 Disabled`, so status reads at a glance rather than as a word. */
+/** The on or off icon beside the word, so status reads at a glance. */
 export function statusValue(enabled: boolean): string {
-	return enabled ? "🟢 Enabled" : "🔴 Disabled";
+	return enabled ? `${icon("on")} Enabled` : `${icon("off")} Disabled`;
 }
 
 /** Reads a whole number out of a modal field, rejecting anything that is not one. */

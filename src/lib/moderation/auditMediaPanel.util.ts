@@ -68,7 +68,8 @@ export function auditMediaPanel(state: AuditMediaPanelState, ownerId: string): C
 		id: AUDIT_MEDIA_PANEL_ID,
 		ownerId,
 		category: "settings",
-		title: "🖼️ Media copies",
+		icon: "image",
+		title: "Media copies",
 		status: status(state),
 		note: notes.join(" "),
 		pickers: [

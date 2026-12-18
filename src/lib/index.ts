@@ -4,6 +4,7 @@ export * from "./account";
 export * from "./afk";
 export * from "./antiNuke";
 export * from "./appeals";
+export * from "./applications";
 export * from "./autoResponders";
 export * from "./birthdays";
 export * from "./bot";

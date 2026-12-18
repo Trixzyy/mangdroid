@@ -4,7 +4,7 @@ import { getGuildTotals, requireAccount } from "@database/repositories/economyRe
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { incomeText, petLook, petMeters, petStatus } from "@lib/economy";
-import { discordTime, formatNumber, mentionOf } from "@lib/format";
+import { discordTime, formatMesos, formatNumber, mentionOf } from "@lib/format";
 
 export default defineCommand({
 	name: "economy-info",
@@ -38,11 +38,16 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "economy",
-							title: `👛 ${target.username}'s account`,
+							icon: "wallet",
+							title: `${target.username}'s account`,
 							fields: [
-								{ name: "Wallet", value: `**${formatNumber(account.wallet)}**`, inline: true },
-								{ name: "Bank", value: `**${formatNumber(account.bank)}**`, inline: true },
-								{ name: "Net worth", value: `**${formatNumber(account.wallet + account.bank)}**`, inline: true },
+								{ name: "Wallet", value: formatMesos(account.wallet, { bold: true }), inline: true },
+								{ name: "Bank", value: formatMesos(account.bank, { bold: true }), inline: true },
+								{
+									name: "Net worth",
+									value: formatMesos(account.wallet + account.bank, { bold: true, icon: true }),
+									inline: true,
+								},
 								{ name: "Job", value: `${account.job} · level ${String(account.jobLevel)}`, inline: true },
 								{
 									name: "Daily streak",
@@ -101,12 +106,17 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "economy",
-							title: `🏦 ${guild.name}'s economy`,
+							icon: "bank",
+							title: `${guild.name}'s economy`,
 							fields: [
 								{ name: "Accounts", value: formatNumber(totals.accounts), inline: true },
-								{ name: "In wallets", value: formatNumber(totals.wallet), inline: true },
-								{ name: "In banks", value: formatNumber(totals.bank), inline: true },
-								{ name: "Total in circulation", value: formatNumber(totals.wallet + totals.bank), inline: true },
+								{ name: "In wallets", value: formatMesos(totals.wallet), inline: true },
+								{ name: "In banks", value: formatMesos(totals.bank), inline: true },
+								{
+									name: "Total in circulation",
+									value: formatMesos(totals.wallet + totals.bank, { icon: true }),
+									inline: true,
+								},
 								{
 									name: "Average net worth",
 									value: formatNumber(

@@ -1,5 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
 
@@ -71,7 +72,7 @@ export default defineCommand({
 				const created = await guild.stickers.create({
 					file: url,
 					name: interaction.options.getString("name", true),
-					tags: interaction.options.getString("tags") ?? "⭐",
+					tags: interaction.options.getString("tags") ?? icon("star"),
 					reason: `Added by ${interaction.user.username}`,
 				});
 

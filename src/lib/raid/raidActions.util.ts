@@ -153,7 +153,8 @@ function holdPost(member: GuildMember, outcome: Exclude<HoldOutcome, null>, now:
 		embeds: [
 			embed({
 				category: "moderation",
-				title: outcome.held ? "🛡️ Held back a new account" : "⚠️ A new account was not held back",
+				icon: outcome.held ? "shield" : "warning",
+				title: outcome.held ? "Held back a new account" : "A new account was not held back",
 				description: outcome.held
 					? `${member} (\`${member.id}\`) joined with an account ${age} old, so they cannot talk until ${discordTime(outcome.until)} (${discordTime(outcome.until, "R")}). Lift it sooner with \`/unmute\`.`
 					: `${member} (\`${member.id}\`) joined with an account ${age} old. ${WHY_NOT[outcome.reason]}`,
@@ -181,7 +182,8 @@ export function spikePost(spike: Spike, settings: Pick<RaidSettings, "pingRoleId
 		embeds: [
 			embed({
 				category: "moderation",
-				title: "🚨 Joins are spiking",
+				icon: "alarm",
+				title: "Joins are spiking",
 				description: `**${String(spike.joins)}** members joined in the last ${minutes}.${held}\n\n${lines.join("\n")}`,
 				fields: [
 					{

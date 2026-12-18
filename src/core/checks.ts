@@ -1,6 +1,6 @@
 import { PermissionFlagsBits, type PermissionResolvable, PermissionsBitField } from "discord.js";
+import type { IconName } from "@config/icons";
 import { type BotLanguage } from "@config/languages";
-import { theme } from "@config/theme";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, type Subcommand, subcommandsOf } from "@core/command";
@@ -18,6 +18,7 @@ import { judgeStaffAction } from "@lib/staff/staffLimits.util";
 import { isAlwaysEnabled, type RefusalReason } from "@testify/shared";
 
 interface TitledRefusal {
+	icon?: IconName;
 	title: string;
 	message: string;
 	fields?: { name: string; value: string }[];
@@ -151,7 +152,8 @@ function blacklistRefusal(
 	const bot = botName();
 
 	return {
-		title: `🚫 ${say(language, "blockedTitle", { bot })}`,
+		icon: "cross",
+		title: `${say(language, "blockedTitle", { bot })}`,
 		message: say(language, "blocked", { bot }),
 		fields: [
 			{
@@ -246,7 +248,8 @@ async function checkSwitchedOff(name: string, guildId: string | null, language: 
 
 	if ((await disabledGlobally()).includes(name)) {
 		return refused("off_everywhere", {
-			title: `${theme.emoji.maintenance} ${say(language, "maintenanceTitle")}`,
+			icon: "wrench",
+			title: `${say(language, "maintenanceTitle")}`,
 			message: say(language, "maintenance", { name }),
 		});
 	}

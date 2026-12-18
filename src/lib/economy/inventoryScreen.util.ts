@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
@@ -52,7 +53,7 @@ export function inventoryScreen(
 
 	const parts: ContainerPart[] = [
 		text(
-			`## 🎒 ${escapeMarkdown(username)}'s inventory\n` +
+			`## ${icon("box")} ${escapeMarkdown(username)}'s inventory\n` +
 				(items.length === 0
 					? "Nothing here yet — buy something from the shop."
 					: `${formatNumber(items.length)} kind${items.length === 1 ? "" : "s"} of item · Wallet **${formatNumber(account.wallet)}**`),
@@ -60,7 +61,7 @@ export function inventoryScreen(
 		divider(),
 	];
 
-	if (note !== undefined) parts.push(text(`✅ ${note}`), divider());
+	if (note !== undefined) parts.push(text(`${icon("check")} ${note}`), divider());
 
 	for (const item of shown) {
 		const definition = findShopItem(item.itemId);
@@ -108,8 +109,8 @@ export function inventoryScreen(
 	if (own) {
 		parts.push(
 			row(
-				button({ id: customId(INVENTORY_PANEL_ID, "shop", ownerId), label: "Shop", emoji: "🛒" }),
-				button({ id: customId(INVENTORY_PANEL_ID, "bal", ownerId), label: "Balance", emoji: "💰" }),
+				button({ id: customId(INVENTORY_PANEL_ID, "shop", ownerId), label: "Shop", icon: "cart" }),
+				button({ id: customId(INVENTORY_PANEL_ID, "bal", ownerId), label: "Balance", icon: "moneybag" }),
 			),
 		);
 	}

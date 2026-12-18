@@ -30,7 +30,8 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "moderation",
-					title: "🔒 Channel locked",
+					icon: "lock",
+					title: "Channel locked",
 					description: `${channel} has been locked.`,
 					fields: [{ name: "Reason", value: reason }],
 				}),

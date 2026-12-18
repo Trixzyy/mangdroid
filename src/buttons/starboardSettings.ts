@@ -1,5 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
@@ -55,7 +56,7 @@ export default recordsSettings(
 			if (interaction.isModalSubmit() && context.action === "save-threshold") {
 				const threshold = parseThreshold(interaction.fields.getTextInputValue("threshold"));
 				settings = await applyStarboardSettings(guild, { threshold }, ownerId);
-				note = `A message now needs ${String(threshold)} ⭐.`;
+				note = `A message now needs ${String(threshold)} ${icon("star")}.`;
 			} else if (interaction.isChannelSelectMenu() && context.action === "channel") {
 				const channelId = await pickedChannelId(interaction, guild);
 				if (channelId === null) return;

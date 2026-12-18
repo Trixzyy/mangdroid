@@ -15,6 +15,9 @@ export const ECONOMY_COOLDOWNS = {
 	scout: 20 * MINUTE_MS,
 } as const;
 
+/** The economy's money: its name and its icon, written once. */
+export const CURRENCY = { singular: "meso", plural: "mesos", icon: "mesos" } as const;
+
 export type EconomyCooldownKey = keyof typeof ECONOMY_COOLDOWNS;
 
 export const ECONOMY = {

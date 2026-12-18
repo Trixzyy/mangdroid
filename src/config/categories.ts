@@ -1,19 +1,22 @@
+import type { IconName } from "@config/icons";
+import { icon } from "@core/emoji";
+
 /** One colour each, and no two the same: the stripe down an embed is how a reader tells them apart. */
 export const CATEGORIES = {
-	community: { label: "Community", emoji: "👥", colour: "Green" },
-	economy: { label: "Economy", emoji: "💰", colour: "Gold" },
-	fun: { label: "Fun", emoji: "🎮", colour: "Yellow" },
-	games: { label: "Games", emoji: "🎯", colour: "Orange" },
-	info: { label: "Info", emoji: "📚", colour: "Blurple" },
-	levelling: { label: "Levelling", emoji: "📈", colour: "Fuchsia" },
-	moderation: { label: "Moderation", emoji: "🛡️", colour: "DarkRed" },
-	music: { label: "Music", emoji: "🎵", colour: "LuminousVividPink" },
-	settings: { label: "Settings", emoji: "⚙️", colour: "Blue" },
-	tickets: { label: "Tickets", emoji: "🎫", colour: "DarkAqua" },
-	giveaway: { label: "Giveaways", emoji: "🎁", colour: "Aqua" },
-	developer: { label: "Feedback", emoji: "💬", colour: "Purple" },
-	owner: { label: "Owner", emoji: "👑", colour: "DarkGrey" },
-} as const;
+	community: { label: "Community", icon: "community", colour: "Green" },
+	economy: { label: "Economy", icon: "moneybag", colour: "Gold" },
+	fun: { label: "Fun", icon: "controller", colour: "Yellow" },
+	games: { label: "Games", icon: "dice", colour: "Orange" },
+	info: { label: "Info", icon: "book", colour: "Blurple" },
+	levelling: { label: "Levelling", icon: "levelup", colour: "Fuchsia" },
+	moderation: { label: "Moderation", icon: "shield", colour: "DarkRed" },
+	music: { label: "Music", icon: "music", colour: "LuminousVividPink" },
+	settings: { label: "Settings", icon: "settings", colour: "Blue" },
+	tickets: { label: "Tickets", icon: "ticket", colour: "DarkAqua" },
+	giveaway: { label: "Giveaways", icon: "gift", colour: "Aqua" },
+	developer: { label: "Feedback", icon: "chat", colour: "Purple" },
+	owner: { label: "Owner", icon: "crown", colour: "DarkGrey" },
+} as const satisfies Record<string, { label: string; icon: IconName; colour: string }>;
 
 export type Category = keyof typeof CATEGORIES;
 
@@ -29,6 +32,10 @@ export function categoryLabel(category: Category): string {
 	return CATEGORIES[category].label;
 }
 
+export function categoryIcon(category: Category): IconName {
+	return CATEGORIES[category].icon;
+}
+
 export function categoryEmoji(category: Category): string {
-	return CATEGORIES[category].emoji;
+	return icon(CATEGORIES[category].icon);
 }

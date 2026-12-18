@@ -1,0 +1,20 @@
+{
+	"tile": {
+		"green": "#23A55A",
+		"red": "#F23F43",
+		"amber": "#F0B232",
+		"mango": "#FF9F1C",
+		"blue": "#3B82F6",
+		"grey": "#4E5058",
+		"purple": "#8B5CF6",
+		"pink": "#EC4899",
+		"cyan": "#06B6D4"
+	},
+	"glyph": {
+		"amber": "#C5890E",
+		"mango": "#D97D00",
+		"grey": "#797C88",
+		"purple": "#8D5EF6",
+		"cyan": "#05A3BE"
+	}
+}

@@ -9,19 +9,40 @@ import { embed, reply, row } from "@lib/discord";
 import { discordTime, formatBytes, formatUptime } from "@lib/format";
 import { reachFields } from "@lib/info";
 
-async function showUptime(interaction: CommandInput, client: TestifyClient): Promise<void> {
-	await reply(interaction, {
-		embeds: [
-			embed({
-				category: "info",
-				title: "Uptime",
-				description: [
-					`**Process** ${formatUptime(client.startedAt)}`,
-					`**Gateway** ${client.uptime === null ? "not connected" : formatUptime(Date.now() - client.uptime)}`,
-					`**Started** ${discordTime(client.startedAt, "R")}`,
-				].join("\n"),
-			}),
-		],
+/** What `/bot status` shows: every figure read from the running client, and said plainly when it is not there. */
+export function statusFields(
+	client: TestifyClient,
+	roundTripMs: number | null,
+	now = Date.now(),
+): { name: string; value: string; inline: boolean }[] {
+	// discord.js reports -1 until the first heartbeat is acknowledged.
+	const gateway = client.ws.ping >= 0 ? `${String(Math.round(client.ws.ping))}ms` : "Not measured yet";
+	return [
+		{ name: "Gateway latency", value: gateway, inline: true },
+		{
+			name: "Round trip",
+			value: roundTripMs === null ? "Not measured" : `${String(roundTripMs)}ms`,
+			inline: true,
+		},
+		{ name: "\u200b", value: "\u200b", inline: true },
+		{ name: "Process uptime", value: formatUptime(client.startedAt, now), inline: true },
+		{
+			name: "Gateway uptime",
+			value: client.uptime === null ? "Not connected" : formatUptime(now - client.uptime, now),
+			inline: true,
+		},
+		{ name: "Started", value: discordTime(client.startedAt, "R"), inline: true },
+	];
+}
+
+async function showStatus(interaction: CommandInput, client: TestifyClient): Promise<void> {
+	const title = "Bot status";
+	const sentAt = Date.now();
+	await reply(interaction, { embeds: [embed({ category: "info", title, description: "Measuring…" })] });
+	const roundTrip = Date.now() - sentAt;
+
+	await interaction.editReply({
+		embeds: [embed({ category: "info", title, fields: statusFields(client, roundTrip) })],
 	});
 }
 
@@ -76,7 +97,13 @@ export default defineCommand({
 	private: true,
 	subcommands: [
 		{ name: "info", description: "General information about the bot.", run: showInfo },
-		{ name: "uptime", description: "How long the bot has been running.", run: showUptime },
+		{
+			name: "status",
+			description: "The bot's latency, and how long it has been running.",
+			// `t?ping` and `t?uptime` are what /ping and /bot uptime were, so both prefix forms land here.
+			aliases: ["ping", "latency", "uptime"],
+			run: showStatus,
+		},
 		{ name: "specs", description: "Hardware and runtime details.", run: showSpecs },
 	],
 });

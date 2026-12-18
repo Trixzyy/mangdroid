@@ -30,8 +30,8 @@ export default defineCommand({
 					category: "info",
 					title: `Permissions for ${member.displayName}`,
 					fields: [
-						{ name: `✅ Granted (${granted.length})`, value: format(granted) },
-						{ name: `❌ Denied (${denied.length})`, value: format(denied) },
+						{ name: `Granted (${granted.length})`, value: format(granted) },
+						{ name: `Denied (${denied.length})`, value: format(denied) },
 					],
 					thumbnail: target.displayAvatarURL(),
 					footer: `${target.username} • ${target.id}`,

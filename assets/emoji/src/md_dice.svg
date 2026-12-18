@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+	<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+		<rect width="128" height="128" fill="#fff"/>
+		<g transform="rotate(-12 64 64)"><circle cx="48" cy="48" r="6" fill="#000"/><circle cx="64" cy="64" r="6" fill="#000"/><circle cx="80" cy="80" r="6" fill="#000"/></g>
+	</mask>
+	<g mask="url(#cut)">
+		<rect x="34" y="34" width="60" height="60" rx="14" transform="rotate(-12 64 64)" fill="#fff"/>
+	</g>
+</svg>

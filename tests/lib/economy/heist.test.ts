@@ -2,6 +2,7 @@ import heistButton from "@buttons/heist";
 import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { type HeistRecord } from "@database/models/heist.schema";
+import { setCooldown } from "@database/repositories/economyRepository";
 import { beginHeist, callOffHeist, playHeist, recoverHeists } from "@lib/economy/heistActions.util";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { createMockClient } from "@tests/helpers/mocks";
@@ -10,6 +11,7 @@ import { createMockClient } from "@tests/helpers/mocks";
 const wallets = new Map<string, number>();
 const heists = new Map<string, HeistRecord>();
 const pets = new Map<string, unknown>();
+const lastHeists = new Map<string, Date>();
 const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 jest.mock("@database/repositories/tuningRepository", () => ({
@@ -23,7 +25,11 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	recordDeed: jest.fn().mockResolvedValue(null),
 	findAccount: jest.fn(async (_guild: string, userId: string) => {
 		await tick();
-		return { wallet: wallets.get(userId) ?? 0, lastHeist: null, pet: pets.get(userId) ?? null };
+		return {
+			wallet: wallets.get(userId) ?? 0,
+			lastHeist: lastHeists.get(userId) ?? null,
+			pet: pets.get(userId) ?? null,
+		};
 	}),
 	debitWallet: jest.fn(async (_guild: string, userId: string, amount: number) => {
 		await tick();
@@ -153,6 +159,7 @@ beforeEach(() => {
 	wallets.clear();
 	heists.clear();
 	pets.clear();
+	lastHeists.clear();
 	jest.clearAllMocks();
 });
 
@@ -197,7 +204,7 @@ describe("a heist forming", () => {
 		const { client } = channelClient();
 		await forming(client as never);
 
-		await expect(press(client, "300000000000000003").run).rejects.toThrow(/need \*\*500\*\*/);
+		await expect(press(client, "300000000000000003").run).rejects.toThrow(/need \*\*500\*\* mesos/);
 
 		jest.mocked(checkOpenControl).mockResolvedValueOnce("The bot is paused.");
 		await expect(press(client, "300000000000000004").run).rejects.toEqual(new UserFacingError("The bot is paused."));
@@ -287,6 +294,97 @@ describe("a heist ending", () => {
 		await recoverHeists(client);
 		expect(wallets.get(LEADER)).toBe(STAKE);
 		expect(heists.size).toBe(0);
+	});
+});
+
+describe("the heist cooldown", () => {
+	const JOINER = "300000000000000003";
+
+	/** Alber asked for this: a member whose own heist just played could not join anybody else's crew. */
+	it("lets somebody on cooldown join another member's crew, with their stake held", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		lastHeists.set(JOINER, new Date());
+		wallets.set(JOINER, 600);
+
+		const { interaction, run } = press(client, JOINER);
+		await run;
+
+		expect(heists.get(GUILD)?.crew.map((member) => member.userId)).toContain(JOINER);
+		expect(wallets.get(JOINER)).toBe(100);
+		expect(interaction.followUp).toHaveBeenCalledWith(
+			expect.objectContaining({ content: expect.stringMatching(/held until the heist plays/) }),
+		);
+		expect(setCooldown).not.toHaveBeenCalled();
+	});
+
+	it("still refuses somebody on cooldown who cannot cover the stake, or a crew that has finished", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		lastHeists.set(JOINER, new Date());
+		wallets.set(JOINER, 100);
+		await expect(press(client, JOINER).run).rejects.toThrow(/need \*\*500\*\* mesos/);
+		expect(wallets.get(JOINER)).toBe(100);
+
+		await playHeist(client, GUILD);
+		wallets.set(JOINER, 1_000);
+		await expect(press(client, JOINER).run).rejects.toThrow(/already finished/);
+		expect(wallets.get(JOINER)).toBe(1_000);
+	});
+
+	it("does not let a full crew take the money of somebody on cooldown", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		for (let index = 0; index < 4; index += 1) {
+			const userId = String(500000000000000000n + BigInt(index));
+			wallets.set(userId, 500);
+			await press(client, userId).run;
+		}
+		lastHeists.set(JOINER, new Date());
+		wallets.set(JOINER, 1_000);
+
+		await expect(press(client, JOINER).run).rejects.toThrow(/already full/);
+		expect(wallets.get(JOINER)).toBe(1_000);
+	});
+
+	it("sets every crew member's cooldown when the heist plays, whether it succeeds or fails", async () => {
+		for (const roll of [0, 0.99]) {
+			jest.mocked(setCooldown).mockClear();
+			const { client } = channelClient();
+			await forming(client as never);
+			lastHeists.set(JOINER, new Date());
+			wallets.set(JOINER, 500);
+			await press(client, JOINER).run;
+
+			await playHeist(client, GUILD, () => roll);
+
+			const cooled = jest.mocked(setCooldown).mock.calls.map(([, userId, kind]) => `${userId}:${kind}`);
+			expect(cooled.sort()).toEqual([`${LEADER}:heist`, `${JOINER}:heist`]);
+		}
+	});
+
+	it("hands the stake back and starts no cooldown when the heist is called off", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		lastHeists.set(JOINER, new Date());
+		wallets.set(JOINER, 500);
+		await press(client, JOINER).run;
+
+		await callOffHeist(client, GUILD, "Changed their mind.");
+
+		expect(wallets.get(JOINER)).toBe(500);
+		expect(setCooldown).not.toHaveBeenCalled();
+	});
+
+	it("still refuses to let somebody on cooldown start a heist of their own", async () => {
+		lastHeists.set(JOINER, new Date());
+		wallets.set(JOINER, STAKE);
+
+		await expect(
+			beginHeist({ guildId: GUILD, channelId: "400000000000000001", leaderId: JOINER, stake: STAKE }),
+		).rejects.toThrow(/heat has not died down/);
+		expect(wallets.get(JOINER)).toBe(STAKE);
+		expect(heists.has(GUILD)).toBe(false);
 	});
 });
 

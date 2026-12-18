@@ -1,6 +1,5 @@
 import { type EmbedBuilder, type Guild, type GuildMember, type User } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
-import { theme } from "@config/theme";
 import { type WarnEntry, type WarnLadderRecord } from "@database/models/moderation.schema";
 import {
 	getWarnLadder,
@@ -160,7 +159,8 @@ function consequenceLine(outcome: WarnOutcome): string {
 export function warnedEmbed(target: User, reason: string, { entry, outcome, dm }: Issued): EmbedBuilder {
 	return embed({
 		category: "moderation",
-		title: `${theme.emoji.warning} Member warned`,
+		icon: "warning",
+		title: "Member warned",
 		fields: [
 			{ name: "User", value: `${target}`, inline: true },
 			{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
@@ -202,7 +202,7 @@ export async function issueWarning(options: {
 					user,
 					dmEmbed({
 						action: `warned in ${guild.name}`,
-						emoji: theme.emoji.warning,
+						icon: "warning",
 						guild,
 						moderator: { username: moderator.tag },
 						reason,

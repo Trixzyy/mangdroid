@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { button, channelSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -28,14 +29,14 @@ function control(action: string, ownerId: string, ...args: (string | number)[]):
 function summary(config: WelcomeConfig | null): string {
 	if (config === null) {
 		return (
-			"## 👋 Welcome messages\n" +
+			`## ${icon("community")} Welcome messages\n` +
 			"Nobody is greeted yet. Pick a channel below and I will start.\n" +
 			"-# You can change the wording and the look afterwards."
 		);
 	}
 
 	return (
-		"## 👋 Welcome messages\n" +
+		`## ${icon("community")} Welcome messages\n` +
 		`New members are greeted in <#${config.channelId}> as a **${STYLE_LABELS[config.style].toLowerCase()}**.\n` +
 		`-# ${backgroundNote(config)}`
 	);
@@ -110,6 +111,7 @@ export function welcomePanel(
 			button({
 				id: control("clear-bg", ownerId),
 				label: "Remove background",
+				style: ButtonStyle.Danger,
 				// Only meaningful once a background exists and the card is what is shown.
 				disabled: off || !config.hasBackground,
 			}),

@@ -1,5 +1,7 @@
 import { ButtonStyle } from "discord.js";
+import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -20,15 +22,15 @@ const TOPIC_LABELS: Record<SupportTopic, string> = {
 	commands: "Command reference",
 };
 
-const TOPIC_EMOJI: Record<SupportTopic, string> = {
-	"getting-started": "🚀",
-	dashboard: "🖥️",
-	setup: "⚙️",
-	moderation: "🛡️",
-	community: "🎉",
-	music: "🎵",
-	troubleshooting: "🧰",
-	commands: "⌨️",
+const TOPIC_ICON: Record<SupportTopic, IconName> = {
+	"getting-started": "book",
+	dashboard: "chart",
+	setup: "settings",
+	moderation: "shield",
+	community: "mango",
+	music: "music",
+	troubleshooting: "wrench",
+	commands: "settings",
 };
 
 /** Discord caps an autocomplete choice's name at 100 characters. */
@@ -39,7 +41,7 @@ export function choiceName(name: string): string {
 }
 
 export function suggestionName(link: SupportArticleLink): string {
-	return choiceName(`${TOPIC_EMOJI[link.topic]} ${link.title}`);
+	return choiceName(link.title);
 }
 
 const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
@@ -75,7 +77,7 @@ export function supportScreen(reply: SupportReply, options: SupportScreenOptions
 	} else {
 		const { topic, title, body } = reply.answer;
 		parts.push(
-			text(`-# ${TOPIC_EMOJI[topic]} ${TOPIC_LABELS[topic]}\n## ${title}`),
+			text(`-# ${icon(TOPIC_ICON[topic])} ${TOPIC_LABELS[topic]}\n## ${title}`),
 			text(discordMarkdown(body, options.dashboard)),
 		);
 	}
@@ -99,8 +101,8 @@ export function supportScreen(reply: SupportReply, options: SupportScreenOptions
 	const links = [
 		...(options.dashboard === null
 			? []
-			: [linkButton("Help page", `${options.dashboard.replace(/\/$/, "")}/help`, "📖")]),
-		...(options.supportServer === null ? [] : [linkButton("Support server", options.supportServer, "💬")]),
+			: [linkButton("Help page", `${options.dashboard.replace(/\/$/, "")}/help`, "book")]),
+		...(options.supportServer === null ? [] : [linkButton("Support server", options.supportServer, "chat")]),
 	];
 	if (links.length > 0) parts.push(divider(), row(...links));
 

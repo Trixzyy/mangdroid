@@ -1,12 +1,13 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { type BagStack } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { GATHER_PANEL_ID } from "@lib/economy/economy.constants";
-import { bagValue, findCatch, heldStacks, type ScoutPlace, stackValue } from "@lib/economy/gathering.util";
-import { formatNumber } from "@lib/format/format.util";
+import { BAIT_EMOJI, bagValue, findCatch, heldStacks, type ScoutPlace, stackValue } from "@lib/economy/gathering.util";
+import { formatMesos, formatNumber } from "@lib/format/format.util";
 
 /** The bag of catches with a Sell button beside each, and the three places a scouting trip can go. */
 
@@ -29,11 +30,11 @@ export function bagScreen(
 
 	const parts: ContainerPart[] = [
 		text(
-			"## 🧺 Your bag\n" +
+			`## ${icon("box")} Your bag\n` +
 				(stacks.length === 0
 					? "Empty. `/gather fish` and `/gather hunt` fill it."
-					: `Worth **${formatNumber(bagValue(stacks, gatherRate))}** in all.`) +
-				(bait > 0 ? `\n🪱 ${formatNumber(bait)} bait` : ""),
+					: `Worth ${formatMesos(bagValue(stacks, gatherRate), { bold: true })} in all.`) +
+				(bait > 0 ? `\n${BAIT_EMOJI} ${formatNumber(bait)} bait` : ""),
 		),
 		divider(),
 	];
@@ -51,7 +52,7 @@ export function bagScreen(
 				button({
 					id: customId(GATHER_PANEL_ID, "sell", stack.itemId, String(current), ownerId),
 					label: "Sell",
-					style: ButtonStyle.Success,
+					style: ButtonStyle.Danger,
 				}),
 			),
 		);
@@ -82,8 +83,8 @@ export function bagScreen(
 			button({
 				id: customId(GATHER_PANEL_ID, "sellall", ownerId),
 				label: "Sell all",
-				emoji: "💰",
-				style: ButtonStyle.Success,
+				icon: "moneybag",
+				style: ButtonStyle.Danger,
 				disabled: stacks.length === 0,
 			}),
 		),
@@ -94,7 +95,7 @@ export function bagScreen(
 
 /** Three places, one of each risk, each a button that goes there; the offer's time makes the trip pay once. */
 export function scoutScreen(places: readonly ScoutPlace[], offeredAt: Date, ownerId: string): ContainerMessage {
-	const parts: ContainerPart[] = [text("## 🧭 Where do you want to look?"), divider()];
+	const parts: ContainerPart[] = [text(`## ${icon("search")} Where do you want to look?`), divider()];
 	for (const place of places) {
 		parts.push(
 			sectionWithButton(
@@ -112,6 +113,6 @@ export function scoutScreen(places: readonly ScoutPlace[], offeredAt: Date, owne
 /** A scouting result in place of the choice, so nothing is left to press. */
 export function scoutDoneScreen(message: string): ContainerMessage {
 	return containerMessage(
-		container({ category: "economy", parts: [text("## 🧭 Scouting"), divider(), text(message)] }),
+		container({ category: "economy", parts: [text(`## ${icon("search")} Scouting`), divider(), text(message)] }),
 	);
 }

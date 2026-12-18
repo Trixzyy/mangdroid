@@ -70,7 +70,7 @@ export async function claimUndo(
 	const claimed = await AntiNukeIncidentModel.findOneAndUpdate(
 		{ _id: id, guildId, status: { $in: UNDOABLE } },
 		{ $set: { status: "undoing", undoneBy: by.id, undoneByName: by.name } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();

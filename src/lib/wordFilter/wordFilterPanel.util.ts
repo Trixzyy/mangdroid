@@ -1,5 +1,6 @@
 import { ButtonStyle, ChannelType } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { channelSelect, roleSelect, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { channelValue, settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
@@ -60,12 +61,12 @@ function yesNo(value: boolean): string {
 
 function warnings(settings: WordFilterSettings): { label: string; value: string }[] {
 	const rows: { label: string; value: string }[] = settings.botMissing.map((need) => ({
-		label: "⚠️ I need a permission",
+		label: `${icon("warning")} I need a permission`,
 		value: NEED_TEXT[need],
 	}));
 	if (!settings.alertCanSend)
 		rows.push({
-			label: "⚠️ I cannot post alerts",
+			label: `${icon("warning")} I cannot post alerts`,
 			value: "Let me send messages in the alert channel, or pick another.",
 		});
 	return rows;
@@ -82,7 +83,8 @@ function generalPanel(settings: WordFilterSettings, ownerId: string, note?: stri
 		id: WORD_FILTER_PANEL_ID,
 		ownerId,
 		category: "moderation",
-		title: "🛡️ Word filter",
+		icon: "shield",
+		title: "Word filter",
 		status,
 		...(note !== undefined ? { note } : {}),
 		rows: [
@@ -180,7 +182,8 @@ function tierPanel(
 		id: WORD_FILTER_PANEL_ID,
 		ownerId,
 		category: "moderation",
-		title: `🛡️ Word filter · ${TIER_LABELS[tier]}`,
+		icon: "shield",
+		title: `Word filter · ${TIER_LABELS[tier]}`,
 		status: `${statusDot(current.enabled)} — ${tierSummary(current)}.`,
 		...(note !== undefined ? { note } : {}),
 		rows: [

@@ -74,6 +74,8 @@ export const requireReach = createMiddleware<ApiBindings>(async (context, next) 
 
 	let body: unknown = null;
 	try {
+		// Read as bytes first: Hono keeps the first form read, and bytes rebuilt from decoded text break an uploaded picture.
+		await context.req.arrayBuffer();
 		body = await context.req.json();
 	} catch {
 		// An unreadable body is the route's own `parseBody` to refuse, with the message it always gives.

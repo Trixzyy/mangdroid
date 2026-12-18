@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { button, roleSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -20,7 +21,7 @@ export function musicSystemPanel(
 	userId: string,
 	note?: string,
 ): ContainerMessage & { allowedMentions: { parse: [] } } {
-	const parts: ContainerPart[] = [text("## 🎛️ Music system")];
+	const parts: ContainerPart[] = [text(`## ${icon("settings")} Music system`)];
 
 	if (note !== undefined) parts.push(text(`-# ${note}`));
 
@@ -34,12 +35,12 @@ export function musicSystemPanel(
 			button({
 				id: customId(MUSIC_ID, settings.enabled ? "system-off" : "system-on", userId),
 				label: settings.enabled ? "Turn off" : "Turn on",
-				emoji: settings.enabled ? "🚫" : "✅",
+				icon: settings.enabled ? "cross" : "check",
 				style: settings.enabled ? ButtonStyle.Danger : ButtonStyle.Success,
 			}),
 		),
 		divider(),
-		text("### 🎧 DJ roles"),
+		text(`### ${icon("community")} DJ roles`),
 		text(djLine(settings)),
 		// Pre-ticked, so removing a role is deselecting it rather than a second control to find.
 		row(

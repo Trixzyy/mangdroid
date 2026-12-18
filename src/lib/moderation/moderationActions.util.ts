@@ -6,8 +6,8 @@ import {
 	RESTJSONErrorCodes,
 	type User,
 } from "discord.js";
+import type { IconName } from "@config/icons";
 import { strings } from "@config/strings";
-import { theme } from "@config/theme";
 import { asMember, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
@@ -92,7 +92,7 @@ export async function sendNotice(user: Pick<User, "send">, builder: EmbedBuilder
 
 export function actionEmbed(options: {
 	action: string;
-	emoji: string;
+	icon: IconName;
 	guild: Guild;
 	target: User;
 	moderator: User;
@@ -101,7 +101,8 @@ export function actionEmbed(options: {
 }): EmbedBuilder {
 	return embed({
 		category: "moderation",
-		title: `${options.emoji} ${options.action}`,
+		icon: options.icon,
+		title: options.action,
 		fields: [
 			{ name: "User", value: `${options.target} (\`${options.target.id}\`)`, inline: true },
 			{ name: "Moderator", value: `${options.moderator}`, inline: true },
@@ -124,7 +125,7 @@ export function timedOutEmbed(options: {
 }): EmbedBuilder {
 	return actionEmbed({
 		action: "Member timed out",
-		emoji: theme.emoji.moderation,
+		icon: "shield",
 		guild: options.guild,
 		target: options.target,
 		moderator: options.moderator,
@@ -139,7 +140,7 @@ export function timedOutEmbed(options: {
 /** `action` reads after "You were"; `headline` is a whole title, for news that is not something done to them. */
 export function dmEmbed(
 	options: ({ action: string } | { headline: string }) & {
-		emoji: string;
+		icon: IconName;
 		guild: Guild;
 		moderator: Pick<User, "username">;
 		reason: string;
@@ -148,7 +149,8 @@ export function dmEmbed(
 ): EmbedBuilder {
 	return embed({
 		category: "moderation",
-		title: `${options.emoji} ${"headline" in options ? options.headline : `You were ${options.action}`}`,
+		icon: options.icon,
+		title: "headline" in options ? options.headline : `You were ${options.action}`,
 		fields: [
 			{ name: "Server", value: options.guild.name, inline: true },
 			{ name: "Moderator", value: options.moderator.username, inline: true },

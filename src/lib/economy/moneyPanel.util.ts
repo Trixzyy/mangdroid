@@ -1,18 +1,19 @@
 import { ButtonStyle } from "discord.js";
-import { theme } from "@config/theme";
+import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
+import { icon, inlineIcon } from "@core/emoji";
 import { button, quickAmountRow, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID, MONEY_PANEL_ID } from "@lib/economy/economy.constants";
 import { type MoneyAction, type MoneyOrigin } from "@lib/economy/economy.types";
-import { formatNumber } from "@lib/format/format.util";
+import { formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 
 /** Choosing how much to move between wallet and bank, as a V2 panel so it can replace the balance panel in place. */
 
-const LABELS: Record<MoneyAction, { title: string; done: string; source: string; emoji: string }> = {
-	dep: { title: "Deposit", done: "Deposited", source: "wallet", emoji: theme.emoji.bank },
-	wit: { title: "Withdraw", done: "Withdrew", source: "bank", emoji: theme.emoji.wallet },
+const LABELS: Record<MoneyAction, { title: string; done: string; source: string; icon: IconName }> = {
+	dep: { title: "Deposit", done: "Deposited", source: "wallet", icon: "bank" },
+	wit: { title: "Withdraw", done: "Withdrew", source: "bank", icon: "wallet" },
 };
 
 const FROM_BALANCE = "bal";
@@ -48,8 +49,8 @@ export function moneyTitle(action: MoneyAction): string {
 
 function balancesLine(balances: { wallet: number; bank: number }): string {
 	return (
-		`${theme.emoji.wallet} **Wallet** ${formatNumber(balances.wallet)}  ·  ` +
-		`${theme.emoji.bank} **Bank** ${formatNumber(balances.bank)}`
+		`${inlineIcon("wallet")} **Wallet** ${mesosText(balances.wallet)}  ·  ` +
+		`${inlineIcon("bank")} **Bank** ${mesosText(balances.bank)}`
 	);
 }
 
@@ -65,7 +66,7 @@ export function amountPanel(
 
 	const parts: ContainerPart[] = [
 		text(
-			`## ${label.emoji} ${label.title}\n` +
+			`## ${icon(label.icon)} ${label.title}\n` +
 				(available > 0
 					? `How much would you like to move from your ${label.source}?`
 					: `You have nothing in your ${label.source} to move.`),
@@ -81,7 +82,7 @@ export function amountPanel(
 				button({
 					id: customId(BALANCE_PANEL_ID, "refresh", ownerId),
 					label: "Back",
-					emoji: "⬅️",
+					icon: "previous",
 					style: ButtonStyle.Secondary,
 				}),
 			),
@@ -100,11 +101,11 @@ export function movedPanel(
 	return containerMessage(
 		container({
 			category: "economy",
-			parts: [text(`## ✅ ${LABELS[action].done} ${formatNumber(amount)}`), text(balancesLine(balances))],
+			parts: [text(`## ${icon("check")} ${LABELS[action].done} ${mesosText(amount)}`), text(balancesLine(balances))],
 		}),
 	);
 }
 
 export function movedNote(action: MoneyAction, amount: number): string {
-	return `${LABELS[action].done} **${formatNumber(amount)}**.`;
+	return `${LABELS[action].done} ${formatMesos(amount, { bold: true })}.`;
 }

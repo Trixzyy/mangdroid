@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+	<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+		<rect width="128" height="128" fill="#fff"/>
+		<rect x="22" y="38" width="84" height="62" rx="16" fill="#000"/><rect x="56" y="50" width="54" height="36" rx="14" fill="#000"/><circle cx="82" cy="68" r="6" fill="#000"/>
+	</mask>
+	<g mask="url(#cut)">
+		<rect x="38" y="22" width="48" height="34" rx="7" fill="#fff" transform="rotate(-8 62 39)"/>
+	</g>
+	<mask id="cut2" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+		<rect width="128" height="128" fill="#fff"/>
+		<rect x="56" y="50" width="54" height="36" rx="14" fill="#000"/>
+	</mask>
+	<rect x="28" y="44" width="72" height="50" rx="12" fill="#fff" mask="url(#cut2)"/>
+	<path d="M70 56 H100 V80 H70 Q62 80 62 72 V64 Q62 56 70 56 Z" fill="#fff" mask="url(#clasp)"/>
+	<mask id="clasp" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+		<rect width="128" height="128" fill="#fff"/>
+		<circle cx="78" cy="68" r="6" fill="#000"/>
+	</mask>
+</svg>

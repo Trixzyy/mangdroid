@@ -1,11 +1,11 @@
 import { ButtonStyle } from "discord.js";
-import { theme } from "@config/theme";
 import { customId } from "@core/button";
+import { icon, inlineIcon } from "@core/emoji";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithThumbnail, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID } from "@lib/economy/economy.constants";
-import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
+import { escapeMarkdown, mesosText } from "@lib/format/format.util";
 
 /** The wallet, and the things you would do next. */
 
@@ -26,13 +26,13 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 	const total = view.wallet + view.bank;
 
 	const body =
-		`## 💰 ${escapeMarkdown(view.username)}'s balance\n` +
-		`${theme.emoji.wallet} **Wallet** ${formatNumber(view.wallet)}\n` +
-		`${theme.emoji.bank} **Bank** ${formatNumber(view.bank)}\n` +
-		`${theme.emoji.coin} **Total** ${formatNumber(total)}`;
+		`## ${icon("moneybag")} ${escapeMarkdown(view.username)}'s balance\n` +
+		`${inlineIcon("wallet")} **Wallet** ${mesosText(view.wallet)}\n` +
+		`${inlineIcon("bank")} **Bank** ${mesosText(view.bank)}\n\n` +
+		`${inlineIcon("mesos")} **Total ${mesosText(total)}**`;
 
 	const parts: ContainerPart[] = [
-		view.note !== undefined ? text(`✅ ${view.note}`) : undefined,
+		view.note !== undefined ? text(`${icon("check")} ${view.note}`) : undefined,
 		view.note !== undefined ? divider() : undefined,
 		sectionWithThumbnail(body, view.avatarUrl, `${view.username}'s avatar`),
 	].filter((part) => part !== undefined);
@@ -49,26 +49,27 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 					button({
 						id: customId(BALANCE_PANEL_ID, "dep", ownerId),
 						label: "Deposit",
-						emoji: theme.emoji.bank,
+						icon: "bank",
 						disabled: view.wallet <= 0,
 					}),
 					button({
 						id: customId(BALANCE_PANEL_ID, "wit", ownerId),
 						label: "Withdraw",
-						emoji: theme.emoji.wallet,
+						icon: "wallet",
 						disabled: view.bank <= 0,
 					}),
 					button({
 						id: customId(BALANCE_PANEL_ID, "daily", ownerId),
 						label: "Daily",
 						style: ButtonStyle.Success,
+						icon: "gift",
 						disabled: view.dailyReady === false,
 					}),
 				),
 				row(
-					button({ id: customId(BALANCE_PANEL_ID, "shop", ownerId), label: "Shop", emoji: "🛒" }),
-					button({ id: customId(BALANCE_PANEL_ID, "inv", ownerId), label: "Inventory", emoji: "🎒" }),
-					button({ id: customId(BALANCE_PANEL_ID, "refresh", ownerId), label: "Refresh", emoji: "🔄" }),
+					button({ id: customId(BALANCE_PANEL_ID, "shop", ownerId), label: "Shop", icon: "cart" }),
+					button({ id: customId(BALANCE_PANEL_ID, "inv", ownerId), label: "Inventory", icon: "box" }),
+					button({ id: customId(BALANCE_PANEL_ID, "refresh", ownerId), label: "Refresh", icon: "refresh" }),
 				),
 			],
 		}),

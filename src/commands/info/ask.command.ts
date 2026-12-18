@@ -81,7 +81,7 @@ export default defineCommand({
 
 		// First, so pressing Enter asks exactly what was typed rather than opening the top suggestion.
 		if (typed.trim().length >= SUPPORT_LIMITS.questionMin) {
-			choices.unshift({ name: choiceName(`🔎 Ask: ${typed.trim()}`), value: typed.trim() });
+			choices.unshift({ name: choiceName(`Ask: ${typed.trim()}`), value: typed.trim() });
 		}
 
 		await interaction.respond(choices.slice(0, CHOICES_MAX));

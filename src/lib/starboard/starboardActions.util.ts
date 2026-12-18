@@ -152,7 +152,7 @@ async function updateRepost(guild: Guild, post: StoredStarPost, stars: number): 
 		});
 }
 
-/** Called for every ⭐ added or taken away; anything else is ignored before a single query. */
+/** Called for every star added or taken away; anything else is ignored before a single query. */
 export async function handleStarChange(
 	client: TestifyClient,
 	partial: MessageReaction | PartialMessageReaction,
@@ -169,7 +169,7 @@ export async function handleStarChange(
 	const settings = await getStarboardSettings(guild.id);
 	if (settings?.enabled !== true || settings.channelId === null) return trace("The starboard is off in this server.");
 	// Stars on the board itself would repost the board to itself.
-	if (partial.message.channelId === settings.channelId) return trace("A ⭐ on the board itself does not count.");
+	if (partial.message.channelId === settings.channelId) return trace("A star on the board itself does not count.");
 
 	const unreadable = (error: unknown): null => {
 		if (lacksAccess(error)) {
@@ -192,7 +192,7 @@ export async function handleStarChange(
 	const sourceNsfw = "nsfw" in message.channel && message.channel.nsfw;
 	const boardNsfw = board !== null && "nsfw" in board && board.nsfw;
 	if (sourceNsfw && !boardNsfw)
-		return trace("A ⭐ in an age-restricted channel does not reach a board that is not one.");
+		return trace("A star in an age-restricted channel does not reach a board that is not one.");
 
 	let existing = await findStarPost(guild.id, message.id);
 	if (existing?.removed === true) return trace("A moderator took this message's repost down, so it stays off.");
@@ -204,7 +204,7 @@ export async function handleStarChange(
 	}
 	// Below the line with nothing posted, the exact count cannot matter, so the voters are not fetched.
 	if (existing === null && reaction.count < settings.threshold) {
-		return trace(`It has ${String(reaction.count)} of the ${String(settings.threshold)} ⭐ it needs.`);
+		return trace(`It has ${String(reaction.count)} of the ${String(settings.threshold)} stars it needs.`);
 	}
 
 	const { stars, ownStar } = await countStars(reaction, message.author.id, settings.selfStar);
@@ -216,8 +216,8 @@ export async function handleStarChange(
 	if (stars < settings.threshold) {
 		return trace(
 			ownStar
-				? `The author's own ⭐ does not count here, which leaves ${String(stars)} of the ${String(settings.threshold)} it needs.`
-				: `It has ${String(stars)} of the ${String(settings.threshold)} ⭐ it needs.`,
+				? `The author's own star does not count here, which leaves ${String(stars)} of the ${String(settings.threshold)} it needs.`
+				: `It has ${String(stars)} of the ${String(settings.threshold)} stars it needs.`,
 		);
 	}
 
@@ -251,7 +251,7 @@ export async function handleStarChange(
 	if (sent === null) return;
 	await setBoardMessage(guild.id, message.id, { channelId: board.id, messageId: sent.id });
 	recordAction(client, "star_post", guild.id);
-	trace(`Reposted it with ${String(stars)} ⭐.`);
+	trace(`Reposted it with ${String(stars)} ${stars === 1 ? "star" : "stars"}.`);
 
 	// A star that landed while this one was posting moved only the stored count.
 	const latest = await findStarPost(guild.id, message.id);

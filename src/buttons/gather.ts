@@ -1,15 +1,18 @@
 import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { bagScreen, finishScout, GATHER_PANEL_ID, scoutDoneScreen, scoutText, sellBag, sellStack } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { mesosText, formatNumber } from "@lib/format";
 
 const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
 function soldNote(sold: number, coins: number): string {
-	return sold === 0 ? "Nothing left to sell there." : `💰 Sold ${formatNumber(sold)} for **${formatNumber(coins)}**.`;
+	return sold === 0
+		? "Nothing left to sell there."
+		: `${icon("moneybag")} Sold ${formatNumber(sold)} for **${mesosText(coins)}**.`;
 }
 
 export default defineButton({
