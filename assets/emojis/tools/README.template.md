@@ -1,99 +1,138 @@
 # mangdroid emoji pack
 
-{{count}} custom emoji, drawn for mangdroid as one family: {{essential}} essential, {{optional}} optional. Each is a
-256 × 256 PNG with a transparent background, ready to upload to Discord on its own, and each has an editable SVG
-source beside it.
+{{count}} custom emoji for the bot, drawn as one flat icon family. Each is a 128 × 128 PNG with a transparent
+background in `png/`, with its editable SVG source in `svg/`.
 
-![Contact sheet](contact-sheet.png)
+| File | What it shows |
+| --- | --- |
+| `contact-sheet.png` | Every exported PNG at full size, then at 32 and 22 px on Discord's dark and light themes |
+| `preview-32.png` | Every icon at 32 px on a dark and a light message background |
+| `style-test.png` | The six icons the style was settled on before the rest were drawn |
+| `manifest.json` | Key, suggested Discord name, file, purpose, code references and an empty `discordId` per icon |
+| `tools/` | The drawing kit, the icon definitions and the build script |
 
-The contact sheet shows every icon at preview size, then at 32 px on Discord's dark and light message
-backgrounds. It is for review only; upload the files in `png/`.
+Nothing in the bot uses these yet. No production code, Discord ID or dependency is changed by this folder.
 
-**Nothing in the bot uses these yet.** No Discord ID has been added anywhere, and `src/config/theme.ts`,
-`src/config/categories.ts` and `src/config/strings.ts` are unchanged. Once the images are uploaded, the IDs go into
-the [handoff table](#emoji-id-handoff) and a separate change wires them in.
+## Style
 
-## What is in this folder
+**One outline.** Every shape is outlined in plum `#2A1633` at 8 px (on the 128 px canvas), with round joins and
+caps. That is about 2 px at 32 and 1.4 px at 22, which keeps every shape separate on both Discord themes. No icon
+has a second outline, a halo, a tile or a background.
 
-| Path                | What it is                                                               |
-| ------------------- | ------------------------------------------------------------------------ |
-| `png/`              | One uploadable PNG per emoji, 256 × 256, transparent                     |
-| `svg/`              | The same icons as standalone SVG, for editing                            |
-| `contact-sheet.png` | Every icon at preview size and at 32 px, on dark and light               |
-| `manifest.json`     | The manifest below as data, with a `discordId` field per icon (all null) |
-| `tools/`            | The drawing rules, the icon list and the build script that writes all of it |
+**Flat fills.** Each shape is one solid colour. There are no gradients, highlights, bevels, shadows or 3D effects,
+and no second shade.
 
-## The style
+**Palette.**
 
-- **One ink outline.** Every part has a 12 px plum outline (`#2B1736`, the dark of the brand tile), which is 1.5 px
-  at 32 px. It keeps the silhouette on Discord's light theme and gives a clean edge on the dark one.
-- **One light, from above.** Each part is its tone with its lower edge in a darker shade, as if lit from the top,
-  and most carry one soft highlight on the upper left. No gradients, no textures, nothing that vanishes when small.
-- **The brand's palette.** Mango orange (`#FFA22E`, beside the theme's `#ff9f1c`), mango yellow and leaf green
-  lead; red, blue, purple, pink, teal and steel are kept for the meanings people already read into them.
-- **Status keeps its colour.** Success is green, error red, warning yellow, info blue. Similar meanings are told
-  apart by shape as well as colour: success is a badge, tick a bare check, verified a rosette; error is a badge,
-  offline a plain dot.
-- **One family of controls.** Paging is four orange tiles with white chevrons; add is an orange badge.
-- **No text, letters or numbers.** The coin and the money bag carry a mango leaf instead of a currency sign;
-  counting is tally marks.
-- **Padding.** Every icon sits inside the canvas with at least 10 px clear on every side.
+| Name | Hex | Used for |
+| --- | --- | --- |
+| Plum (outline) | `#2A1633` | Every outline, and symbols drawn on light fills |
+| Mango orange | `#FF9F1C` | The brand, navigation, the Meso rim |
+| Mango yellow | `#FFC93C` | The Meso face, warnings, stars, trophies, the crown |
+| Leaf green | `#36B864` | Success, add, the Meso leaf, Community |
+| Red | `#EE4B4B` | Error, remove, moderation |
+| Blue | `#3E8EF0` | Info, the bank |
+| Cream | `#FFF6E5` | Paper, faces and symbols drawn on strong fills |
+| Purple | `#8F63F2` | Level up, Fun, Feedback |
+| Pink | `#FF5C9E` | Music, Giveaways |
+| Teal | `#21B5A6` | Wallet, verification, tickets, Community |
+| Indigo | `#5B6CF0` | Info category |
+| Grey | `#A3A6B8` | Metal: the gear, padlock shackles, the clipboard clip |
 
-The brand marks are new: `mango` is the fruit (it takes over from today's `<:mango:…>`), and `mangdroid` is a mascot,
-the mango with a visor and an antenna.
+Colour carries meaning first: green is good, red is bad or destructive, yellow is caution or value. Categories
+differ by silhouette as well as colour, so none relies on colour alone.
 
-## What was audited, and what stays Unicode
+**Shape language.** Rounded geometry, large shapes, few parts. A symbol on a fill (a tick, an X, the `i`) is a
+13 px round-capped stroke with no outline of its own: cream on strong fills, plum on light ones. No text, letters
+or numbers appear anywhere.
 
-Audited on `develop`: `theme.emoji` (19 keys) in `src/config/theme.ts`, the 13 categories and `categoryEmoji()` in
-`src/config/categories.ts`, the ticket controls in `src/config/strings.ts`, every use of `theme.emoji.*`, and every
-pictograph written into `src` (counted by symbol; the most repeated are ⚠️ 37, 🛡️ 24, ✅ 22, ⭐ 20, 💰 12, 📬 11).
+**Safe area.** Artwork, outline included, stays inside about 8–12 px of the edge. Round icons are 104 px across
+with their outline, so round and angular icons carry the same weight.
 
-Every `theme.emoji` key and every category has an icon here. Several share one:
+**Export.** 128 × 128 RGBA PNG, rendered from the SVG by resvg. Every file is well under Discord's 256 KB emoji
+limit.
 
-- `theme.emoji.moderation` and the Moderation category are one shield, `moderation.png`.
-- `theme.emoji.verify` (an unlock today) and the ticket's unlock are `unlock.png`; `verified.png` is offered for the
-  verification panel if a separate mark is wanted there.
-- `theme.emoji.confetti` holds the mango today, so it maps to `mango.png`; `celebrate.png` is the party popper, for
-  the places that use 🎉.
+## Mesos
 
-**Left as Unicode on purpose**, because they are content rather than interface, and one picture each would be
-hundreds of emoji with no theme to hold them together: pets and wild animals, fish, shop and inventory items,
-quests' and achievements' own symbols, game moves (rock, paper, scissors, cards), music sources (📺 YouTube, 🔊
-SoundCloud), rarity colours, the music player's transport buttons (⏮️ ⏸️ ⏭️ 🔁 🔀 ⏹️, which are Discord's own
-controls vocabulary), the idea board's 👍 and 👎 votes, and the starboard's ⭐ reaction, which members add
-themselves.
+The currency is a **Meso** (plural **Mesos**). `meso.png` is an orange-rimmed gold token with a green mango leaf:
+no letter, no number. The same leaf marks the Economy category's bag, and the wallet shows a gold token over its
+edge. Bank and wallet otherwise stay their own shapes, so the coin is not repeated everywhere.
 
-## Uploading
+### Where the bot says "coins" today (follow-up, not done here)
 
-Both kinds of Discord emoji take these files as they are: PNG, under 256 KB (the largest here is about 14 KB),
-names of 2 to 32 letters, digits and underscores.
+The bot rarely names its currency. Most amounts are a bare number, and the words it does use are "money" and
+"coins". Renaming to Mesos is a separate integration task:
 
-- **Application emoji** are the better fit for a bot in many servers: they belong to the bot rather than one
-  server, it can use them everywhere, and an application holds up to 2,000. Upload them in the Discord Developer
-  Portal, under the application's **Emojis** page.
-- **Server emoji** work too, but only while the bot stays in that server, and they count against its emoji slots.
+- **Shown to people, worth changing:**
+  - `src/lib/economy/gatherActions.util.ts` ("found **N** coins")
+  - `src/lib/economy/pets.util.ts` (a pet description)
+  - `assets/support/*.md`, which say "money" in about 45 places across 10 articles, and the `economy` article's keywords
+  - the dashboard's legal copy in `dashboard/src/i18n/locales/*.json` (`fairUseL3`, `enforcementL1`, `inBotP1`, `termsGlanceCoins`, `aboutL1`, `liabilityP1`)
+  - "money" in user-facing strings in `src/` (shop, bounties, give, leaderboards, robbing, the tuning panel, `problemText`)
+  - the generated `docs/economy.md` ("Average coins")
+  - `/give`'s `currency` option
+- **Keep as they are:**
+  - every stored field (`wallet`, `bank`, `prizePool` and the rest)
+  - internal names like `coins` in `gathering.util.ts`, `sellBag` and `retiredCasinoRepository.ts`
+  - `theme.emoji.coin`, which can keep its key and point at the Meso emoji
+- **Worth adding:** one formatter (say `mesos(n)` in `src/lib/format/`) that writes the emoji and "Meso" or
+  "Mesos" beside an amount, so every surface changes at once.
+- **Search keeps working:** add "meso" and "mesos" beside "coins" in `shared/src/supportWords.ts`.
 
-Use the suggested names: every one starts `md_`, so they sort together and never collide with a server's own.
+## Inventory
 
-## Manifest
+The previous 51-icon set was cut to the icons with a recurring use. The decisions:
 
-{{manifest}}
+- **Success and tick:** one icon. `theme.emoji.tick` is unused, and the counting game's reaction is a success.
+- **Error and remove:** kept apart. Error is a refusal (an X in a red circle); remove is an action somebody chose
+  (a red minus).
+- **Add and plus:** one icon, `add`.
+- **Pagination:** previous and next are chevrons; first and last add a bar. `theme.emoji.arrow` is unused and
+  maps to `next`.
+- **Lock and unlock:** one padlock, with the shackle shut or swung up.
+- **Maintenance and settings:** kept apart. Maintenance is a traffic cone, "switched off for work"; settings is a
+  gear.
+- **Bank, wallet and currency:** three distinct shapes sharing the Meso gold.
+- **Brand and mango:** one icon, `mangdroid`: a mango with a leaf and two robot eyes. It also replaces the
+  `confetti` key's `<:mango:…>`, which becomes `level_up` for level-ups.
+- **Moderation and verification:** a red shield for moderation and the Moderation category, a teal rosette with a
+  tick for verification.
+- **Levelling:** one up arrow serves the level-up message and the category.
+- **Dropped:** claim, close, refresh, search, the three status dots, bell, megaphone, alert and the separate
+  counting and celebrate icons. Each had one or two uses, or Unicode already says it as well at emoji size.
 
-## Emoji ID handoff
+{{inventory}}
 
-Fill in the last column after uploading. `<:md_success:123…>` is the form the bot will use, built from the name and
-the ID, so only the ID is needed here. Leave a row blank for an icon you decide not to upload.
+### Left as Unicode
 
-{{handoff}}
+These stay as Unicode emoji, because they are content rather than interface, or one-off:
 
-## Changing an icon
+- **Content:** pets, shop items, gathered catches, game moves, trivia answers and music sources.
+- **Music transport buttons:** ⏮️ ⏸️ ▶️ ⏭️ 🔁 ⏹️ 🔀 🔉 🔊, which Discord users already read as player controls.
+- **Status dots:** 🟢 🟡 🔴.
+- **Ticket controls with no icon here:** claim 👋 and close 📪.
+- **One-offs:** 🎭 🚨 📣 🔔 🔍 🔄 💀 ⚖️.
 
-The icons are drawn in code, so a change is an edit and a rebuild rather than a hand edit of a PNG:
+If a custom emoji is ever missing (deleted, or the bot not yet updated), the Unicode it replaced in the table's
+"Replaces" column is the fallback.
 
-1. Change its entry in `tools/icons.mjs` (the shared rules, tones and outline live in `tools/draw.mjs`).
-2. From the repository root, run `npm i --no-save @resvg/resvg-js`, then `node assets/emojis/tools/build.mjs`. The
-   install changes neither `package.json` nor the lockfile.
-3. That rewrites `svg/`, `png/`, `contact-sheet.png`, `manifest.json` and this README. Re-upload only the files
-   that changed, and keep their IDs.
+## Discord IDs
 
-This README is generated from `tools/README.template.md`; edit that, not this file.
+Upload each file in `png/` under its suggested name. **Application emoji** (Developer Portal → your app → Emojis)
+work in every server the bot is in, which suits a multi-server bot. Fill the ID column here and send the IDs on;
+wiring them into `src/config/theme.ts`, `src/config/categories.ts` and `src/config/strings.ts` is a separate change.
+
+| Key | Discord name | File | Replaces | Discord ID |
+| --- | --- | --- | --- | --- |
+{{table}}
+
+## Rebuilding
+
+```bash
+npm i --no-save @resvg/resvg-js
+node assets/emojis/tools/build.mjs
+```
+
+`tools/kit.mjs` holds the rules: outline, palette and shape helpers. `tools/icons.mjs` holds each icon. The build
+rewrites `svg/`, `png/`, the three sheets, the manifest and this README. It uses DejaVu Sans for the labels on the
+contact sheet only.

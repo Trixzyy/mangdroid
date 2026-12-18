@@ -1,215 +1,222 @@
 # mangdroid emoji pack
 
-51 custom emoji, drawn for mangdroid as one family: 35 essential, 16 optional. Each is a
-256 × 256 PNG with a transparent background, ready to upload to Discord on its own, and each has an editable SVG
-source beside it.
+36 custom emoji for the bot, drawn as one flat icon family. Each is a 128 × 128 PNG with a transparent
+background in `png/`, with its editable SVG source in `svg/`.
 
-![Contact sheet](contact-sheet.png)
+| File | What it shows |
+| --- | --- |
+| `contact-sheet.png` | Every exported PNG at full size, then at 32 and 22 px on Discord's dark and light themes |
+| `preview-32.png` | Every icon at 32 px on a dark and a light message background |
+| `style-test.png` | The six icons the style was settled on before the rest were drawn |
+| `manifest.json` | Key, suggested Discord name, file, purpose, code references and an empty `discordId` per icon |
+| `tools/` | The drawing kit, the icon definitions and the build script |
 
-The contact sheet shows every icon at preview size, then at 32 px on Discord's dark and light message
-backgrounds. It is for review only; upload the files in `png/`.
+Nothing in the bot uses these yet. No production code, Discord ID or dependency is changed by this folder.
 
-**Nothing in the bot uses these yet.** No Discord ID has been added anywhere, and `src/config/theme.ts`,
-`src/config/categories.ts` and `src/config/strings.ts` are unchanged. Once the images are uploaded, the IDs go into
-the [handoff table](#emoji-id-handoff) and a separate change wires them in.
+## Style
 
-## What is in this folder
+**One outline.** Every shape is outlined in plum `#2A1633` at 8 px (on the 128 px canvas), with round joins and
+caps. That is about 2 px at 32 and 1.4 px at 22, which keeps every shape separate on both Discord themes. No icon
+has a second outline, a halo, a tile or a background.
 
-| Path                | What it is                                                               |
-| ------------------- | ------------------------------------------------------------------------ |
-| `png/`              | One uploadable PNG per emoji, 256 × 256, transparent                     |
-| `svg/`              | The same icons as standalone SVG, for editing                            |
-| `contact-sheet.png` | Every icon at preview size and at 32 px, on dark and light               |
-| `manifest.json`     | The manifest below as data, with a `discordId` field per icon (all null) |
-| `tools/`            | The drawing rules, the icon list and the build script that writes all of it |
+**Flat fills.** Each shape is one solid colour. There are no gradients, highlights, bevels, shadows or 3D effects,
+and no second shade.
 
-## The style
+**Palette.**
 
-- **One ink outline.** Every part has a 12 px plum outline (`#2B1736`, the dark of the brand tile), which is 1.5 px
-  at 32 px. It keeps the silhouette on Discord's light theme and gives a clean edge on the dark one.
-- **One light, from above.** Each part is its tone with its lower edge in a darker shade, as if lit from the top,
-  and most carry one soft highlight on the upper left. No gradients, no textures, nothing that vanishes when small.
-- **The brand's palette.** Mango orange (`#FFA22E`, beside the theme's `#ff9f1c`), mango yellow and leaf green
-  lead; red, blue, purple, pink, teal and steel are kept for the meanings people already read into them.
-- **Status keeps its colour.** Success is green, error red, warning yellow, info blue. Similar meanings are told
-  apart by shape as well as colour: success is a badge, tick a bare check, verified a rosette; error is a badge,
-  offline a plain dot.
-- **One family of controls.** Paging is four orange tiles with white chevrons; add is an orange badge.
-- **No text, letters or numbers.** The coin and the money bag carry a mango leaf instead of a currency sign;
-  counting is tally marks.
-- **Padding.** Every icon sits inside the canvas with at least 10 px clear on every side.
+| Name | Hex | Used for |
+| --- | --- | --- |
+| Plum (outline) | `#2A1633` | Every outline, and symbols drawn on light fills |
+| Mango orange | `#FF9F1C` | The brand, navigation, the Meso rim |
+| Mango yellow | `#FFC93C` | The Meso face, warnings, stars, trophies, the crown |
+| Leaf green | `#36B864` | Success, add, the Meso leaf, Community |
+| Red | `#EE4B4B` | Error, remove, moderation |
+| Blue | `#3E8EF0` | Info, the bank |
+| Cream | `#FFF6E5` | Paper, faces and symbols drawn on strong fills |
+| Purple | `#8F63F2` | Level up, Fun, Feedback |
+| Pink | `#FF5C9E` | Music, Giveaways |
+| Teal | `#21B5A6` | Wallet, verification, tickets, Community |
+| Indigo | `#5B6CF0` | Info category |
+| Grey | `#A3A6B8` | Metal: the gear, padlock shackles, the clipboard clip |
 
-The brand marks are new: `mango` is the fruit (it takes over from today's `<:mango:…>`), and `mangdroid` is a mascot,
-the mango with a visor and an antenna.
+Colour carries meaning first: green is good, red is bad or destructive, yellow is caution or value. Categories
+differ by silhouette as well as colour, so none relies on colour alone.
 
-## What was audited, and what stays Unicode
+**Shape language.** Rounded geometry, large shapes, few parts. A symbol on a fill (a tick, an X, the `i`) is a
+13 px round-capped stroke with no outline of its own: cream on strong fills, plum on light ones. No text, letters
+or numbers appear anywhere.
 
-Audited on `develop`: `theme.emoji` (19 keys) in `src/config/theme.ts`, the 13 categories and `categoryEmoji()` in
-`src/config/categories.ts`, the ticket controls in `src/config/strings.ts`, every use of `theme.emoji.*`, and every
-pictograph written into `src` (counted by symbol; the most repeated are ⚠️ 37, 🛡️ 24, ✅ 22, ⭐ 20, 💰 12, 📬 11).
+**Safe area.** Artwork, outline included, stays inside about 8–12 px of the edge. Round icons are 104 px across
+with their outline, so round and angular icons carry the same weight.
 
-Every `theme.emoji` key and every category has an icon here. Several share one:
+**Export.** 128 × 128 RGBA PNG, rendered from the SVG by resvg. Every file is well under Discord's 256 KB emoji
+limit.
 
-- `theme.emoji.moderation` and the Moderation category are one shield, `moderation.png`.
-- `theme.emoji.verify` (an unlock today) and the ticket's unlock are `unlock.png`; `verified.png` is offered for the
-  verification panel if a separate mark is wanted there.
-- `theme.emoji.confetti` holds the mango today, so it maps to `mango.png`; `celebrate.png` is the party popper, for
-  the places that use 🎉.
+## Mesos
 
-**Left as Unicode on purpose**, because they are content rather than interface, and one picture each would be
-hundreds of emoji with no theme to hold them together: pets and wild animals, fish, shop and inventory items,
-quests' and achievements' own symbols, game moves (rock, paper, scissors, cards), music sources (📺 YouTube, 🔊
-SoundCloud), rarity colours, the music player's transport buttons (⏮️ ⏸️ ⏭️ 🔁 🔀 ⏹️, which are Discord's own
-controls vocabulary), the idea board's 👍 and 👎 votes, and the starboard's ⭐ reaction, which members add
-themselves.
+The currency is a **Meso** (plural **Mesos**). `meso.png` is an orange-rimmed gold token with a green mango leaf:
+no letter, no number. The same leaf marks the Economy category's bag, and the wallet shows a gold token over its
+edge. Bank and wallet otherwise stay their own shapes, so the coin is not repeated everywhere.
 
-## Uploading
+### Where the bot says "coins" today (follow-up, not done here)
 
-Both kinds of Discord emoji take these files as they are: PNG, under 256 KB (the largest here is about 14 KB),
-names of 2 to 32 letters, digits and underscores.
+The bot rarely names its currency. Most amounts are a bare number, and the words it does use are "money" and
+"coins". Renaming to Mesos is a separate integration task:
 
-- **Application emoji** are the better fit for a bot in many servers: they belong to the bot rather than one
-  server, it can use them everywhere, and an application holds up to 2,000. Upload them in the Discord Developer
-  Portal, under the application's **Emojis** page.
-- **Server emoji** work too, but only while the bot stays in that server, and they count against its emoji slots.
+- **Shown to people, worth changing:**
+  - `src/lib/economy/gatherActions.util.ts` ("found **N** coins")
+  - `src/lib/economy/pets.util.ts` (a pet description)
+  - `assets/support/*.md`, which say "money" in about 45 places across 10 articles, and the `economy` article's keywords
+  - the dashboard's legal copy in `dashboard/src/i18n/locales/*.json` (`fairUseL3`, `enforcementL1`, `inBotP1`, `termsGlanceCoins`, `aboutL1`, `liabilityP1`)
+  - "money" in user-facing strings in `src/` (shop, bounties, give, leaderboards, robbing, the tuning panel, `problemText`)
+  - the generated `docs/economy.md` ("Average coins")
+  - `/give`'s `currency` option
+- **Keep as they are:**
+  - every stored field (`wallet`, `bank`, `prizePool` and the rest)
+  - internal names like `coins` in `gathering.util.ts`, `sellBag` and `retiredCasinoRepository.ts`
+  - `theme.emoji.coin`, which can keep its key and point at the Meso emoji
+- **Worth adding:** one formatter (say `mesos(n)` in `src/lib/format/`) that writes the emoji and "Meso" or
+  "Mesos" beside an amount, so every surface changes at once.
+- **Search keeps working:** add "meso" and "mesos" beside "coins" in `shared/src/supportWords.ts`.
 
-Use the suggested names: every one starts `md_`, so they sort together and never collide with a server's own.
+## Inventory
 
-## Manifest
+The previous 51-icon set was cut to the icons with a recurring use. The decisions:
 
-### Core interface and status
+- **Success and tick:** one icon. `theme.emoji.tick` is unused, and the counting game's reaction is a success.
+- **Error and remove:** kept apart. Error is a refusal (an X in a red circle); remove is an action somebody chose
+  (a red minus).
+- **Add and plus:** one icon, `add`.
+- **Pagination:** previous and next are chevrons; first and last add a bar. `theme.emoji.arrow` is unused and
+  maps to `next`.
+- **Lock and unlock:** one padlock, with the shackle shut or swung up.
+- **Maintenance and settings:** kept apart. Maintenance is a traffic cone, "switched off for work"; settings is a
+  gear.
+- **Bank, wallet and currency:** three distinct shapes sharing the Meso gold.
+- **Brand and mango:** one icon, `mangdroid`: a mango with a leaf and two robot eyes. It also replaces the
+  `confetti` key's `<:mango:…>`, which becomes `level_up` for level-ups.
+- **Moderation and verification:** a red shield for moderation and the Moderation category, a teal rosette with a
+  tick for verification.
+- **Levelling:** one up arrow serves the level-up message and the category.
+- **Dropped:** claim, close, refresh, search, the three status dots, bell, megaphone, alert and the separate
+  counting and celebrate icons. Each had one or two uses, or Unicode already says it as well at emoji size.
 
-| Semantic key | Discord name | File | Purpose | Source references | Need | Upload status |
-| --- | --- | --- | --- | --- | --- | --- |
-| `theme.emoji.success` | `md_success` | [`png/success.png`](png/success.png) | A command or action worked. | src/config/theme.ts (emoji.success)<br>6 uses of theme.emoji.success<br>✅ in 22 places | Essential | Waiting for upload |
-| `theme.emoji.error` | `md_error` | [`png/error.png`](png/error.png) | A command failed or was refused. | src/config/theme.ts (emoji.error)<br>5 uses of theme.emoji.error<br>❌ in 7 places | Essential | Waiting for upload |
-| `theme.emoji.warning` | `md_warning` | [`png/warning.png`](png/warning.png) | Something needs attention but nothing failed. | src/config/theme.ts (emoji.warning)<br>4 uses of theme.emoji.warning<br>⚠️ in 37 places | Essential | Waiting for upload |
-| `theme.emoji.info` | `md_info` | [`png/info.png`](png/info.png) | A neutral note or explanation. | src/config/theme.ts (emoji.info)<br>ℹ️ in help and notices | Essential | Waiting for upload |
-| `theme.emoji.tick` | `md_tick` | [`png/tick.png`](png/tick.png) | A plain tick beside a confirmed choice or a done item in a list. | src/config/theme.ts (emoji.tick)<br>✓ in lists | Essential | Waiting for upload |
-| `theme.emoji.arrow` | `md_arrow` | [`png/arrow.png`](png/arrow.png) | Points at a result, a next step or a field. | src/config/theme.ts (emoji.arrow)<br>➜ in 3 places | Essential | Waiting for upload |
-| `theme.emoji.first` | `md_first` | [`png/first.png`](png/first.png) | Go to the first page. | src/config/theme.ts (emoji.first)<br>src/lib/discord pagination | Essential | Waiting for upload |
-| `theme.emoji.previous` | `md_previous` | [`png/previous.png`](png/previous.png) | Go back one page. | src/config/theme.ts (emoji.previous)<br>⬅️ and ⏮️ on paged panels | Essential | Waiting for upload |
-| `theme.emoji.next` | `md_next` | [`png/next.png`](png/next.png) | Go forward one page. | src/config/theme.ts (emoji.next)<br>➡️ and ⏭️ on paged panels | Essential | Waiting for upload |
-| `theme.emoji.last` | `md_last` | [`png/last.png`](png/last.png) | Go to the last page. | src/config/theme.ts (emoji.last)<br>src/lib/discord pagination | Essential | Waiting for upload |
-| `theme.emoji.maintenance` | `md_maintenance` | [`png/maintenance.png`](png/maintenance.png) | A command switched off bot-wide, or the bot under maintenance. | src/config/theme.ts (emoji.maintenance)<br>checkSwitchedOff in src/core/checks.ts | Essential | Waiting for upload |
-| `ticket lockEmoji`<br>`channel lock` | `md_lock` | [`png/lock.png`](png/lock.png) | Locked: a ticket, a channel or a setting nobody can change. | src/config/strings.ts (tickets.lockEmoji)<br>🔒 in 9 places (channel tools, tickets) | Essential | Waiting for upload |
-| `theme.emoji.verify`<br>`ticket unlockEmoji` | `md_unlock` | [`png/unlock.png`](png/unlock.png) | Unlocked or let in: verification, reopening a ticket or channel. | src/config/theme.ts (emoji.verify)<br>src/config/strings.ts (tickets.unlockEmoji)<br>🔓 in 2 places | Essential | Waiting for upload |
-| `ticket claimEmoji` | `md_claim` | [`png/claim.png`](png/claim.png) | A staff member takes a ticket. | src/config/strings.ts (tickets.claimEmoji)<br>👋 in 5 places | Essential | Waiting for upload |
-| `ticket closeEmoji` | `md_close` | [`png/close.png`](png/close.png) | Close and archive a ticket or a conversation. | src/config/strings.ts (tickets.closeEmoji)<br>📪 on ticket panels<br>mod mail close | Essential | Waiting for upload |
-| `manageEmoji`<br>`add` | `md_add` | [`png/add.png`](png/add.png) | Add something: a member to a ticket, a song to the queue, a row to a list. | src/config/strings.ts (tickets.manageEmoji)<br>➕ in 5 places (music, tickets) | Essential | Waiting for upload |
-| `delete` | `md_remove` | [`png/remove.png`](png/remove.png) | Delete or remove something. | 🗑️ in 2 places (scheduled messages, notices) | Optional | Waiting for upload |
-| `refresh` | `md_refresh` | [`png/refresh.png`](png/refresh.png) | Reload a panel with fresh figures. | 🔄 in 2 places (music panel Refresh, owner panels) | Optional | Waiting for upload |
-| `search` | `md_search` | [`png/search.png`](png/search.png) | Look something up: help, members, songs. | 🔍 in 2 places (/ask, search panels) | Optional | Waiting for upload |
-| `time` | `md_clock` | [`png/clock.png`](png/clock.png) | Times and waits: reminders, cooldowns, schedules. | ⏰ in 7 places (reminders, scheduled messages, cooldowns) | Optional | Waiting for upload |
-| `status online` | `md_online` | [`png/online.png`](png/online.png) | On, healthy, running. | 🟢 in 8 places (/bot status, health and setup panels) | Optional | Waiting for upload |
-| `status idle` | `md_idle` | [`png/idle.png`](png/idle.png) | Degraded, waiting or paused. | 🟡 in 4 places (status and health panels) | Optional | Waiting for upload |
-| `status offline` | `md_offline` | [`png/offline.png`](png/offline.png) | Off, down or not set up. | 🔴 in 7 places (status and health panels) | Optional | Waiting for upload |
+### Status
 
-### Branding and features
+- **success**: Something worked: a saved setting, a finished action, a correct count.
+- **error**: Something failed or was refused.
+- **warning**: Read this first: a risky change, a missing permission or a limit.
+- **info**: A neutral note, a tip or an explanation.
+- **maintenance**: A command or feature is switched off for maintenance.
 
-| Semantic key | Discord name | File | Purpose | Source references | Need | Upload status |
-| --- | --- | --- | --- | --- | --- | --- |
-| `theme.emoji.confetti` | `md_mango` | [`png/mango.png`](png/mango.png) | The brand mark: a mango. Footers, greetings and celebrations. | src/config/theme.ts (emoji.confetti, today <:mango:…>) | Essential | Waiting for upload |
-| `brand` | `md_mangdroid` | [`png/mangdroid.png`](png/mangdroid.png) | The mascot: a mango with a visor. The bot introducing itself, /bot info, the about page. | src/commands/info (bot info)<br>inviterGreeting in src/lib/bot | Optional | Waiting for upload |
-| `celebrate` | `md_celebrate` | [`png/celebrate.png`](png/celebrate.png) | Wins and milestones: a giveaway winner, a level-up, an accepted idea. | 🎉 in 5 places (giveaways, level-ups, quests) | Optional | Waiting for upload |
-| `theme.emoji.coin` | `md_coin` | [`png/coin.png`](png/coin.png) | The server's currency. | src/config/theme.ts (emoji.coin)<br>🪙 across the economy | Essential | Waiting for upload |
-| `theme.emoji.bank` | `md_bank` | [`png/bank.png`](png/bank.png) | The bank: deposits, withdrawals, the bank balance. | src/config/theme.ts (emoji.bank)<br>5 uses of theme.emoji.bank | Essential | Waiting for upload |
-| `theme.emoji.wallet` | `md_wallet` | [`png/wallet.png`](png/wallet.png) | The wallet: money in hand. | src/config/theme.ts (emoji.wallet)<br>5 uses of theme.emoji.wallet | Essential | Waiting for upload |
-| `theme.emoji.auditLog` | `md_audit_log` | [`png/audit_log.png`](png/audit_log.png) | Audit logs, cases and the changes record. | src/config/theme.ts (emoji.auditLog)<br>📋 in 4 places<br>📜 in 4 places | Essential | Waiting for upload |
-| `theme.emoji.counting` | `md_counting` | [`png/counting.png`](png/counting.png) | The counting game. | src/config/theme.ts (emoji.counting)<br>🔢 in 2 places | Essential | Waiting for upload |
-| `verified` | `md_verified` | [`png/verified.png`](png/verified.png) | Verification passed, or a trusted setting. Distinct from a plain success. | /verify panel (today theme.emoji.verify)<br>src/lib/settings verification | Optional | Waiting for upload |
-| `starboard` | `md_star` | [`png/star.png`](png/star.png) | The starboard, featured items and favourites. | ⭐ in 20 places (starboard, quests, shop)<br>src/lib/starboard/starboard.constants.ts | Optional | Waiting for upload |
-| `mod mail` | `md_mail` | [`png/mail.png`](png/mail.png) | Mod mail, direct messages and the inbox. | 📬 in 11 places<br>📨 in 5 places (mod mail, appeals, DM log) | Optional | Waiting for upload |
-| `notifications` | `md_bell` | [`png/bell.png`](png/bell.png) | The owners' notifications and reminders that ping. | 🔔 on /bot-notifications<br>src/lib/notices | Optional | Waiting for upload |
-| `announce` | `md_megaphone` | [`png/megaphone.png`](png/megaphone.png) | Announcements and posts the bot makes for staff. | 📣 in 5 places (/announce, scheduled messages) | Optional | Waiting for upload |
-| `raid alert` | `md_alert` | [`png/alert.png`](png/alert.png) | Raid alerts, anti-nuke and anything urgent. | 🚨 in 7 places (raid protection, anti-nuke) | Optional | Waiting for upload |
-| `leaderboard` | `md_trophy` | [`png/trophy.png`](png/trophy.png) | Leaderboards, winners and achievements. | 🏆 in 6 places (leaderboards, quests) | Optional | Waiting for upload |
+### Navigation and controls
 
-### Categories
+- **first**: Go to the first page.
+- **previous**: Go back a page.
+- **next**: Go forward a page; also a pointer in lists.
+- **last**: Go to the last page.
+- **add**: Add something: a member to a ticket, a song to the queue, a row to a list.
+- **remove**: Remove or delete something. Not an error: an action the reader chose.
+- **lock**: Locked: a locked channel or ticket, or a Lock button.
+- **unlock**: Unlocked: an Unlock button, or a channel opened again.
 
-| Semantic key | Discord name | File | Purpose | Source references | Need | Upload status |
-| --- | --- | --- | --- | --- | --- | --- |
-| `CATEGORIES.community` | `md_cat_community` | [`png/category_community.png`](png/category_community.png) | The Community category in /help and the dashboard's command list. | src/config/categories.ts (community)<br>categoryEmoji() in src/lib/info/helpPages.util.ts | Essential | Waiting for upload |
-| `CATEGORIES.economy` | `md_cat_economy` | [`png/category_economy.png`](png/category_economy.png) | The Economy category. | src/config/categories.ts (economy)<br>💰 in 12 places | Essential | Waiting for upload |
-| `CATEGORIES.fun` | `md_cat_fun` | [`png/category_fun.png`](png/category_fun.png) | The Fun category. | src/config/categories.ts (fun) | Essential | Waiting for upload |
-| `CATEGORIES.games` | `md_cat_games` | [`png/category_games.png`](png/category_games.png) | The Games category. | src/config/categories.ts (games)<br>🎯 today | Essential | Waiting for upload |
-| `CATEGORIES.info` | `md_cat_info` | [`png/category_info.png`](png/category_info.png) | The Info category, help and docs. | src/config/categories.ts (info)<br>📚 in 4 places | Essential | Waiting for upload |
-| `CATEGORIES.levelling` | `md_cat_levelling` | [`png/category_levelling.png`](png/category_levelling.png) | The Levelling category, ranks and level-ups. | src/config/categories.ts (levelling)<br>📈 in 3 places | Essential | Waiting for upload |
-| `theme.emoji.moderation`<br>`CATEGORIES.moderation` | `md_moderation` | [`png/moderation.png`](png/moderation.png) | Moderation: the category, case posts and every sanction's embed. One shield for both. | src/config/theme.ts (emoji.moderation)<br>src/config/categories.ts (moderation)<br>9 uses of theme.emoji.moderation<br>🛡️ in 24 places | Essential | Waiting for upload |
-| `CATEGORIES.music` | `md_cat_music` | [`png/category_music.png`](png/category_music.png) | The Music category and the player. | src/config/categories.ts (music)<br>🎵 in 6 places | Essential | Waiting for upload |
-| `CATEGORIES.settings` | `md_cat_settings` | [`png/category_settings.png`](png/category_settings.png) | The Settings category and every settings panel. | src/config/categories.ts (settings)<br>⚙️ in 4 places | Essential | Waiting for upload |
-| `CATEGORIES.tickets` | `md_cat_tickets` | [`png/category_tickets.png`](png/category_tickets.png) | The Tickets category and ticket panels. | src/config/categories.ts (tickets)<br>🎫 in 5 places | Essential | Waiting for upload |
-| `CATEGORIES.giveaway` | `md_cat_giveaway` | [`png/category_giveaway.png`](png/category_giveaway.png) | The Giveaways category and giveaway posts. | src/config/categories.ts (giveaway)<br>🎁 today | Essential | Waiting for upload |
-| `CATEGORIES.developer` | `md_cat_feedback` | [`png/category_feedback.png`](png/category_feedback.png) | The Feedback category: /bug-report and /suggest. | src/config/categories.ts (developer, labelled Feedback)<br>💬 in 6 places | Essential | Waiting for upload |
-| `CATEGORIES.owner` | `md_cat_owner` | [`png/category_owner.png`](png/category_owner.png) | The Owner category, seen only by the bot's owners. | src/config/categories.ts (owner)<br>👑 in 2 places | Essential | Waiting for upload |
+### Mangdroid and Mesos
 
-## Emoji ID handoff
+- **mangdroid**: The bot itself: greetings, /bot info, the inviter greeting and the footer of the bot's own posts.
+- **meso**: The currency, Mesos: beside every balance, price, reward and payout.
+- **wallet**: The wallet: Mesos in hand, which /rob can take.
+- **bank**: The bank: Mesos kept safe from /rob.
+- **level_up**: A level gained, and the Levelling category.
 
-Fill in the last column after uploading. `<:md_success:123…>` is the form the bot will use, built from the name and
-the ID, so only the ID is needed here. Leave a row blank for an icon you decide not to upload.
+### Features
 
-| Discord name | File | Replaces | Emoji ID |
-| --- | --- | --- | --- |
-| `md_success` | `png/success.png` | `theme.emoji.success` |  |
-| `md_error` | `png/error.png` | `theme.emoji.error` |  |
-| `md_warning` | `png/warning.png` | `theme.emoji.warning` |  |
-| `md_info` | `png/info.png` | `theme.emoji.info` |  |
-| `md_tick` | `png/tick.png` | `theme.emoji.tick` |  |
-| `md_arrow` | `png/arrow.png` | `theme.emoji.arrow` |  |
-| `md_first` | `png/first.png` | `theme.emoji.first` |  |
-| `md_previous` | `png/previous.png` | `theme.emoji.previous` |  |
-| `md_next` | `png/next.png` | `theme.emoji.next` |  |
-| `md_last` | `png/last.png` | `theme.emoji.last` |  |
-| `md_maintenance` | `png/maintenance.png` | `theme.emoji.maintenance` |  |
-| `md_lock` | `png/lock.png` | `ticket lockEmoji`, `channel lock` |  |
-| `md_unlock` | `png/unlock.png` | `theme.emoji.verify`, `ticket unlockEmoji` |  |
-| `md_claim` | `png/claim.png` | `ticket claimEmoji` |  |
-| `md_close` | `png/close.png` | `ticket closeEmoji` |  |
-| `md_add` | `png/add.png` | `manageEmoji`, `add` |  |
-| `md_remove` | `png/remove.png` | `delete` |  |
-| `md_refresh` | `png/refresh.png` | `refresh` |  |
-| `md_search` | `png/search.png` | `search` |  |
-| `md_clock` | `png/clock.png` | `time` |  |
-| `md_online` | `png/online.png` | `status online` |  |
-| `md_idle` | `png/idle.png` | `status idle` |  |
-| `md_offline` | `png/offline.png` | `status offline` |  |
-| `md_mango` | `png/mango.png` | `theme.emoji.confetti` |  |
-| `md_mangdroid` | `png/mangdroid.png` | `brand` |  |
-| `md_celebrate` | `png/celebrate.png` | `celebrate` |  |
-| `md_coin` | `png/coin.png` | `theme.emoji.coin` |  |
-| `md_bank` | `png/bank.png` | `theme.emoji.bank` |  |
-| `md_wallet` | `png/wallet.png` | `theme.emoji.wallet` |  |
-| `md_audit_log` | `png/audit_log.png` | `theme.emoji.auditLog` |  |
-| `md_counting` | `png/counting.png` | `theme.emoji.counting` |  |
-| `md_verified` | `png/verified.png` | `verified` |  |
-| `md_star` | `png/star.png` | `starboard` |  |
-| `md_mail` | `png/mail.png` | `mod mail` |  |
-| `md_bell` | `png/bell.png` | `notifications` |  |
-| `md_megaphone` | `png/megaphone.png` | `announce` |  |
-| `md_alert` | `png/alert.png` | `raid alert` |  |
-| `md_trophy` | `png/trophy.png` | `leaderboard` |  |
-| `md_cat_community` | `png/category_community.png` | `CATEGORIES.community` |  |
-| `md_cat_economy` | `png/category_economy.png` | `CATEGORIES.economy` |  |
-| `md_cat_fun` | `png/category_fun.png` | `CATEGORIES.fun` |  |
-| `md_cat_games` | `png/category_games.png` | `CATEGORIES.games` |  |
-| `md_cat_info` | `png/category_info.png` | `CATEGORIES.info` |  |
-| `md_cat_levelling` | `png/category_levelling.png` | `CATEGORIES.levelling` |  |
-| `md_moderation` | `png/moderation.png` | `theme.emoji.moderation`, `CATEGORIES.moderation` |  |
-| `md_cat_music` | `png/category_music.png` | `CATEGORIES.music` |  |
-| `md_cat_settings` | `png/category_settings.png` | `CATEGORIES.settings` |  |
-| `md_cat_tickets` | `png/category_tickets.png` | `CATEGORIES.tickets` |  |
-| `md_cat_giveaway` | `png/category_giveaway.png` | `CATEGORIES.giveaway` |  |
-| `md_cat_feedback` | `png/category_feedback.png` | `CATEGORIES.developer` |  |
-| `md_cat_owner` | `png/category_owner.png` | `CATEGORIES.owner` |  |
+- **audit_log**: The audit log, cases and change records.
+- **verified**: Verification: the Verify button and its panel.
+- **star**: The starboard, favourites and highlights.
+- **mail**: Mod mail, appeals and direct messages.
+- **trophy**: Leaderboards, winners and achievements.
+- **clock**: Time: reminders, scheduled posts and cooldowns.
 
-## Changing an icon
+### Command categories
 
-The icons are drawn in code, so a change is an edit and a rebuild rather than a hand edit of a PNG:
+- **category_community**: The Community category.
+- **category_economy**: The Economy category: a bag of Mesos.
+- **category_fun**: The Fun category.
+- **category_games**: The Games category.
+- **category_info**: The Info category.
+- **shield**: Moderation: warnings, cases, bans, raid protection and the Moderation category.
+- **category_music**: The Music category and the player.
+- **category_settings**: The Settings category and settings panels.
+- **category_tickets**: The Tickets category and ticket panels.
+- **category_giveaway**: The Giveaways category.
+- **category_feedback**: The Feedback category: /bug-report and /suggest.
+- **category_owner**: The Owner category and owner-only notices.
 
-1. Change its entry in `tools/icons.mjs` (the shared rules, tones and outline live in `tools/draw.mjs`).
-2. From the repository root, run `npm i --no-save @resvg/resvg-js`, then `node assets/emojis/tools/build.mjs`. The
-   install changes neither `package.json` nor the lockfile.
-3. That rewrites `svg/`, `png/`, `contact-sheet.png`, `manifest.json` and this README. Re-upload only the files
-   that changed, and keep their IDs.
+### Left as Unicode
 
-This README is generated from `tools/README.template.md`; edit that, not this file.
+These stay as Unicode emoji, because they are content rather than interface, or one-off:
+
+- **Content:** pets, shop items, gathered catches, game moves, trivia answers and music sources.
+- **Music transport buttons:** ⏮️ ⏸️ ▶️ ⏭️ 🔁 ⏹️ 🔀 🔉 🔊, which Discord users already read as player controls.
+- **Status dots:** 🟢 🟡 🔴.
+- **Ticket controls with no icon here:** claim 👋 and close 📪.
+- **One-offs:** 🎭 🚨 📣 🔔 🔍 🔄 💀 ⚖️.
+
+If a custom emoji is ever missing (deleted, or the bot not yet updated), the Unicode it replaced in the table's
+"Replaces" column is the fallback.
+
+## Discord IDs
+
+Upload each file in `png/` under its suggested name. **Application emoji** (Developer Portal → your app → Emojis)
+work in every server the bot is in, which suits a multi-server bot. Fill the ID column here and send the IDs on;
+wiring them into `src/config/theme.ts`, `src/config/categories.ts` and `src/config/strings.ts` is a separate change.
+
+| Key | Discord name | File | Replaces | Discord ID |
+| --- | --- | --- | --- | --- |
+| `success` | `md_success` | `png/success.png` | `theme.emoji.success`, `theme.emoji.tick`, `theme.emoji.counting` | |
+| `error` | `md_error` | `png/error.png` | `theme.emoji.error` | |
+| `warning` | `md_warning` | `png/warning.png` | `theme.emoji.warning` | |
+| `info` | `md_info` | `png/info.png` | `theme.emoji.info` | |
+| `maintenance` | `md_maintenance` | `png/maintenance.png` | `theme.emoji.maintenance` | |
+| `first` | `md_first` | `png/first.png` | `theme.emoji.first` | |
+| `previous` | `md_previous` | `png/previous.png` | `theme.emoji.previous` | |
+| `next` | `md_next` | `png/next.png` | `theme.emoji.next`, `theme.emoji.arrow` | |
+| `last` | `md_last` | `png/last.png` | `theme.emoji.last` | |
+| `add` | `md_add` | `png/add.png` | `strings.tickets.manageEmoji` | |
+| `remove` | `md_remove` | `png/remove.png` | — | |
+| `lock` | `md_lock` | `png/lock.png` | `strings.tickets.lockEmoji` | |
+| `unlock` | `md_unlock` | `png/unlock.png` | `strings.tickets.unlockEmoji` | |
+| `mangdroid` | `md_mangdroid` | `png/mangdroid.png` | — | |
+| `meso` | `md_meso` | `png/meso.png` | `theme.emoji.coin` | |
+| `wallet` | `md_wallet` | `png/wallet.png` | `theme.emoji.wallet` | |
+| `bank` | `md_bank` | `png/bank.png` | `theme.emoji.bank` | |
+| `level_up` | `md_level_up` | `png/level_up.png` | `theme.emoji.confetti`, `category: levelling` | |
+| `audit_log` | `md_audit_log` | `png/audit_log.png` | `theme.emoji.auditLog` | |
+| `verified` | `md_verified` | `png/verified.png` | `theme.emoji.verify` | |
+| `star` | `md_star` | `png/star.png` | — | |
+| `mail` | `md_mail` | `png/mail.png` | — | |
+| `trophy` | `md_trophy` | `png/trophy.png` | — | |
+| `clock` | `md_clock` | `png/clock.png` | — | |
+| `category_community` | `md_cat_community` | `png/category_community.png` | `category: community` | |
+| `category_economy` | `md_cat_economy` | `png/category_economy.png` | `category: economy` | |
+| `category_fun` | `md_cat_fun` | `png/category_fun.png` | `category: fun` | |
+| `category_games` | `md_cat_games` | `png/category_games.png` | `category: games` | |
+| `category_info` | `md_cat_info` | `png/category_info.png` | `category: info` | |
+| `shield` | `md_shield` | `png/shield.png` | `theme.emoji.moderation`, `category: moderation` | |
+| `category_music` | `md_cat_music` | `png/category_music.png` | `category: music` | |
+| `category_settings` | `md_cat_settings` | `png/category_settings.png` | `category: settings` | |
+| `category_tickets` | `md_cat_tickets` | `png/category_tickets.png` | `category: tickets` | |
+| `category_giveaway` | `md_cat_giveaway` | `png/category_giveaway.png` | `category: giveaway` | |
+| `category_feedback` | `md_cat_feedback` | `png/category_feedback.png` | `category: developer (Feedback)` | |
+| `category_owner` | `md_cat_owner` | `png/category_owner.png` | `category: owner` | |
+
+## Rebuilding
+
+```bash
+npm i --no-save @resvg/resvg-js
+node assets/emojis/tools/build.mjs
+```
+
+`tools/kit.mjs` holds the rules: outline, palette and shape helpers. `tools/icons.mjs` holds each icon. The build
+rewrites `svg/`, `png/`, the three sheets, the manifest and this README. It uses DejaVu Sans for the labels on the
+contact sheet only.
