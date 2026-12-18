@@ -15,7 +15,7 @@ Nothing in the bot uses these yet. No production code, Discord ID or dependency 
 
 ## Style
 
-**A badge and a glyph.** Every icon is the same squircle badge, a superellipse 122 px across, with transparent
+**A badge and a glyph.** Every icon is the same squircle badge, a superellipse (exponent 4.2) 122 px across, with transparent
 corners outside it. On the badge sits one white glyph. Details such as a tick, eyes, a keyhole or a leaf are cut
 out of the glyph, so the badge colour shows through. Each icon is exactly two colours.
 
@@ -29,27 +29,28 @@ badge. Lines and cuts keep round caps and joins.
 
 | Badge | Hex | Used for |
 | --- | --- | --- |
-| Slate | `#4E5058` | Navigation and UI: pages, lock, maintenance, audit log, clock, Settings |
-| Green | `#2F9E5E` | Success, add, Community |
-| Red | `#D9453F` | Error, remove |
-| Gold | `#DDA00C` | Warning, star, trophy, Owner |
-| Amber | `#E0870B` | Mesos, wallet, Economy |
-| Orange | `#EE860E` | Mangdroid itself |
-| Blue | `#3B82D6` | Info, bank, mail, the Info category |
-| Indigo | `#5A62C4` | Moderation |
-| Purple | `#7C5CD6` | Level up, Fun, Games |
-| Pink | `#D9488A` | Music, Giveaways |
-| Teal | `#1E9E91` | Verification, Tickets, Feedback |
+| Slate | `#4A4C57` | Navigation and UI: pages, lock, maintenance, audit log, clock, Settings |
+| Green | `#24A85C` | Success, add, Community |
+| Red | `#E73A3C` | Error, remove |
+| Gold | `#ECAC08` | Warning, star, trophy, Owner |
+| Orange | `#EB880B` | Mangdroid, Mesos, wallet, Economy |
+| Blue | `#3880E0` | Info, bank, mail, the Info category |
+| Indigo | `#535CD3` | Moderation |
+| Purple | `#8253DB` | Level up, Fun, Games |
+| Pink | `#E83F8C` | Music, Giveaways |
+| Teal | `#17A79B` | Verification, Tickets, Feedback |
+
+The shapes and colours follow the reference sheet Alber supplied (6 × 6, on 18 December 2026).
 
 Categories that share a colour have clearly different glyphs, so no icon relies on colour alone.
 
 **Export.** 128 × 128 RGBA PNG, rendered from the SVG by resvg. The cut-outs are SVG masks, so the sources stay
-editable. Every file is under 4 KB, far below Discord's 256 KB emoji limit.
+editable. Every file is under 5 KB, far below Discord's 256 KB emoji limit.
 
 ## Mesos
 
-The currency is a **Meso** (plural **Mesos**). `meso.png` is a coin with a ring and a mango leaf cut out of it, on the amber badge: no letter, no number. The
-same leaf is cut into the Economy category's bag, and the wallet and Economy share the amber badge. The bank stays
+The currency is a **Meso** (plural **Mesos**). `meso.png` is a coin with a ring and a mango leaf cut out of it, on the orange badge: no letter, no number. The
+same leaf is cut into the Economy category's bag, and the wallet and Economy share the orange badge. The bank stays
 its own colour and shape, so the coin is not repeated everywhere.
 
 ### Where the bot says "coins" today (follow-up, not done here)

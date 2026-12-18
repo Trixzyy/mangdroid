@@ -2,22 +2,21 @@
 // No outlines, gradients or shadows. Glyphs are drawn on the 128 px grid and shrunk to sit with ~22% padding.
 export const GLYPH = "#FFFFFF";
 export const BADGE = {
-	slate: "#4E5058", // navigation and UI
-	green: "#2F9E5E", // success, add, community
-	red: "#D9453F", // error, remove
-	gold: "#DDA00C", // warning, highlights, winners
-	amber: "#E0870B", // Mesos and the economy
-	orange: "#EE860E", // the bot itself
-	blue: "#3B82D6",
-	indigo: "#5A62C4",
-	purple: "#7C5CD6",
-	pink: "#D9488A",
-	teal: "#1E9E91",
+	slate: "#4A4C57", // navigation and UI
+	green: "#24A85C", // success, add, community
+	red: "#E73A3C", // error, remove
+	gold: "#ECAC08", // warning, highlights, winners
+	orange: "#EB880B", // the bot itself
+	blue: "#3880E0",
+	indigo: "#535CD3",
+	purple: "#8253DB",
+	pink: "#E83F8C",
+	teal: "#17A79B",
 };
 const SCALE = 0.7;
 
 export const SQUIRCLE = (() => {
-	const n = 5, r = 61, points = [];
+	const n = 4.2, r = 61, points = [];
 	for (let i = 0; i < 360; i += 3) {
 		const t = (i * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
 		const x = 64 + r * Math.sign(c) * Math.abs(c) ** (2 / n), y = 64 + r * Math.sign(s) * Math.abs(s) ** (2 / n);
