@@ -1,0 +1,868 @@
+[
+	{
+		"key": [
+			"theme.emoji.success"
+		],
+		"discordName": "md_success",
+		"file": "png/success.png",
+		"source": "svg/success.svg",
+		"group": "core",
+		"purpose": "A command or action worked.",
+		"references": [
+			"src/config/theme.ts (emoji.success)",
+			"6 uses of theme.emoji.success",
+			"✅ in 22 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.error"
+		],
+		"discordName": "md_error",
+		"file": "png/error.png",
+		"source": "svg/error.svg",
+		"group": "core",
+		"purpose": "A command failed or was refused.",
+		"references": [
+			"src/config/theme.ts (emoji.error)",
+			"5 uses of theme.emoji.error",
+			"❌ in 7 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.warning"
+		],
+		"discordName": "md_warning",
+		"file": "png/warning.png",
+		"source": "svg/warning.svg",
+		"group": "core",
+		"purpose": "Something needs attention but nothing failed.",
+		"references": [
+			"src/config/theme.ts (emoji.warning)",
+			"4 uses of theme.emoji.warning",
+			"⚠️ in 37 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.info"
+		],
+		"discordName": "md_info",
+		"file": "png/info.png",
+		"source": "svg/info.svg",
+		"group": "core",
+		"purpose": "A neutral note or explanation.",
+		"references": [
+			"src/config/theme.ts (emoji.info)",
+			"ℹ️ in help and notices"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.tick"
+		],
+		"discordName": "md_tick",
+		"file": "png/tick.png",
+		"source": "svg/tick.svg",
+		"group": "core",
+		"purpose": "A plain tick beside a confirmed choice or a done item in a list.",
+		"references": [
+			"src/config/theme.ts (emoji.tick)",
+			"✓ in lists"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.arrow"
+		],
+		"discordName": "md_arrow",
+		"file": "png/arrow.png",
+		"source": "svg/arrow.svg",
+		"group": "core",
+		"purpose": "Points at a result, a next step or a field.",
+		"references": [
+			"src/config/theme.ts (emoji.arrow)",
+			"➜ in 3 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.first"
+		],
+		"discordName": "md_first",
+		"file": "png/first.png",
+		"source": "svg/first.svg",
+		"group": "core",
+		"purpose": "Go to the first page.",
+		"references": [
+			"src/config/theme.ts (emoji.first)",
+			"src/lib/discord pagination"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.previous"
+		],
+		"discordName": "md_previous",
+		"file": "png/previous.png",
+		"source": "svg/previous.svg",
+		"group": "core",
+		"purpose": "Go back one page.",
+		"references": [
+			"src/config/theme.ts (emoji.previous)",
+			"⬅️ and ⏮️ on paged panels"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.next"
+		],
+		"discordName": "md_next",
+		"file": "png/next.png",
+		"source": "svg/next.svg",
+		"group": "core",
+		"purpose": "Go forward one page.",
+		"references": [
+			"src/config/theme.ts (emoji.next)",
+			"➡️ and ⏭️ on paged panels"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.last"
+		],
+		"discordName": "md_last",
+		"file": "png/last.png",
+		"source": "svg/last.svg",
+		"group": "core",
+		"purpose": "Go to the last page.",
+		"references": [
+			"src/config/theme.ts (emoji.last)",
+			"src/lib/discord pagination"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.maintenance"
+		],
+		"discordName": "md_maintenance",
+		"file": "png/maintenance.png",
+		"source": "svg/maintenance.svg",
+		"group": "core",
+		"purpose": "A command switched off bot-wide, or the bot under maintenance.",
+		"references": [
+			"src/config/theme.ts (emoji.maintenance)",
+			"checkSwitchedOff in src/core/checks.ts"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"ticket lockEmoji",
+			"channel lock"
+		],
+		"discordName": "md_lock",
+		"file": "png/lock.png",
+		"source": "svg/lock.svg",
+		"group": "core",
+		"purpose": "Locked: a ticket, a channel or a setting nobody can change.",
+		"references": [
+			"src/config/strings.ts (tickets.lockEmoji)",
+			"🔒 in 9 places (channel tools, tickets)"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.verify",
+			"ticket unlockEmoji"
+		],
+		"discordName": "md_unlock",
+		"file": "png/unlock.png",
+		"source": "svg/unlock.svg",
+		"group": "core",
+		"purpose": "Unlocked or let in: verification, reopening a ticket or channel.",
+		"references": [
+			"src/config/theme.ts (emoji.verify)",
+			"src/config/strings.ts (tickets.unlockEmoji)",
+			"🔓 in 2 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"ticket claimEmoji"
+		],
+		"discordName": "md_claim",
+		"file": "png/claim.png",
+		"source": "svg/claim.svg",
+		"group": "core",
+		"purpose": "A staff member takes a ticket.",
+		"references": [
+			"src/config/strings.ts (tickets.claimEmoji)",
+			"👋 in 5 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"ticket closeEmoji"
+		],
+		"discordName": "md_close",
+		"file": "png/close.png",
+		"source": "svg/close.svg",
+		"group": "core",
+		"purpose": "Close and archive a ticket or a conversation.",
+		"references": [
+			"src/config/strings.ts (tickets.closeEmoji)",
+			"📪 on ticket panels",
+			"mod mail close"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"manageEmoji",
+			"add"
+		],
+		"discordName": "md_add",
+		"file": "png/add.png",
+		"source": "svg/add.svg",
+		"group": "core",
+		"purpose": "Add something: a member to a ticket, a song to the queue, a row to a list.",
+		"references": [
+			"src/config/strings.ts (tickets.manageEmoji)",
+			"➕ in 5 places (music, tickets)"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"delete"
+		],
+		"discordName": "md_remove",
+		"file": "png/remove.png",
+		"source": "svg/remove.svg",
+		"group": "core",
+		"purpose": "Delete or remove something.",
+		"references": [
+			"🗑️ in 2 places (scheduled messages, notices)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"refresh"
+		],
+		"discordName": "md_refresh",
+		"file": "png/refresh.png",
+		"source": "svg/refresh.svg",
+		"group": "core",
+		"purpose": "Reload a panel with fresh figures.",
+		"references": [
+			"🔄 in 2 places (music panel Refresh, owner panels)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"search"
+		],
+		"discordName": "md_search",
+		"file": "png/search.png",
+		"source": "svg/search.svg",
+		"group": "core",
+		"purpose": "Look something up: help, members, songs.",
+		"references": [
+			"🔍 in 2 places (/ask, search panels)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"time"
+		],
+		"discordName": "md_clock",
+		"file": "png/clock.png",
+		"source": "svg/clock.svg",
+		"group": "core",
+		"purpose": "Times and waits: reminders, cooldowns, schedules.",
+		"references": [
+			"⏰ in 7 places (reminders, scheduled messages, cooldowns)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"status online"
+		],
+		"discordName": "md_online",
+		"file": "png/online.png",
+		"source": "svg/online.svg",
+		"group": "core",
+		"purpose": "On, healthy, running.",
+		"references": [
+			"🟢 in 8 places (/bot status, health and setup panels)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"status idle"
+		],
+		"discordName": "md_idle",
+		"file": "png/idle.png",
+		"source": "svg/idle.svg",
+		"group": "core",
+		"purpose": "Degraded, waiting or paused.",
+		"references": [
+			"🟡 in 4 places (status and health panels)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"status offline"
+		],
+		"discordName": "md_offline",
+		"file": "png/offline.png",
+		"source": "svg/offline.svg",
+		"group": "core",
+		"purpose": "Off, down or not set up.",
+		"references": [
+			"🔴 in 7 places (status and health panels)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.confetti"
+		],
+		"discordName": "md_mango",
+		"file": "png/mango.png",
+		"source": "svg/mango.svg",
+		"group": "brand",
+		"purpose": "The brand mark: a mango. Footers, greetings and celebrations.",
+		"references": [
+			"src/config/theme.ts (emoji.confetti, today <:mango:…>)"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"brand"
+		],
+		"discordName": "md_mangdroid",
+		"file": "png/mangdroid.png",
+		"source": "svg/mangdroid.svg",
+		"group": "brand",
+		"purpose": "The mascot: a mango with a visor. The bot introducing itself, /bot info, the about page.",
+		"references": [
+			"src/commands/info (bot info)",
+			"inviterGreeting in src/lib/bot"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"celebrate"
+		],
+		"discordName": "md_celebrate",
+		"file": "png/celebrate.png",
+		"source": "svg/celebrate.svg",
+		"group": "brand",
+		"purpose": "Wins and milestones: a giveaway winner, a level-up, an accepted idea.",
+		"references": [
+			"🎉 in 5 places (giveaways, level-ups, quests)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.coin"
+		],
+		"discordName": "md_coin",
+		"file": "png/coin.png",
+		"source": "svg/coin.svg",
+		"group": "brand",
+		"purpose": "The server's currency.",
+		"references": [
+			"src/config/theme.ts (emoji.coin)",
+			"🪙 across the economy"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.bank"
+		],
+		"discordName": "md_bank",
+		"file": "png/bank.png",
+		"source": "svg/bank.svg",
+		"group": "brand",
+		"purpose": "The bank: deposits, withdrawals, the bank balance.",
+		"references": [
+			"src/config/theme.ts (emoji.bank)",
+			"5 uses of theme.emoji.bank"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.wallet"
+		],
+		"discordName": "md_wallet",
+		"file": "png/wallet.png",
+		"source": "svg/wallet.svg",
+		"group": "brand",
+		"purpose": "The wallet: money in hand.",
+		"references": [
+			"src/config/theme.ts (emoji.wallet)",
+			"5 uses of theme.emoji.wallet"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.auditLog"
+		],
+		"discordName": "md_audit_log",
+		"file": "png/audit_log.png",
+		"source": "svg/audit_log.svg",
+		"group": "brand",
+		"purpose": "Audit logs, cases and the changes record.",
+		"references": [
+			"src/config/theme.ts (emoji.auditLog)",
+			"📋 in 4 places",
+			"📜 in 4 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.counting"
+		],
+		"discordName": "md_counting",
+		"file": "png/counting.png",
+		"source": "svg/counting.svg",
+		"group": "brand",
+		"purpose": "The counting game.",
+		"references": [
+			"src/config/theme.ts (emoji.counting)",
+			"🔢 in 2 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"verified"
+		],
+		"discordName": "md_verified",
+		"file": "png/verified.png",
+		"source": "svg/verified.svg",
+		"group": "brand",
+		"purpose": "Verification passed, or a trusted setting. Distinct from a plain success.",
+		"references": [
+			"/verify panel (today theme.emoji.verify)",
+			"src/lib/settings verification"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"starboard"
+		],
+		"discordName": "md_star",
+		"file": "png/star.png",
+		"source": "svg/star.svg",
+		"group": "brand",
+		"purpose": "The starboard, featured items and favourites.",
+		"references": [
+			"⭐ in 20 places (starboard, quests, shop)",
+			"src/lib/starboard/starboard.constants.ts"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"mod mail"
+		],
+		"discordName": "md_mail",
+		"file": "png/mail.png",
+		"source": "svg/mail.svg",
+		"group": "brand",
+		"purpose": "Mod mail, direct messages and the inbox.",
+		"references": [
+			"📬 in 11 places",
+			"📨 in 5 places (mod mail, appeals, DM log)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"notifications"
+		],
+		"discordName": "md_bell",
+		"file": "png/bell.png",
+		"source": "svg/bell.svg",
+		"group": "brand",
+		"purpose": "The owners' notifications and reminders that ping.",
+		"references": [
+			"🔔 on /bot-notifications",
+			"src/lib/notices"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"announce"
+		],
+		"discordName": "md_megaphone",
+		"file": "png/megaphone.png",
+		"source": "svg/megaphone.svg",
+		"group": "brand",
+		"purpose": "Announcements and posts the bot makes for staff.",
+		"references": [
+			"📣 in 5 places (/announce, scheduled messages)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"raid alert"
+		],
+		"discordName": "md_alert",
+		"file": "png/alert.png",
+		"source": "svg/alert.svg",
+		"group": "brand",
+		"purpose": "Raid alerts, anti-nuke and anything urgent.",
+		"references": [
+			"🚨 in 7 places (raid protection, anti-nuke)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"leaderboard"
+		],
+		"discordName": "md_trophy",
+		"file": "png/trophy.png",
+		"source": "svg/trophy.svg",
+		"group": "brand",
+		"purpose": "Leaderboards, winners and achievements.",
+		"references": [
+			"🏆 in 6 places (leaderboards, quests)"
+		],
+		"essential": false,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.community"
+		],
+		"discordName": "md_cat_community",
+		"file": "png/category_community.png",
+		"source": "svg/category_community.svg",
+		"group": "category",
+		"purpose": "The Community category in /help and the dashboard's command list.",
+		"references": [
+			"src/config/categories.ts (community)",
+			"categoryEmoji() in src/lib/info/helpPages.util.ts"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.economy"
+		],
+		"discordName": "md_cat_economy",
+		"file": "png/category_economy.png",
+		"source": "svg/category_economy.svg",
+		"group": "category",
+		"purpose": "The Economy category.",
+		"references": [
+			"src/config/categories.ts (economy)",
+			"💰 in 12 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.fun"
+		],
+		"discordName": "md_cat_fun",
+		"file": "png/category_fun.png",
+		"source": "svg/category_fun.svg",
+		"group": "category",
+		"purpose": "The Fun category.",
+		"references": [
+			"src/config/categories.ts (fun)"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.games"
+		],
+		"discordName": "md_cat_games",
+		"file": "png/category_games.png",
+		"source": "svg/category_games.svg",
+		"group": "category",
+		"purpose": "The Games category.",
+		"references": [
+			"src/config/categories.ts (games)",
+			"🎯 today"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.info"
+		],
+		"discordName": "md_cat_info",
+		"file": "png/category_info.png",
+		"source": "svg/category_info.svg",
+		"group": "category",
+		"purpose": "The Info category, help and docs.",
+		"references": [
+			"src/config/categories.ts (info)",
+			"📚 in 4 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.levelling"
+		],
+		"discordName": "md_cat_levelling",
+		"file": "png/category_levelling.png",
+		"source": "svg/category_levelling.svg",
+		"group": "category",
+		"purpose": "The Levelling category, ranks and level-ups.",
+		"references": [
+			"src/config/categories.ts (levelling)",
+			"📈 in 3 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"theme.emoji.moderation",
+			"CATEGORIES.moderation"
+		],
+		"discordName": "md_moderation",
+		"file": "png/moderation.png",
+		"source": "svg/moderation.svg",
+		"group": "category",
+		"purpose": "Moderation: the category, case posts and every sanction's embed. One shield for both.",
+		"references": [
+			"src/config/theme.ts (emoji.moderation)",
+			"src/config/categories.ts (moderation)",
+			"9 uses of theme.emoji.moderation",
+			"🛡️ in 24 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.music"
+		],
+		"discordName": "md_cat_music",
+		"file": "png/category_music.png",
+		"source": "svg/category_music.svg",
+		"group": "category",
+		"purpose": "The Music category and the player.",
+		"references": [
+			"src/config/categories.ts (music)",
+			"🎵 in 6 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.settings"
+		],
+		"discordName": "md_cat_settings",
+		"file": "png/category_settings.png",
+		"source": "svg/category_settings.svg",
+		"group": "category",
+		"purpose": "The Settings category and every settings panel.",
+		"references": [
+			"src/config/categories.ts (settings)",
+			"⚙️ in 4 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.tickets"
+		],
+		"discordName": "md_cat_tickets",
+		"file": "png/category_tickets.png",
+		"source": "svg/category_tickets.svg",
+		"group": "category",
+		"purpose": "The Tickets category and ticket panels.",
+		"references": [
+			"src/config/categories.ts (tickets)",
+			"🎫 in 5 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.giveaway"
+		],
+		"discordName": "md_cat_giveaway",
+		"file": "png/category_giveaway.png",
+		"source": "svg/category_giveaway.svg",
+		"group": "category",
+		"purpose": "The Giveaways category and giveaway posts.",
+		"references": [
+			"src/config/categories.ts (giveaway)",
+			"🎁 today"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.developer"
+		],
+		"discordName": "md_cat_feedback",
+		"file": "png/category_feedback.png",
+		"source": "svg/category_feedback.svg",
+		"group": "category",
+		"purpose": "The Feedback category: /bug-report and /suggest.",
+		"references": [
+			"src/config/categories.ts (developer, labelled Feedback)",
+			"💬 in 6 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	},
+	{
+		"key": [
+			"CATEGORIES.owner"
+		],
+		"discordName": "md_cat_owner",
+		"file": "png/category_owner.png",
+		"source": "svg/category_owner.svg",
+		"group": "category",
+		"purpose": "The Owner category, seen only by the bot's owners.",
+		"references": [
+			"src/config/categories.ts (owner)",
+			"👑 in 2 places"
+		],
+		"essential": true,
+		"uploadStatus": "waiting for upload",
+		"discordId": null
+	}
+]
