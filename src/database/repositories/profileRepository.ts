@@ -1,3 +1,4 @@
+import { type Types } from "mongoose";
 import { DmLog } from "@database/models/moderation.schema";
 import { Profile, type UserProfile } from "@database/models/profile.schema";
 
@@ -43,11 +44,43 @@ export async function logDirectMessage(entry: {
 	).exec();
 }
 
+export interface ShownDirectMessage {
+	authorId: string;
+	content: string;
+	attachmentUrls: string[];
+	createdAt: Date;
+}
+
+/** A record as stored: an older version wrote `timestamp` rather than `createdAt`, and may have left out the rest. */
+export interface DirectMessageRecord extends Partial<Omit<ShownDirectMessage, "authorId">> {
+	_id: Types.ObjectId;
+	authorId: string;
+	timestamp?: unknown;
+}
+
+/** Every read goes through this, so a record an older version wrote reads like one written now. */
+export function shownDirectMessage(record: DirectMessageRecord): ShownDirectMessage {
+	const sentAt =
+		record.createdAt instanceof Date
+			? record.createdAt
+			: record.timestamp instanceof Date
+				? record.timestamp
+				: record._id.getTimestamp();
+	return {
+		authorId: record.authorId,
+		content: record.content ?? "",
+		attachmentUrls: record.attachmentUrls ?? [],
+		createdAt: sentAt,
+	};
+}
+
 /** The direct message a log post was made from, looked up by the post. */
-export async function findDirectMessage(
-	messageId: string,
-): Promise<{ authorId: string; content: string; attachmentUrls: string[]; createdAt: Date } | null> {
-	return DmLog.findOne({ messageId }, { authorId: 1, content: 1, attachmentUrls: 1, createdAt: 1 })
-		.lean<{ authorId: string; content: string; attachmentUrls: string[]; createdAt: Date }>()
+export async function findDirectMessage(messageId: string): Promise<ShownDirectMessage | null> {
+	const found = await DmLog.findOne(
+		{ messageId },
+		{ authorId: 1, content: 1, attachmentUrls: 1, createdAt: 1, timestamp: 1 },
+	)
+		.lean<DirectMessageRecord>()
 		.exec();
+	return found === null ? null : shownDirectMessage(found);
 }

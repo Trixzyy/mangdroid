@@ -2573,7 +2573,24 @@
 			"serversHint": "I server che l’hanno eseguito di più.",
 			"subcommands": "Sottocomandi",
 			"subcommandsHint": "Quale parte è stata eseguita."
-		}
+		},
+		"hostChecks": "Controlli dell’hosting",
+		"hostChecksHint": "Due cose che un nuovo hosting sbaglia spesso: l’indirizzo a cui torna l’accesso e i caratteri delle schede.",
+		"dashboardAddress": "Indirizzo della dashboard",
+		"addressNotSet": "Non impostato",
+		"addressLocal": "Solo questa macchina apre questo indirizzo, ma il sito ascolta anche le altre. Chi accede da un’altra macchina viene rimandato qui e non riesce: imposta DASHBOARD_BASE_URL sull’indirizzo aperto lì.",
+		"addressHttp": "È http semplice su un indirizzo pubblico. Se il sito è servito in https, come fa quasi ogni hosting, l’accesso fallisce: usa https://.",
+		"cardFontsEmoji": "Emoji sulle schede",
+		"cardFontsCjk": "Cinese, giapponese e coreano sulle schede",
+		"fontSystem": "I caratteri di questo hosting",
+		"fontBundled": "I caratteri del bot",
+		"fontMissing": "Mancano",
+		"fontMissingHint": "Le schede disegnano quadratini dove dovrebbero esserci questi caratteri. Esegui npm run fonts:fallback, oppure installa i caratteri che installa il Dockerfile.",
+		"elsewhereTitle": "Richiesto ad altri indirizzi",
+		"elsewhereHint": "Il sito li ha rifiutati perché non sono DASHBOARD_BASE_URL. Se le persone raggiungono la dashboard da uno di questi, imposta DASHBOARD_BASE_URL su di esso, aggiungilo con /api/auth/callback in fondo come reindirizzamento nel Discord Developer Portal e riavvia il bot.",
+		"elsewhereRow_one": "{{count, number}} richiesta, l’ultima {{time}}",
+		"elsewhereRow_many": "{{count, number}} richieste, l’ultima {{time}}",
+		"elsewhereRow_other": "{{count, number}} richieste, l’ultima {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Torna alla dashboard",

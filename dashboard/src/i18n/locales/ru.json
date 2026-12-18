@@ -2645,7 +2645,25 @@
 			"serversHint": "Серверы, где её запускали чаще всего.",
 			"subcommands": "Подкоманды",
 			"subcommandsHint": "Какую её часть запускали."
-		}
+		},
+		"hostChecks": "Проверки хостинга",
+		"hostChecksHint": "Две вещи, которые на новом хостинге часто настроены неверно: адрес, на который возвращается вход, и шрифты для карточек.",
+		"dashboardAddress": "Адрес панели",
+		"addressNotSet": "Не задан",
+		"addressLocal": "Этот адрес открывается только на этой машине, но сайт принимает подключения и от других. Вход с другой машины вернётся сюда и не удастся: укажите в DASHBOARD_BASE_URL адрес, который открывают там.",
+		"addressHttp": "Это обычный http на публичном адресе. Если сайт отдаётся по https, как почти на любом хостинге, вход не работает: укажите https://.",
+		"cardFontsEmoji": "Эмодзи на карточках",
+		"cardFontsCjk": "Китайский, японский и корейский на карточках",
+		"fontSystem": "Шрифты этого хостинга",
+		"fontBundled": "Собственные шрифты бота",
+		"fontMissing": "Нет",
+		"fontMissingHint": "Карточки рисуют квадратики вместо этих символов. Запустите npm run fonts:fallback или установите шрифты, которые ставит Dockerfile.",
+		"elsewhereTitle": "Запросы по другим адресам",
+		"elsewhereHint": "Сайт отклонил их, потому что это не DASHBOARD_BASE_URL. Если люди открывают панель по одному из них, укажите его в DASHBOARD_BASE_URL, добавьте его с /api/auth/callback на конце как перенаправление в Discord Developer Portal и перезапустите бота.",
+		"elsewhereRow_one": "{{count, number}} запрос, последний {{time}}",
+		"elsewhereRow_few": "{{count, number}} запроса, последний {{time}}",
+		"elsewhereRow_many": "{{count, number}} запросов, последний {{time}}",
+		"elsewhereRow_other": "{{count, number}} запроса, последний {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Вернуться в панель",

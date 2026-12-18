@@ -2573,7 +2573,24 @@
 			"serversHint": "Los servidores que más lo ejecutaron.",
 			"subcommands": "Subcomandos",
 			"subcommandsHint": "Qué parte de él se ejecutó."
-		}
+		},
+		"hostChecks": "Comprobaciones del alojamiento",
+		"hostChecksHint": "Dos cosas que un alojamiento nuevo suele tener mal: la dirección a la que vuelve el inicio de sesión y las fuentes de las tarjetas.",
+		"dashboardAddress": "Dirección del panel",
+		"addressNotSet": "Sin configurar",
+		"addressLocal": "Solo esta máquina abre esta dirección, pero el sitio también escucha a otras. Quien inicie sesión desde otra máquina vuelve aquí y falla: pon en DASHBOARD_BASE_URL la dirección que se abre allí.",
+		"addressHttp": "Esto es http sin cifrar en una dirección pública. Si el sitio se sirve por https, como hace casi cualquier alojamiento, el inicio de sesión falla: usa https://.",
+		"cardFontsEmoji": "Emojis en las tarjetas",
+		"cardFontsCjk": "Chino, japonés y coreano en las tarjetas",
+		"fontSystem": "Las fuentes de este alojamiento",
+		"fontBundled": "Las fuentes propias del bot",
+		"fontMissing": "Faltan",
+		"fontMissingHint": "Las tarjetas dibujan cuadros donde deberían ir estos caracteres. Ejecuta npm run fonts:fallback o instala las fuentes que instala el Dockerfile.",
+		"elsewhereTitle": "Pedido en otras direcciones",
+		"elsewhereHint": "El sitio rechazó estas porque no son DASHBOARD_BASE_URL. Si la gente llega al panel por una de ellas, pon DASHBOARD_BASE_URL en ella, añádela con /api/auth/callback al final como redirección en el Discord Developer Portal y reinicia el bot.",
+		"elsewhereRow_one": "{{count, number}} petición, la última {{time}}",
+		"elsewhereRow_many": "{{count, number}} peticiones, la última {{time}}",
+		"elsewhereRow_other": "{{count, number}} peticiones, la última {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Volver al panel",

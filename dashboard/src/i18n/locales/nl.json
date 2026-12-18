@@ -2501,7 +2501,23 @@
 			"serversHint": "De servers die het het vaakst uitvoerden.",
 			"subcommands": "Subcommando’s",
 			"subcommandsHint": "Welk deel ervan werd uitgevoerd."
-		}
+		},
+		"hostChecks": "Hostingcontroles",
+		"hostChecksHint": "Twee dingen die bij een nieuwe host vaak mis zijn: het adres waar het inloggen naar terugkeert, en lettertypen voor de kaarten.",
+		"dashboardAddress": "Dashboardadres",
+		"addressNotSet": "Niet ingesteld",
+		"addressLocal": "Alleen deze machine opent dit adres, maar de site luistert ook naar andere. Wie vanaf een andere machine inlogt, wordt hierheen teruggestuurd en dat mislukt: zet DASHBOARD_BASE_URL op het adres dat daar wordt geopend.",
+		"addressHttp": "Dit is gewone http op een openbaar adres. Wordt de site via https aangeboden, zoals bij bijna elke host, dan mislukt inloggen: gebruik https://.",
+		"cardFontsEmoji": "Emoji op kaarten",
+		"cardFontsCjk": "Chinees, Japans en Koreaans op kaarten",
+		"fontSystem": "De lettertypen van deze host",
+		"fontBundled": "De eigen lettertypen van de bot",
+		"fontMissing": "Ontbreken",
+		"fontMissingHint": "Kaarten tekenen hokjes waar deze tekens horen. Voer npm run fonts:fallback uit, of installeer de lettertypen die het Dockerfile installeert.",
+		"elsewhereTitle": "Opgevraagd op andere adressen",
+		"elsewhereHint": "De website heeft deze geweigerd, omdat ze niet DASHBOARD_BASE_URL zijn. Bereiken mensen het dashboard via een ervan, zet DASHBOARD_BASE_URL er dan op, voeg het met /api/auth/callback erachter toe als redirect in de Discord Developer Portal en herstart de bot.",
+		"elsewhereRow_one": "{{count, number}} verzoek, laatst {{time}}",
+		"elsewhereRow_other": "{{count, number}} verzoeken, laatst {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Terug naar het dashboard",

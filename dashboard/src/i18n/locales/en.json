@@ -2501,7 +2501,23 @@
 			"serversHint": "The servers that ran it most.",
 			"subcommands": "Subcommands",
 			"subcommandsHint": "Which part of it was run."
-		}
+		},
+		"hostChecks": "Hosting checks",
+		"hostChecksHint": "Two things a new host often gets wrong: the address sign-in comes back to, and fonts for the cards.",
+		"dashboardAddress": "Dashboard address",
+		"addressNotSet": "Not set",
+		"addressLocal": "Only this machine opens this address, but the website listens for others too. Anyone signing in from another machine is sent back here and fails: set DASHBOARD_BASE_URL to the address they open.",
+		"addressHttp": "This is plain http on a public address. If the site is served over https, as nearly every host does, sign-in fails: use https:// instead.",
+		"cardFontsEmoji": "Emoji on cards",
+		"cardFontsCjk": "Chinese, Japanese and Korean on cards",
+		"fontSystem": "This host’s fonts",
+		"fontBundled": "The bot’s own fonts",
+		"fontMissing": "Missing",
+		"fontMissingHint": "Cards draw boxes where these characters should be. Run npm run fonts:fallback, or install the fonts the Dockerfile installs.",
+		"elsewhereTitle": "Asked for at other addresses",
+		"elsewhereHint": "The website refused these, because they are not DASHBOARD_BASE_URL. If people reach the dashboard at one, set DASHBOARD_BASE_URL to it, add it with /api/auth/callback on the end as a redirect in the Discord Developer Portal, and restart the bot.",
+		"elsewhereRow_one": "{{count, number}} request, last {{time}}",
+		"elsewhereRow_other": "{{count, number}} requests, last {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Back to the dashboard",
