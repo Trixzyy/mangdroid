@@ -1,12 +1,12 @@
 import { randomInt } from "node:crypto";
-import { type EmbedBuilder } from "discord.js";
+import { type EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { withGuildTheme } from "@core/theme";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
-import { embed, groupsOf, iconFact, linesOf } from "@lib/discord";
+import { canPostNow, embed, groupsOf, iconFact, linesOf } from "@lib/discord";
 import { discordTime, formatMesos, formatNumber } from "@lib/format";
 
 const DRAWS_PER_RUN = 10;
@@ -86,9 +86,14 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		}
 
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
-		if (channel?.isTextBased() && channel.isSendable()) {
+		if (channel?.isSendable() && canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) {
 			await withGuildTheme(lottery.guildId, async () => {
 				await channel.send({ embeds: [drawEmbed(lottery, winners, sold)] });
+			}).catch((error: unknown) => {
+				client.logger.warn(
+					{ err: toError(error), guildId: lottery.guildId, channelId: lottery.announcementChannelId },
+					"[LOTTERY] Drawn and paid, but the result could not be posted.",
+				);
 			});
 		}
 	}

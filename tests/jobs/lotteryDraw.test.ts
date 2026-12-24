@@ -1,3 +1,4 @@
+import { PermissionsBitField } from "discord.js";
 import { type LotteryRecord } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
@@ -127,6 +128,26 @@ describe("the lottery draw", () => {
 		);
 
 		expect(paid).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([
+		["may no longer be posted in", () => new PermissionsBitField(), () => Promise.resolve({})],
+		[
+			"refuses the message",
+			() => new PermissionsBitField(PermissionsBitField.All),
+			() => Promise.reject(new Error("Discord is having a moment")),
+		],
+	])("draws the next server's lottery after one whose channel %s", async (_what, permissionsFor, answer) => {
+		const channel = createMockChannel({ permissionsFor: jest.fn(permissionsFor), send: jest.fn(answer) as never });
+		const due = lottery([{ userId: "a", tickets: 5 }], 1);
+		claimed.mockReset();
+		claimed
+			.mockResolvedValueOnce(due)
+			.mockResolvedValueOnce({ ...due, guildId: "2" })
+			.mockResolvedValue(null);
+
+		await runLotteryDraws(createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as never));
+		expect(paid.mock.calls.map(([guildId]) => guildId)).toEqual([GUILD_ID, "2"]);
 	});
 
 	it("rolls the pot over when nobody entered, and says when the next draw is", async () => {

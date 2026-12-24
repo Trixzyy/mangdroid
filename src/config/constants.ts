@@ -114,6 +114,14 @@ export const BOUNTIES = {
 	maxVaultLocks: 2,
 } as const;
 
+/** Gear a crew can buy for a heist, once, before it starts. */
+export const HEIST_GEAR = {
+	/** Added to the crew's chance, still inside `PETS.heistChanceCap`. */
+	bonus: 0.03,
+	/** Its price as a share of every stake put together. */
+	potShare: 0.05,
+} as const;
+
 /** The very rare fourth place a scouting trip can turn up, and the pot its owner keeps. */
 export const PLANTATION = {
 	name: "Mango's Plantation",

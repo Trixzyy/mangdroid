@@ -3,7 +3,7 @@ import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { findHeist } from "@database/repositories/heistRepository";
-import { callOffHeist, joinAnswer, joinHeist, playHeist, redrawHeist, HEIST_ID } from "@lib/economy";
+import { buyGear, callOffHeist, joinAnswer, joinHeist, playHeist, redrawHeist, HEIST_ID } from "@lib/economy";
 
 export default defineButton({
 	id: HEIST_ID,
@@ -32,6 +32,13 @@ export default defineButton({
 
 			if (context.action === "start") await playHeist(context.client, guildId);
 			else await callOffHeist(context.client, guildId, "Whoever started it called it off.");
+			return;
+		}
+
+		if (context.action === "gear") {
+			const answer = await buyGear(guildId, interaction.user.id);
+			await interaction.followUp({ content: answer, flags: MessageFlags.Ephemeral });
+			await redrawHeist(context.client, guildId);
 			return;
 		}
 

@@ -7,6 +7,8 @@ export interface HeistView {
 	leaderId: string;
 	stake: number;
 	crew: string[];
+	/** Who bought gear for the crew, if anybody has. */
+	gearBy?: string;
 	startsAt: number;
 }
 
@@ -41,6 +43,8 @@ export interface ShopState {
 	page?: number;
 	/** Opened from the balance panel, which the catalogue then offers a way back to. */
 	from?: "balance";
+	/** What the button said it costs, or sells for, so a price that has changed since is shown and not charged. */
+	price?: number;
 }
 
 /** A role on the shop's Roles tab, as one member sees it. */
