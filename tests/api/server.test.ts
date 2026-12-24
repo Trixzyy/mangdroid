@@ -1,6 +1,6 @@
 import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
-import { UpstreamProblem } from "@api/errors";
+import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
@@ -91,6 +91,29 @@ describe("the error boundary", () => {
 			expect.objectContaining({ service: "Discord", status: 429 }),
 			expect.any(String),
 		);
+	});
+
+	/** The browser itself is on these addresses, and Discord failing a sign-in left it on a page of raw JSON. */
+	it("sends a sign-in that fails back to the page with the button on it", async () => {
+		for (const path of ["/api/auth/login", "/api/auth/callback?code=abc&state=def"]) {
+			const response = await apiFor(readyClient()).request(path);
+
+			expect(response.status).toBe(302);
+			expect(response.headers.get("location")).toBe("/sign-in?error=failed");
+		}
+	});
+
+	/** A page opened while the bot was connecting wrote an error with a stack, once for every visitor. */
+	it("logs no error for a refusal the route chose, whatever its status", async () => {
+		const client = readyClient();
+		const errors = jest.spyOn(client.logger, "error");
+		const app = apiFor(client);
+		app.get("/api/busy", () => {
+			throw new ApiProblem(503, "source_busy", "Try this one again later.");
+		});
+
+		expect((await app.request("/api/busy")).status).toBe(503);
+		expect(errors).not.toHaveBeenCalled();
 	});
 
 	it("answers an unknown path with the same error shape", async () => {
