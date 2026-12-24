@@ -1,4 +1,4 @@
-import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
+import { AuditLogEvent, Collection, PermissionFlagsBits } from "discord.js";
 import {
 	attachmentKind,
 	bulkExport,
@@ -117,6 +117,7 @@ describe("what a log says about a message's media", () => {
 			partial: false,
 			content: "hi",
 			attachments: collection([file()]),
+			messageSnapshots: new Collection(),
 			stickers: collection([{ name: "Wave", url: "u" }]),
 			embeds: [{ url: null, title: "T", data: { type: "rich" } }],
 		} as never);

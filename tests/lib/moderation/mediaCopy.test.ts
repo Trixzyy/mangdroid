@@ -1,4 +1,4 @@
-import { GuildPremiumTier } from "discord.js";
+import { Collection, GuildPremiumTier } from "discord.js";
 import { getAuditMedia, setAuditMedia } from "@database/repositories/auditLogRepository";
 import { MediaCache } from "@lib/moderation/mediaCache.util";
 import {
@@ -117,6 +117,7 @@ function posted(overrides: Record<string, unknown> = {}) {
 		attachments: Object.assign(new Map([["a1", attachment]]), {
 			map: <T>(fn: (item: typeof attachment) => T) => [fn(attachment)],
 		}),
+		messageSnapshots: new Collection(),
 		stickers: { map: () => [] },
 		embeds: [],
 		...overrides,

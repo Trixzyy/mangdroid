@@ -1,11 +1,13 @@
 import {
 	type Attachment,
 	ChannelType,
+	DiscordAPIError,
 	type Guild,
 	type GuildBasedChannel,
 	type Message,
 	type MessageCreateOptions,
 	PermissionFlagsBits,
+	RESTJSONErrorCodes,
 	type TextChannel,
 	ThreadAutoArchiveDuration,
 	type User,
@@ -29,6 +31,7 @@ import {
 	type StoredConversation,
 	type StoredModmailSettings,
 } from "@database/repositories/modmailRepository";
+import { shownIn } from "@lib/discord/forwards.util";
 import { MODMAIL_COMMAND } from "@lib/modmail/modmail.constants";
 import { offerPanel, openedNotice, openingPost, staffSignature, threadName } from "@lib/modmail/modmailPanel.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
@@ -45,6 +48,9 @@ import {
 
 /** What either side wrote is somebody's own words, which can mention anybody, so nothing relayed may ping. */
 const SILENT = { allowedMentions: { parse: [] } } as const;
+
+/** When each person was last offered the servers, so every direct message does not ask again. */
+const offered = new Map<string, number>();
 
 /** What the bot needs in the channel to make a thread per conversation and lock it when it closes. */
 const NEEDED = [
@@ -204,10 +210,11 @@ function splitBySize(attachments: readonly Attachment[]): { sent: Attachment[]; 
 async function relay(
 	target: { send(options: MessageCreateOptions): Promise<unknown> },
 	header: string,
-	message: Pick<Message, "content" | "attachments">,
+	message: Message,
 ): Promise<void> {
-	const { sent: attachments, linked } = splitBySize([...message.attachments.values()].slice(0, 10));
-	const text = message.content === "" ? header : `${header}\n${message.content}`;
+	const shown = shownIn(message);
+	const { sent: attachments, linked } = splitBySize([...shown.attachments.values()].slice(0, 10));
+	const text = shown.content === "" ? header : `${header}\n${shown.content}`;
 	const chunks = messageChunks(linked.length === 0 ? text : `${text}\n${linked.map((file) => file.url).join("\n")}`);
 	const last = chunks.pop() ?? header;
 
@@ -223,6 +230,9 @@ async function relay(
 		await target.send({ content: messageChunks(`${last}\n${links}`)[0] ?? last, ...SILENT });
 	});
 }
+
+/** 10003 and 50001: the thread was deleted, or the bot can no longer reach it. */
+const THREAD_GONE = new Set<number>([RESTJSONErrorCodes.UnknownChannel, RESTJSONErrorCodes.MissingAccess]);
 
 /** A direct message from somebody with a conversation open goes to its thread; a thread that is gone ends it. */
 export async function relayFromMember(
@@ -240,14 +250,34 @@ export async function relayFromMember(
 		return;
 	}
 
+	// A thread still being made, or one Discord failed to fetch for a moment, is not one staff closed.
+	const notNow = (): Promise<unknown> =>
+		message.reply({ content: `${icon("warning")} I could not pass that on. Try again in a moment.`, ...SILENT });
+	if (conversation.threadId === null) {
+		await notNow();
+		return;
+	}
+
 	const guild = client.guilds.cache.get(conversation.guildId);
 	const thread =
-		guild === undefined || conversation.threadId === null
+		guild === undefined
 			? null
-			: await guild.channels.fetch(conversation.threadId).catch(() => null);
+			: await guild.channels.fetch(conversation.threadId).catch((error: unknown) => {
+					if (error instanceof DiscordAPIError && THREAD_GONE.has(Number(error.code))) return null;
+					client.logger.debug(
+						{ err: toError(error), guildId: guild.id },
+						"[MODMAIL] Could not fetch a conversation's thread.",
+					);
+					return undefined;
+				});
+	if (thread === undefined) {
+		await notNow();
+		return;
+	}
 
 	if (thread?.isThread() !== true || thread.locked === true) {
 		await closeConversation(conversation.guildId, conversation.id, null);
+		offered.delete(conversation.userId);
 		await message.reply({
 			content: `${icon("mail")} That conversation was closed by the server's staff. Write to me again to start a new one.`,
 			...SILENT,
@@ -262,7 +292,7 @@ export async function relayFromMember(
 			{ err: toError(error), guildId: conversation.guildId },
 			"[MODMAIL] A message could not be passed to staff. Check the bot can send messages in threads there.",
 		);
-		await message.reply({ content: `${icon("warning")} I could not pass that on. Try again in a moment.`, ...SILENT });
+		await notNow();
 		return;
 	}
 	await noteMessage(conversation.id, true);
@@ -310,6 +340,7 @@ export async function closeModmail(
 ): Promise<StoredConversation> {
 	const closed = await closeConversation(guildId, conversationId, by.id);
 	if (closed === null) throw new UserFacingError("That conversation is already closed.");
+	offered.delete(closed.userId);
 
 	const guild = client.guilds.cache.get(guildId);
 	const thread =
@@ -337,9 +368,6 @@ export async function closeModmail(
 
 	return closed;
 }
-
-/** When each person was last offered the servers, so every direct message does not ask again. */
-const offered = new Map<string, number>();
 
 /** The servers this person is in that take mod mail; members the cache does not hold are fetched, up to a limit. */
 async function sharedServers(client: TestifyClient, userId: string): Promise<{ id: string; name: string }[]> {

@@ -1,4 +1,4 @@
-import { ChannelType, PermissionsBitField } from "discord.js";
+import { ChannelType, Collection, DiscordAPIError, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
 import {
 	claimConversation,
 	closeConversation,
@@ -113,6 +113,7 @@ function message(content: string) {
 	return {
 		content,
 		attachments: new Map(),
+		messageSnapshots: new Collection(),
 		author: { id: KATE.id, username: KATE.username },
 		guild: { id: GUILD, name: "Testify HQ" },
 		member: { displayName: "Mod Sam" },
@@ -211,6 +212,38 @@ describe("relaying", () => {
 			expect(dm.reply).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining("closed") }));
 		}
 	});
+
+	/** Any failure to fetch the thread closed the conversation and told the member staff had closed it. */
+	it("keeps the conversation open while its thread is being made or cannot be fetched for a moment", async () => {
+		const unknownChannel = new DiscordAPIError(
+			{ message: "Unknown Channel", code: RESTJSONErrorCodes.UnknownChannel },
+			RESTJSONErrorCodes.UnknownChannel,
+			404,
+			"GET",
+			"u",
+			{},
+		);
+		const cases: [StoredConversation, Error | null, boolean][] = [
+			[conversation({ threadId: null }), null, false],
+			[conversation(), new Error("Service Unavailable"), false],
+			[conversation(), unknownChannel, true],
+		];
+
+		for (const [open, refusal, closes] of cases) {
+			jest.clearAllMocks();
+			const { client, guild } = world();
+			if (refusal !== null) (guild as { channels: { fetch: jest.Mock } }).channels.fetch.mockRejectedValue(refusal);
+			const dm = message("Still there?");
+
+			await relayFromMember(client, open, dm as never);
+
+			expect([open.threadId, refusal?.message, jest.mocked(closeConversation).mock.calls.length > 0]).toEqual([
+				open.threadId,
+				refusal?.message,
+				closes,
+			]);
+		}
+	});
 });
 
 describe("a relayed attachment", () => {
@@ -299,13 +332,16 @@ describe("a ping role members cannot ping", () => {
 
 describe("offerModmail", () => {
 	/** Every direct message asking again would be noise; once in a while is enough to find the way in. */
-	it("offers the shared servers once, then holds off", async () => {
+	it("offers the shared servers once, then holds off until a conversation closes", async () => {
 		const { client } = world();
 		jest.mocked(modmailGuildIds).mockResolvedValue([GUILD]);
 		const dm = message("hi");
 
 		expect(await offerModmail(client, dm as never)).toBe(true);
 		expect(await offerModmail(client, dm as never)).toBe(false);
-		expect(dm.reply).toHaveBeenCalledTimes(1);
+
+		jest.mocked(closeConversation).mockResolvedValue(conversation({ status: "closed" }));
+		await closeModmail(client, GUILD, conversation().id, { id: "2", name: "sam" }, "staff");
+		expect(await offerModmail(client, dm as never)).toBe(true);
 	});
 });

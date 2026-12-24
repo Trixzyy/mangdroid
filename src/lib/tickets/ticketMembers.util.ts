@@ -52,7 +52,7 @@ export async function ticketForStaff(
 	channelId: string | null,
 	member: GuildMember,
 ): Promise<{ setup: TicketSetupRecord; ticket: TicketRecord }> {
-	const setup = await getTicketSetup(guild.id);
+	const setup = await getTicketSetup(guild.id, { evenIfOff: true });
 	if (!setup) throw new UserFacingError("Tickets are not set up in this server.");
 
 	const ticket = channelId === null ? null : await getTicketByChannel(channelId);

@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
+import { readerLanguage } from "@core/language";
 import { getTicketByChannel, getTicketSetup } from "@database/repositories/ticketRepository";
 import { embed, successEmbed } from "@lib/discord";
 import {
@@ -13,8 +14,10 @@ import {
 	lockTicket,
 	openTicket,
 	peopleOutcomeText,
+	requireTranscriptPostable,
 	TICKET_COMMAND,
 	TICKET_ID,
+	ticketClosing,
 	ticketPeoplePanel,
 } from "@lib/tickets";
 
@@ -25,7 +28,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (!guild) throw new UserFacingError(strings.generic.guildOnly);
 
-		const setup = await getTicketSetup(guild.id);
+		const setup = await getTicketSetup(guild.id, { evenIfOff: context.action !== "open" });
 		if (!setup) throw new UserFacingError("The ticket system is not configured in this server.");
 
 		// The panel button is pressed outside any ticket, so it runs before the checks every other action needs.
@@ -40,11 +43,9 @@ export default defineButton({
 			);
 			if (refused !== null) throw new UserFacingError(refusalText(refused));
 
+			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 			const channel = await openTicket(guild, setup, interaction.user);
-			await interaction.reply({
-				embeds: [successEmbed(`${strings.ticket.created} ${channel.toString()}`)],
-				flags: MessageFlags.Ephemeral,
-			});
+			await interaction.editReply({ embeds: [successEmbed(`${strings.ticket.created} ${channel.toString()}`)] });
 			return;
 		}
 
@@ -106,6 +107,8 @@ export default defineButton({
 			}
 
 			case "close":
+				if (ticketClosing(channel.id)) throw new UserFacingError(strings.ticket.alreadyClosing);
+				await requireTranscriptPostable(context.client, setup, readerLanguage(interaction));
 				await interaction.reply({
 					embeds: [
 						embed({

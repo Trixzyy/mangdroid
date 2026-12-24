@@ -40,6 +40,14 @@ What changed in each release of mangdroid. The newest release is first.
 - Picking from a one-role menu always swaps the old role out, and an old open menu no longer removes a newer role.
 - `/add` asks for Create Expressions, as Discord does, and says when the server has no room or the file is too big.
 - Verification can be set up one choice at a time on the website, and a second code lasts its own fifteen minutes.
+- **Turning tickets off keeps their set-up**, and tickets already open can still be closed. Editing the wording of tickets
+  that are off no longer turns them on.
+- A ticket whose channel was deleted by hand no longer stops its owner opening another, and pressing Close twice files one
+  transcript.
+- **Forwarded messages keep their words and files** in transcripts, mod mail, the starboard and the audit log.
+- **The word and link filters cover more of what members can post.**
+- A mod mail conversation stays open when Discord cannot reach its thread for a moment.
+- `/create thread` adds whoever made a private thread to it.
 - **Security.** Sign-in, slow connections, downloads and what the bot writes in its logs are all stricter.
 - Heist buttons only ever act on the heist in the server they are pressed in.
 - A number too large for Discord is refused in typed commands too.
