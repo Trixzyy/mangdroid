@@ -1,4 +1,8 @@
 import { Counting, type CountingSettings } from "@database/models/counting.schema";
+import { ReadCache } from "@database/readCache.util";
+
+/** Only the channel, since the count itself moves with every number. */
+const channels = new ReadCache<string | null>();
 
 const UPSERT = {
 	upsert: true as const,
@@ -11,16 +15,27 @@ export async function getCounting(guildId: string): Promise<CountingSettings | n
 	return Counting.findOne({ guildId }).lean<CountingSettings>().exec();
 }
 
+/** Asked on every message, before anything is read about the count. */
+export async function countingChannel(guildId: string): Promise<string | null> {
+	return channels.read(guildId, async () => (await getCounting(guildId))?.channelId ?? null);
+}
+
 export async function setCounting(guildId: string, channelId: string, maxCount: number): Promise<CountingSettings> {
-	return Counting.findOneAndUpdate(
-		{ guildId },
-		{ $set: { channelId, maxCount }, $setOnInsert: { count: 0, lastUserId: null } },
-		UPSERT,
-	).exec() as Promise<CountingSettings>;
+	try {
+		return (await Counting.findOneAndUpdate(
+			{ guildId },
+			{ $set: { channelId, maxCount }, $setOnInsert: { count: 0, lastUserId: null } },
+			UPSERT,
+		).exec()) as CountingSettings;
+	} finally {
+		channels.forget(guildId);
+	}
 }
 
 export async function disableCounting(guildId: string): Promise<boolean> {
-	return (await Counting.deleteOne({ guildId }).exec()).deletedCount > 0;
+	const result = await Counting.deleteOne({ guildId }).exec();
+	channels.forget(guildId);
+	return result.deletedCount > 0;
 }
 
 /**
@@ -49,4 +64,9 @@ export async function resetCount(guildId: string, from?: number): Promise<boolea
 
 export async function purgeCounting(guildId: string): Promise<void> {
 	await Counting.deleteMany({ guildId }).exec();
+	channels.forget(guildId);
+}
+
+export function clearCountingCache(): void {
+	channels.clear();
 }

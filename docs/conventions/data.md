@@ -48,7 +48,7 @@ Rules:
    levelling system's old single `roleId`/`multiplier` pair is folded into the `boosts` array, so no other file
    knows the old shape existed. **Migrate on read, in one place, with a test per field.**
 8. **A setting read on every message or command is cached in a `ReadCache`** (`src/database/readCache.util.ts`):
-   the prefix, the blacklist, the word and link filters, music, tuning, toggles, raid, invites, mod mail, auto-responders, notices
+   the prefix, the blacklist, levelling, treasure, which channels count or hold a sticky, the word and link filters, music, tuning, toggles, raid, invites, mod mail, auto-responders, notices
    and away notes. A repository calls `set` or `forget` **after** its write, never before, and a read that a write
    overtook is answered but not kept, so a save can never be undone by a slow read putting the old value back.
    `isDuplicateKey` and `recordIn` (one record in one server) beside it are the other two helpers every repository

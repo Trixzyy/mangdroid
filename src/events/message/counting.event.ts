@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { type Message, PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { defineMessageHandler } from "@core/message";
-import { advanceCount, getCounting, resetCount } from "@database/repositories/countingRepository";
+import { advanceCount, countingChannel, getCounting, resetCount } from "@database/repositories/countingRepository";
 import { canPostNow, embed, errorEmbed, replyTemporarily } from "@lib/discord";
 import { escapeMarkdown, formatNumber } from "@lib/format";
 
@@ -18,6 +18,8 @@ export default defineMessageHandler({
 	async run(message, client) {
 		if (!message.guild) return;
 		const guildId = message.guild.id;
+
+		if ((await countingChannel(guildId)) !== message.channelId) return;
 
 		let settings = await getCounting(guildId);
 		if (settings?.channelId !== message.channelId) return;

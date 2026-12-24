@@ -4,6 +4,7 @@ import { createMockClient, createMockMessage } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/countingRepository", () => ({
 	advanceCount: jest.fn(),
+	countingChannel: jest.fn(() => Promise.resolve("555000000000000001")),
 	getCounting: jest.fn(),
 	resetCount: jest.fn(() => Promise.resolve(true)),
 }));
@@ -23,6 +24,12 @@ describe("the counting message handler", () => {
 		jest.mocked(getCounting).mockReset();
 		jest.mocked(advanceCount).mockReset();
 		jest.mocked(resetCount).mockReset().mockResolvedValue(true);
+	});
+
+	it("does not read the count for a message in another channel", async () => {
+		await handler.run(createMockMessage({ content: "1", overrides: { channelId: "9" } }), createMockClient());
+
+		expect(getCounting).not.toHaveBeenCalled();
 	});
 
 	/** "6" read the count before "5" was saved, judged itself wrong and reset a chain that was right all along. */
