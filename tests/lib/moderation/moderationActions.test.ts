@@ -1,7 +1,7 @@
 import { DiscordAPIError, type GuildMember, RESTJSONErrorCodes } from "discord.js";
 import { type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { assertModeratable, dmEmbed, sendNotice } from "@lib/moderation/moderationActions.util";
+import { actionEmbed, assertModeratable, dmEmbed, sendNotice } from "@lib/moderation/moderationActions.util";
 import {
 	BOT_ID,
 	createMockGuild,
@@ -133,5 +133,33 @@ describe("dmEmbed", () => {
 		]);
 		expect(data.description).toContain("You were banned from Test Server");
 		expect(data.footer?.text).toBe(base.guild.name);
+	});
+});
+
+describe("actionEmbed", () => {
+	const fieldsWith = (told: string): string[] =>
+		(
+			actionEmbed({
+				action: "Member kicked",
+				icon: "shield",
+				guild: createMockGuild(),
+				target: createMockUser({ id: "300000000000000003", username: "bob" }),
+				moderator: createMockUser({ username: "mod" }),
+				reason: "raiding",
+				extra: [{ name: "Told by DM", value: told }],
+			}).toJSON().fields ?? []
+		).map((field) => field.name);
+
+	it("puts the member first, then the short facts, then the reason", () => {
+		expect(fieldsWith("Yes")).toEqual(["Member", "Moderator", "Told by DM", "Reason"]);
+	});
+
+	it("moves a fact too long for the row below the reason", () => {
+		expect(fieldsWith("No: their direct messages are closed to the bot")).toEqual([
+			"Member",
+			"Moderator",
+			"Reason",
+			"Told by DM",
+		]);
 	});
 });
