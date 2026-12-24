@@ -1,6 +1,6 @@
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { requireAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import {
 	amountPanel,
 	BALANCE_PANEL_ID,
@@ -22,7 +22,7 @@ export default defineButton({
 
 		const guildId = interaction.guild.id;
 		const userId = interaction.user.id;
-		const account = await requireAccount(guildId, userId);
+		const account = await lookAtAccount(guildId, userId);
 
 		const ready = await dailyReadyIn(guildId, account.lastDaily);
 		const view = (note?: string) => ({
@@ -31,6 +31,7 @@ export default defineButton({
 			username: interaction.user.username,
 			avatarUrl: interaction.user.displayAvatarURL(),
 			own: true,
+			opened: account.opened,
 			dailyReady: ready,
 			...(note !== undefined ? { note } : {}),
 		});
@@ -39,7 +40,7 @@ export default defineButton({
 			case "daily": {
 				const result = await claimDaily(guildId, userId);
 				if (!result.claimed) throw new UserFacingError(result.message);
-				const updated = await requireAccount(guildId, userId);
+				const updated = await lookAtAccount(guildId, userId);
 
 				await interaction.update(
 					balancePanel(

@@ -24,7 +24,7 @@ passes. Anything that fails goes in a bug report with the steps that caused it.
       give the role back, repeat: it gets the role on join.
 - [ ] Start a heist, join with the alt, restart the bot before it runs. Both stakes come back exactly once.
 - [ ] Ban or time out somebody from Discord's own menu. A numbered case appears in `/case list` and on the Cases screen.
-- [ ] `/economy-info` shows the next passive payout at the next whole hour, and it is paid then, pets included.
+- [ ] `/economy stats` shows the next passive payout at the next whole hour, and it is paid then, pets included.
 - [ ] The theme colour picker explains and previews each colour.
 
 ## Stage 3: tickets
@@ -61,7 +61,10 @@ passes. Anything that fails goes in a bug report with the steps that caused it.
 
 - [ ] An account from before the update opens normally. Bank Upgrades were refunded into the bank once.
 - [ ] `/bank deposit` and `/bank withdraw` work, and so do `t?deposit` and `t?withdraw`.
-- [ ] `/economy-info cooldowns` lists every cooldown.
+- [ ] `/economy cooldowns` lists what is ready first, and its button and the stats card's flip to each other. `t?eco`,
+      `t?cd` and the old `t?economy-info account` still work.
+- [ ] Somebody with no account sees zeros and one line on where to start in `/balance`, `/shop`, `/inventory`, `/bank` and
+      `/economy stats`, and still has no account after looking.
 - [ ] `/gather` fishes, hunts and scouts. Tools wear out and can be replaced. Selling empties the bag into the wallet.
 - [ ] `/pet view` shows the new furry species name, care, boost and perks. Feeding and walking raise care.
 - [ ] `/quests today` offers three quests you can actually do. Finishing one pays. Achievements and prestige show.

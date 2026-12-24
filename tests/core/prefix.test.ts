@@ -132,6 +132,44 @@ describe("options from a message", () => {
 		expect(users.fetch).not.toHaveBeenCalled();
 	});
 
+	describe("for a command with a default subcommand", () => {
+		const eco = defineCommand({
+			name: "economy",
+			description: "Economy.",
+			category: "economy",
+			prefixDefault: "stats",
+			subcommands: [
+				{
+					name: "stats",
+					description: "Stats.",
+					options: [{ name: "user", description: "Who.", type: "user" }],
+					formerly: ["account"],
+					run: jest.fn(),
+				},
+				{ name: "cooldowns", description: "Cooldowns.", aliases: ["cd"], run: jest.fn() },
+			],
+		});
+		const typed = (...args: string[]): PrefixInteraction => new PrefixInteraction(fakeMessage(), eco, args);
+
+		it("runs the default for nothing, a mention or an ID, reading the person as its option", () => {
+			expect(typed().options.getSubcommand()).toBe("stats");
+			for (const person of [`<@${BOB}>`, BOB]) {
+				expect(typed(person).options.getSubcommand()).toBe("stats");
+				expect(typed(person).options.getUser("user")?.id).toBe(BOB);
+			}
+		});
+
+		it("takes a subcommand's short form and its former name, and still reads what follows", () => {
+			expect(typed("cd").options.getSubcommand()).toBe("cooldowns");
+			expect(typed("Account", BOB).options.getSubcommand()).toBe("stats");
+			expect(typed("account", BOB).options.getUser("user")?.id).toBe(BOB);
+		});
+
+		it("refuses a word that names nothing instead of guessing the default", () => {
+			expect(() => typed("coldowns").options.getSubcommand()).toThrow("Pick one of: `stats`, `cooldowns`.");
+		});
+	});
+
 	/** A missing subcommand is reported by the command's error boundary, not by the lookup ahead of it. */
 	it("leaves a malformed command for the command itself to refuse", async () => {
 		const grouped = defineCommand({

@@ -54,7 +54,7 @@ function emptyMessage(kind: BoardKind, scope: BoardScope = "server"): string {
 function unrankedMessage(kind: BoardKind): string {
 	return kind === "levels"
 		? "You are not on this board yet. Chat here to earn XP."
-		: "You are not on this board yet. Open an account with /economy create.";
+		: "You are not on this board yet. Claim your /daily to get started.";
 }
 
 function footerText(kind: BoardKind, scope: BoardScope, total: number): string {

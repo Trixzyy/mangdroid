@@ -22,6 +22,7 @@ import {
 	getGlobalStanding,
 	getLeaderboard,
 	getOrCreateAccount,
+	lookAtAccount,
 	resetGuild,
 	transfer,
 	updatePet,
@@ -292,6 +293,28 @@ describeWithMongo("the rebalance's conversion", () => {
 
 		expect(account.economyVersion).toBe(ECONOMY_VERSION);
 		expect(account.convertedAt).toBeInstanceOf(Date);
+	});
+
+	/** Balance, the shop and the inventory refused somebody with no account; the quests screen opened one just for looking. */
+	it("shows zero to somebody with no account, and opens none for having looked", async () => {
+		const look = await lookAtAccount(GUILD, BOB);
+
+		expect(look).toMatchObject({ opened: false, wallet: 0, bank: 0, inventory: [], house: null, pet: null });
+		expect(await findAccount(GUILD, BOB)).toBeNull();
+
+		await getOrCreateAccount(GUILD, BOB);
+		expect(await lookAtAccount(GUILD, BOB)).toMatchObject({ opened: true, wallet: ECONOMY.startingWallet });
+	});
+
+	/** The recipient's account was opened, starting wallet and all, before the sender turned out not to have the money. */
+	it("opens no account for the target of a transfer that could not be paid", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+
+		expect(await transfer(GUILD, ALICE, BOB, 1_000_000)).toBe(false);
+		expect(await findAccount(GUILD, BOB)).toBeNull();
+
+		expect(await transfer(GUILD, ALICE, BOB, 100)).toBe(true);
+		expect((await findAccount(GUILD, BOB))?.wallet).toBe(ECONOMY.startingWallet + 100);
 	});
 
 	/** Passive income only lands for a day after the owner last played, so the earners list must know who is active. */

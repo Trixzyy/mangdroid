@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
 import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
-import { getOrCreateAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { bagScreen, finishScout, GATHER_PANEL_ID, scoutDoneScreen, scoutText, sellBag, sellStack } from "@lib/economy";
 import { mesosText, formatNumber } from "@lib/format";
@@ -25,7 +25,7 @@ export default defineButton({
 		const userId = interaction.user.id;
 
 		const redrawBag = async (page: number, note: string): Promise<void> => {
-			const account = await getOrCreateAccount(guildId, userId);
+			const account = await lookAtAccount(guildId, userId);
 			const { gatherRate } = await getTuning(guildId);
 			await interaction.update(bagScreen(account.bag, gatherRate, userId, page, note, account.bait ?? 0));
 		};
@@ -55,7 +55,7 @@ export default defineButton({
 
 			case "page": {
 				const [rawPage = "0"] = context.args;
-				const account = await getOrCreateAccount(guildId, userId);
+				const account = await lookAtAccount(guildId, userId);
 				const { gatherRate } = await getTuning(guildId);
 				await interaction.update(
 					bagScreen(account.bag, gatherRate, userId, Number.parseInt(rawPage, 10) || 0, undefined, account.bait ?? 0),

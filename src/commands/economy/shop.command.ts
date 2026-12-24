@@ -1,5 +1,5 @@
 import { defineCommand, inGuild } from "@core/command";
-import { requireAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
 import { balancesOf, isShopSection, rolesForSale, SHOP_SECTIONS, shopScreen } from "@lib/economy";
 
@@ -22,7 +22,7 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 		const section = interaction.options.getString("section") ?? "items";
-		const account = await requireAccount(guild.id, interaction.user.id);
+		const account = await lookAtAccount(guild.id, interaction.user.id);
 		const member = await guild.members.fetch(interaction.user.id).catch(() => null);
 		const balances = balancesOf(account, await rolesForSale(guild, member));
 

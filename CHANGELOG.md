@@ -4,6 +4,19 @@ What changed in each release of mangdroid. The newest release is first.
 
 ## Unreleased
 
+### Economy
+
+- **`/economy stats` shows your economy life at a glance**: what you are worth, your job, streak, pet, what you own and what
+  it earns, with nothing shown for what you do not have. One button flips to your cooldowns and back. `/economy stats
+user:` shows somebody else.
+- **`/economy cooldowns` lists what you can do now first**, then the rest by how soon it is ready.
+- **`/economy server`** has the server's totals. `/economy-info` is gone: everything about your account is under `/economy`,
+  and its old names still work after the prefix.
+- **Quick to type.** `eco` is your stats and `cd` your cooldowns, after the prefix. `pet`, `quests`, `lottery` and `bounty`
+  on their own show their main screen instead of asking for a second word.
+- **Nobody is told they have no account.** Balance, the shop, the inventory and the bank show zeros and where to start, and
+  the first thing that pays you opens your account. `/economy create` and `/economy status` are gone.
+
 ### Moderation
 
 - **Moderator applications.** A server writes its own questions, or picks them from a suggested bank, and says who

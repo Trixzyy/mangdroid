@@ -67,7 +67,7 @@ export function closeAccountAnswer(closed: boolean): ContainerMessage {
 			parts: [
 				text(
 					closed
-						? `## ${theme.emoji.success} Your account is closed\nUse \`/economy create\` if you want to start again from nothing.`
+						? `## ${theme.emoji.success} Your account is closed\n\`/daily\` or \`/work\` opens a new one, if you ever want to start again from nothing.`
 						: "## Your account is still open\nNothing was changed.",
 				),
 			],

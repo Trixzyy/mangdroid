@@ -75,8 +75,7 @@ export default defineCommand({
 		}
 
 		const victim = await findAccount(guild.id, target.id);
-		if (!victim) throw new UserFacingError(strings.economy.targetNoAccount(escapeMarkdown(target.username)));
-		if (victim.wallet < ECONOMY.robMinTargetWallet) {
+		if (victim === null || victim.wallet < ECONOMY.robMinTargetWallet) {
 			throw new UserFacingError(`${escapeMarkdown(target.username)} does not have enough on them to be worth robbing.`);
 		}
 

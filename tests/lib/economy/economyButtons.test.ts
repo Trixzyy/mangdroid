@@ -9,7 +9,7 @@ jest.mock("@core/checks", () => ({
 	checkOpenControl: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
-	requireAccount: jest.fn(),
+	lookAtAccount: jest.fn(),
 	findAccount: jest.fn(() => Promise.resolve({ wallet: 1_000, lastHeist: null })),
 	debitWallet: jest.fn(),
 	adjustWallet: jest.fn(),
@@ -73,7 +73,7 @@ beforeEach(() => {
 describe("the shop", () => {
 	/** The price was taken first and handed back on a refusal, so a restart in between kept it. */
 	it("sends the price with the goods in one write, and moves no money of its own when that is refused", async () => {
-		repository.requireAccount.mockResolvedValue(ACCOUNT);
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
 		const buys: [section: string, id: string][] = [
 			["houses", "small_apartment"],
 			["businesses", "coffee_shop"],
@@ -93,7 +93,7 @@ describe("the shop", () => {
 
 	/** Pressing Sell twice paid the half price back twice for one house. */
 	it("refunds a house only for the press that sold it", async () => {
-		repository.requireAccount.mockResolvedValue({
+		repository.lookAtAccount.mockResolvedValue({
 			...ACCOUNT,
 			house: {
 				houseId: "small_apartment",
@@ -119,12 +119,12 @@ describe("the shop", () => {
 			businesses: [{ businessId: "coffee_shop", name: "Coffee shop", emoji: "☕", purchasedAt }],
 		});
 
-		repository.requireAccount.mockResolvedValue(owned(new Date(), null));
+		repository.lookAtAccount.mockResolvedValue(owned(new Date(), null));
 		await shopPress("sell-yes", "businesses", "coffee_shop").catch(() => undefined);
 		const [, , , newer] = repository.removeBusiness.mock.calls[0] ?? [];
 
 		jest.clearAllMocks();
-		repository.requireAccount.mockResolvedValue(owned(new Date(Date.now() - 3 * day), new Date(Date.now() - day)));
+		repository.lookAtAccount.mockResolvedValue(owned(new Date(Date.now() - 3 * day), new Date(Date.now() - day)));
 		await shopPress("sell-yes", "businesses", "coffee_shop").catch(() => undefined);
 		const [, , , older] = repository.removeBusiness.mock.calls[0] ?? [];
 

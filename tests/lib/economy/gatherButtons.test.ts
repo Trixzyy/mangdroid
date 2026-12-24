@@ -1,7 +1,7 @@
 import { MessageFlags } from "discord.js";
 import gather from "@buttons/gather";
 import inventory from "@buttons/inventory";
-import { getOrCreateAccount, requireAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { finishScout, sellBag, sellStack, useTool } from "@lib/economy/gatherActions.util";
 import { textOf } from "@tests/helpers/containers";
@@ -10,8 +10,7 @@ jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, gatherRate: 100 })),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
-	getOrCreateAccount: jest.fn(),
-	requireAccount: jest.fn(),
+	lookAtAccount: jest.fn(),
 }));
 jest.mock("@lib/economy/gatherActions.util", () => ({
 	...jest.requireActual<object>("@lib/economy/gatherActions.util"),
@@ -39,8 +38,7 @@ const sent = (interaction: ReturnType<typeof pressed>): ContainerMessage =>
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	jest.mocked(getOrCreateAccount).mockResolvedValue(ACCOUNT as never);
-	jest.mocked(requireAccount).mockResolvedValue(ACCOUNT as never);
+	jest.mocked(lookAtAccount).mockResolvedValue(ACCOUNT as never);
 });
 
 describe("the bag's buttons", () => {

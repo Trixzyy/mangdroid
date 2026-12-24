@@ -21,6 +21,7 @@ import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
 import { BUSINESSES, findBusiness, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { startHint } from "@lib/economy/starting.util";
 import { capitalise, escapeMarkdown, formatMesos, mesosText } from "@lib/format/format.util";
 
 /** The shop, as a drill-down rather than a list of IDs to copy. */
@@ -272,7 +273,8 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 		text(
 			`## ${icon("cart")} Shop — ${SECTION_LABELS[state.section]}\n` +
 				`Wallet ${formatMesos(balances.wallet, { bold: true, icon: true })} · ${entries.length} for sale` +
-				(pages > 1 ? ` · Page ${page + 1} of ${pages}` : ""),
+				(pages > 1 ? ` · Page ${page + 1} of ${pages}` : "") +
+				(balances.opened === false ? `\n-# ${startHint()}` : ""),
 		),
 		divider(),
 	];
@@ -451,7 +453,7 @@ export function shopScreen(state: ShopState, balances: Balances, ownerId: string
 
 /** What the shop needs to know about a person to price and enable its buttons; roles come from the server. */
 export function balancesOf(
-	account: EconomyAccount,
+	account: EconomyAccount & { opened?: boolean },
 	rolesForSale: RoleForSale[] = [],
 	now: number = Date.now(),
 ): Balances {
@@ -470,6 +472,7 @@ export function balancesOf(
 	}
 	return {
 		wallet: account.wallet,
+		...(account.opened === false ? { opened: false } : {}),
 		ownsHouse: account.house !== null,
 		...(account.house !== null ? { houseId: account.house.houseId } : {}),
 		ownedBusinessIds: account.businesses.map((business) => business.businessId),

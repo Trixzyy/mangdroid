@@ -1,5 +1,5 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
-import economy from "@commands/economy/create.command";
+import economy from "@commands/economy/economy.command";
 import lottery from "@commands/economy/lottery.command";
 import {
 	checkCommand,

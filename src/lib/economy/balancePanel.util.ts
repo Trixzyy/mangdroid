@@ -5,6 +5,7 @@ import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithThumbnail, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID } from "@lib/economy/economy.constants";
+import { startHint } from "@lib/economy/starting.util";
 import { escapeMarkdown, mesosText } from "@lib/format/format.util";
 
 /** The wallet, and the things you would do next. */
@@ -18,6 +19,8 @@ interface BalanceView {
 	own: boolean;
 	/** Shown as a banner after an action, rather than as a second message. */
 	note?: string;
+	/** False for somebody with no account here yet, who is shown where to start. */
+	opened?: boolean;
 	/** Greys out Daily when it has already been claimed today. */
 	dailyReady?: boolean;
 }
@@ -29,7 +32,8 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 		`## ${icon("moneybag")} ${escapeMarkdown(view.username)}'s balance\n` +
 		`${inlineIcon("wallet")} **Wallet** ${mesosText(view.wallet)}\n` +
 		`${inlineIcon("bank")} **Bank** ${mesosText(view.bank)}\n\n` +
-		`${inlineIcon("mesos")} **Total ${mesosText(total)}**`;
+		`${inlineIcon("mesos")} **Total ${mesosText(total)}**` +
+		(view.own && view.opened === false ? `\n\n-# ${startHint(true)}` : "");
 
 	const parts: ContainerPart[] = [
 		view.note !== undefined ? text(`${icon("check")} ${view.note}`) : undefined,

@@ -6,7 +6,7 @@ import {
 	adjustWallet,
 	debitWallet,
 	emptySlot,
-	requireAccount,
+	lookAtAccount,
 	updatePet,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
@@ -33,6 +33,7 @@ export default defineCommand({
 	description: "Looks after your pet. Adopt one from the shop.",
 	category: "economy",
 	guildOnly: true,
+	prefixDefault: "view",
 	subcommands: [
 		{
 			name: "shop",
@@ -49,7 +50,7 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				const rarity = interaction.options.getString("rarity") ?? "common";
-				const account = await requireAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 
 				await reply(
 					interaction,
@@ -68,7 +69,7 @@ export default defineCommand({
 			options: [{ name: "name", description: "What to call it.", type: "string", required: true, maxLength: 32 }],
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await requireAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
@@ -86,7 +87,7 @@ export default defineCommand({
 			aliases: ["rehome"],
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await requireAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError("You do not have a pet to rehome.");
 
@@ -110,7 +111,7 @@ export default defineCommand({
 			description: "Check on your pet and see what it does for you.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await requireAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
@@ -124,7 +125,7 @@ export default defineCommand({
 			description: "Feed your pet.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await requireAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
@@ -157,7 +158,7 @@ export default defineCommand({
 			description: "Take your pet out and cheer it up.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await requireAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 

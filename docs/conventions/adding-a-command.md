@@ -51,6 +51,12 @@ Rules:
    with its buttons, jobs and help articles. A command, button or event that imports a switchable feature's own
    `src/lib` folder without being declared under it fails `botFeatures.test.ts`.
 
+**What the prefix takes after a parent command** is a subcommand's name, any of its `aliases` (`t?eco cd`), or a name it
+used to have, listed in `formerly`, so a renamed subcommand keeps working for whoever learnt the old one. An alias is
+also a command of its own (`t?cd`); a `formerly` name is not. `prefixDefault` names the subcommand that runs when none is
+given, or when a person comes first (`t?eco @someone`); any other word is refused with the list, because guessing would
+hide a typing mistake.
+
 **A command that posts where it is told checks the bot can post there first.** `botPermissions` is asked of the
 whole server and `isSendable()` only of the channel's type — `'send' in this`, read out of discord.js — so a channel
 the bot cannot see passed both and Discord refused the post with 50001, which reached the reader as an unexpected

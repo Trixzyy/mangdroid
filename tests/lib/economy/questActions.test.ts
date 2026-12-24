@@ -18,6 +18,18 @@ async function questsAre(ids: string[]): Promise<void> {
 }
 
 describeWithMongo("quests", () => {
+	/** Opening the quests screen used to open an account, starting wallet included. */
+	it("shows somebody with no account the quests their first task will count towards, and stores nothing", async () => {
+		const { account, granted } = await openQuests(GUILD, ALICE, NOW);
+		expect(account.quests?.ids).toHaveLength(QUESTS.perDay);
+		expect(granted).toEqual([]);
+		expect(await findAccount(GUILD, ALICE)).toBeNull();
+
+		await getOrCreateAccount(GUILD, ALICE);
+		await recordProgress(GUILD, ALICE, "work", 1, NOW);
+		expect((await findAccount(GUILD, ALICE))?.quests?.ids).toEqual(account.quests?.ids);
+	});
+
 	it("starts the day's quests on the first task and counts it towards them", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 

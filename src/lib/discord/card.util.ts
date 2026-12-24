@@ -1,0 +1,105 @@
+import { type ActionRowBuilder, type ColorResolvable, type MessageActionRowComponentBuilder } from "discord.js";
+import { type Category } from "@config/categories";
+import { type IconName } from "@config/icons";
+import { icon as tileOf } from "@core/emoji";
+import {
+	container,
+	containerMessage,
+	divider,
+	gallery,
+	sectionWithThumbnail,
+	text,
+} from "@lib/discord/containers.util";
+import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+
+/** The bot's one shape for a reply: a headline fact, then grouped detail, then the next step. See docs/conventions/replies.md. */
+
+/** A line that is left out when there is nothing to say on it. */
+type Line = string | null | undefined | false;
+
+interface CardSection {
+	icon?: IconName;
+	title?: string;
+	lines: readonly Line[];
+}
+
+interface CardPicture {
+	url: string;
+	description: string;
+}
+
+interface CardOptions {
+	category?: Category;
+	accent?: ColorResolvable;
+	icon?: IconName;
+	/** A thing's own emoji, such as a pet's, in place of an icon. */
+	emoji?: string;
+	title: string;
+	/** What just happened, above everything else, on a card redrawn by a button. */
+	note?: string | undefined;
+	/** The one fact the card is for, and anything that belongs right beside it. */
+	headline: readonly Line[];
+	thumbnail?: CardPicture | undefined;
+	image?: CardPicture | undefined;
+	/** A section with nothing left to say is dropped with its title. */
+	sections?: readonly CardSection[];
+	/** One small line at the end. */
+	hint?: Line;
+	controls?: readonly ActionRowBuilder<MessageActionRowComponentBuilder>[];
+}
+
+/** Joins the lines that say something. */
+export function linesOf(...lines: Line[]): string {
+	return lines.filter(says).join("\n");
+}
+
+/** `**Label** value`, or nothing at all when there is no value, so a card never has a row reading "None". */
+export function fact(label: string, value: Line | number): string | undefined {
+	const shown = typeof value === "number" ? String(value) : value;
+	return says(shown) ? `**${label}** ${shown}` : undefined;
+}
+
+/** Short facts that read as one line, for detail that does not each deserve its own. */
+export function factsInline(...facts: Line[]): string | undefined {
+	const shown = facts.filter(says);
+	return shown.length === 0 ? undefined : shown.join(" · ");
+}
+
+export function card(options: CardOptions): ContainerMessage {
+	const mark = options.icon === undefined ? options.emoji : tileOf(options.icon);
+	const head = linesOf(`## ${mark === undefined ? "" : `${mark} `}${options.title}`, ...options.headline);
+
+	const parts: ContainerPart[] = [];
+	if (options.note !== undefined) parts.push(text(options.note), divider());
+	parts.push(
+		options.thumbnail === undefined
+			? text(head)
+			: sectionWithThumbnail(head, options.thumbnail.url, options.thumbnail.description),
+	);
+
+	for (const section of options.sections ?? []) {
+		const body = linesOf(...section.lines);
+		if (body !== "") parts.push(divider(), text(linesOf(titleOf(section), body)));
+	}
+
+	if (options.image !== undefined) parts.push(gallery(options.image.url, options.image.description));
+	if (says(options.hint)) parts.push(text(`-# ${options.hint}`));
+	if (options.controls !== undefined && options.controls.length > 0) parts.push(divider(), ...options.controls);
+
+	return containerMessage(
+		container({
+			...(options.category === undefined ? {} : { category: options.category }),
+			...(options.accent === undefined ? {} : { accent: options.accent }),
+			parts,
+		}),
+	);
+}
+
+function titleOf(section: CardSection): string | undefined {
+	if (section.title === undefined) return undefined;
+	return `### ${section.icon === undefined ? "" : `${tileOf(section.icon)} `}${section.title}`;
+}
+
+function says(line: Line): line is string {
+	return typeof line === "string" && line.trim() !== "";
+}

@@ -1,5 +1,7 @@
+import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
-import { requireAccount } from "@database/repositories/economyRepository";
+import { UserFacingError } from "@core/errors";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
 import { inventoryScreen } from "@lib/economy";
 
@@ -15,7 +17,8 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 		const target = interaction.options.getUser("user") ?? interaction.user;
-		const account = await requireAccount(guild.id, target.id);
+		if (target.bot) throw new UserFacingError(strings.economy.botTarget);
+		const account = await lookAtAccount(guild.id, target.id);
 
 		// Someone else's inventory is read-only, or Use would spend yours.
 		const own = target.id === interaction.user.id;
