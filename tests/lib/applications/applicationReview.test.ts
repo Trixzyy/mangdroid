@@ -1,14 +1,24 @@
 import { type Guild } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import {
+	applicationStats,
 	castVote,
 	decideApplication,
 	findApplication,
 	getApplicationConfig,
+	listApplications,
 	type StoredApplication,
 } from "@database/repositories/applicationRepository";
 import { managerAccess, reviewerOf } from "@lib/applications/applicationAccess.util";
-import { decideOn, noteOn, ReviewRefusal, voteOn } from "@lib/applications/applicationReview.util";
+import {
+	besideOf,
+	decideOn,
+	noteOn,
+	readReviewInbox,
+	ReviewRefusal,
+	voteOn,
+	waitingFor,
+} from "@lib/applications/applicationReview.util";
 
 jest.mock("@database/repositories/applicationRepository");
 jest.mock("@database/repositories/levelRepository");
@@ -22,7 +32,7 @@ const APPLICANT = "100000000000000002";
 const REVIEWER = { id: "100000000000000003", name: "reviewer" };
 const ID = "a".repeat(24);
 
-const guild = { id: GUILD, name: "Server" } as unknown as Guild;
+const guild = { id: GUILD, name: "Server", iconURL: () => null } as unknown as Guild;
 const client = {} as TestifyClient;
 
 function application(overrides: Partial<StoredApplication> = {}): StoredApplication {
@@ -134,5 +144,50 @@ describe("decideOn", () => {
 			decideOn(client, guild, REVIEWER, ID, { status: "accepted", message: "", override: false, explanation: "" }),
 		).rejects.toThrow("already been decided");
 		expect(jest.mocked(decideApplication).mock.calls[0]?.[2]).toMatchObject({ override: false, explanation: "" });
+	});
+});
+
+describe("what waits on a reader", () => {
+	const dashboard = { env: { DASHBOARD_ENABLED: true }, featuresOff: new Set() } as unknown as TestifyClient;
+
+	/** Somebody let into the inbox without being a reviewer is told nothing about who has applied. */
+	it("tells somebody who may not review here nothing, and never lists the reader's own", async () => {
+		jest.mocked(listApplications).mockResolvedValue({ items: [], total: 0 });
+		jest.mocked(reviewerOf).mockResolvedValueOnce(null);
+
+		expect(await waitingFor(dashboard, guild, REVIEWER.id, 5)).toEqual({ total: 0, items: [] });
+		expect(listApplications).not.toHaveBeenCalled();
+
+		await waitingFor(dashboard, guild, REVIEWER.id, 5);
+		expect(listApplications).toHaveBeenCalledWith(GUILD, "waiting", { skip: 0, limit: 5 }, REVIEWER.id);
+	});
+
+	/** One vote used to count as ready to decide, in a server that asks for two. */
+	it("counts as ready only what enough people have voted on", async () => {
+		const votes = (...ids: string[]) => ({ votes: ids.map((reviewerId) => ({ reviewerId, vote: "approve" })) });
+		jest.mocked(listApplications).mockResolvedValue({ items: [], total: 0 });
+		jest.mocked(applicationStats).mockResolvedValue({
+			byStatus: { submitted: 1, reviewing: 2 },
+			waiting: [votes(), votes("1"), votes("1", REVIEWER.id)],
+			decided: { count: 0, hours: 0 },
+		} as never);
+
+		const inbox = await readReviewInbox(dashboard, guild, REVIEWER.id, { status: "waiting", page: 1, perPage: 20 });
+
+		expect(inbox.stats).toMatchObject({ waiting: 3, needYou: 2, ready: 1 });
+	});
+});
+
+describe("besideOf", () => {
+	const sent = (id: string, hour: number) => ({ id, submittedAt: new Date(Date.UTC(2026, 11, 1, hour)) });
+	const waiting = [sent("c", 3), sent("b", 2), sent("a", 1)];
+
+	it("steps through the list as it is shown, and stops at both ends", () => {
+		expect(besideOf(waiting, sent("b", 2))).toEqual({ previous: "c", next: "a" });
+		expect(besideOf(waiting, sent("c", 3))).toEqual({ previous: null, next: "b" });
+	});
+
+	it("still leads on from one that has just been decided", () => {
+		expect(besideOf([sent("c", 3), sent("a", 1)], sent("b", 2))).toEqual({ previous: "c", next: "a" });
 	});
 });

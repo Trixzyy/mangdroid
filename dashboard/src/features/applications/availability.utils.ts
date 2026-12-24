@@ -3,6 +3,7 @@ import {
 	MINUTES_IN_DAY,
 	MINUTES_IN_WEEK,
 	minutesIn,
+	shiftAvailability,
 	sharedMinutes,
 	WEEKDAYS,
 	type Weekday,
@@ -152,6 +153,36 @@ export function hoursText(week: WeeklyAvailability, t: TFunction): string | null
 	const part = mostly(spans);
 	const hours = formatUnit(Math.max(1, Math.round(minutes / HOUR)), "hour", { display: "long" });
 	return part === null ? t("applications.hoursAbout", { hours }) : t(MOSTLY[part], { hours });
+}
+
+/** A week written in one zone, as spans of the week in another. */
+export function spansInZone(week: WeeklyAvailability, from: string, to: string): WeekSpan[] {
+	return shiftAvailability(week, from, to).map(({ day, start, end }) => {
+		const midnight = WEEKDAYS.indexOf(day) * MINUTES_IN_DAY;
+		const at = (time: string): number => {
+			const [hours = 0, minutes = 0] = time.split(":").map(Number);
+			return midnight + hours * HOUR + minutes;
+		};
+		return { start: at(start), end: at(end) };
+	});
+}
+
+export interface HourCell {
+	/** How much of the hour the applicant is around for, from none of it to all. */
+	free: "none" | "some" | "all";
+	wanted: boolean;
+}
+
+/** The week hour by hour, Monday midnight first. */
+export function hourCells(free: readonly WeekSpan[], wanted: readonly WeekSpan[]): HourCell[] {
+	return Array.from({ length: MINUTES_IN_WEEK / HOUR }, (_, index) => {
+		const hour = [{ start: index * HOUR, end: (index + 1) * HOUR }];
+		const held = sharedMinutes(free, hour);
+		return {
+			free: held === 0 ? "none" : held >= HOUR ? "all" : "some",
+			wanted: sharedMinutes(wanted, hour) > 0,
+		};
+	});
 }
 
 /** How much of the wanted hours a week covers; null when no hours are wanted. */

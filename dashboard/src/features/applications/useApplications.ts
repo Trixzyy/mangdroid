@@ -24,8 +24,10 @@ import {
 	type SubmitBody,
 	type VoteChoice,
 } from "@testify/shared";
+import { useMe } from "@/features/auth/useMe";
+import { useFeatureOn } from "@/features/site/useFeaturesOff";
 import { useDocumentMutation } from "@/hooks/useDocumentMutation";
-import { api } from "@/lib/api";
+import { api, isRefusal } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
 /* ─── Settings, for a server's managers ─────────────────────────────────────────────────────────────────────────── */
@@ -161,8 +163,23 @@ export const applicantImageUrl = (guildId: string, imageId: string): string =>
 
 /* ─── Reviewing, for staff at the levels the server chose ──────────────────────────────────────────────────────── */
 
+/** How often each page asks again. A hidden tab stops asking, and so does one that has been refused. */
+const DETAIL_EVERY_MS = 5_000;
+const LIST_EVERY_MS = 15_000;
+const SERVERS_EVERY_MS = 60_000;
+
+const unlessRefused =
+	(every: number) =>
+	(query: { state: { error: Error | null } }): number | false =>
+		isRefusal(query.state.error) ? false : every;
+
+/** Kept from anybody signed out and from a bot that takes no applications, since the menu asks on every page. */
 export function useReviewableServers(): UseQueryResult<ReviewableServer[]> {
+	const signedIn = useMe().data?.user !== undefined;
+	const on = useFeatureOn("applications") === true;
 	return useQuery({
+		enabled: signedIn && on,
+		refetchInterval: unlessRefused(SERVERS_EVERY_MS),
 		queryKey: keys.review.servers(),
 		queryFn: () => api.get<ReviewableServer[]>("/applications"),
 	});
@@ -172,6 +189,7 @@ export function useReviewInbox(guildId: string, status: ReviewFilter, page: numb
 	return useQuery({
 		queryKey: keys.review.inbox(guildId, status, page),
 		queryFn: () => api.get<ReviewInbox>(`/applications/${guildId}?status=${status}&page=${String(page)}`),
+		refetchInterval: unlessRefused(LIST_EVERY_MS),
 		placeholderData: keepPreviousData,
 	});
 }
@@ -180,6 +198,7 @@ export function useApplicationDetail(guildId: string, applicationId: string): Us
 	return useQuery({
 		queryKey: keys.review.detail(guildId, applicationId),
 		queryFn: () => api.get<ApplicationDetail>(`/applications/${guildId}/${applicationId}`),
+		refetchInterval: unlessRefused(DETAIL_EVERY_MS),
 	});
 }
 
@@ -219,10 +238,15 @@ export function useReviewStep(
 	const client = useQueryClient();
 	return useMutation({
 		mutationFn: (step) => sendStep(`/applications/${guildId}/${applicationId}`, step),
-		onSuccess: (detail) => {
+		onSuccess: async (detail) => {
+			// A refresh that set out before this step would otherwise put back the page as it was.
+			await client.cancelQueries({ queryKey: keys.review.detail(guildId, applicationId) });
 			client.setQueryData(keys.review.detail(guildId, applicationId), detail);
 		},
-		onSettled: () => client.invalidateQueries({ queryKey: keys.review.server(guildId) }),
+		onSettled: () => {
+			void client.invalidateQueries({ queryKey: keys.review.all() });
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).inbox() });
+		},
 	});
 }
 

@@ -1,5 +1,5 @@
 import { inboxCount } from "@testify/shared";
-import { Inbox as InboxIcon, Lightbulb, LifeBuoy, type LucideIcon, ShieldAlert } from "lucide-react";
+import { ClipboardList, Inbox as InboxIcon, Lightbulb, LifeBuoy, type LucideIcon, ShieldAlert } from "lucide-react";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -85,6 +85,31 @@ export function InboxPage(): React.JSX.Element {
 					))}
 					{moreThan(data.ideas) > 0 && (
 						<InboxRow to={at("/ideas")} title={t("inbox.more", { count: moreThan(data.ideas) })} />
+					)}
+				</InboxGroup>
+			)}
+
+			{data.applications.total > 0 && (
+				<InboxGroup
+					id="inbox-applications"
+					title={t("inbox.applications")}
+					body={t("inbox.applicationsBody")}
+					count={data.applications.total}
+				>
+					{data.applications.items.map((application) => (
+						<InboxRow
+							key={application.id}
+							to={`/applications/${guildId}/${application.id}`}
+							icon={ClipboardList}
+							title={application.username}
+							detail={t("inbox.application", {
+								reference: application.reference,
+								when: since(application.submittedAt),
+							})}
+						/>
+					))}
+					{moreThan(data.applications) > 0 && (
+						<InboxRow to={at("/applications")} title={t("inbox.more", { count: moreThan(data.applications) })} />
 					)}
 				</InboxGroup>
 			)}

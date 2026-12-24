@@ -57,7 +57,7 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/cases`               | Every numbered case, searched and filtered, and where new ones are posted                   |
 | `/guilds/:id/bans`                | Everybody banned, searched, with Unban beside each                                          |
 | `/guilds/:id/appeals`             | Where appeals are posted, the wait after a refusal, and every appeal with Accept and Refuse |
-| `/guilds/:id/applications`        | The application form, who may apply, who reviews at which staff level, the panel post       |
+| `/guilds/:id/applications`        | The applications to review, then the form, who may apply, who reviews, the panel post       |
 | `/guilds/:id/modmail`             | Where conversations become threads, who is pinged, and every one open now with Close        |
 | `/guilds/:id/channel-tools`       | Lock a channel or set its slowmode, and every channel restricted now                        |
 | `/guilds/:id/raid-protection`     | The minimum account age, the spike alert and who it pings                                   |
@@ -91,7 +91,7 @@ four tabs, three shared components and two testable modules.
 | `/account`                        | The reader's own: profile, changes, reminders, sign-ins and Delete my data                  |
 | `/appeals`                        | Appeal a ban: every server that banned the reader and takes appeals, and past appeals       |
 | `/apply/:guildId`                 | Apply to a server: eligibility, a draft saved as it is typed, availability, pictures        |
-| `/applications`, `…/:guildId`     | Review applications by staff level: the inbox, then one application with votes and notes    |
+| `/applications`, `…/:guildId`     | Review applications by staff level, for staff without Manage Server too; one page each      |
 | `/help`                           | Getting started, and the support assistant that answers from help articles                  |
 | `/terms`, `/privacy`              | Public — outside the sign-in gate, deliberately                                             |
 | `/appearance`                     | Theme, an accent or a colour of your own, motion and language; public, in any frame         |

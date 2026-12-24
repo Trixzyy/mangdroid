@@ -4,6 +4,7 @@ import {
 	APPLICATION_STATUSES,
 	type ApplicationQuestion,
 	type ApplicationStatus,
+	type CoverHours,
 	type Criterion,
 	type EligibilityResult,
 	type EligibilityRules,
@@ -39,6 +40,8 @@ export interface ApplicationSettingsRecord {
 	voting: VotingRules;
 	levels: ReviewLevels;
 	rubric: Criterion[];
+	/** The hours the team wants covered; absent on a record saved before it could be set. */
+	cover?: CoverHours | null;
 	/** Read through the shared schema on every read, so a hand-edited record cannot reach a page as it is. */
 	questions: ApplicationQuestion[];
 	version: number;
@@ -72,6 +75,7 @@ const settingsSchema = new Schema<ApplicationSettingsRecord>(
 		voting: { type: Schema.Types.Mixed },
 		levels: { type: Schema.Types.Mixed },
 		rubric: { type: Schema.Types.Mixed },
+		cover: { type: Schema.Types.Mixed, default: null },
 		questions: { type: Schema.Types.Mixed },
 		version: { type: Number, required: true, default: 0 },
 		updatedBy: { type: String, default: null },
@@ -88,7 +92,8 @@ export interface VoteRecord {
 	vote: VoteChoice;
 	comment: string;
 	at: Date;
-	history: { vote: VoteChoice; at: Date }[];
+	/** A vote replaced before comments were kept with them has none. */
+	history: { vote: VoteChoice; comment?: string; at: Date }[];
 }
 
 export interface AssessmentRecord {
@@ -158,7 +163,7 @@ const voteSchema = new Schema<VoteRecord>(
 		vote: { type: String, required: true },
 		comment: { type: String, default: "" },
 		at: { type: Date, required: true },
-		history: { type: [{ vote: String, at: Date, _id: false }], default: [] },
+		history: { type: [{ vote: String, comment: String, at: Date, _id: false }], default: [] },
 	},
 	{ _id: false },
 );

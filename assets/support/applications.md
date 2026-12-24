@@ -18,6 +18,6 @@ You can ask for a server level, days in the server, an account age, two-factor s
 Members press **Apply** and sign in with Discord. Tap the parts of the week you are around, or **Set exact times**. Answers are saved as a draft as you write, and the page always says whether they are saved. Once sent, the page shows where it stands, and you can take it back while it waits.
 
 ### Reviewing
-Reviewers open [Applications](/applications) on the dashboard. Who reviews comes from your [staff levels](/help): by default a Moderator can read, vote and write notes, a Senior can ask for an interview and an Admin makes the decision. Anybody with **Manage Server** can do everything. Nobody can review their own application, and notes are never shown to the applicant.
+Reviewers open [Applications to review](/applications) in the dashboard menu, which only they see. Managers find the same list on the server's **Applications** page and in its inbox. Vote, comment and rate in **Your review**; what colleagues add appears by itself. Who reviews comes from your [staff levels](/help): by default a Moderator can read, vote and write notes, a Senior can ask for an interview and an Admin makes the decision. Anybody with **Manage Server** can do everything. Nobody can review their own application, and notes are never shown to the applicant.
 
 > **Tip:** The staff channel's notice never pings anybody and never shows the answers. They stay behind the reviewer check.

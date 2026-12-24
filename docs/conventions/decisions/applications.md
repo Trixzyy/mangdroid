@@ -45,3 +45,17 @@ and schemas both surfaces read. These things about it are load-bearing:
   so beside it, because moving somebody who is typing loses their place.
 - **Where the draft stands is always on screen**: nothing written yet, saving, saved, or not saved and why. The last words
   before leaving are saved on the way out, except after sending or deleting, when that save would bring the draft back.
+- **The review page asks again; nothing is pushed to it.** One application every 5 seconds and the list every 15, only
+  while the tab is visible, and each goes through the same live check as opening the page, so a demoted reviewer loses it
+  on the next one. A refusal stops the asking; a dropped connection keeps the page and says it may be behind. What
+  somebody has typed or picked is held apart from what was read (`picked ?? myVote`), so a refresh never touches it, and
+  a step cancels a refresh already on its way, which would put the old page back.
+- **One card sends everything a reviewer has to say**, ratings before the vote, because a vote may settle the application
+  and nothing is rated after that. No vote is chosen for them. Words go with the vote being cast, or as a note without
+  one. When somebody else decides first, the page says so, closes the vote and the decision, and keeps the words.
+- **A changed vote keeps what was said with it** in `votes.history`, which holds only the votes that were replaced.
+- **Staff have their own way in, `/applications`, and managers have the server's screen.** Both draw `ReviewList`. The
+  menu offers the first only to somebody who reviews somewhere, and goes straight to the server when there is one. Staff
+  without Manage Server never get a link to `/guilds/:id/*`, which would refuse them.
+- **Cover hours are the server's setting, not the applicant's concern.** They are drawn over each applicant's week for
+  staff, and `applyForm` never sends them.

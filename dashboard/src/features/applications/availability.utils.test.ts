@@ -10,8 +10,10 @@ import {
 	blockState,
 	copiedToEveryDay,
 	coverage,
+	hourCells,
 	hoursText,
 	onlyBlocks,
+	spansInZone,
 	toggledBlock,
 	withBlocks,
 	zoneCity,
@@ -104,6 +106,20 @@ describe("coverage", () => {
 
 		expect(coverage(free, wanted)).toEqual({ covered: 1, wanted: 4 });
 		expect(coverage(free, [])).toBeNull();
+	});
+});
+
+describe("the week in another zone", () => {
+	it("moves the hours, round the end of the week too, and marks an hour held in part", () => {
+		const cells = hourCells(
+			spansInZone(week({ sun: [{ start: "22:30", end: "23:30" }] }), "UTC", "Asia/Tokyo"),
+			spansInZone(week({ mon: [{ start: "08:00", end: "09:00" }] }), "Asia/Tokyo", "Asia/Tokyo"),
+		);
+
+		expect(cells).toHaveLength(168);
+		expect(cells[7]).toEqual({ free: "some", wanted: false });
+		expect(cells[8]).toEqual({ free: "some", wanted: true });
+		expect(cells.filter(({ free }) => free !== "none")).toHaveLength(2);
 	});
 });
 

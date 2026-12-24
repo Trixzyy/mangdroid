@@ -1,6 +1,6 @@
 import { ClipboardList } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import {
 	Avatar,
@@ -16,12 +16,15 @@ import {
 import { useReviewableServers } from "@/features/applications/useApplications";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
-/** Every server where the reader's staff level lets them read applications, asked live. */
+/** The choice between servers, for whoever reviews in several; with one it is skipped. */
 export function ReviewServersPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const servers = useReviewableServers();
 
 	usePageTitle(t("applications.reviewTitle"));
+
+	const only = servers.data?.length === 1 ? servers.data[0] : undefined;
+	if (only !== undefined) return <Navigate to={`/applications/${only.id}`} replace />;
 
 	return (
 		<>

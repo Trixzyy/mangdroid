@@ -299,19 +299,22 @@ export async function listApplications(
 
 export interface StoredStats {
 	byStatus: Partial<Record<ApplicationStatus, number>>;
-	/** Waiting applications with at least one vote. */
-	voted: number;
+	/** The votes on each waiting application. */
+	waiting: { votes: VoteRecord[] }[];
 	decided: { count: number; hours: number };
 }
 
 export async function applicationStats(guildId: string, without: string | null): Promise<StoredStats> {
 	const base = { guildId, status: { $ne: "draft" }, ...(without === null ? {} : { userId: { $ne: without } }) };
-	const [counts, voted, timing] = await Promise.all([
+	const [counts, waiting, timing] = await Promise.all([
 		Application.aggregate<{ _id: ApplicationStatus; count: number }>([
 			{ $match: base },
 			{ $group: { _id: "$status", count: { $sum: 1 } } },
 		]).exec(),
-		Application.countDocuments({ ...base, status: { $in: UNDER_REVIEW }, "votes.0": { $exists: true } }).exec(),
+		Application.find({ ...base, status: { $in: UNDER_REVIEW } })
+			.select("votes")
+			.lean<{ votes: VoteRecord[] }[]>()
+			.exec(),
 		Application.aggregate<{ count: number; ms: number }>([
 			{
 				$match: {
@@ -329,13 +332,24 @@ export async function applicationStats(guildId: string, without: string | null):
 	const decided = timing[0];
 	return {
 		byStatus,
-		voted,
+		waiting,
 		decided: { count: decided?.count ?? 0, hours: decided === undefined ? 0 : decided.ms / 3_600_000 },
 	};
 }
 
-export async function countWaiting(guildId: string): Promise<number> {
-	return Application.countDocuments({ guildId, status: { $in: UNDER_REVIEW } }).exec();
+/** `without` is the reader, whose own application is never theirs to review and so never counted for them. */
+export async function countWaiting(guildId: string, without: string | null = null): Promise<number> {
+	return Application.countDocuments(filterFor(guildId, "waiting", without)).exec();
+}
+
+/** Every waiting application's id in the order the list shows them, for stepping from one to the next. */
+export async function waitingOrder(guildId: string, without: string): Promise<{ id: string; submittedAt: Date }[]> {
+	const rows = await Application.find(filterFor(guildId, "waiting", without))
+		.sort({ submittedAt: -1 })
+		.select("submittedAt")
+		.lean<{ _id: Types.ObjectId; submittedAt: Date | null }[]>()
+		.exec();
+	return rows.flatMap(({ _id, submittedAt }) => (submittedAt === null ? [] : [{ id: _id.toString(), submittedAt }]));
 }
 
 const reviewable = (guildId: string, id: string) => {
@@ -390,7 +404,7 @@ export async function castVote(
 				"votes.$.level": vote.level,
 				"votes.$.reviewerName": vote.reviewerName,
 			},
-			$push: { "votes.$.history": { vote: mine.vote, at: mine.at } },
+			$push: { "votes.$.history": { vote: mine.vote, comment: mine.comment, at: mine.at } },
 		},
 	).exec();
 	return changed.modifiedCount === 1 ? "changed" : "gone";

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { ApplicationSettingsPage, tabFrom } from "@/features/applications/ApplicationSettingsPage";
@@ -18,7 +18,57 @@ function renderPage(tab = "general"): ReturnType<typeof renderWithProviders> {
 
 describe("the applications settings page", () => {
 	it("reads the tab from the address and falls back to the first", () => {
-		expect([tabFrom("questions"), tabFrom("nonsense"), tabFrom(null)]).toEqual(["questions", "general", "general"]);
+		expect([tabFrom("questions"), tabFrom("nonsense"), tabFrom(null)]).toEqual([
+			"questions",
+			"applications",
+			"applications",
+		]);
+	});
+
+	/** Reviewing is the everyday job, and setting the form up is done once. */
+	it("opens on the applications waiting, and explains itself to somebody who may only set the form up", async () => {
+		const { unmount } = renderPage("");
+		expect(await screen.findByRole("link", { name: /hopeful/ })).toBeInTheDocument();
+		unmount();
+
+		server.use(
+			http.get("/api/applications/:guildId", () =>
+				HttpResponse.json({ error: { code: "not_reviewer", message: "No." } }, { status: 404 }),
+			),
+		);
+		renderPage("");
+		expect(await screen.findByText("You do not review applications here")).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "The form" })).toBeInTheDocument();
+	});
+
+	it("saves the hours that need cover, and clears them as none", async () => {
+		let saved = applicationSettings;
+		const sent: unknown[] = [];
+		server.use(
+			http.patch("/api/guilds/:guildId/applications", async ({ request }) => {
+				const patch = (await request.json()) as Partial<typeof applicationSettings>;
+				sent.push(patch);
+				saved = { ...saved, ...patch };
+				return HttpResponse.json(saved);
+			}),
+			http.get("/api/guilds/:guildId/applications", () => HttpResponse.json(saved)),
+		);
+		renderPage("review");
+
+		const cover = within(await screen.findByRole("region", { name: "Hours that need cover" }));
+		expect(cover.getByRole("button", { name: "Save" })).toBeDisabled();
+		await userEvent.click(cover.getByRole("button", { name: /Monday, Evening/ }));
+		await userEvent.click(cover.getByRole("button", { name: "Save" }));
+		await waitFor(() => {
+			expect(sent).toHaveLength(1);
+		});
+		expect(sent[0]).toMatchObject({ cover: { week: { mon: [{ start: "17:00", end: "22:00" }], tue: [] } } });
+
+		await userEvent.click(await cover.findByRole("button", { name: "Clear" }));
+		await userEvent.click(cover.getByRole("button", { name: "Save" }));
+		await waitFor(() => {
+			expect(sent[1]).toEqual({ cover: null });
+		});
 	});
 
 	it("turns applications off with the switch", async () => {
@@ -64,7 +114,7 @@ describe("the applications settings page", () => {
 	});
 
 	it("has no automatically detectable violations on any tab", async () => {
-		for (const tab of ["general", "questions", "eligibility", "review"]) {
+		for (const tab of ["applications", "general", "questions", "eligibility", "review"]) {
 			const { container, client, unmount } = renderPage(tab);
 			await screen.findByRole("heading", { name: "Moderator applications", level: 1 });
 			await waitFor(() => {

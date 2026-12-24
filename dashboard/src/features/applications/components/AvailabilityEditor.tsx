@@ -20,6 +20,7 @@ export function AvailabilityEditor({
 	onChange,
 	zone,
 	onZone,
+	empty,
 }: {
 	id: string;
 	label: string;
@@ -27,6 +28,8 @@ export function AvailabilityEditor({
 	onChange: (week: WeeklyAvailability) => void;
 	zone: string;
 	onZone: (zone: string) => void;
+	/** Said while nothing is marked; the applicant's own words when left out. */
+	empty?: string;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [exact, setExact] = useState(() => !onlyBlocks(week));
@@ -94,7 +97,7 @@ export function AvailabilityEditor({
 			)}
 
 			<p className="text-sm font-medium" aria-live="polite">
-				{hours ?? t("applications.hoursNone")}
+				{hours ?? empty ?? t("applications.hoursNone")}
 			</p>
 
 			<div>

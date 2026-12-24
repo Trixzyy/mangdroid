@@ -115,7 +115,7 @@ export const reviewInbox: ReviewInbox = {
 		manager: false,
 		can: { view: true, vote: true, note: true, interview: false, decide: false },
 	},
-	stats: { received: 5, waiting: 2, awaitingVotes: 1, awaitingDecision: 1, accepted: 2, rejected: 1, averageHours: 30 },
+	stats: { received: 5, waiting: 2, needYou: 1, ready: 0, accepted: 2, rejected: 1, averageHours: 30 },
 	applications: {
 		items: [
 			{
@@ -164,16 +164,39 @@ export const applicationDetail: ApplicationDetail = {
 			vote: "approve",
 			comment: "Calm in chat.",
 			at: "2026-12-11T12:00:00.000Z",
-			history: [],
+			history: [{ vote: "abstain", comment: "Not seen enough of them yet.", at: "2026-12-10T18:00:00.000Z" }],
 		},
 	],
-	assessments: [],
-	notes: [],
+	assessments: [
+		{
+			reviewerId: "100000000000000007",
+			reviewerName: "senior-mod",
+			ratings: { rules: "good", communication: "excellent" },
+			comment: "",
+			at: "2026-12-11T12:01:00.000Z",
+		},
+	],
+	notes: [
+		{
+			id: "note1",
+			authorId: "100000000000000008",
+			authorName: "night-mod",
+			text: "They helped a new member settle in last week.",
+			at: "2026-12-11T20:00:00.000Z",
+		},
+	],
 	interview: null,
 	decision: null,
 	role: { state: "none", problem: null },
 	rubric: [...DEFAULT_RUBRIC],
+	cover: {
+		week: { ...EMPTY_WEEK, mon: [{ start: "20:00", end: "23:00" }], sat: [{ start: "22:00", end: "02:00" }] },
+		timezone: "Europe/London",
+	},
 	voting: DEFAULT_VOTING,
+	interviews: true,
+	previous: null,
+	next: "b".repeat(24),
 	you: reviewInbox.you,
 	yourId: "100000000000000001",
 };

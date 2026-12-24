@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Avatar, Badge } from "@/components/primitives";
 import { type NavAudience } from "@/config/navigation";
+import { useReviewableServers } from "@/features/applications/useApplications";
 import { useCommands } from "@/features/commands/useCommands";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { type SearchEntry, type SearchKind, searchEntries, searchFor } from "@/features/search/quickSearch.utils";
@@ -33,6 +34,7 @@ export function QuickSearch({
 	const navigate = useNavigate();
 	const commands = useCommands();
 	const featuresOff = useFeaturesOff();
+	const reviews = useReviewableServers().data;
 	const channels = useChannels(guild?.id ?? null);
 	const listId = useId();
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -48,10 +50,11 @@ export function QuickSearch({
 				isOwner,
 				mayGrant,
 				featuresOff,
+				reviews,
 				commands: commands.data?.commands ?? [],
 				channels: channels.data ?? [],
 			}),
-		[t, guild, guilds, isOwner, mayGrant, featuresOff, commands.data, channels.data],
+		[t, guild, guilds, isOwner, mayGrant, featuresOff, reviews, commands.data, channels.data],
 	);
 	const results = useMemo(() => searchFor(entries, query), [entries, query]);
 	const current = results[Math.min(active, results.length - 1)];

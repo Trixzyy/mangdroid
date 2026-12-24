@@ -2,6 +2,7 @@ import { type Guild } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { listIdeas } from "@database/repositories/ideaRepository";
 import { listOpenTickets } from "@database/repositories/ticketRepository";
+import { waitingFor } from "@lib/applications/applicationReview.util";
 import { canPostInChannel } from "@lib/discord/channels.util";
 import { placesOf } from "@lib/settings/featureStatus.util";
 import { channelProblems, readInbox } from "@lib/settings/inbox.util";
@@ -10,6 +11,7 @@ import { type FeaturePlaces, inboxCount } from "@testify/shared";
 jest.mock("@lib/settings/featureStatus.util", () => ({ placesOf: jest.fn() }));
 jest.mock("@database/repositories/ideaRepository", () => ({ listIdeas: jest.fn() }));
 jest.mock("@database/repositories/ticketRepository", () => ({ listOpenTickets: jest.fn() }));
+jest.mock("@lib/applications/applicationReview.util", () => ({ waitingFor: jest.fn() }));
 jest.mock("@lib/discord/channels.util", () => ({ canPostInChannel: jest.fn() }));
 jest.mock("@lib/tickets/openTickets.util", () => ({
 	nameOf: jest.fn((_client: unknown, _guild: unknown, id: string) => Promise.resolve(`name-${id}`)),
@@ -31,6 +33,7 @@ function feature(key: string, enabled: boolean, places: FeaturePlaces["places"])
 }
 
 beforeEach(() => {
+	jest.mocked(waitingFor).mockResolvedValue({ total: 0, items: [] });
 	jest.mocked(canPostInChannel).mockImplementation((_guild, channel) => channel.id !== "locked");
 });
 
@@ -56,6 +59,23 @@ describe("channelProblems", () => {
 });
 
 describe("readInbox", () => {
+	/** An application waited for days because nothing on the server's own pages said one had come in. */
+	it("counts the applications waiting for this reader, and none with applications switched off", async () => {
+		jest.mocked(placesOf).mockResolvedValue([]);
+		jest.mocked(listOpenTickets).mockResolvedValue([]);
+		jest.mocked(listIdeas).mockResolvedValue({ total: 0, items: [] });
+		const items = [{ id: "a", reference: "APP", username: "hopeful", submittedAt: "2026-08-01T10:00:00.000Z" }];
+		jest.mocked(waitingFor).mockResolvedValue({ total: 3, items });
+
+		const inbox = await readInbox({} as TestifyClient, guild, "reader");
+		const off = await readInbox({} as TestifyClient, guild, "reader", new Set(["applications"]));
+
+		expect(inbox.applications).toEqual({ total: 3, items });
+		expect(inboxCount(inbox)).toBe(3);
+		expect(jest.mocked(waitingFor).mock.calls[0]?.[2]).toBe("reader");
+		expect(inboxCount(off)).toBe(0);
+	});
+
 	/** A claimed ticket already has somebody on it, so only the ones nobody has picked up are waiting. */
 	it("counts only the tickets nobody has claimed, and every idea still open", async () => {
 		const opened = new Date("2026-08-01T10:00:00.000Z");
@@ -79,7 +99,7 @@ describe("readInbox", () => {
 			],
 		} as never);
 
-		const inbox = await readInbox({} as TestifyClient, guild);
+		const inbox = await readInbox({} as TestifyClient, guild, "reader");
 
 		expect(inbox.tickets).toEqual({
 			total: 1,
@@ -94,7 +114,7 @@ describe("readInbox", () => {
 		jest.mocked(listOpenTickets).mockClear();
 		jest.mocked(listIdeas).mockClear();
 
-		const inbox = await readInbox({} as TestifyClient, guild, new Set(["tickets", "ideas"]));
+		const inbox = await readInbox({} as TestifyClient, guild, "reader", new Set(["tickets", "ideas"]));
 
 		expect(inboxCount(inbox)).toBe(0);
 		expect(listOpenTickets).not.toHaveBeenCalled();
