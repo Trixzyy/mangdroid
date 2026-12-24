@@ -3,7 +3,7 @@ import type { IconName } from "@config/icons";
 import { type BotLanguage } from "@config/languages";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
-import { type Command, type CommandInput, type Subcommand, subcommandsOf } from "@core/command";
+import { type Command, type CommandInput, type Subcommand, subcommandsOf, typedText } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { durationIn, eitherOf, permissionList, readerLanguage, say } from "@core/language";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
@@ -11,6 +11,7 @@ import { disabledGlobally, disabledInGuild } from "@database/repositories/comman
 import { getMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { reportOwnerAttempt } from "@lib/bot/ownerAudit.util";
 import { ownerContacts } from "@lib/bot/owners.util";
+import { containsLink, linksBarred } from "@lib/moderation/contentFilter.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
 import { staffActionFor, staffCovers } from "@lib/staff/staffAccess.util";
@@ -39,7 +40,7 @@ export const OWNER_ONLY_REFUSAL = say("en", "ownerOnly");
 
 const cooldowns = new Map<string, number>();
 
-/** What a channel's own overrides can give for that channel. Manage Roles there is only Manage Permissions. */
+/** Manage Roles is not here: in one channel, Discord uses that flag for Manage Permissions. */
 const HELD_PER_CHANNEL = [
 	PermissionFlagsBits.ManageChannels,
 	PermissionFlagsBits.ManageMessages,
@@ -118,10 +119,25 @@ export async function checkCommand(
 		}
 	}
 
+	if (await barredLink(interaction, command, subcommand)) return refused("you_lack", say(language, "noLinks"));
+
 	const cooling = refused("cooldown", checkCooldown(interaction, command, client, language));
 	if (cooling !== null) return cooling;
 
 	return staffLimit(client, interaction, command, subcommand?.name ?? null, language, interaction);
+}
+
+/** A member who may not post links cannot have the bot post one for them. */
+async function barredLink(
+	interaction: CommandInput,
+	command: Command,
+	subcommand: Subcommand | null,
+): Promise<boolean> {
+	if (interaction.guildId === null || interaction.member === null || command.ownerOnly === true) return false;
+	if ([...(command.permissions ?? []), ...(subcommand?.permissions ?? [])].length > 0) return false;
+	if (!typedText(interaction, command).some(containsLink)) return false;
+
+	return linksBarred(interaction.guildId, permissionsOf(interaction.member));
 }
 
 /**

@@ -10,7 +10,7 @@ import {
 	refusalText,
 	runChecks,
 } from "@core/checks";
-import { defineCommand } from "@core/command";
+import { type Command, defineCommand } from "@core/command";
 import { PrefixInteraction } from "@core/prefix";
 import { refusalEmbed } from "@lib/discord/embeds.util";
 import { createMockClient, createMockInteraction, createMockMessage, OWNER_ID, USER_ID } from "@tests/helpers/mocks";
@@ -57,6 +57,13 @@ jest.mock("@database/repositories/musicSettingsRepository", () => ({
 	purgeMusicSettings: jest.fn(),
 }));
 
+const antiLink = jest.fn<Promise<{ bypassPermission: string } | null>, []>(() => Promise.resolve(null));
+
+jest.mock("@database/repositories/antiLinkRepository", () => ({
+	getAntiLink: () => antiLink(),
+	purgeAntiLink: jest.fn(),
+}));
+
 const plain = defineCommand({ name: "ping", description: "Pings.", category: "info", run: jest.fn() });
 
 const music = defineCommand({
@@ -86,6 +93,7 @@ beforeEach(() => {
 	offGlobally.mockResolvedValue([]);
 	offInGuild.mockResolvedValue([]);
 	musicSettings.mockResolvedValue(null);
+	antiLink.mockResolvedValue(null);
 });
 
 describe("runChecks", () => {
@@ -230,7 +238,6 @@ describe("runChecks", () => {
 		expect(await runChecks(interaction, command, createMockClient())).toContain("ban members");
 	});
 
-	/** Manage Permissions in one channel is the same flag as Manage Roles, and `/role` handed out roles on the strength of it. */
 	it("takes a channel's override for the channel, never for the whole server", async () => {
 		const overridden = (flag: bigint) =>
 			createMockInteraction({
@@ -243,6 +250,21 @@ describe("runChecks", () => {
 			"manage roles",
 		);
 		expect(await runChecks(overridden(PermissionFlagsBits.ManageMessages), messages, createMockClient())).toBeNull();
+	});
+
+	it("has no command post a link for a member who may not post one", async () => {
+		antiLink.mockResolvedValue({ bypassPermission: "ManageMessages" });
+		const text = { name: "note", description: "Anything.", type: "string" as const };
+		const asked = (note: string, permissions = 0n) =>
+			createMockInteraction({ options: { note }, overrides: memberWith(permissions) });
+		const refusal = (interaction: ReturnType<typeof asked>, command: Command) =>
+			runChecks(interaction, command, createMockClient());
+		const link = "see https://example.com";
+
+		expect(await refusal(asked(link), { ...plain, options: [text] })).toContain("Links are not allowed");
+		expect(await refusal(asked("see you at six"), { ...plain, options: [text] })).toBeNull();
+		expect(await refusal(asked(link), { ...plain, options: [{ ...text, takesLinks: true }] })).toBeNull();
+		expect(await refusal(asked(link, PermissionFlagsBits.ManageMessages), { ...plain, options: [text] })).toBeNull();
 	});
 
 	it("applies a cooldown, then lets it expire", async () => {

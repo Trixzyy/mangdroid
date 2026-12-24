@@ -1,3 +1,5 @@
+import { PermissionsBitField } from "discord.js";
+import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import { WordMatcher } from "@lib/moderation/wordMatcher.util";
 
 /** What the message filters look for, so every filter matches profanity and links the same way. */
@@ -15,4 +17,15 @@ const LINK = /https?:\/\/|www\.|discord\.gg\/|[a-z0-9]-*\.(?:com|net|org|io|gg|x
 
 export function containsLink(text: string): boolean {
 	return LINK.test(text);
+}
+
+export async function linksBarred(guildId: string, permissions: Readonly<PermissionsBitField>): Promise<boolean> {
+	const settings = await getAntiLink(guildId);
+	if (!settings) return false;
+
+	const bypass = settings.bypassPermission;
+	return (
+		!Object.hasOwn(PermissionsBitField.Flags, bypass) ||
+		!permissions.has(bypass as keyof typeof PermissionsBitField.Flags)
+	);
 }

@@ -120,6 +120,12 @@ export abstract class OptionReader {
 		return value;
 	}
 
+	/** Refuses a person, channel or role nothing matched, which read as "not given" would act on everybody or on nothing. */
+	protected found<T>(name: string, value: T | null | undefined): T {
+		if (value !== null && value !== undefined) return value;
+		throw new UserFacingError(`I could not find the \`${name}\` you gave. Use a mention or an ID.`);
+	}
+
 	protected require<T>(name: string, value: T | null, required: boolean | undefined): T {
 		if (value === null && required === true) throw new UserFacingError(`You need to give me \`${name}\`.`);
 		return value as T;
@@ -168,6 +174,8 @@ export interface CommandOption {
 	maxLength?: number;
 	/** Named in the operator's logs, but its value never is. */
 	unlogged?: boolean;
+	/** Taken even where the server removes links. */
+	takesLinks?: boolean;
 }
 
 export interface Subcommand {
@@ -315,8 +323,8 @@ export function chosenSubcommand(input: CommandInput, command: Command): string 
 	}
 }
 
-/** The options a run was given, for the operator's logs; one that cannot be read is left out. */
-export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
+/** The options a run was given; one that cannot be read is left out. */
+function readOptions(input: CommandInput, command: Command): { option: CommandOption; value: string }[] {
 	const subcommands = subcommandsOf(command);
 	const chosen = chosenSubcommand(input, command);
 	const declared =
@@ -324,7 +332,7 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 			? (subcommands.find((candidate) => candidate.name === chosen)?.options ?? [])
 			: (command.options ?? []);
 
-	const given: GivenOption[] = [];
+	const given: { option: CommandOption; value: string }[] = [];
 	for (const option of declared) {
 		let value: string | null;
 		try {
@@ -332,7 +340,7 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 		} catch {
 			continue;
 		}
-		if (value !== null) given.push({ name: option.name, value: option.unlogged === true ? null : value });
+		if (value !== null) given.push({ option, value });
 	}
 	return given;
 }
@@ -347,6 +355,20 @@ export function ackPlanOf(
 		ephemeral: command.private === true || subcommand?.private === true,
 		defer: subcommand?.defer ?? command.defer,
 	};
+}
+
+/** For the operator's logs. */
+export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
+	return readOptions(input, command).map(({ option, value }) => ({
+		name: option.name,
+		value: option.unlogged === true ? null : value,
+	}));
+}
+
+export function typedText(input: CommandInput, command: Command): string[] {
+	return readOptions(input, command)
+		.filter(({ option }) => option.type === "string" && option.takesLinks !== true)
+		.map(({ value }) => value);
 }
 
 export async function dispatch(interaction: CommandInput, command: Command, client: TestifyClient): Promise<void> {

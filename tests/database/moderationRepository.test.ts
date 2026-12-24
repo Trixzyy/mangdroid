@@ -1,5 +1,10 @@
 import { describeWithMongo } from "../helpers/mongo";
-import { getWarnings, recordWarning } from "@database/repositories/moderationRepository";
+import {
+	createSoftban,
+	getWarnings,
+	listActiveSoftbans,
+	recordWarning,
+} from "@database/repositories/moderationRepository";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";
@@ -25,5 +30,14 @@ describeWithMongo("moderationRepository", () => {
 		const { count } = await recordWarning(GUILD, ALICE, "alice", MODERATOR, "new", since);
 
 		expect(count).toBe(1);
+	});
+
+	it("keeps one end for somebody several moderators softban at once", async () => {
+		const softban = (reason: string) =>
+			createSoftban({ guildId: GUILD, userId: ALICE, moderatorId: MODERATOR.id, reason, expiresAt: new Date() });
+
+		await Promise.all(Array.from({ length: 20 }, () => softban("spam")));
+
+		expect(await listActiveSoftbans(GUILD)).toHaveLength(1);
 	});
 });
