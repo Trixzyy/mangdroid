@@ -20,9 +20,9 @@ export const strings = {
 		staffRoleGone: "The role that handles tickets has been deleted. Ask an admin to pick another with `/ticket setup`.",
 		noPermissions: "You do not have permission to do this.",
 		error: "Something went wrong, try again later.",
-		welcomeTitle: "Welcome, and thanks for opening a ticket. Please describe your problem in detail.",
+		welcomeTitle: "Your ticket is open",
 		welcomeDescription:
-			"A member of the moderation team will take care of your request shortly.\nThank you for waiting patiently.",
+			"Thanks for getting in touch. Describe the problem in as much detail as you can.\n\nA member of the team will be with you shortly.",
 		closeLabel: "Close",
 		lockLabel: "Lock",
 		unlockLabel: "Unlock",

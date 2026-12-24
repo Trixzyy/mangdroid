@@ -47,7 +47,8 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "community",
-					title: `${source.emoji} ${capitalise(animal)} fact`,
+					emoji: source.emoji,
+					title: `${capitalise(animal)} fact`,
 					description: `> ${payload.fact}`,
 					...(payload.image !== undefined ? { image: payload.image } : {}),
 				}),

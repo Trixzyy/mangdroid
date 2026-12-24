@@ -110,6 +110,7 @@ export function inviterGreeting(facts: GreetingFacts): MessageCreateOptions {
 		embeds: [
 			embed({
 				category: "info",
+				icon: "mango",
 				title: `Thanks for adding ${facts.bot} to ${facts.server}`,
 				description: lines.join("\n"),
 			}),

@@ -1,8 +1,9 @@
 import { defineCommand, roleOption } from "@core/command";
+import { inlineIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
-import { card, fact, factsInline, reply, withoutPings } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatNumber } from "@lib/format";
-import { allowedText } from "@lib/info";
+import { card, iconFact, reply, withoutPings } from "@lib/discord";
+import { discordTime, escapeMarkdown, formatNumber, yesNo } from "@lib/format";
+import { permissionCount, permissionSections } from "@lib/info";
 
 export default defineCommand({
 	name: "role-info",
@@ -27,23 +28,20 @@ export default defineCommand({
 					title: escapeMarkdown(role.name),
 					headline: [
 						`**${formatNumber(role.members.size)}** ${role.members.size === 1 ? "member has" : "members have"} ${role.toString()}`,
-						role.managed && "It belongs to an app or to boosting, so it cannot be given by hand.",
 					],
 					sections: [
 						{
 							lines: [
-								factsInline(
-									fact("Colour", role.colors.primaryColor !== 0 && role.hexColor),
-									fact("Position", role.position),
-								),
-								factsInline(
-									role.hoist ? "Shown on its own in the member list" : "",
-									role.mentionable ? "Anybody can mention it" : "",
-								),
-								fact("Created", discordTime(role.createdAt, "R")),
+								iconFact("image", "Colour", role.colors.primaryColor === 0 ? "None" : role.hexColor),
+								iconFact("hash", "Position", role.position),
+								iconFact("community", "Shown separately", yesNo(role.hoist)),
+								iconFact("megaphone", "Anybody can mention it", yesNo(role.mentionable)),
+								iconFact("settings", "Run by an app", yesNo(role.managed)),
+								iconFact("clock", "Created", discordTime(role.createdAt, "R")),
 							],
 						},
-						{ icon: "shield", title: "What it allows", lines: [allowedText(role.permissions)] },
+						{ lines: [`${inlineIcon("shield")} **Allows** ${permissionCount(role.permissions)}`] },
+						...permissionSections(role.permissions, { missing: false }),
 					],
 					hint: `Role ID ${role.id}`,
 				}),

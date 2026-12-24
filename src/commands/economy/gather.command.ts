@@ -18,10 +18,7 @@ import { discordTime, formatMesos, formatNumber } from "@lib/format";
 
 const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
-const TITLES: Record<Activity, string> = {
-	fish: `${ACTIVITY_EMOJI.fish} Fishing`,
-	hunt: `${ACTIVITY_EMOJI.hunt} Hunting`,
-};
+const TITLES: Record<Activity, string> = { fish: "Fishing", hunt: "Hunting" };
 
 async function goGathering(interaction: CommandInput, activity: Activity): Promise<void> {
 	const guild = inGuild(interaction);
@@ -32,6 +29,7 @@ async function goGathering(interaction: CommandInput, activity: Activity): Promi
 		embeds: [
 			embed({
 				category: "economy",
+				emoji: ACTIVITY_EMOJI[activity],
 				title: TITLES[activity],
 				description: `${gatherText(result, gatherRate)}\n\nNext: ${discordTime(result.readyAt, "R")}`,
 			}),

@@ -4,7 +4,7 @@ import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { getLottery } from "@database/repositories/lotteryRepository";
 import { successEmbed } from "@lib/discord";
-import { buyTickets, LOTTERY_ID, lotteryCard } from "@lib/economy";
+import { buyTickets, LOTTERY_BUNDLES, LOTTERY_ID, lotteryCard } from "@lib/economy";
 
 export default defineButton({
 	id: LOTTERY_ID,
@@ -16,8 +16,9 @@ export default defineButton({
 		const refused = await checkOpenControl(context.client, { userId: user.id, guildId }, "lottery");
 		if (refused !== null) throw new UserFacingError(refusalText(refused));
 
-		const [shownFee, viewerId = user.id] = context.args;
-		const bought = await buyTickets(guildId, user, 1, Number(shownFee));
+		const [shownFee, viewerId = user.id, count] = context.args;
+		const tickets = LOTTERY_BUNDLES.find((bundle) => String(bundle) === count) ?? 1;
+		const bought = await buyTickets(guildId, user, tickets, Number(shownFee));
 
 		const lottery = await getLottery(guildId);
 		if (lottery === null) await interaction.deferUpdate();

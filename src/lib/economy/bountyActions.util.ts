@@ -27,7 +27,7 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { card, fact, linesOf } from "@lib/discord/card.util";
+import { card, groupsOf, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
@@ -147,7 +147,8 @@ export function bountyBoard(records: readonly BountyRecord[], now: number = Date
 }
 
 function crewLines(crew: RaidView["crew"]): string | undefined {
-	return fact(
+	return iconFact(
+		"community",
 		`Crew ${String(crew.length)} of ${String(BOUNTIES.maxCrew)}`,
 		crew.map(({ userId }) => `<@${userId}>`).join(", "),
 	);
@@ -204,7 +205,7 @@ function raidClosed(view: RaidView, outcome: string): ContainerMessage {
 		icon: "target",
 		title: "Raid",
 		headline: [`**${outcome}**`],
-		sections: [{ lines: [crewLines(view.crew), fact("Pot", formatMesos(view.pot))] }],
+		sections: [{ lines: [crewLines(view.crew), iconFact("moneybag", "Pot", formatMesos(view.pot))] }],
 	});
 }
 
@@ -398,14 +399,14 @@ export async function settleRaid(
 }
 
 function resultEmbed(view: RaidView, result: RaidResult): EmbedBuilder {
-	const crew = fact("Crew", result.paid.map((id) => `<@${id}>`).join(", "));
+	const crew = iconFact("community", "Crew", result.paid.map((id) => `<@${id}>`).join(", "));
 	const odds = result.odds !== null && `-# The odds were ${percentText(result.odds * 100)}.`;
 	const target = `<@${view.targetId}>`;
 	const shapes: Record<RaidOutcome, { icon: IconName; title: string; description: string }> = {
 		won: {
 			icon: "moneybag",
 			title: "The raid succeeded",
-			description: linesOf(
+			description: groupsOf(
 				`Everybody gets ${formatMesos(result.share, { bold: true, icon: "animated" })}.`,
 				`The crew took ${formatMesos(result.take, { bold: true })} from ${target}'s vault, and the pot of ${formatMesos(view.pot, { bold: true })}.`,
 				crew,
@@ -415,7 +416,7 @@ function resultEmbed(view: RaidView, result: RaidResult): EmbedBuilder {
 		lost: {
 			icon: "alarm",
 			title: "The raid failed",
-			description: linesOf(
+			description: groupsOf(
 				`${target}'s vault held, and they keep the crew's stakes: ${formatMesos(result.stakes, { bold: true })}.`,
 				`The pot goes back to whoever posted it, less ${String(BOUNTIES.refundFee * 100)}%.`,
 				crew,
@@ -425,7 +426,7 @@ function resultEmbed(view: RaidView, result: RaidResult): EmbedBuilder {
 		locked: {
 			icon: "shield",
 			title: "Vault Lock",
-			description: linesOf(
+			description: groupsOf(
 				`${target} locked their vault in time. Every stake is back, and the bounty stays on them.`,
 				crew,
 			),
@@ -433,7 +434,7 @@ function resultEmbed(view: RaidView, result: RaidResult): EmbedBuilder {
 		calledOff: {
 			icon: "target",
 			title: "Raid called off",
-			description: linesOf("Every stake is back, and the bounty stays where it was.", crew),
+			description: groupsOf("Every stake is back, and the bounty stays where it was.", crew),
 		},
 	};
 	return embed({ category: "economy", ...shapes[result.outcome] });

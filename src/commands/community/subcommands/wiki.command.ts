@@ -46,6 +46,7 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "community",
+					icon: null,
 					title: summary.title,
 					description: truncate(summary.extract, 1_500),
 					...(summary.content_urls ? { url: summary.content_urls.desktop.page } : {}),

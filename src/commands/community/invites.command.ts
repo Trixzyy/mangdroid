@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
-import { embed, fact, factsInline, linesOf, reply } from "@lib/discord";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import { escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
 import { INVITE_COMMAND, inviteSettingsPanel, readInviteSettings, standingLines } from "@lib/invites";
 import { INVITE_LIMITS } from "@testify/shared";
@@ -34,14 +34,13 @@ export default defineCommand({
 							category: "community",
 							icon: "mail",
 							title: `${escapeMarkdown(target.username)}'s invites`,
-							description: linesOf(
+							description: groupsOf(
 								`Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.`,
-								standing.left > 0 &&
-									factsInline(
-										fact("Still here", formatNumber(standing.joins - standing.left)),
-										fact("Left since", formatNumber(standing.left)),
-									),
-								fact("They joined with", joinedWith),
+								linesOf(
+									iconFact("community", "Still here", formatNumber(standing.joins - standing.left)),
+									iconFact("reply", "Left since", formatNumber(standing.left)),
+									iconFact("mail", "They joined with", joinedWith || "Not known"),
+								),
 							),
 						}),
 					],

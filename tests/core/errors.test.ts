@@ -163,7 +163,7 @@ describe("the error channel", () => {
 		await runButton(interaction as never, boom, clientWithChannel(send, "123"), "shop");
 
 		const built = (send.mock.calls[0]?.[0] as { embeds: { toJSON(): APIEmbed }[] }).embeds[0]!.toJSON();
-		expect(built.description).toMatch(/^### \S+ Button failed · shop\n/);
+		expect(built.description).toMatch(/^## \S+ Button failed · shop\n/);
 		expect(JSON.stringify(built.fields)).toContain("shop:buy:1");
 	});
 

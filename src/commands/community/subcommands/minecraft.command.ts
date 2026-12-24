@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineCommand } from "@core/command";
 import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
-import { embed, fact, groupsOf, linesOf, reply } from "@lib/discord";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import { blockquote, escapeMarkdown, formatNumber, truncate } from "@lib/format";
 import { fetchJson } from "@lib/infra";
 
@@ -56,14 +56,14 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "community",
-					title: status.hostname ?? address,
+					title: escapeMarkdown(status.hostname ?? address),
 					description: groupsOf(
 						`${icon("on")} **${formatNumber(status.players?.online ?? 0)}** of ${formatNumber(status.players?.max ?? 0)} players online`,
 						motd === "" ? null : blockquote(truncate(motd, 500)),
 						linesOf(
-							fact("Address", `${escapeMarkdown(status.ip ?? address)}:${String(status.port ?? 25_565)}`),
-							fact("Version", escapeMarkdown(status.version ?? "")),
-							fact("Software", escapeMarkdown(status.software ?? "")),
+							iconFact("globe", "Address", `${escapeMarkdown(status.ip ?? address)}:${String(status.port ?? 25_565)}`),
+							iconFact("tag", "Version", escapeMarkdown(status.version ?? "")),
+							iconFact("settings", "Software", escapeMarkdown(status.software ?? "")),
 						),
 					),
 					footer: `${edition} edition`,

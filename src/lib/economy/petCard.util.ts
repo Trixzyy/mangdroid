@@ -1,14 +1,14 @@
 import { ButtonStyle } from "discord.js";
 import { PETS } from "@config/constants";
 import { customId } from "@core/button";
-import { icon } from "@core/emoji";
+import { icon, inlineIcon } from "@core/emoji";
 import { type Pet } from "@database/models/economy.schema";
-import { card } from "@lib/discord/card.util";
+import { card, factsInline, groupsOf, linesOf } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { PET_PANEL_ID } from "@lib/economy/economy.constants";
-import { careFactor, careOf, PERK_TEXT, percentText, petEffects } from "@lib/economy/petEffects.util";
+import { careFactor, careOf, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { findPet, petLook, petMeters, petStatus } from "@lib/economy/pets.util";
 import { discordTime, escapeMarkdown, formatMesos, formatNumber, progressBar } from "@lib/format/format.util";
 
@@ -23,16 +23,16 @@ function careLine(care: number): string {
 	return `It gives **${String(share)}%** of its effect. Keep both bars at ${String(PETS.careFull)}% or more for all of it.`;
 }
 
-function perkLines(effects: NonNullable<ReturnType<typeof petEffects>>): string[] {
-	const amounts = {
-		finder: effects.finderChance,
-		guard: effects.guardShare,
-		swift: effects.swiftShare,
-		lucky: effects.luckyShare,
+/** Each perk as a sentence about what its owner gets, rather than a name and a number to look up. */
+function perkLines({ perks, ...amounts }: NonNullable<ReturnType<typeof petEffects>>): string[] {
+	const share = (value: number): string => `**${percentText(value * 100)}**`;
+	const lines = {
+		finder: `${inlineIcon("search")} ${share(amounts.finderChance)} chance of an extra catch`,
+		guard: `${inlineIcon("shield")} ${share(amounts.guardShare)} of every robbery stopped`,
+		swift: `${inlineIcon("clock")} ${share(amounts.swiftShare)} shorter waits to fish, hunt and scout`,
+		lucky: `${inlineIcon("gift")} ${share(amounts.luckyShare)} more from your daily`,
 	};
-	return effects.perks.map(
-		(perk) => `**${PERK_TEXT[perk].name} ${percentText(amounts[perk] * 100)}** ${PERK_TEXT[perk].does}`,
-	);
+	return perks.map((perk) => lines[perk]);
 }
 
 /** `note` is what a press just did, shown on the card it redraws. */
@@ -49,35 +49,38 @@ export function petCard(pet: Pet, now: number, petStrength: number, ownerId: str
 			emoji: look.emoji,
 			title: escapeMarkdown(look.name),
 			note: note === undefined ? undefined : `${icon("check")} ${note}`,
-			headline: [
-				`${status.emoji} **${status.mood}**` +
-					(species === undefined ? "" : `, and a ${species.rarity.toLowerCase()} ${species.name.toLowerCase()}`),
-				species !== undefined && `-# ${species.description}`,
-			],
+			headline: [`${status.emoji} **${status.mood}**`],
 			sections: [
 				{
 					lines: [
-						`${progressBar(happiness, 100, BAR)} **${String(happiness)}%** happy`,
-						`${progressBar(hunger, 100, BAR)} **${String(hunger)}%** full`,
-						effects !== null && careLine(careOf(pet, now)),
+						groupsOf(
+							linesOf(
+								`${progressBar(happiness, 100, BAR)} **${String(happiness)}%** happy`,
+								`${progressBar(hunger, 100, BAR)} **${String(hunger)}%** full`,
+							),
+							effects !== null && careLine(careOf(pet, now)),
+						),
 					],
 				},
 				{
 					icon: "star",
-					title: "What it does for you",
+					title: "What you get",
 					lines:
 						effects === null
 							? []
 							: [
-									`**+${percentText(effects.boost)}** on work, catches and scouting (up to ${percentText(effects.species.boost)})`,
-									`**+${percentText(effects.heistBonus * 100)}** to a heist's odds`,
+									`${inlineIcon("briefcase")} **+${percentText(effects.boost)}** pay from work, catches and scouting`,
+									`${inlineIcon("moneybag")} **+${percentText(effects.heistBonus * 100)}** to a heist's odds`,
 									effects.species.allowance > 0 &&
-										`${formatMesos(effects.allowance, { bold: true })} an hour allowance, into the bank`,
+										`${inlineIcon("bank")} ${formatMesos(effects.allowance, { bold: true })} an hour into your bank`,
 									...perkLines(effects),
 								],
 				},
 			],
-			hint: pet.purchasedAt && `Adopted ${discordTime(pet.purchasedAt, "R")}`,
+			hint: factsInline(
+				species !== undefined && `${species.rarity} ${species.name.toLowerCase()}`,
+				pet.purchasedAt && `adopted ${discordTime(pet.purchasedAt, "R")}`,
+			),
 			controls: [
 				row(
 					button({

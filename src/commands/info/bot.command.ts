@@ -1,68 +1,74 @@
-import { arch, type as osType, cpus, platform } from "node:os";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { defineCommand, type CommandInput } from "@core/command";
 import { projectLinkButtons } from "@lib/bot";
-import { embed, fact, groupsOf, linesOf, reply, row } from "@lib/discord";
-import { formatUptime } from "@lib/format";
-import { hostLines, reachLines } from "@lib/info";
+import { card, type ContainerMessage, iconFact, reply, row } from "@lib/discord";
+import { discordTime, formatUptime } from "@lib/format";
+import { healthLines, machineLines, processLines, reachLines } from "@lib/info";
 
 /** What `/bot status` shows: every figure read from the running client, and said plainly when it is not there. */
-export function statusLines(client: TestifyClient, roundTripMs: number, now = Date.now()): string {
-	// discord.js reports -1 until the first heartbeat is acknowledged.
-	const gateway = client.ws.ping >= 0 ? `${String(Math.round(client.ws.ping))}ms` : "not measured yet";
-	return linesOf(
-		`**Answered in ${String(roundTripMs)}ms**`,
-		fact("Connection to Discord", gateway),
-		fact("Up for", formatUptime(client.startedAt, now)),
-		client.uptime === null
-			? "Not connected to Discord right now."
-			: fact("Connected for", formatUptime(now - client.uptime, now)),
-	);
+export function statusCard(client: TestifyClient, roundTripMs: number | null, now = Date.now()): ContainerMessage {
+	const connected = client.uptime;
+	return card({
+		category: "info",
+		icon: "on",
+		title: `${botName()} is up`,
+		headline: [roundTripMs === null ? "Measuring…" : `**Answered in ${String(roundTripMs)}ms**`],
+		sections:
+			roundTripMs === null
+				? []
+				: [
+						{
+							lines: [
+								healthLines(client, now),
+								connected === null
+									? "Not connected to Discord right now."
+									: iconFact("globe", "Connected for", formatUptime(now - connected, now)),
+								iconFact("play", "Started", discordTime(client.startedAt, "f")),
+							],
+						},
+					],
+	});
 }
 
 async function showStatus(interaction: CommandInput, client: TestifyClient): Promise<void> {
-	const title = "Bot status";
 	const sentAt = Date.now();
-	await reply(interaction, { embeds: [embed({ category: "info", title, description: "Measuring…" })] });
-	const roundTrip = Date.now() - sentAt;
-
-	await interaction.editReply({
-		embeds: [embed({ category: "info", title, description: statusLines(client, roundTrip) })],
-	});
+	await reply(interaction, statusCard(client, null));
+	await interaction.editReply(statusCard(client, Date.now() - sentAt));
 }
 
 async function showSpecs(interaction: CommandInput): Promise<void> {
-	await reply(interaction, {
-		embeds: [
-			embed({
-				category: "info",
-				title: "Hardware and runtime",
-				description: linesOf(
-					fact("System", `${osType()} (${platform()} ${arch()}), ${String(cpus().length)} cores`),
-					hostLines(),
-				),
-			}),
-		],
-	});
+	await reply(
+		interaction,
+		card({
+			category: "info",
+			icon: "settings",
+			title: "Hardware and runtime",
+			headline: [],
+			sections: [
+				{ title: "The machine", lines: [machineLines()] },
+				{ title: "The bot on it", lines: [processLines()] },
+			],
+		}),
+	);
 }
 
 async function showInfo(interaction: CommandInput, client: TestifyClient): Promise<void> {
-	await reply(interaction, {
-		embeds: [
-			embed({
-				category: "info",
-				title: `About ${botName()}`,
-				description: groupsOf(
-					"An open source, multipurpose Discord bot written in TypeScript.",
-					linesOf(reachLines(client), fact("Made by", instanceConfig().developer)),
-				),
-				thumbnail: client.user?.displayAvatarURL(),
-			}),
-		],
-		components: [row(...projectLinkButtons())],
-	});
+	const avatar = client.user?.displayAvatarURL();
+	await reply(
+		interaction,
+		card({
+			category: "info",
+			icon: "mango",
+			title: botName(),
+			headline: ["Moderation, levels, music, tickets and an economy, in one bot. `/help` lists everything."],
+			thumbnail: avatar === undefined ? undefined : { url: avatar, description: `${botName()}'s avatar` },
+			sections: [{ lines: [reachLines(client)] }, { lines: [healthLines(client)] }],
+			hint: `Open source, and made by ${instanceConfig().developer}`,
+			controls: [row(...projectLinkButtons())],
+		}),
+	);
 }
 
 export default defineCommand({

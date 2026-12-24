@@ -1,4 +1,5 @@
 import {
+	type APIEmbedField,
 	DiscordAPIError,
 	type EmbedBuilder,
 	type Guild,
@@ -10,7 +11,6 @@ import type { IconName } from "@config/icons";
 import { strings } from "@config/strings";
 import { asMember, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { fact, linesOf } from "@lib/discord/card.util";
 import { embed } from "@lib/discord/embeds.util";
 import { blockquote, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import { type DmOutcome, type MemberBlock } from "@testify/shared";
@@ -96,8 +96,23 @@ interface Detail {
 	value: string;
 }
 
-function factsOf(details: readonly Detail[] = []): (string | undefined)[] {
-	return details.map(({ name, value }) => fact(name, value));
+/** Longer than this and a value wraps to pieces in a column, so it takes the whole width. */
+const COLUMN_FITS = 40;
+
+/** The one order a staff record keeps: who, then the reason quoted, then what came of it. Labels sit above their values, so staff find each in the same place. */
+export function recordFields(who: readonly Detail[], reason: string, outcome: readonly Detail[] = []): APIEmbedField[] {
+	const columns = (details: readonly Detail[]): APIEmbedField[] =>
+		details.map((detail) => ({ ...detail, inline: detail.value.length <= COLUMN_FITS }));
+	return [
+		...who.map((detail) => ({ ...detail, inline: true })),
+		{ name: "Reason", value: blockquote(reason) },
+		...columns(outcome),
+	];
+}
+
+/** Somebody as a mention with the name beneath it, which still reads once they have left. */
+export function personText(id: string, username: string): string {
+	return `<@${id}>\n${escapeMarkdown(username)}`;
 }
 
 export function actionEmbed(options: {
@@ -113,14 +128,16 @@ export function actionEmbed(options: {
 		category: "moderation",
 		icon: options.icon,
 		title: options.action,
-		description: linesOf(
-			`${options.target} · \`${options.target.id}\``,
-			blockquote(options.reason),
-			...factsOf(options.extra),
-			fact("By", `${options.moderator}`),
+		fields: recordFields(
+			[
+				{ name: "Member", value: personText(options.target.id, options.target.username) },
+				{ name: "Moderator", value: personText(options.moderator.id, options.moderator.username) },
+			],
+			options.reason,
+			options.extra,
 		),
 		thumbnail: options.target.displayAvatarURL(),
-		footer: options.guild.name,
+		footer: `Member ID ${options.target.id}`,
 	});
 }
 
@@ -155,17 +172,21 @@ export function dmEmbed(
 		moderator: Pick<User, "username">;
 		reason: string;
 		extra?: Detail[];
+		footer?: string;
 	},
 ): EmbedBuilder {
 	return embed({
 		category: "moderation",
 		icon: options.icon,
 		title: "headline" in options ? options.headline : `You were ${options.action}`,
-		description: linesOf(
-			blockquote(options.reason),
-			...factsOf(options.extra),
-			fact("By", escapeMarkdown(options.moderator.username)),
+		fields: recordFields(
+			[
+				{ name: "Server", value: escapeMarkdown(options.guild.name) },
+				{ name: "Moderator", value: escapeMarkdown(options.moderator.username) },
+			],
+			options.reason,
+			options.extra,
 		),
-		footer: options.guild.name,
+		footer: options.footer ?? options.guild.name,
 	});
 }

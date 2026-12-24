@@ -12,14 +12,14 @@ import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { disableTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
-import { embed, fact, factsInline, linesOf, reply, requirePostable, successEmbed } from "@lib/discord";
+import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
 import {
 	applyTranscriptSettings,
 	canHostTranscripts,
 	changeTicketPeople,
 	normaliseTicketSetup,
 	transcriptSettingsOf,
-	transcriptSettingsText,
+	transcriptSettingsFields,
 	peopleOutcomeText,
 	publishTicketPanel,
 	staffRoleProblem,
@@ -158,18 +158,16 @@ export default defineCommand({
 							category: "tickets",
 							icon: "ticket",
 							title: "Ticket settings",
-							description: linesOf(
-								`Members open a ticket in <#${setup.channelId}>, and <@&${setup.handlerRoleId}> answers.`,
-								factsInline(
-									fact("Tickets go in", `<#${setup.categoryId}>`),
-									fact("Transcripts in", `<#${setup.transcriptChannelId}>`),
-								),
-								"### Transcripts",
-								transcriptSettingsText(
+							fields: [
+								{ name: "Opened in", value: `<#${setup.channelId}>`, inline: true },
+								{ name: "Kept in", value: `<#${setup.categoryId}>`, inline: true },
+								{ name: "Answered by", value: `<@&${setup.handlerRoleId}>`, inline: true },
+								{ name: "Transcripts go to", value: `<#${setup.transcriptChannelId}>` },
+								...transcriptSettingsFields(
 									transcriptSettingsOf(setup, canHostTranscripts(guild)),
 									canHostTranscripts(guild),
 								),
-							),
+							],
 						}),
 					],
 				});
@@ -245,7 +243,7 @@ export default defineCommand({
 							category: "tickets",
 							icon: "ticket",
 							title: changing ? "Transcript settings saved" : "Transcript settings",
-							description: transcriptSettingsText(settings, canHostTranscripts(guild)),
+							fields: transcriptSettingsFields(settings, canHostTranscripts(guild)),
 						}),
 					],
 				});

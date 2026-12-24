@@ -27,7 +27,8 @@ async function renderMeter(interaction: CommandInput, meter: Meter): Promise<voi
 		embeds: [
 			embed({
 				category: "fun",
-				title: `${meter.emoji} How ${meter.label} is ${escapeMarkdown(target.username)}?`,
+				emoji: meter.emoji,
+				title: `How ${meter.label} is ${escapeMarkdown(target.username)}?`,
 				description: `${target.toString()} is **${String(percentage)}%** ${meter.label}.\n${progressBar(percentage, 100)}`,
 			}),
 		],

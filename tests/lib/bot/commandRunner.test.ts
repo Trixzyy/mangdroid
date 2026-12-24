@@ -10,7 +10,7 @@ import {
 	runnableInDashboard,
 	serialiseReply,
 } from "@lib/bot/commandRunner.util";
-import { embed } from "@lib/discord/embeds.util";
+import { button, card, embed, row } from "@lib/discord";
 import { createMockClient } from "@tests/helpers/mocks";
 
 const OWNER = { id: "100000000000000001", username: "owner" };
@@ -209,10 +209,26 @@ describe("serialising what a command replied with", () => {
 		expect(serialiseReply({ embeds: [built] })).toEqual([
 			expect.objectContaining({
 				kind: "embed",
-				title: "Servers",
+				title: expect.stringMatching(/ Servers$/) as unknown,
 				description: "Two of them",
 				fields: [{ name: "First", value: "one", inline: true }],
 			}),
+		]);
+	});
+
+	/** The owner's page draws text, so a card arrived there as nothing but a line saying it could not be shown. */
+	it("keeps a card's title and writing, without icons or marks a browser cannot draw", () => {
+		const sent = card({
+			category: "info",
+			title: "Specs",
+			headline: ["<:md_clock_g:123456789012345678> **Up for** 3 days"],
+			hint: "Small print",
+			controls: [row(button({ id: "x", label: "Go" }))],
+		});
+
+		expect(serialiseReply(sent as never)).toEqual([
+			expect.objectContaining({ kind: "embed", description: "**Up for** 3 days\n\nSmall print" }),
+			{ kind: "dropped", what: "buttons" },
 		]);
 	});
 

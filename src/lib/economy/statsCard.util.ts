@@ -5,7 +5,7 @@ import { customId } from "@core/button";
 import { icon, inlineIcon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { type AccountLook, COOLDOWN_FIELDS } from "@database/repositories/economyRepository";
-import { card, fact, factsInline } from "@lib/discord/card.util";
+import { card, fact, factsInline, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
@@ -111,16 +111,14 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 			title: `${name}'s economy`,
 			headline: [
 				`${inlineIcon("mesos")} **Net worth ${mesosText(netWorthOf(account))}**`,
-				factsInline(
-					fact("Wallet", formatNumber(account.wallet)),
-					fact("Bank", formatNumber(account.bank)),
-					account.house === null ? undefined : fact("House", formatNumber(account.house.value)),
-				),
+				iconFact("wallet", "Wallet", mesosText(account.wallet)),
+				iconFact("bank", "Bank", mesosText(account.bank)),
+				account.house !== null && iconFact("home", "House", mesosText(account.house.value)),
 			],
 			thumbnail: { url: view.avatarUrl, description: `${view.username}'s avatar` },
 			sections: [
 				{
-					icon: "levelup",
+					icon: "briefcase",
 					title: "Earning",
 					lines: [
 						fact("Job", jobLine(account)),
@@ -263,11 +261,15 @@ export function serverEconomyCard(
 						totals.accounts === 0
 							? []
 							: [
-									`${inlineIcon("wallet")} ${fact("In wallets", mesosText(totals.wallet)) ?? ""}`,
-									`${inlineIcon("bank")} ${fact("In banks", mesosText(totals.bank)) ?? ""}`,
+									iconFact("wallet", "In wallets", mesosText(totals.wallet)),
+									iconFact("bank", "In banks", mesosText(totals.bank)),
 									richest === null
 										? undefined
-										: `${inlineIcon("trophy")} ${fact("Richest", `${mentionOf(richest.userId)} with ${mesosText(richest.wallet + richest.bank)}`) ?? ""}`,
+										: iconFact(
+												"trophy",
+												"Richest",
+												`${mentionOf(richest.userId)} with ${mesosText(richest.wallet + richest.bank)}`,
+											),
 								],
 				},
 			],

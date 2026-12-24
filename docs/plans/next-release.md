@@ -118,10 +118,14 @@ is listed and graded in [replies.md](replies.md), and the pattern new ones follo
 - **An old prefix name follows its subcommand** (`formerly` on a subcommand), so `t?economy create` still answers.
 - **Added to the brief:** `pet`, `quests`, `lottery` and `bounty` typed alone show their main screen instead of a list of
   second words (`prefixDefault`), because `eco` needed the same thing.
-- **Added to the brief:** a button that buys one lottery ticket, and Feed and Walk on the pet card. The ticket button carries
-  the price it shows and takes nothing if that has changed since.
-- **Records became lines as well, but stay embeds:** cases, warnings, kicks and the direct message a member gets. The
-  audit log and the operator's logs keep their fields, since they are read down a channel.
+- **Added to the brief:** buttons that buy lottery tickets, and Feed and Walk on the pet card. Each ticket button
+  carries the price it shows and takes nothing if that has changed since.
+- **Second pass, from Alber's notes on the pictures (2026-12-24):** the first pass was too compact, dropped things people look
+  up, and did not feel like one bot. `/balance` is now the model for everything: the same heading with an icon, a gap after
+  the headline, a row a fact with its icon. Staff records went back to labels above values. A test holds every heading to it.
+- **His note on the lottery was cut off** ("if there are many t…") and read as "many tickets": the draw no longer lays
+  every ticket out in memory, big numbers are written with commas, and there is a button for ten.
+- **The owner's web command runner reads cards now**, where it used to say a panel could not be shown.
 - **Permissions are named as Discord's settings name them**: "manage server", not "manage guild", and "time out members".
 - **From Testify:** every picture the bot sends now has a description, and a long word wraps. Of the third commit, the
   welcome card on the server's own background was already ours; its last part, a greeting that cannot be posted being

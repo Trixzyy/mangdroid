@@ -19,15 +19,18 @@ user:` shows somebody else.
 
 ### Replies
 
-- **The bot's answers are shorter and easier to read on a phone.** Each one leads with the thing you asked for, then the
-  detail in a few lines, and leaves out whatever there is nothing to say about: no more "None", "Not set" or "Unknown".
-  Changed: heists, raids, the lottery, work, robbing, pets, warnings, cases, kicks, bans and timeouts, tickets, treasure
-  drops, server, role and user information, permissions, profiles, invites, Minecraft servers, and the bot's own pages.
-- **`/lottery info` has a button that buys a ticket** at the price it shows, and **`/pet view` has Feed and Walk buttons**.
+- **Every answer looks like mangdroid.** They all take after `/balance`: the bot's own icon before the title, the one thing
+  you asked for under it, room to breathe, then a row for each fact led by its icon. Titles are the same size everywhere,
+  and a title without an icon of its own shows its command group's.
+- **Staff records read the same way each time.** Warnings, cases, kicks, bans and timeouts show who, by whom, the reason
+  quoted and what came of it, always in that order, with the ID in small print at the bottom.
+- **`/server-info`, `/role-info` and `/permissions` are easier to look things up in.** Server information keeps everything it
+  had, in groups. Permissions are sorted into running the server, moderating, voice and chatting, each with what is allowed
+  and what is not, and named as in Discord's own settings.
+- **`/lottery info` has buttons that buy one ticket or ten** at the price they show, and **`/pet view` has Feed and Walk
+  buttons**. A lottery with a very large number of tickets draws at once.
 - **Pictures speak.** Rank cards, welcome cards, leaderboards and the joke pictures carry a description for people who use
   a screen reader, and a very long word wraps onto the next line of a picture instead of being cut off.
-- **`/permissions` puts staff powers first**, and says it in one line for an administrator. Permissions are named as in
-  Discord's own settings: "manage server" and "time out members".
 
 ### Moderation
 

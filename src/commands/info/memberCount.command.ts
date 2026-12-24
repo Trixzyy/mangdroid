@@ -1,6 +1,6 @@
 import QuickChart from "quickchart-js";
 import { defineCommand, inGuild } from "@core/command";
-import { embed, reply } from "@lib/discord";
+import { embed, iconFact, reply } from "@lib/discord";
 import { escapeMarkdown, formatNumber } from "@lib/format";
 import { readMemberCounts } from "@lib/info";
 
@@ -55,13 +55,14 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "info",
+					icon: "chart",
 					title: `Member count for ${escapeMarkdown(guild.name)}`,
 					description: [
-						`**Total** ${formatNumber(total)}`,
-						`**People** ${formatNumber(people)}`,
-						`**Bots** ${formatNumber(bots)}`,
-						`**Joined in the last 24h** ${formatNumber(joinedDay)}`,
-						`**Joined in the last 7 days** ${formatNumber(joinedWeek)}`,
+						iconFact("community", "Total", formatNumber(total)),
+						iconFact("community", "People", formatNumber(people)),
+						iconFact("settings", "Bots", formatNumber(bots)),
+						iconFact("plus", "Joined in the last 24h", formatNumber(joinedDay)),
+						iconFact("plus", "Joined in the last 7 days", formatNumber(joinedWeek)),
 					].join("\n"),
 					image: chart.getUrl(),
 				}),

@@ -2,10 +2,16 @@ import { strings } from "@config/strings";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { deleteProfile, getProfile } from "@database/repositories/profileRepository";
-import { embed, fact, groupsOf, linesOf, reply, successEmbed } from "@lib/discord";
+import { embed, groupsOf, iconFact, linesOf, reply, successEmbed } from "@lib/discord";
 import { discordTime, escapeMarkdown } from "@lib/format";
 import { type ProfileProblem, profileProblem, saveOwnProfile } from "@lib/info";
 import { PROFILE_LIMITS, profileBody } from "@testify/shared";
+
+const NOT_SET = "Not set";
+
+function orNotSet(text: string | null): string {
+	return text === null || text === "" ? NOT_SET : text;
+}
 
 const PROBLEM_TEXT: Record<ProfileProblem, string> = {
 	profanity: strings.generic.profanity,
@@ -32,14 +38,22 @@ export default defineCommand({
 						embed({
 							category: "info",
 							title: `${escapeMarkdown(target.displayName)}'s profile`,
+							icon: "pencil",
 							description: groupsOf(
 								profile.about,
 								linesOf(
-									fact("Favourite song", profile.favouriteSong),
-									fact("Favourite game", profile.favouriteGame),
-									fact("Hobbies", profile.hobbies),
-									fact("Birthday", profile.birthday === null ? null : discordTime(profile.birthday, "D")),
+									iconFact("music", "Favourite song", orNotSet(profile.favouriteSong)),
+									iconFact("controller", "Favourite game", orNotSet(profile.favouriteGame)),
+									iconFact("star", "Hobbies", orNotSet(profile.hobbies)),
+									iconFact(
+										"cake",
+										"Birthday",
+										profile.birthday === null ? NOT_SET : discordTime(profile.birthday, "D"),
+									),
 								),
+								target.id === interaction.user.id
+									? "-# This is the card others see about you. `/profile set` changes it."
+									: "-# Members write these themselves. Yours is `/profile set`.",
 							),
 							thumbnail: target.displayAvatarURL({ size: 512 }),
 						}),

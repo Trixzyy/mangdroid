@@ -11,7 +11,7 @@ import {
 	raiseJobLevel,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, linesOf, reply } from "@lib/discord";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import {
 	boosted,
 	cooldownOf,
@@ -80,24 +80,26 @@ export default defineCommand({
 				embed({
 					category: "economy",
 					...(job === undefined
-						? { icon: "moneybag" as const, title: "Odd jobs" }
-						: { title: `${job.emoji} ${job.name}` }),
-					description: linesOf(
+						? { icon: "briefcase" as const, title: "Odd jobs" }
+						: { emoji: job.emoji, title: job.name }),
+					description: groupsOf(
 						`You earned ${formatMesos(pay, { bold: true, icon: "animated" })}.`,
 						SCENARIOS[randomInt(SCENARIOS.length)],
 						promoted &&
-							`\n${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`,
-						note !== "" && `\n${note}`,
-						(shift.bonus > 0 || pay > shift.pay) &&
-							`-# ${[
-								`${formatNumber(shift.base)} base`,
-								shift.bonus > 0 && `${formatNumber(shift.bonus)} for level ${String(account.jobLevel)}`,
-								fromPet > 0 && pet !== null && `${formatNumber(fromPet)} from ${pet.species.emoji} your pet`,
-								fromPrestige > 0 && `${formatNumber(fromPrestige)} for prestige`,
-							]
-								.filter((part) => part !== false)
-								.join(" + ")}`,
-						`-# Next shift ${discordTime(now + wait, "R")}`,
+							`${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`,
+						note,
+						linesOf(
+							iconFact("clock", "Next shift", discordTime(now + wait, "R")),
+							(shift.bonus > 0 || pay > shift.pay) &&
+								`-# ${[
+									`${formatNumber(shift.base)} base`,
+									shift.bonus > 0 && `${formatNumber(shift.bonus)} for level ${String(account.jobLevel)}`,
+									fromPet > 0 && pet !== null && `${formatNumber(fromPet)} from ${pet.species.emoji} your pet`,
+									fromPrestige > 0 && `${formatNumber(fromPrestige)} for prestige`,
+								]
+									.filter((part) => part !== false)
+									.join(" + ")}`,
+						),
 					),
 				}),
 			],

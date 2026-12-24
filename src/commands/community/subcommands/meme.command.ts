@@ -65,6 +65,7 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "community",
+					icon: null,
 					title: post.title,
 					url: `https://reddit.com${post.permalink}`,
 					image: post.url,

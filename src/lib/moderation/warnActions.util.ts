@@ -11,11 +11,17 @@ import {
 	setWarningStep,
 } from "@database/repositories/moderationRepository";
 import { appealFields } from "@lib/appeals/appealLink.util";
-import { fact, linesOf } from "@lib/discord/card.util";
 import { embed } from "@lib/discord/embeds.util";
-import { blockquote, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
+import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { auditReason, dmEmbed, dmOutcomeText, sendNotice } from "@lib/moderation/moderationActions.util";
+import {
+	auditReason,
+	dmEmbed,
+	dmOutcomeText,
+	personText,
+	recordFields,
+	sendNotice,
+} from "@lib/moderation/moderationActions.util";
 import {
 	countsSince,
 	type DmOutcome,
@@ -150,7 +156,7 @@ export interface Issued {
 }
 
 function consequenceLine(outcome: WarnOutcome): string {
-	if (outcome.step === null) return "-# No punishment is set for warnings here. `/warn punishments` sets them up.";
+	if (outcome.step === null) return "No punishment is set for warnings here. `/warn punishments` sets them up.";
 	if (outcome.problem !== null) {
 		return `${stepLabel(outcome.step)} was due, but ${warnProblemText(outcome.problem, outcome.step)}`;
 	}
@@ -164,13 +170,16 @@ export function warnedEmbed(target: User, reason: string, { entry, outcome, dm }
 		category: "moderation",
 		icon: "warning",
 		title: "Member warned",
-		description: linesOf(
-			`${target} now has **${String(outcome.count)}** ${outcome.count === 1 ? "warning" : "warnings"}.`,
-			blockquote(reason),
-			consequenceLine(outcome),
-			fact("Told by DM", dm === null ? "No" : dmOutcomeText(dm)),
-			`-# Warning \`${entry.warnId}\``,
+		fields: recordFields(
+			[
+				{ name: "Member", value: personText(target.id, target.username) },
+				{ name: "Warnings", value: String(outcome.count) },
+				{ name: "Told by DM", value: dm === null ? "No" : dmOutcomeText(dm) },
+			],
+			reason,
+			[{ name: "What happens", value: consequenceLine(outcome) }],
 		),
+		footer: `Warning ${entry.warnId}`,
 	});
 }
 
@@ -210,7 +219,6 @@ export async function issueWarning(options: {
 						moderator: { username: moderator.tag },
 						reason,
 						extra: [
-							{ name: "Warning ID", value: `\`${entry.warnId}\`` },
 							{
 								name:
 									ladder.expireAfterDays === null
@@ -221,6 +229,7 @@ export async function issueWarning(options: {
 							...(step === null || step.action === "warn" ? [] : [{ name: "Consequence", value: stepLabel(step) }]),
 							...(step?.action === "ban" ? await appealFields(guild) : []),
 						],
+						footer: `Warning ${entry.warnId}`,
 					}),
 				);
 

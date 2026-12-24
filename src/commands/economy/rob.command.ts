@@ -15,7 +15,7 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, fact, factsInline, linesOf, reply } from "@lib/discord";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import { cooldownOf, petEffects, planRobbery } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatDuration, formatMesos } from "@lib/format";
 
@@ -34,12 +34,12 @@ function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
 		author: { name: robber.username, iconURL: robber.displayAvatarURL() },
 		icon: told.icon,
 		title: told.title,
-		description: linesOf(
+		description: groupsOf(
 			`**${told.result}**`,
 			told.line,
-			factsInline(
-				told.wallet !== null && fact("Your wallet", formatMesos(told.wallet)),
-				fact("Next try", discordTime(nextTry, "R")),
+			linesOf(
+				told.wallet !== null && iconFact("wallet", "Your wallet", formatMesos(told.wallet)),
+				iconFact("clock", "Next try", discordTime(nextTry, "R")),
 			),
 		),
 		thumbnail: target.displayAvatarURL(),

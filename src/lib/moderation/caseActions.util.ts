@@ -11,11 +11,10 @@ import {
 	type StoredCase,
 } from "@database/repositories/caseRepository";
 import { listGuildWarnings } from "@database/repositories/moderationRepository";
-import { fact, linesOf } from "@lib/discord/card.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { blockquote, escapeMarkdown, discordTime, formatDurationLong } from "@lib/format/format.util";
-import { dmOutcomeText } from "@lib/moderation/moderationActions.util";
+import { discordTime, formatDurationLong } from "@lib/format/format.util";
+import { dmOutcomeText, personText, recordFields } from "@lib/moderation/moderationActions.util";
 import {
 	type CaseAction,
 	CASE_LIMITS,
@@ -72,20 +71,26 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 		category: "moderation",
 		icon: "shield",
 		title: `${modCase.number === null ? "Earlier warning" : `Case ${String(modCase.number)}`} · ${CASE_ACTION_LABELS[modCase.action]}`,
-		description: linesOf(
-			`<@${modCase.userId}> · ${escapeMarkdown(modCase.username)} · \`${modCase.userId}\``,
-			blockquote(modCase.reason.slice(0, 1_024)),
-			fact("For", modCase.durationMs === null ? null : formatDurationLong(modCase.durationMs)),
-			fact("Told by DM", modCase.dm === null ? null : dmOutcomeText(modCase.dm)),
-			fact(
-				"By",
-				modCase.moderatorId === DELETED_USER_ID
-					? modCase.moderatorName
-					: `<@${modCase.moderatorId}> · ${escapeMarkdown(modCase.moderatorName)}`,
-			),
-			fact("When", discordTime(new Date(modCase.at), "f")),
-			modCase.source === "discord" && "-# Done in Discord, not through the bot",
+		fields: recordFields(
+			[
+				{ name: "Member", value: personText(modCase.userId, modCase.username) },
+				{
+					name: "Moderator",
+					value:
+						modCase.moderatorId === DELETED_USER_ID
+							? modCase.moderatorName
+							: personText(modCase.moderatorId, modCase.moderatorName),
+				},
+				{ name: "When", value: discordTime(new Date(modCase.at), "f") },
+			],
+			modCase.reason,
+			[
+				...(modCase.durationMs === null ? [] : [{ name: "For", value: formatDurationLong(modCase.durationMs) }]),
+				...(modCase.dm === null ? [] : [{ name: "Told by DM", value: dmOutcomeText(modCase.dm) }]),
+				...(modCase.source === "discord" ? [{ name: "Done in", value: "Discord, not through the bot" }] : []),
+			],
 		),
+		footer: `Member ID ${modCase.userId}`,
 	});
 }
 

@@ -33,7 +33,7 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "games",
-					title: "\u{1f3b1} Magic eight ball",
+					title: "Magic eight ball",
 					fields: [
 						{ name: "Question", value: truncate(question, 500) },
 						{ name: "Answer", value: ANSWERS[randomInt(ANSWERS.length)] ?? ANSWERS[0] },

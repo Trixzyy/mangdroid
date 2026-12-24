@@ -126,7 +126,11 @@ describe("dmEmbed", () => {
 	it("names the server and the reason, not the recipient", () => {
 		const data = dmEmbed(base).toJSON();
 
-		expect(data.description?.split("\n").slice(1)).toEqual(["> spamming", "**By** mod"]);
+		expect(data.fields?.map(({ name, value }) => [name, value])).toEqual([
+			["Server", base.guild.name],
+			["Moderator", "mod"],
+			["Reason", "> spamming"],
+		]);
 		expect(data.description).toContain("You were banned from Test Server");
 		expect(data.footer?.text).toBe(base.guild.name);
 	});
