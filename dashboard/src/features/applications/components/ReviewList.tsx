@@ -1,6 +1,6 @@
 import { REVIEW_FILTERS, type ReviewFilter, type ReviewInbox } from "@testify/shared";
 import { type TFunction } from "i18next";
-import { ClipboardList, Clock, Gavel, Vote } from "lucide-react";
+import { ClipboardList, Clock, Gavel, type LucideIcon, Vote } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
@@ -15,13 +15,13 @@ import {
 	HoverChevron,
 	Pager,
 	Skeleton,
-	StatTile,
 } from "@/components/primitives";
 import { FILTER_LABEL, STATUS_LABEL, STATUS_TONE, VOTE_LABEL } from "@/features/applications/applications.utils";
 import { useReviewInbox } from "@/features/applications/useApplications";
 import { ApiError, isRefusal } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { since } from "@/lib/datetime";
-import { formatUnit } from "@/lib/intl";
+import { formatNumber, formatUnit } from "@/lib/intl";
 
 export function filterFrom(value: string | null): ReviewFilter {
 	return REVIEW_FILTERS.find((filter) => filter === value) ?? "waiting";
@@ -59,16 +59,16 @@ export function ReviewList({ guildId }: { guildId: string }): React.JSX.Element 
 			{inbox.isError && <Warning>{t("applications.notLive")}</Warning>}
 
 			<div className="flex flex-col gap-2">
-				<div className="grid grid-cols-3 gap-3 [&>*]:min-w-0">
-					<StatTile label={t("applications.statWaiting")} value={stats.waiting} icon={Clock} tint="text-hue-amber" />
-					<StatTile
+				<dl className={cardClass("compact", "grid gap-3 sm:grid-cols-3")}>
+					<Figure label={t("applications.statWaiting")} value={stats.waiting} icon={Clock} tint="text-hue-amber" />
+					<Figure
 						label={you.can.vote ? t("applications.statNeedYou") : t("applications.statNoVote")}
-						value={you.can.vote ? stats.needYou : "—"}
+						value={you.can.vote ? stats.needYou : null}
 						icon={Vote}
 						tint="text-hue-blue"
 					/>
-					<StatTile label={t("applications.statReady")} value={stats.ready} icon={Gavel} tint="text-hue-green" />
-				</div>
+					<Figure label={t("applications.statReady")} value={stats.ready} icon={Gavel} tint="text-hue-green" />
+				</dl>
 				<p className="text-muted-foreground text-xs">{soFar(stats, t)}</p>
 			</div>
 
@@ -117,6 +117,31 @@ export function ReviewList({ guildId }: { guildId: string }): React.JSX.Element 
 	);
 }
 
+/** A line of its own on a phone, where three tiles side by side do not hold a German word. */
+function Figure({
+	label,
+	value,
+	icon: Icon,
+	tint,
+}: {
+	label: string;
+	value: number | null;
+	icon: LucideIcon;
+	tint: string;
+}): React.JSX.Element {
+	return (
+		<div className="flex min-w-0 items-center justify-between gap-3 sm:flex-col sm:items-start sm:gap-1">
+			<dt className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+				<Icon size={14} aria-hidden="true" className={cn("shrink-0", tint)} />
+				{label}
+			</dt>
+			<dd className="text-lg leading-tight font-semibold tabular-nums sm:text-[1.625rem]">
+				{value === null ? "—" : formatNumber(value)}
+			</dd>
+		</div>
+	);
+}
+
 function soFar(stats: ReviewInbox["stats"], t: TFunction): string {
 	const figures = { count: stats.received, accepted: stats.accepted, rejected: stats.rejected };
 	return stats.averageHours === null
@@ -156,16 +181,18 @@ function Row({
 				className={cardClass("compact", CARD_ROW, "hover:border-input group")}
 			>
 				<Avatar name={item.username} url={item.avatarUrl} seed={item.userId} />
-				<span className="flex min-w-0 grow flex-col gap-1">
-					<span className="font-medium wrap-anywhere">{item.username}</span>
-					<span className="text-muted-foreground text-xs tabular-nums">{details.join(" · ")}</span>
-				</span>
-				<span className="flex shrink-0 flex-col items-end gap-1">
-					{waiting && mayVote && item.myVote === null ? (
-						<Badge tone="warning">{t("applications.needsYourVote")}</Badge>
-					) : (
-						<Badge tone={waiting ? "muted" : STATUS_TONE[item.status]}>{t(STATUS_LABEL[item.status])}</Badge>
-					)}
+				<span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+					<span className="flex min-w-0 grow basis-40 flex-col gap-1">
+						<span className="font-medium wrap-anywhere">{item.username}</span>
+						<span className="text-muted-foreground text-xs tabular-nums">{details.join(" · ")}</span>
+					</span>
+					<span className="flex shrink-0">
+						{waiting && mayVote && item.myVote === null ? (
+							<Badge tone="warning">{t("applications.needsYourVote")}</Badge>
+						) : (
+							<Badge tone={waiting ? "muted" : STATUS_TONE[item.status]}>{t(STATUS_LABEL[item.status])}</Badge>
+						)}
+					</span>
 				</span>
 				<HoverChevron />
 			</Link>
