@@ -36,7 +36,8 @@ export default defineCommand({
 					category: "moderation",
 					icon: "lock",
 					title: "Channel locked",
-					description: `${channel} has been locked.\n${blockquote(reason)}`,
+					description: `${channel} has been locked.`,
+					fields: [{ name: "Reason", value: blockquote(reason) }],
 				}),
 			],
 		});

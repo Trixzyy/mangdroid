@@ -257,7 +257,7 @@ describe("guardJoin", () => {
 		}
 
 		const titles = guild.send.mock.calls.map(
-			(call) => /"description":"### ([^\\]+)\\n/.exec(JSON.stringify(call[0]))?.[1],
+			(call) => /"description":"## ([^\\]+)\\n/.exec(JSON.stringify(call[0]))?.[1],
 		);
 		expect(titles).toEqual(["🛡️ Held back a new account", "🛡️ Held back a new account", "🚨 Joins are spiking"]);
 	});

@@ -12,7 +12,7 @@ import {
 	publishTicketPanel,
 	transcriptDelivery,
 	transcriptSettingsOf,
-	transcriptSettingsText,
+	transcriptSettingsFields,
 } from "@lib/tickets/ticketActions.util";
 import { TRANSCRIPT_DEFAULTS } from "@testify/shared";
 
@@ -229,8 +229,8 @@ describe("transcript settings", () => {
 
 	it("says who can read a hosted one, and when the dashboard being off makes it a file", () => {
 		const settings = { ...transcriptSettingsOf(null, true), membersCanView: true };
-		expect(transcriptSettingsText(settings, true)).toMatch(/staff, the opener, people added/);
-		expect(transcriptSettingsText(settings, false)).toMatch(/dashboard is off/);
+		expect(JSON.stringify(transcriptSettingsFields(settings, true))).toMatch(/Staff, the opener, people added/);
+		expect(JSON.stringify(transcriptSettingsFields(settings, false))).toMatch(/dashboard is off/);
 	});
 
 	it("saves only the transcript fields, keeping what the change did not mention, and refuses before setup", async () => {

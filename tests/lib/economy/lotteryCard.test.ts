@@ -29,23 +29,33 @@ describe("lotteryCard", () => {
 	const drawn = (overrides: Partial<LotteryRecord> = {}): string =>
 		JSON.stringify(lotteryCard(lottery(overrides), ALICE.id));
 
-	it("leads with the pot and offers one ticket at its price", () => {
+	it("leads with the pot and offers one ticket or ten at their price", () => {
 		expect(drawn()).toContain("**5,000** mesos to win");
-		expect(drawn()).toContain("Buy a ticket for 250");
-		expect(drawn()).toContain(`lottery:buy:250:${ALICE.id}`);
+		expect(drawn()).toContain("Buy 1 for 250");
+		expect(drawn()).toContain("Buy 10 for 2,500");
+		expect(drawn()).toContain(`lottery:buy:250:${ALICE.id}:10`);
 	});
 
 	it("says how many tickets the reader holds only when they hold some", () => {
 		const entries = [{ userId: ALICE.id, userTag: "alice", tickets: 4, entryTime: new Date() }];
-		expect(drawn({ entries } as never)).toContain(`<@${ALICE.id}> holds 4 tickets.`);
+		expect(drawn({ entries } as never)).toContain(`<@${ALICE.id}> holds **4 tickets**`);
 		expect(drawn()).not.toContain("holds");
+	});
+
+	it("writes a big lottery's numbers so they can be read", () => {
+		const entries = [
+			{ userId: ALICE.id, userTag: "alice", tickets: 1_250_000, entryTime: new Date() },
+			{ userId: "2", userTag: "bob", tickets: 1, entryTime: new Date() },
+		];
+		expect(drawn({ entries } as never)).toContain("**Sold** 1,250,001");
+		expect(drawn({ entries } as never)).toContain("**1,250,000 tickets**");
 	});
 
 	it("sells nothing while the lottery is frozen or stopped", () => {
 		expect(drawn({ isFrozen: true })).toContain("Frozen");
-		expect(drawn({ isFrozen: true })).not.toContain("Buy a ticket");
+		expect(drawn({ isFrozen: true })).not.toContain("Buy 1");
 		expect(drawn({ isActive: false })).toContain("not running");
-		expect(drawn({ isActive: false })).not.toContain("Buy a ticket");
+		expect(drawn({ isActive: false })).not.toContain("Buy 1");
 	});
 });
 

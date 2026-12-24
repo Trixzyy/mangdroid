@@ -5,7 +5,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
-import { embed, linesOf, reply, successEmbed } from "@lib/discord";
+import { embed, groupsOf, reply, successEmbed } from "@lib/discord";
 import { formatDuration, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 
@@ -87,7 +87,7 @@ export default recordsSettings(
 								description:
 									config === null
 										? "Not set up yet. `/treasure configure` starts them."
-										: linesOf(
+										: groupsOf(
 												config.isEnabled
 													? `${icon("on")} Dropping **${formatNumber(config.minAmount)} to ${formatNumber(config.maxAmount)}** mesos`
 													: `${icon("off")} Set up, but switched off`,

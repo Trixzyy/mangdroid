@@ -1,30 +1,63 @@
 import { PermissionFlagsBits, type PermissionsBitField } from "discord.js";
-import { linesOf } from "@lib/discord/card.util";
-import { humanisePermission } from "@lib/format/format.util";
+import { type IconName } from "@config/icons";
+import { icon } from "@core/emoji";
+import { groupsOf } from "@lib/discord/card.util";
+import { capitalise, humanisePermission } from "@lib/format/format.util";
 
 type Flag = keyof typeof PermissionFlagsBits;
 
-/** What changes a server or its members, so what a reader checking on somebody looks for first. */
-const STAFF: ReadonlySet<Flag> = new Set<Flag>([
-	"KickMembers",
-	"BanMembers",
-	"ModerateMembers",
-	"ManageChannels",
-	"ManageGuild",
-	"ManageMessages",
-	"ManageNicknames",
-	"ManageRoles",
-	"ManageWebhooks",
-	"ManageGuildExpressions",
-	"ManageEvents",
-	"ManageThreads",
-	"MentionEveryone",
-	"MuteMembers",
-	"DeafenMembers",
-	"MoveMembers",
-	"ViewAuditLog",
-	"ViewGuildInsights",
-]);
+/** Permissions by what they are about, so a reader goes to the group they came for. Anything Discord adds later lands in the last. */
+const GROUPS: readonly { icon: IconName; title: string; flags: readonly Flag[] }[] = [
+	{
+		icon: "settings",
+		title: "Running the server",
+		flags: [
+			"Administrator",
+			"ManageGuild",
+			"ManageRoles",
+			"ManageChannels",
+			"ManageWebhooks",
+			"ManageGuildExpressions",
+			"CreateGuildExpressions",
+			"ManageEvents",
+			"CreateEvents",
+			"ViewAuditLog",
+			"ViewGuildInsights",
+			"ViewCreatorMonetizationAnalytics",
+		],
+	},
+	{
+		icon: "shield",
+		title: "Moderating",
+		flags: [
+			"KickMembers",
+			"BanMembers",
+			"ModerateMembers",
+			"ManageMessages",
+			"ManageThreads",
+			"ManageNicknames",
+			"MuteMembers",
+			"DeafenMembers",
+			"MoveMembers",
+		],
+	},
+	{
+		icon: "volume_up",
+		title: "Voice",
+		flags: [
+			"Connect",
+			"Speak",
+			"Stream",
+			"UseVAD",
+			"PrioritySpeaker",
+			"RequestToSpeak",
+			"UseSoundboard",
+			"UseExternalSounds",
+			"SetVoiceChannelStatus",
+		],
+	},
+	{ icon: "chat", title: "Chatting and everything else", flags: [] },
+];
 
 /** discord.js keeps an old name beside a new one for the same permission, and one of the two is enough. */
 const FLAGS = (Object.keys(PermissionFlagsBits) as Flag[]).filter(
@@ -32,32 +65,43 @@ const FLAGS = (Object.keys(PermissionFlagsBits) as Flag[]).filter(
 		all.findLastIndex((other) => PermissionFlagsBits[other] === PermissionFlagsBits[flag]) === index,
 );
 
+const GROUPED = GROUPS.map(({ flags, ...group }) => ({
+	...group,
+	flags:
+		flags.length > 0
+			? FLAGS.filter((flag) => flags.includes(flag))
+			: FLAGS.filter((flag) => !GROUPS.some((other) => other.flags.includes(flag))),
+}));
+
 function named(flags: readonly Flag[]): string {
-	return flags.map(humanisePermission).join(", ");
+	return flags.map((flag) => `\`${capitalise(humanisePermission(flag))}\``).join(" ");
 }
 
-/** Staff powers first and everyday ones after, or one line for an administrator. */
-export function allowedText(permissions: Readonly<PermissionsBitField>): string {
-	if (permissions.has(PermissionFlagsBits.Administrator)) return "**Administrator**, so everything.";
-
-	const held = FLAGS.filter((flag) => permissions.has(PermissionFlagsBits[flag]));
-	if (held.length === 0) return "Nothing on its own.";
-	const staff = held.filter((flag) => STAFF.has(flag));
-	const everyday = held.filter((flag) => !STAFF.has(flag));
-	return linesOf(
-		staff.length > 0 && `**Staff** ${named(staff)}`,
-		everyday.length > 0 && `**Everyday** ${named(everyday)}`,
-	);
+/** "**9** of 53 permissions", or that an administrator needs none of the others. */
+export function permissionCount(permissions: Readonly<PermissionsBitField>): string {
+	if (permissions.has(PermissionFlagsBits.Administrator)) return "**Administrator**, which allows everything.";
+	const held = FLAGS.filter((flag) => permissions.has(PermissionFlagsBits[flag])).length;
+	return `**${String(held)}** of ${String(FLAGS.length)} permissions`;
 }
 
-/** What is missing: each everyday permission, and each staff one only for somebody who holds some of them. */
-export function deniedText(permissions: Readonly<PermissionsBitField>): string {
-	if (permissions.has(PermissionFlagsBits.Administrator)) return "";
-	const missing = FLAGS.filter((flag) => flag !== "Administrator" && !permissions.has(PermissionFlagsBits[flag]));
-	const staff = missing.filter((flag) => STAFF.has(flag));
-	const everyday = missing.filter((flag) => !STAFF.has(flag));
-	return linesOf(
-		staff.length === STAFF.size ? "**Staff** none of it" : staff.length > 0 && `**Staff** ${named(staff)}`,
-		everyday.length > 0 && `**Everyday** ${named(everyday)}`,
-	);
+/** One section a group: what is allowed, and with `missing` what is not. An administrator has the rest anyway. */
+export function permissionSections(
+	permissions: Readonly<PermissionsBitField>,
+	{ missing }: { missing: boolean },
+): { icon: IconName; title: string; lines: string[] }[] {
+	if (permissions.has(PermissionFlagsBits.Administrator)) return [];
+
+	return GROUPED.map(({ flags, ...group }) => {
+		const held = flags.filter((flag) => permissions.has(PermissionFlagsBits[flag]));
+		const lacking = missing ? flags.filter((flag) => !held.includes(flag)) : [];
+		return {
+			...group,
+			lines: [
+				groupsOf(
+					held.length > 0 && `${icon("check")} ${named(held)}`,
+					lacking.length > 0 && `${icon("cross")} ${named(lacking)}`,
+				),
+			],
+		};
+	});
 }

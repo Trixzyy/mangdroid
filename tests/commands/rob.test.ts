@@ -57,12 +57,15 @@ describe("/rob", () => {
 
 		const built = await robbed();
 
-		expect(built.description).toMatch(/^### \S+ You robbed Bob\n/);
+		expect(built.description).toMatch(/^## \S+ You robbed Bob\n/);
 		expect(built.description?.split("\n")).toEqual([
-			"### 💰 You robbed Bob",
+			"## 💰 You robbed Bob",
 			"**+🪙 1,000 mesos**",
+			"",
 			"**Bob** lost **1,000 mesos**.",
-			expect.stringMatching(/^\*\*Your wallet\*\* 2,000 mesos · \*\*Next try\*\* <t:.+:R>$/),
+			"",
+			"👛 **Your wallet** 2,000 mesos",
+			expect.stringMatching(/^\S+ \*\*Next try\*\* <t:.+:R>$/),
 		]);
 		expect(built.thumbnail?.url).toBe("https://cdn.discord/avatar.png");
 		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 1_000);
@@ -73,7 +76,7 @@ describe("/rob", () => {
 
 		const built = await robbed();
 
-		expect(built.description).toMatch(/^### \S+ Your robbery of Bob failed\n/);
+		expect(built.description).toMatch(/^## \S+ Your robbery of Bob failed\n/);
 		expect(built.description).toContain("\n**−100 mesos to Bob**\n");
 		expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 100);
 	});
@@ -100,7 +103,7 @@ describe("/rob", () => {
 
 		const built = await robbed();
 
-		expect(built.description).toMatch(/^### \S+ Bob's padlock held\n/);
+		expect(built.description).toMatch(/^## \S+ Bob's padlock held\n/);
 		expect(planRobbery).not.toHaveBeenCalled();
 	});
 });

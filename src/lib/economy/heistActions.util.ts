@@ -22,7 +22,7 @@ import {
 	takeFromCrew,
 } from "@database/repositories/heistRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { card, fact, factsInline, linesOf } from "@lib/discord/card.util";
+import { card, groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
@@ -49,7 +49,8 @@ export function viewOf(record: HeistRecord): HeistView {
 }
 
 function crewLines(crew: readonly string[]): string | undefined {
-	return fact(
+	return iconFact(
+		"community",
 		`Crew ${String(crew.length)} of ${String(ECONOMY.heistMaxPlayers)}`,
 		crew.map((id) => `<@${id}>`).join(", "),
 	);
@@ -97,7 +98,7 @@ export function heistClosed(view: HeistView, outcome: string): ContainerMessage 
 		icon: "moneybag",
 		title: "Heist",
 		headline: [`**${outcome}**`],
-		sections: [{ lines: [crewLines(view.crew), fact("Stake", `${formatMesos(view.stake)} each`)] }],
+		sections: [{ lines: [crewLines(view.crew), iconFact("moneybag", "Stake", `${formatMesos(view.stake)} each`)] }],
 	});
 }
 
@@ -283,7 +284,7 @@ export async function playHeist(
 	}
 	await deleteHeist(guildId);
 
-	const members = fact("Crew", settled.map((id) => `<@${id}>`).join(", "));
+	const members = iconFact("community", "Crew", settled.map((id) => `<@${id}>`).join(", "));
 	const odds =
 		`-# The odds were ${percentText(chance.odds * 100)}` +
 		(chance.fromPets > 0 ? `, ${percentText(chance.fromPets * 100)} of it from the crew's pets.` : ".");
@@ -292,13 +293,13 @@ export async function playHeist(
 				category: "economy",
 				icon: "moneybag",
 				title: "The heist succeeded",
-				description: linesOf(
+				description: groupsOf(
 					`Everybody gets ${formatMesos(payout, { bold: true, icon: "animated" })}.`,
-					factsInline(
-						fact("Profit each", `+${formatMesos(payout - record.stake)}`),
-						fact("Taken in all", formatMesos(payout * settled.length)),
+					linesOf(
+						iconFact("wallet", "Profit each", `+${formatMesos(payout - record.stake)}`),
+						iconFact("moneybag", "Taken in all", formatMesos(payout * settled.length)),
+						members,
 					),
-					members,
 					odds,
 				),
 			})
@@ -306,7 +307,7 @@ export async function playHeist(
 				category: "economy",
 				icon: "alarm",
 				title: "The heist failed",
-				description: linesOf(
+				description: groupsOf(
 					`Security caught the crew. Everybody lost ${formatMesos(record.stake, { bold: true })}.`,
 					members,
 					odds,

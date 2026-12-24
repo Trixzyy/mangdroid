@@ -21,6 +21,7 @@ export default defineMessageHandler({
 			embeds: [
 				embed({
 					category: "info",
+					icon: "mango",
 					title: `Hello, I am ${botName()}`,
 					description: `My prefix here is \`${prefix}\`.\n\nUse \`/help\` or \`${prefix}help\` to see everything I can do.`,
 					thumbnail: client.user?.displayAvatarURL(),

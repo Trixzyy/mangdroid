@@ -113,6 +113,7 @@ export default defineButton({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "lock",
 							title: strings.ticket.closingTitle,
 							description: strings.ticket.closingDescription,
 						}),

@@ -79,6 +79,7 @@ async function celebrate(message: Message, reached: number, guildId: string): Pr
 		embeds: [
 			embed({
 				category: "settings",
+				icon: "trophy",
 				title: "Goal reached",
 				description: `**${escapeMarkdown(message.author.username)}** counted all the way to **${formatNumber(reached)}**. The counter has been reset.`,
 			}),

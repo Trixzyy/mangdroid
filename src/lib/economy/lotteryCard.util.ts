@@ -1,17 +1,20 @@
 import { ButtonStyle } from "discord.js";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
-import { icon } from "@core/emoji";
+import { icon, inlineIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { type LotteryRecord } from "@database/models/lottery.schema";
 import { adjustWallet, debitWallet, lookAtAccount } from "@database/repositories/economyRepository";
 import { addEntry, getLottery } from "@database/repositories/lotteryRepository";
-import { card, fact, factsInline } from "@lib/discord/card.util";
+import { card, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { LOTTERY_ID } from "@lib/economy/economy.constants";
 import { discordTime, formatMesos, formatNumber } from "@lib/format/format.util";
+
+/** How many tickets each button buys. */
+export const LOTTERY_BUNDLES = [1, 10] as const;
 
 export const NO_LOTTERY = "No lottery is set up in this server.";
 
@@ -19,7 +22,7 @@ function ticketsOf(count: number): string {
 	return `${formatNumber(count)} ${count === 1 ? "ticket" : "tickets"}`;
 }
 
-/** `/lottery info`: the pot first, and a button that buys one ticket while entries are open. */
+/** `/lottery info`: the pot first, and buttons that buy tickets while entries are open. */
 export function lotteryCard(lottery: LotteryRecord, viewerId: string): ContainerMessage {
 	const open = lottery.isActive && !lottery.isFrozen;
 	const sold = lottery.entries.reduce((total, entry) => total + entry.tickets, 0);
@@ -40,25 +43,25 @@ export function lotteryCard(lottery: LotteryRecord, viewerId: string): Container
 			sections: [
 				{
 					lines: [
-						factsInline(
-							fact("Ticket", formatMesos(lottery.entryFee)),
-							fact("Sold", sold),
-							lottery.maxWinners > 1 && fact("Winners", lottery.maxWinners),
-						),
-						mine > 0 && `<@${viewerId}> holds ${ticketsOf(mine)}.`,
+						iconFact("ticket", "Ticket", `${formatMesos(lottery.entryFee)} each`),
+						iconFact("chart", "Sold", formatNumber(sold)),
+						iconFact("trophy", "Winners", formatNumber(lottery.maxWinners)),
+						mine > 0 && `${inlineIcon("community")} <@${viewerId}> holds **${ticketsOf(mine)}**`,
 					],
 				},
 			],
-			hint: open && "`/lottery enter` buys several at once.",
+			hint: open && "`/lottery enter` buys any number up to 100.",
 			controls: open
 				? [
 						row(
-							button({
-								id: customId(LOTTERY_ID, "buy", lottery.entryFee, viewerId),
-								label: `Buy a ticket for ${formatNumber(lottery.entryFee)}`,
-								icon: "ticket",
-								style: ButtonStyle.Success,
-							}),
+							...LOTTERY_BUNDLES.map((count) =>
+								button({
+									id: customId(LOTTERY_ID, "buy", lottery.entryFee, viewerId, count),
+									label: `Buy ${formatNumber(count)} for ${formatNumber(lottery.entryFee * count)}`,
+									icon: "ticket",
+									style: ButtonStyle.Success,
+								}),
+							),
 						),
 					]
 				: [],

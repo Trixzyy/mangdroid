@@ -40,7 +40,7 @@ function noticeText(notice: Notice, now: Date): string {
 	const ends = notice.endsAt === null ? "" : ` · comes down ${stamp(notice.endsAt)}`;
 
 	return [
-		`### ${icon(look.icon)} ${escapeMarkdown(notice.title)}`,
+		`## ${icon(look.icon)} ${escapeMarkdown(notice.title)}`,
 		notice.body,
 		`-# ${look.label} · ${when}${ends}`,
 	].join("\n");

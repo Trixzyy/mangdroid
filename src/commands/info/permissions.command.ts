@@ -2,7 +2,7 @@ import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { card, reply, withoutPings } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
-import { allowedText, deniedText } from "@lib/info";
+import { permissionCount, permissionSections } from "@lib/info";
 
 export default defineCommand({
 	name: "permissions",
@@ -24,9 +24,9 @@ export default defineCommand({
 					category: "info",
 					icon: "shield",
 					title: `What ${escapeMarkdown(member.displayName)} can do`,
-					headline: [allowedText(member.permissions)],
+					headline: [permissionCount(member.permissions)],
 					thumbnail: { url: target.displayAvatarURL(), description: `${target.username}'s avatar` },
-					sections: [{ title: "Not allowed", lines: [deniedText(member.permissions)] }],
+					sections: permissionSections(member.permissions, { missing: true }),
 					hint: "Across the whole server. A channel can allow more or less.",
 				}),
 			),

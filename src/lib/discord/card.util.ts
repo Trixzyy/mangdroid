@@ -1,7 +1,7 @@
 import { type ActionRowBuilder, type ColorResolvable, type MessageActionRowComponentBuilder } from "discord.js";
-import { type Category } from "@config/categories";
+import { type Category, categoryIcon } from "@config/categories";
 import { type IconName } from "@config/icons";
-import { icon as tileOf } from "@core/emoji";
+import { icon as tileOf, inlineIcon } from "@core/emoji";
 import {
 	container,
 	containerMessage,
@@ -31,13 +31,14 @@ interface CardPicture {
 interface CardOptions {
 	category?: Category;
 	accent?: ColorResolvable;
+	/** The category's own icon when left out. */
 	icon?: IconName;
 	/** A thing's own emoji, such as a pet's, in place of an icon. */
 	emoji?: string;
 	title: string;
 	/** What just happened, above everything else, on a card redrawn by a button. */
 	note?: string | undefined;
-	/** The one fact the card is for, and anything that belongs right beside it. */
+	/** The one fact the card is for, then a gap, then what belongs right beside it. */
 	headline: readonly Line[];
 	thumbnail?: CardPicture | undefined;
 	image?: CardPicture | undefined;
@@ -64,6 +65,12 @@ export function fact(label: string, value: Line | number): string | undefined {
 	return says(shown) ? `**${label}** ${shown}` : undefined;
 }
 
+/** A fact led by its icon's glyph: the row `/balance` is made of, one to a line. */
+export function iconFact(icon: IconName, label: string, value: Line | number): string | undefined {
+	const row = fact(label, value);
+	return row === undefined ? undefined : `${inlineIcon(icon)} ${row}`;
+}
+
 /** Short facts that read as one line, for detail that does not each deserve its own. */
 export function factsInline(...facts: Line[]): string | undefined {
 	const shown = facts.filter(says);
@@ -71,8 +78,8 @@ export function factsInline(...facts: Line[]): string | undefined {
 }
 
 export function card(options: CardOptions): ContainerMessage {
-	const mark = options.icon === undefined ? options.emoji : tileOf(options.icon);
-	const head = linesOf(`## ${mark === undefined ? "" : `${mark} `}${options.title}`, ...options.headline);
+	const [lead, ...beside] = options.headline.filter(says);
+	const head = linesOf(`## ${markOf(options)}${options.title}`, groupsOf(lead, linesOf(...beside)));
 
 	const parts: ContainerPart[] = [];
 	if (options.note !== undefined) parts.push(text(options.note), divider());
@@ -98,6 +105,12 @@ export function card(options: CardOptions): ContainerMessage {
 			parts,
 		}),
 	);
+}
+
+function markOf({ icon, emoji, category }: CardOptions): string {
+	if (icon !== undefined) return `${tileOf(icon)} `;
+	if (emoji !== undefined) return `${emoji} `;
+	return category === undefined ? "" : `${tileOf(categoryIcon(category))} `;
 }
 
 function titleOf(section: CardSection): string | undefined {

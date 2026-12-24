@@ -1,7 +1,7 @@
 import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificationLevel } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { card, fact, factsInline, reply, withoutPings } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatNumber, titleCase } from "@lib/format";
+import { card, fact, iconFact, reply, withoutPings } from "@lib/discord";
+import { capitalise, discordTime, escapeMarkdown, formatNumber, titleCase } from "@lib/format";
 
 const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildForum];
 const VOICE_TYPES = [ChannelType.GuildVoice, ChannelType.GuildStageVoice];
@@ -14,6 +14,13 @@ const FILTER_TEXT: Record<GuildExplicitContentFilter, string> = {
 	[GuildExplicitContentFilter.Disabled]: "nobody",
 	[GuildExplicitContentFilter.MembersWithoutRoles]: "members without a role",
 	[GuildExplicitContentFilter.AllMembers]: "everybody",
+};
+
+const NSFW_TEXT: Record<GuildNSFWLevel, string> = {
+	[GuildNSFWLevel.Default]: "Not reviewed",
+	[GuildNSFWLevel.Explicit]: "Explicit",
+	[GuildNSFWLevel.Safe]: "Safe",
+	[GuildNSFWLevel.AgeRestricted]: "18 and over",
 };
 
 export default defineCommand({
@@ -42,6 +49,13 @@ export default defineCommand({
 		const banner = guild.bannerURL({ size: 1024 });
 		const name = escapeMarkdown(guild.name);
 		const boosts = guild.premiumSubscriptionCount ?? 0;
+		const emojis = guild.emojis.cache.size;
+		const [text, voice, categories, threads] = [
+			count(TEXT_TYPES),
+			count(VOICE_TYPES),
+			count([ChannelType.GuildCategory]),
+			count(THREAD_TYPES),
+		];
 		const animated = guild.emojis.cache.filter((emoji) => emoji.animated).size;
 
 		await reply(
@@ -49,36 +63,47 @@ export default defineCommand({
 			withoutPings(
 				card({
 					category: "info",
+					icon: "home",
 					title: name,
-					headline: [
-						`**${formatNumber(guild.memberCount)} members**, ${formatNumber(humans)} people and ${formatNumber(bots)} bots`,
-						guild.description,
-					],
+					headline: [guild.description],
 					thumbnail: icon === null ? undefined : { url: icon, description: `${guild.name}'s icon` },
 					sections: [
 						{
 							lines: [
-								fact("Owner", `<@${guild.ownerId}>`),
-								fact("Created", discordTime(guild.createdAt, "R")),
-								fact("Boosts", boosts > 0 && `${formatNumber(boosts)} · level ${String(guild.premiumTier)}`),
-								fact("Own link", guild.vanityURLCode !== null && `discord.gg/${guild.vanityURLCode}`),
-								fact("Language", localeName(guild.preferredLocale)),
+								iconFact("crown", "Owner", `<@${guild.ownerId}>`),
+								iconFact(
+									"clock",
+									"Created",
+									`${discordTime(guild.createdAt, "D")} · ${discordTime(guild.createdAt, "R")}`,
+								),
+								iconFact("globe", "Language", localeName(guild.preferredLocale)),
+								iconFact(
+									"mail",
+									"Own link",
+									guild.vanityURLCode === null ? "None" : `discord.gg/${guild.vanityURLCode}`,
+								),
 							],
 						},
 						{
-							icon: "chat",
-							title: "What is in it",
 							lines: [
-								factsInline(
-									countOf(count(TEXT_TYPES), "text channel"),
-									countOf(count(VOICE_TYPES), "voice channel"),
-									countOf(count([ChannelType.GuildCategory]), "category", "categories"),
-									countOf(count(THREAD_TYPES), "open thread"),
+								iconFact(
+									"community",
+									"Members",
+									`${formatNumber(guild.memberCount)} · ${formatNumber(humans)} people, ${formatNumber(bots)} bots`,
 								),
-								factsInline(
-									countOf(guild.emojis.cache.size, "emoji") + (animated > 0 ? `, ${String(animated)} animated` : ""),
-									countOf(guild.stickers.cache.size, "sticker"),
+								iconFact("star", "Boosts", `${formatNumber(boosts)} · level ${String(guild.premiumTier)}`),
+								iconFact(
+									"chat",
+									"Channels",
+									`${formatNumber(text)} text, ${formatNumber(voice)} voice, in ${formatNumber(categories)} ${categories === 1 ? "category" : "categories"}`,
 								),
+								iconFact("reply", "Open threads", formatNumber(threads)),
+								iconFact(
+									"image",
+									"Emojis",
+									`${formatNumber(emojis - animated)} still, ${formatNumber(animated)} animated`,
+								),
+								iconFact("tag", "Stickers", formatNumber(guild.stickers.cache.size)),
 							],
 						},
 						{
@@ -86,12 +111,14 @@ export default defineCommand({
 							title: "Safety",
 							lines: [
 								fact("Verification", titleCase(GuildVerificationLevel[guild.verificationLevel])),
-								fact("Filters pictures from", FILTER_TEXT[guild.explicitContentFilter]),
-								fact(
-									"Age level",
-									guild.nsfwLevel !== GuildNSFWLevel.Default && titleCase(GuildNSFWLevel[guild.nsfwLevel]),
-								),
+								fact("Scans pictures from", FILTER_TEXT[guild.explicitContentFilter]),
+								fact("Age rating", NSFW_TEXT[guild.nsfwLevel]),
 							],
+						},
+						{
+							icon: "check",
+							title: "Switched on",
+							lines: [guild.features.map(featureName).join(" · ")],
 						},
 						{
 							icon: "tag",
@@ -115,9 +142,20 @@ function localeName(locale: string): string {
 	}
 }
 
-/** "3 text channels", or nothing for none. */
-function countOf(count: number, one: string, many = `${one}s`): string {
-	return count === 0 ? "" : `${formatNumber(count)} ${count === 1 ? one : many}`;
+/** Discord's own names for the few whose code name says something else. */
+const FEATURE_NAMES: Partial<Record<string, string>> = {
+	NEWS: "Announcement channels",
+	AUTO_MODERATION: "AutoMod",
+	COMMUNITY: "Community",
+	WELCOME_SCREEN_ENABLED: "Welcome screen",
+	INVITE_SPLASH: "Invite background",
+	VANITY_URL: "Own link",
+	MEMBER_VERIFICATION_GATE_ENABLED: "Rules screening",
+	PREVIEW_ENABLED: "Preview before joining",
+};
+
+function featureName(feature: string): string {
+	return FEATURE_NAMES[feature] ?? capitalise(feature.replaceAll("_", " ").toLowerCase());
 }
 
 function rolesLine(roles: readonly string[]): string {

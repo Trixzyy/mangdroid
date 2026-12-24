@@ -50,7 +50,7 @@ export default defineCommand({
 
 		if (!winner) {
 			await interaction.followUp({
-				embeds: [embed({ category: "games", title: "Time is up", description: "Nobody managed it." })],
+				embeds: [embed({ category: "games", icon: "clock", title: "Time is up", description: "Nobody managed it." })],
 			});
 			return;
 		}
@@ -62,6 +62,7 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "games",
+					icon: "trophy",
 					title: "We have a winner",
 					description: `${winner.author} finished in **${seconds.toFixed(2)}s** \u2014 about **${wpm} WPM**.`,
 				}),

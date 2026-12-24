@@ -64,7 +64,7 @@ describe("userInfoEmbed", () => {
 		});
 
 		const card = cardOf(memberWith([named], { joinedAt: null }));
-		expect(card).toMatch(/### Roles \(1\)\n<@&2>$/);
+		expect(card).toMatch(/### \S+ Roles \(1\)\n<@&2>$/);
 		expect(card).not.toContain("**Joined**");
 		expect(cardOf(memberWith([]))).not.toContain("Roles");
 	});
@@ -76,7 +76,7 @@ describe("userInfoEmbed", () => {
 		);
 
 		const value = cardOf(memberWith(roles));
-		expect(value).toContain("### Roles (40)");
+		expect(value).toContain("Roles (40)");
 		expect(value.match(/<@&/g)).toHaveLength(20);
 		expect(value).toMatch(/and 20 more$/);
 	});

@@ -36,7 +36,8 @@ export default defineCommand({
 					category: "moderation",
 					icon: "unlock",
 					title: "Channel unlocked",
-					description: `${channel} has been unlocked.\n${blockquote(reason)}`,
+					description: `${channel} has been unlocked.`,
+					fields: [{ name: "Reason", value: blockquote(reason) }],
 				}),
 			],
 		});

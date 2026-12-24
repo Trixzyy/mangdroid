@@ -11,7 +11,7 @@ glyph (`_g`) and a white glyph (`_w`). `src/core/emoji.ts` is the only way to on
   Success and Danger and the coloured one for Secondary (`buttonIcon`), and `option()` the coloured one. `emoji:` is
   only for an item's own Unicode emoji. Close, Delete, Sell and Remove are Danger; Confirm, Claim, Buy and Daily
   Success; a panel's main neutral action Primary; the rest Secondary.
-- **Discord draws no custom emoji in an embed title**, so `embed({ icon, title })` moves both into a `###` heading at
+- **Discord draws no custom emoji in an embed title**, so `embed({ icon, title })` moves both into a `##` heading at
   the top of the description. Field names, labels, placeholders, form titles, autocomplete choices and command
   descriptions get no icon. `plainIcon`, the Unicode stand-in, is for the rare place that needs one there and is
   approved in `tests/config/iconUse.test.ts`; nothing calls it today.

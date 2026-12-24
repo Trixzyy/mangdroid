@@ -18,7 +18,7 @@ describe("botStatsEmbed", () => {
 	it("never shows a negative latency", () => {
 		const shown = (ping: number): string => botStatsEmbed(clientWith({ ws: { ping } })).toJSON().description ?? "";
 
-		expect(shown(42)).toContain("**Latency** 42ms");
-		expect(shown(-1)).not.toContain("Latency");
+		expect(shown(42)).toContain("**Connection to Discord** 42ms");
+		expect(shown(-1)).toContain("Not measured yet");
 	});
 });

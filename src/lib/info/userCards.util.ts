@@ -1,5 +1,6 @@
 import { Collection, type EmbedBuilder, type GuildMember, type Role, type User } from "discord.js";
-import { fact, groupsOf, linesOf } from "@lib/discord/card.util";
+import { icon } from "@core/emoji";
+import { groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
@@ -7,7 +8,13 @@ const ROLES_SHOWN = 20;
 
 export function avatarEmbed(user: User): EmbedBuilder {
 	const url = user.displayAvatarURL({ size: 1024 });
-	return embed({ category: "info", title: `${escapeMarkdown(user.username)}'s avatar`, url, image: url });
+	return embed({
+		category: "info",
+		icon: "image",
+		title: `${escapeMarkdown(user.username)}'s avatar`,
+		url,
+		image: url,
+	});
 }
 
 export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
@@ -17,12 +24,19 @@ export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
 	if (url === null || url === undefined) {
 		return embed({
 			category: "info",
+			icon: "image",
 			title: `${escapeMarkdown(user.username)}'s banner`,
 			description: "This user does not have a banner.",
 		});
 	}
 
-	return embed({ category: "info", title: `${escapeMarkdown(user.username)}'s banner`, url, image: url });
+	return embed({
+		category: "info",
+		icon: "image",
+		title: `${escapeMarkdown(user.username)}'s banner`,
+		url,
+		image: url,
+	});
 }
 
 /** How long ago, with the day beside it. */
@@ -41,19 +55,20 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 		linesOf(
 			`${user.toString()} · ${escapeMarkdown(user.username)}${user.bot ? " · **Bot**" : ""}`,
 			// A nickname is whatever its member typed, a link included, and this card is the bot vouching for it.
-			fact("Nickname", member?.nickname ? escapeMarkdown(member.nickname) : null),
+			iconFact("pencil", "Nickname", member?.nickname ? escapeMarkdown(member.nickname) : null),
 		),
 		linesOf(
-			fact("Joined", member?.joinedAt ? when(member.joinedAt) : null),
-			fact("Account made", when(user.createdAt)),
-			fact("Boosting since", member?.premiumSince ? when(member.premiumSince) : null),
+			iconFact("community", "Joined", member?.joinedAt ? when(member.joinedAt) : null),
+			iconFact("clock", "Account made", when(user.createdAt)),
+			iconFact("star", "Boosting since", member?.premiumSince ? when(member.premiumSince) : null),
 		),
 		roles.length > 0 &&
-			`### Roles (${String(roles.length)})\n${roles.slice(0, ROLES_SHOWN).join(" ")}${hidden > 0 ? ` and ${String(hidden)} more` : ""}`,
+			`### ${icon("tag")} Roles (${String(roles.length)})\n${roles.slice(0, ROLES_SHOWN).join(" ")}${hidden > 0 ? ` and ${String(hidden)} more` : ""}`,
 	);
 
 	return embed({
 		category: "info",
+		icon: "community",
 		title: escapeMarkdown(user.displayName),
 		description,
 		thumbnail: user.displayAvatarURL({ size: 512 }),

@@ -66,7 +66,9 @@ passes. Anything that fails goes in a bug report with the steps that caused it.
 - [ ] Somebody with no account sees zeros and one line on where to start in `/balance`, `/shop`, `/inventory`, `/bank` and
       `/economy stats`, and still has no account after looking.
 - [ ] `/gather` fishes, hunts and scouts. Tools wear out and can be replaced. Selling empties the bag into the wallet.
-- [ ] `/lottery info`, pressed by somebody else: they buy one ticket, are told privately, and the pot on the message goes
+- [ ] After `npm run emoji:all` and a restart, `/profile view`, `/server-info` and `/economy stats` show drawn icons at the start of
+      each row, never a plain emoji.
+- [ ] `/lottery info`, **Buy 1** and **Buy 10** pressed by somebody else: they buy that many, are told privately, and the pot on the message goes
       up. After `/lottery setup` changes the price, the old message's button takes nothing and says so.
 - [ ] `/pet view`, then **Walk** and **Feed**: the card redraws with what happened.
 - [ ] Start a heist and a bounty raid: the message updates as people join and closes at the end, and only the raid's target

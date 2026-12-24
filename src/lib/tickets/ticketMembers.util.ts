@@ -241,7 +241,7 @@ export function ticketPeoplePanel(
 		.join("\n");
 
 	return {
-		embeds: [embed({ category: "tickets", title: "Who is on this ticket", description })],
+		embeds: [embed({ category: "tickets", icon: "community", title: "Who is on this ticket", description })],
 		components: [
 			row(
 				mentionableSelect({

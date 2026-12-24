@@ -1,4 +1,4 @@
-import bot, { statusLines } from "@commands/info/bot.command";
+import bot, { statusCard } from "@commands/info/bot.command";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
 
 const NOW = Date.UTC(2026, 11, 18, 12, 0, 0);
@@ -7,7 +7,7 @@ describe("/bot status", () => {
 	it("reads latency and both uptimes from the running client", () => {
 		const client = createMockClient({ ws: { ping: 87.4 }, uptime: 90_000, startedAt: NOW - 3_600_000 } as never);
 
-		const lines = statusLines(client, 123, NOW);
+		const lines = JSON.stringify(statusCard(client, 123, NOW));
 
 		expect(lines).toContain("**Answered in 123ms**");
 		expect(lines).toContain("**Connection to Discord** 87ms");
@@ -19,9 +19,9 @@ describe("/bot status", () => {
 	it("says a figure was not measured rather than inventing one", () => {
 		const client = createMockClient({ ws: { ping: -1 }, uptime: null } as never);
 
-		const lines = statusLines(client, 5, NOW);
+		const lines = JSON.stringify(statusCard(client, 5, NOW));
 
-		expect(lines).toContain("**Connection to Discord** not measured yet");
+		expect(lines).toContain("**Connection to Discord** Not measured yet");
 		expect(lines).toContain("Not connected to Discord right now.");
 	});
 

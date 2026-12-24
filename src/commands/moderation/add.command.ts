@@ -91,6 +91,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
+							icon: "plus",
 							title: "Emoji added",
 							description: `${created} was added as \`:${created.name}:\`.`,
 							thumbnail: created.imageURL(),
@@ -133,6 +134,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
+							icon: "plus",
 							title: "Sticker added",
 							description: `**${escapeMarkdown(created.name)}** was added to the server.`,
 						}),

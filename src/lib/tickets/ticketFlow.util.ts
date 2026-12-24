@@ -25,7 +25,7 @@ import {
 	findOpenTicket,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { fact, factsInline, linesOf } from "@lib/discord/card.util";
+import { linesOf } from "@lib/discord/card.util";
 import { createChannelIn, requirePostable } from "@lib/discord/channels.util";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -283,12 +283,16 @@ async function fileTranscript(
 			embed({
 				category: "tickets",
 				title: `Ticket ${ticket.ticketId} closed`,
+				fields: [
+					{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
+					{
+						name: strings.ticket.transcriptClaimed,
+						value: ticket.claimedById === null ? "Nobody" : `<@${ticket.claimedById}>`,
+						inline: true,
+					},
+					{ name: strings.ticket.transcriptModerator, value: closedBy.toString(), inline: true },
+				],
 				description: linesOf(
-					factsInline(
-						fact(strings.ticket.transcriptMember, `<@${ticket.ownerId}>`),
-						fact(strings.ticket.transcriptClaimed, ticket.claimedById === null ? null : `<@${ticket.claimedById}>`),
-						fact(strings.ticket.transcriptModerator, closedBy.toString()),
-					),
 					link !== null &&
 						`-# ${readersOf(settings)} can open the transcript, after signing in. It is kept for ${String(settings.keepDays)} days.`,
 					link === null &&

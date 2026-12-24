@@ -2,11 +2,13 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
-import { embed, fact, linesOf, reply, successEmbed } from "@lib/discord";
+import { embed, reply, successEmbed } from "@lib/discord";
 import { blockquote, discordTime, escapeMarkdown, mentionOf, truncate } from "@lib/format";
 import {
 	assertModeratable,
 	issueWarning,
+	personText,
+	recordFields,
 	readWarnLadder,
 	warnLadderPanel,
 	warnedEmbed,
@@ -139,21 +141,38 @@ export default defineCommand({
 							category: "moderation",
 							icon: "warning",
 							title: `Warning for ${escapeMarkdown(target.username)}`,
-							description: linesOf(
-								`${target} was warned ${discordTime(warning.timestamp, "R")} by ${mentionOf(warning.executorId)}.`,
-								blockquote(warning.reason),
-								fact("Punishment", warningActionText(warning)),
-								warningExpired(warning.timestamp, expireAfterDays) &&
-									`It no longer counts, because it is older than ${String(expireAfterDays)} days.`,
-								warning.edits.length > 0 && "**Edited**",
-								...warning.edits
-									.toReversed()
-									.map(
-										(edit) =>
-											`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>, from “${truncate(edit.oldReason, 60)}”`,
-									),
-								`-# Warning \`${warning.warnId}\``,
-							),
+							fields: [
+								...recordFields(
+									[
+										{ name: "Member", value: personText(target.id, target.username) },
+										{ name: "Moderator", value: mentionOf(warning.executorId) },
+										{ name: "Given", value: discordTime(warning.timestamp, "f") },
+									],
+									warning.reason,
+									[
+										{ name: "Punishment", value: warningActionText(warning) },
+										...(warningExpired(warning.timestamp, expireAfterDays)
+											? [{ name: "Still counts", value: `No, it is over ${String(expireAfterDays)} days old` }]
+											: []),
+									],
+								),
+								...(warning.edits.length === 0
+									? []
+									: [
+											{
+												name: `Edited (${String(warning.edits.length)})`,
+												value: warning.edits
+													.toReversed()
+													.map(
+														(edit) =>
+															`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>. Before, it said:\n` +
+															blockquote(truncate(edit.oldReason, 100)),
+													)
+													.join("\n"),
+											},
+										]),
+							],
+							footer: `Warning ${warning.warnId}`,
 						}),
 					],
 				});

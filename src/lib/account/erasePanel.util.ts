@@ -55,7 +55,9 @@ export function eraseCancelled(): ContainerMessage {
 		container({
 			category: "info",
 			parts: [
-				text("## Nothing was deleted\nYour data is just as it was. Run `/delete-my-data` again whenever you want."),
+				text(
+					`## ${icon("info")} Nothing was deleted\nYour data is just as it was. Run \`/delete-my-data\` again whenever you want.`,
+				),
 			],
 		}),
 	);

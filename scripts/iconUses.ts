@@ -96,6 +96,7 @@ export function readIconUses(files: readonly { path: string; text: string }[]): 
 				if (callee === "icon" && first !== undefined) record(first, "tile", "message text");
 				if (callee === "animatedIcon" && first !== undefined) record(first, "animated tile", "reward moment");
 				if (callee === "inlineIcon" && first !== undefined) need(first, ["glyph"], "inline in text");
+				if (callee === "iconFact" && first !== undefined) need(first, ["glyph"], "row of facts");
 				if (callee === "iconData" && first !== undefined) need(first, ["glyph"], "component emoji");
 				if (callee === "animatedInlineIcon" && first !== undefined) need(first, ["animatedGlyph"], "reward amount");
 				if (callee === "buttonIcon" && first !== undefined)

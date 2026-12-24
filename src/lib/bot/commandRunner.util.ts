@@ -1,4 +1,5 @@
 import {
+	ComponentType,
 	type APIEmbed,
 	type Guild,
 	type GuildBasedChannel,
@@ -256,27 +257,74 @@ export function serialiseReply(reply: InteractionReplyOptions | InteractionEditR
 		const embed = asEmbed(raw);
 		if (embed === null) continue;
 
+		const body = readable(embed.description ?? "");
 		outputs.push({
 			kind: "embed",
-			title: embed.title ?? null,
-			description: embed.description ?? null,
+			title: embed.title ?? body.title,
+			description: body.text === "" ? null : body.text,
 			colour: embed.color ?? null,
 			fields: (embed.fields ?? []).map((field) => ({
 				name: field.name,
-				value: field.value,
+				value: withoutMarks(field.value),
 				inline: field.inline === true,
 			})),
 			footer: embed.footer?.text ?? null,
 		});
 	}
 
-	if ((payload.components ?? []).length > 0) {
-		outputs.push({ kind: "dropped", what: isV2(payload.flags) ? "panel" : "buttons" });
-	}
+	const parts = (payload.components ?? []).map(asPart);
+	if (isV2(payload.flags)) outputs.push(...panelOutputs(parts));
+	else if (parts.length > 0) outputs.push({ kind: "dropped", what: "buttons" });
 
 	if ((payload.files ?? []).length > 0) outputs.push({ kind: "dropped", what: "attachment" });
 
 	return outputs;
+}
+
+interface Part {
+	type?: number;
+	content?: string;
+	accent_color?: number | null;
+	components?: Part[];
+}
+
+function asPart(value: unknown): Part {
+	const candidate = value as Part & { toJSON?: () => Part };
+	return typeof candidate.toJSON === "function" ? candidate.toJSON() : candidate;
+}
+
+/** A card's writing, which reads the same in a browser; only its controls are left behind. */
+function panelOutputs(parts: readonly Part[]): RunOutput[] {
+	const written: string[] = [];
+	const kinds = new Set<number | undefined>();
+	const walk = (part: Part): void => {
+		kinds.add(part.type);
+		if (typeof part.content === "string") written.push(part.content);
+		part.components?.forEach(walk);
+	};
+	parts.forEach(walk);
+	if (written.length === 0) return [{ kind: "dropped", what: "panel" }];
+
+	const { title, text } = readable(written.join("\n\n"));
+	const colour = parts.find((part) => typeof part.accent_color === "number")?.accent_color ?? null;
+	return [
+		{ kind: "embed", title, description: text === "" ? null : text, colour, fields: [], footer: null },
+		...(kinds.has(ComponentType.ActionRow) ? [{ kind: "dropped", what: "buttons" } as const] : []),
+	];
+}
+
+/** Text without the marks only Discord draws. */
+function withoutMarks(markdown: string): string {
+	return markdown.replaceAll(/<a?:\w+:\d+> ?/g, "").replaceAll(/^(?:-#|###|>) /gm, "");
+}
+
+/** The heading the bot writes into its text, and the rest. */
+function readable(markdown: string): { title: string | null; text: string } {
+	const plain = withoutMarks(markdown);
+	const heading = /^## (.+)\n*/.exec(plain);
+	return heading === null
+		? { title: null, text: plain }
+		: { title: heading[1] ?? null, text: plain.slice(heading[0].length) };
 }
 
 function isV2(flags: number | readonly number[] | undefined): boolean {
