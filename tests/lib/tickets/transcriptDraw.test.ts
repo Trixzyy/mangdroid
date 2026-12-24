@@ -25,6 +25,7 @@ function message(index: number, content: string, displayName: string): FakeMessa
 		attachments: new Collection(),
 		reactions: { cache: new Collection() },
 		mentions: { everyone: false },
+		messageSnapshots: new Collection(),
 		embeds: [],
 		components: [],
 		createdAt: new Date(index * 1_000),
@@ -63,6 +64,31 @@ describe("drawing a transcript", () => {
 
 		const drawn = [...page.matchAll(/number-(\d+)\./g)].map((match) => Number(match[1]));
 		expect(drawn).toEqual(Array.from({ length: 150 }, (_, index) => index));
+	});
+
+	it("keeps the words and files of a message forwarded into the ticket", async () => {
+		const channel = channelOf([""]);
+		const [forwarded] = [...(await channel.messages.fetch({ limit: 1 })).values()];
+		const file = { url: "https://cdn.discordapp.com/attachments/1/2/proof.zip", name: "proof.zip", size: 1 };
+		Object.assign(forwarded!, {
+			messageSnapshots: new Collection([
+				[
+					"9",
+					{
+						content: "Pay me or else",
+						attachments: new Collection([["2", file]]),
+						embeds: [],
+						components: [],
+						stickers: new Collection(),
+					},
+				],
+			]),
+		});
+
+		const page = await drawPage(channel);
+
+		expect(page).toContain("Pay me or else");
+		expect(page).toContain("proof.zip");
 	});
 
 	it("keeps ordinary formatting", async () => {

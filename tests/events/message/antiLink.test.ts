@@ -1,3 +1,4 @@
+import { Collection } from "discord.js";
 import { createMockClient, createMockMessage } from "../../helpers/mocks";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import editHandler from "@events/community/antiLinkEdit.event";
@@ -38,6 +39,15 @@ describe("the link filter", () => {
 
 		expect(track.mock.calls).toEqual([["link_deleted", {}, { guildId: expect.any(String) as string }]]);
 		expect(issueWarning).toHaveBeenCalledTimes(2);
+	});
+
+	it("reads the words of a forwarded message as it reads typed ones", async () => {
+		const forwarded = linked(true);
+		const messageSnapshots = new Collection([["9", { content: forwarded.content }]]);
+
+		await handler.run(Object.assign(forwarded, { content: "", messageSnapshots }), createMockClient());
+
+		expect(forwarded.delete).toHaveBeenCalledTimes(1);
 	});
 
 	/** The prefix commands stop the chain, so `t?ping https://…` kept its link while the filter never saw it. */

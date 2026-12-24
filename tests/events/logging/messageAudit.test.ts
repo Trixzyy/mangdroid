@@ -1,3 +1,4 @@
+import { Collection } from "discord.js";
 import deleted from "@events/logging/messageAudit.event";
 import bulk from "@events/logging/messageBulkAudit.event";
 import edited from "@events/logging/messageUpdateAudit.event";
@@ -38,6 +39,7 @@ function message(content: string | null, attachments: object[] = []): never {
 		channelId: "2",
 		content,
 		attachments: list(attachments),
+		messageSnapshots: new Collection(),
 		stickers: list([]),
 		embeds: [],
 	} as never;

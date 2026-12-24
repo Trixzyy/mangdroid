@@ -8,6 +8,7 @@ import { recordAction } from "@lib/bot/shardlens.util";
 import { missingToPost } from "@lib/discord/channels.util";
 import { TIDY_AFTER_MS } from "@lib/discord/discord.constants";
 import { embed } from "@lib/discord/embeds.util";
+import { wordsIn } from "@lib/discord/forwards.util";
 import { cleanupFooter } from "@lib/discord/tidyReply.util";
 import { timeoutMember } from "@lib/moderation/sanctions.util";
 import { issueWarning } from "@lib/moderation/warnActions.util";
@@ -246,7 +247,9 @@ function bypasses(member: GuildMember): boolean {
 
 /** Checks a message (or an edit) and carries out its tier's actions; true when the message was deleted. */
 export async function filterMessage(message: Message, client: TestifyClient): Promise<boolean> {
-	if (!message.inGuild() || message.author.bot || message.content === "") return false;
+	if (!message.inGuild() || message.author.bot) return false;
+	const words = wordsIn(message);
+	if (words === "") return false;
 	const member = message.member ?? (await message.guild.members.fetch(message.author.id).catch(() => null));
 	if (member === null || bypasses(member)) return false;
 
@@ -254,7 +257,7 @@ export async function filterMessage(message: Message, client: TestifyClient): Pr
 	const tiers = tiersFor(fields, writerOf(member, message.channel));
 	if (tiers.size === 0) return false;
 
-	const match = matcherOf(fields).find(message.content, tiers);
+	const match = matcherOf(fields).find(words, tiers);
 	if (match === null) return false;
 
 	const settings = tierSettings(fields, match.tier);

@@ -284,6 +284,7 @@ export function createMockMessage(setup: MockMessageSetup = {}): Message & { sen
 		channel: createMockChannel(),
 		client: createMockClient(),
 		mentions: { users: mockCollection(mentions.map((user) => [user.id, user])) },
+		messageSnapshots: new Collection(),
 		attachments: mockCollection(attachments.map((file, index) => [String(index), file])),
 		reply: jest.fn((payload: Record<string, unknown>) => {
 			sent.push(payload);

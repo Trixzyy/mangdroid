@@ -2,6 +2,7 @@ import { Worker } from "node:worker_threads";
 import { type ExportReturnType } from "discord-html-transcripts";
 import { AttachmentBuilder, type Message, type TextChannel } from "discord.js";
 import { SECOND_MS } from "@config/constants";
+import { shownIn } from "@lib/discord/forwards.util";
 
 const PAGE = 100;
 
@@ -43,7 +44,14 @@ async function readMessages(channel: TextChannel): Promise<Message[]> {
 
 /** A view over the message rather than a change to it, since discord.js keeps the one it handed over in its cache. */
 function tamed(message: Message): Message {
-	return Object.create(message, { content: { value: tameMarkup(message.content) } }) as Message;
+	const { content, attachments, embeds, components, stickers } = shownIn(message);
+	return Object.create(message, {
+		content: { value: tameMarkup(content) },
+		attachments: { value: attachments },
+		embeds: { value: embeds },
+		components: { value: components },
+		stickers: { value: stickers },
+	}) as Message;
 }
 
 /** What the library writes into the page for the browser, where a name holding `</script>` would end the script early. */
@@ -122,8 +130,9 @@ export async function drawPage(channel: TextChannel, timeoutMs = FINISH_TIMEOUT_
 }
 
 function plainLine(message: Message): string {
-	const files = [...message.attachments.values()].map((file) => file.url);
-	return `[${message.createdAt.toISOString()}] ${message.author.username}: ${[message.content, ...files].join(" ")}`;
+	const { content, attachments } = shownIn(message);
+	const files = [...attachments.values()].map((file) => file.url);
+	return `[${message.createdAt.toISOString()}] ${message.author.username}: ${[content, ...files].join(" ")}`;
 }
 
 /** The transcript as a file: the page, or its words alone when it cannot be drawn or is too large to send. */
