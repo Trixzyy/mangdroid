@@ -14,8 +14,13 @@ Rules:
    `/rob`, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`, `updatePet` (which writes only while it is
    the same pet), and a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, so two presses
    at once can neither pay twice nor charge twice.
-2. **Debit before you deliver.** Every purchase branch takes payment first and only writes the goods on success,
-   so a failed payment can never hand out the item.
+2. **Pay and deliver in one update.** The shop's purchases and sales pass their price or refund to the same write that
+   moves the goods (`fillSlot`, `emptySlot`, `addBusiness`, `removeBusiness`, `addInventoryItem`), so a restart cannot
+   land between the two. Where the goods are not in the account, as a role on Discord is not, debit first and hand the
+   price back if the delivery fails. A payout to several people records that it happened before it pays the first.
+   **Closing an account leaves an `economyclosures` record**, because an account opened again must not be paid the
+   starting money, an achievement or a quest twice. `getOrCreateAccount` is the one place that reads it. It is a member
+   record, so it stays when the bot leaves; an administrator's reset and Delete my data remove it.
 3. **`getOrCreate*` never returns null.** Use it when absence should mean "start them off"; use `find*` when
    absence is meaningful.
 4. **One collection per shape.** Two models sharing a collection with different shapes was the single worst

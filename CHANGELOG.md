@@ -16,6 +16,12 @@ What changed in each release of mangdroid. The newest release is first.
 - **Applying to be a moderator no longer loses answers.** Times that run past midnight are accepted, the page keeps your
   place and your typing while it saves, and it says when a draft could not be saved and why. "Add a time" never offers
   a time that is already taken.
+- **Closing an economy account asks first** and says what goes. It waits until the account is a day old and nothing is
+  cooling down, and an account opened again starts empty, with the achievements it was already paid for.
+- **Money moves in one step.** A shop purchase or sale can no longer take the money without the goods, or the other way
+  round, when the bot restarts in between. A lottery prize is paid once, and changing a running lottery keeps its pot.
+- Heist buttons only ever act on the heist in the server they are pressed in.
+- A number too large for Discord is refused in typed commands too.
 - A member on a heist cooldown can join somebody else's heist again.
 - `/ping` and `/bot uptime` are now one `/bot status`.
 

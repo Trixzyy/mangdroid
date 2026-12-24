@@ -5,8 +5,6 @@ import { type EconomyAccount } from "@database/models/economy.schema";
 import {
 	addBusiness,
 	addInventoryItem,
-	adjustWallet,
-	debitWallet,
 	emptySlot,
 	fillSlot,
 	removeBusiness,
@@ -39,6 +37,14 @@ async function balancesFor(guild: Guild, userId: string, account: EconomyAccount
 	return balancesOf(account, await rolesForSale(guild, member));
 }
 
+/** Why a purchase did not happen; the price goes with the goods or not at all, so nothing was taken. */
+async function notSold(guildId: string, userId: string, price: number, otherwise: string): Promise<UserFacingError> {
+	const { wallet } = await requireAccount(guildId, userId);
+	return new UserFacingError(
+		wallet < price ? "You cannot afford that any more." : `${otherwise} You were not charged.`,
+	);
+}
+
 async function purchase(state: ShopState, guild: Guild, userId: string, account: EconomyAccount): Promise<string> {
 	const id = state.selectedId ?? "";
 	const guildId = guild.id;
@@ -49,21 +55,20 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			if (!house) throw new UserFacingError("That house is no longer for sale.");
 			if (account.house !== null) throw new UserFacingError("You already own a house. Sell it first.");
 
-			if (!(await debitWallet(guildId, userId, house.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
-			const moved = await fillSlot(guildId, userId, "house", {
-				houseId: house.id,
-				name: house.name,
-				emoji: house.emoji,
-				value: house.price,
-				purchasedAt: new Date(),
-			});
-			if (!moved) {
-				await adjustWallet(guildId, userId, house.price);
-				throw new UserFacingError("You already own a house, so your money has gone back.");
-			}
+			const moved = await fillSlot(
+				guildId,
+				userId,
+				"house",
+				{
+					houseId: house.id,
+					name: house.name,
+					emoji: house.emoji,
+					value: house.price,
+					purchasedAt: new Date(),
+				},
+				house.price,
+			);
+			if (!moved) throw await notSold(guildId, userId, house.price, "You already own a house.");
 
 			return `You bought ${house.emoji} **${house.name}**.`;
 		}
@@ -75,23 +80,21 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				throw new UserFacingError("You already own that business.");
 			}
 
-			if (!(await debitWallet(guildId, userId, business.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
-			const added = await addBusiness(guildId, userId, {
-				businessId: business.id,
-				name: business.name,
-				emoji: business.emoji,
-				level: 1,
-				income: business.income,
-				purchasedAt: new Date(),
-				lastCollected: null,
-			});
-			if (!added) {
-				await adjustWallet(guildId, userId, business.price);
-				throw new UserFacingError("You already own that business, so your money has gone back.");
-			}
+			const added = await addBusiness(
+				guildId,
+				userId,
+				{
+					businessId: business.id,
+					name: business.name,
+					emoji: business.emoji,
+					level: 1,
+					income: business.income,
+					purchasedAt: new Date(),
+					lastCollected: null,
+				},
+				business.price,
+			);
+			if (!added) throw await notSold(guildId, userId, business.price, "You already own that business.");
 
 			return `You bought ${business.emoji} **${business.name}**.`;
 		}
@@ -113,25 +116,24 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			if (!pet) throw new UserFacingError("That pet is no longer available.");
 			if (account.pet !== null) throw new UserFacingError("You already have a pet. Rehome it first.");
 
-			if (!(await debitWallet(guildId, userId, pet.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
-			const adopted = await fillSlot(guildId, userId, "pet", {
-				petId: pet.id,
-				name: pet.name,
-				type: pet.name,
-				emoji: pet.emoji,
-				happiness: 100,
-				hunger: 100,
-				purchasedAt: new Date(),
-				lastFed: new Date(),
-				lastWalked: new Date(),
-			});
-			if (!adopted) {
-				await adjustWallet(guildId, userId, pet.price);
-				throw new UserFacingError("You already have a pet, so your money has gone back.");
-			}
+			const adopted = await fillSlot(
+				guildId,
+				userId,
+				"pet",
+				{
+					petId: pet.id,
+					name: pet.name,
+					type: pet.name,
+					emoji: pet.emoji,
+					happiness: 100,
+					hunger: 100,
+					purchasedAt: new Date(),
+					lastFed: new Date(),
+					lastWalked: new Date(),
+				},
+				pet.price,
+			);
+			if (!adopted) throw await notSold(guildId, userId, pet.price, "You already have a pet.");
 
 			return `You adopted ${pet.emoji} **${pet.name}**. \`/pet view\` shows what it does for you, and \`/pet feed\` and \`/pet walk\` keep it happy.`;
 		}
@@ -140,21 +142,19 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const item = findShopItem(id);
 			if (!item) throw new UserFacingError("That item is no longer for sale.");
 
-			if (!(await debitWallet(guildId, userId, item.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
 			const added = await addInventoryItem(
 				guildId,
 				userId,
 				{ itemId: item.id, name: item.name, emoji: item.emoji, quantity: 1 },
 				item.maxHeld,
+				item.price,
 			);
 			if (added === null) {
-				await adjustWallet(guildId, userId, item.price);
-				throw new UserFacingError(
-					`You can hold at most ${String(item.maxHeld ?? 1)} ${item.name}s, so your money has gone back.`,
-				);
+				const full =
+					item.maxHeld === undefined
+						? `I could not give you the ${item.name}. Try again.`
+						: `You can hold at most ${String(item.maxHeld)} ${item.name}s.`;
+				throw await notSold(guildId, userId, item.price, full);
 			}
 
 			return `Bought ${item.emoji} **${item.name}** for ${formatMesos(item.price, { bold: true })}.`;
@@ -168,14 +168,13 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 	}
 }
 
-/** Taken off the account before the money moves, so a second press finds nothing left to sell. */
+/** Taken off the account in the update that pays for it, so a second press finds nothing left to sell. */
 async function sellHouse(account: EconomyAccount): Promise<{ name: string; refund: number }> {
 	if (account.house === null) throw new UserFacingError("You do not own a house.");
 	const { refund } = sellBack(account.house.value, account.house.purchasedAt, account.convertedAt, Date.now());
-	if (!(await emptySlot(account.guildId, account.userId, "house", account.house.houseId))) {
+	if (!(await emptySlot(account.guildId, account.userId, "house", account.house.houseId, refund))) {
 		throw new UserFacingError("That house has already been sold.");
 	}
-	await adjustWallet(account.guildId, account.userId, refund);
 	return { name: account.house.name, refund };
 }
 
@@ -184,10 +183,9 @@ async function sellBusiness(account: EconomyAccount, businessId: string): Promis
 	if (owned === undefined) throw new UserFacingError("You do not own that business.");
 	const price = findBusiness(businessId)?.price ?? 0;
 	const { refund } = sellBack(price, owned.purchasedAt, account.convertedAt, Date.now());
-	if (!(await removeBusiness(account.guildId, account.userId, businessId))) {
+	if (!(await removeBusiness(account.guildId, account.userId, businessId, refund))) {
 		throw new UserFacingError("That business has already been sold.");
 	}
-	await adjustWallet(account.guildId, account.userId, refund);
 	return { name: owned.name, refund };
 }
 

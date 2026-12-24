@@ -1,10 +1,10 @@
 import { PermissionFlagsBits } from "discord.js";
 import { asMember, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { createAccount, deleteAccount, findAccount } from "@database/repositories/economyRepository";
+import { createAccount, findAccount, openedBefore } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { sellShopRole, tuningPanel, withdrawShopRole } from "@lib/economy";
+import { closeAccountPanel, requireClosable, sellShopRole, tuningPanel, withdrawShopRole } from "@lib/economy";
 import { formatMesos } from "@lib/format";
 import { SHOP_ROLE_LIMITS } from "@testify/shared";
 
@@ -23,6 +23,17 @@ export default defineCommand({
 				const account = await createAccount(guild.id, interaction.user.id);
 				if (!account) throw new UserFacingError("You already have an account here.");
 
+				if (await openedBefore(guild.id, interaction.user.id)) {
+					await reply(interaction, {
+						embeds: [
+							successEmbed(
+								"Your account is open again. You had the starting money here before, so your wallet is empty. Try `/daily` next.",
+							),
+						],
+					});
+					return;
+				}
+
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
@@ -37,10 +48,8 @@ export default defineCommand({
 			description: "Close your account and erase your balance.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const deleted = await deleteAccount(guild.id, interaction.user.id);
-				if (!deleted) throw new UserFacingError("You do not have an account here.");
-
-				await reply(interaction, { embeds: [successEmbed("Your economy account has been deleted.")] });
+				const account = await requireClosable(guild.id, interaction.user.id);
+				await reply(interaction, closeAccountPanel(account, interaction.user.id));
 			},
 		},
 		{

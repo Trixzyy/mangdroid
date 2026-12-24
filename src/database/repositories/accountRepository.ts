@@ -21,6 +21,7 @@ import { DashboardAccess } from "@database/models/dashboardAccess.schema";
 import { DashboardAudits } from "@database/models/dashboardAudit.schema";
 import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
+import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { Giveaway } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
 import { Heist } from "@database/models/heist.schema";
@@ -92,6 +93,7 @@ export const ERASURE = {
 	dashboardsession: { userId: "delete" },
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
+	economyclosures: { userId: "delete" },
 	heists: { leaderId: "anonymise", "crew.userId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
@@ -204,6 +206,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		DashboardSessions.deleteMany({ userId }).exec(),
 		DmLog.deleteMany({ authorId: userId }).exec(),
 		Economy.deleteMany({ userId }).exec(),
+		EconomyClosureEntry.deleteMany({ userId }).exec(),
 		Idea.deleteMany({ authorId: userId }).exec(),
 		InviteJoin.deleteMany({ memberId: userId }).exec(),
 		MemberDays.deleteMany({ userId }).exec(),

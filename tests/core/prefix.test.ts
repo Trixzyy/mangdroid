@@ -161,6 +161,22 @@ describe("options from a message", () => {
 		);
 	});
 
+	/** Discord takes no integer past 2^53, but `1e300` is a whole number to JavaScript. */
+	it("refuses a number past what Discord would take, where the option sets no maximum", () => {
+		const give = defineCommand({
+			name: "give",
+			description: "Gives.",
+			category: "economy",
+			options: [{ name: "amount", description: "How much.", type: "integer", required: true, min: 1 }],
+			run: jest.fn(),
+		});
+		const read = (typed: string) => () =>
+			new PrefixInteraction(fakeMessage(), give, [typed]).options.getInteger("amount");
+
+		expect(read("1e300")).toThrow(UserFacingError);
+		expect(read(String(Number.MAX_SAFE_INTEGER))()).toBe(Number.MAX_SAFE_INTEGER);
+	});
+
 	it("resolves a channel from a mention", () => {
 		const command = defineCommand({
 			name: "say",

@@ -23,6 +23,9 @@ export const PET_RARITIES = ["common", "uncommon", "rare", "epic", "legendary"] 
 /** The manager's panel behind `/economy settings`. */
 export const TUNING_PANEL_ID = "tuning";
 
+/** The question behind `/economy delete`. */
+export const CLOSE_ACCOUNT_ID = "closeacct";
+
 /** Today's quests, the achievements and prestige, behind `/quests`. */
 export const QUESTS_PANEL_ID = "quests";
 

@@ -2654,7 +2654,7 @@
 		"storedP1": "Ogni funzione che un server attiva tiene i propri dati, legati a quel server:",
 		"storedL1": "Impostazioni: il prefisso, quali funzioni e comandi sono attivi, i canali e ruoli che usano, e il testo dei messaggi di benvenuto, fissi, del pannello ticket e dei menu dei ruoli.",
 		"storedL2": "Livelli: i tuoi XP, il tuo livello e quando hai guadagnato XP l’ultima volta.",
-		"storedL3": "Economia: i tuoi saldi, oggetti, case, attività e animali, e quando hai riscosso l’ultima volta ogni ricompensa periodica.",
+		"storedL3": "Economia: i tuoi saldi, oggetti, case, attività e animali, e quando hai riscosso l’ultima volta ogni ricompensa periodica. Se chiudi un conto, il bot ricorda che l’hai fatto e quali obiettivi e missioni ti ha pagato, così nulla viene pagato due volte.",
 		"storedL4": "Moderazione: le ammonizioni con il motivo e chi le ha date, e i ban temporanei fino alla scadenza.",
 		"storedL5": "Ticket, giveaway, lotterie e verifica: chi ha aperto, si è unito o ha preso in carico un ticket, l’organizzatore e i vincitori di ogni giveaway, le partecipazioni e i vincitori della lotteria, e chi si è verificato.",
 		"storedL6": "Conteggio: chi ha contato per ultimo, così che nessuno conti due volte di fila.",

@@ -139,8 +139,9 @@ function channelClient() {
 	return { client, channel, edits, sent, peak: () => peak };
 }
 
-function press(client: unknown, userId: string, action = "join", args: string[] = [GUILD]) {
+function press(client: unknown, userId: string, action = "join", args: string[] = [GUILD], guildId = GUILD) {
 	const interaction = {
+		guildId,
 		user: { id: userId },
 		isButton: () => true,
 		deferUpdate: jest.fn(() => Promise.resolve()),
@@ -294,6 +295,32 @@ describe("a heist ending", () => {
 		await recoverHeists(client);
 		expect(wallets.get(LEADER)).toBe(STAKE);
 		expect(heists.size).toBe(0);
+	});
+});
+
+/** Both the server and the leader in a custom ID are the presser's to forge. */
+describe("a heist button whose custom ID was changed", () => {
+	it("touches no heist in a server other than the one pressed in", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		wallets.set("100000000000000009", STAKE);
+
+		await expect(press(client, "100000000000000009", "join", [GUILD], "900000000000000009").run).rejects.toBeInstanceOf(
+			UserFacingError,
+		);
+
+		expect(heists.get(GUILD)?.crew).toHaveLength(1);
+		expect(wallets.get("100000000000000009")).toBe(STAKE);
+	});
+
+	it("lets nobody but the recorded leader call it off", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+
+		await expect(press(client, "100000000000000009", "calloff", [GUILD, "100000000000000009"]).run).rejects.toThrow(
+			"Only the person who started the heist",
+		);
+		expect(heists.has(GUILD)).toBe(true);
 	});
 });
 
