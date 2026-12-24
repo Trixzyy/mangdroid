@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                          | State                             |
-| ----- | ----------------------------------------------------------------------------- | --------------------------------- |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85               |
-| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88               |
-| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92          |
-| 2     | Moderator applications                                                        | Done: #93, #94, #95               |
-| 3     | Commands, replies and pictures                                                | Done: #96, #97, #98, #100         |
-| 4     | Economy additions                                                             | Done: #101, #102, #103, #104      |
-| 5     | Local database, backups, Tailscale                                            | Done: #105, #106, #107            |
-| 6     | Our own audit, then the member announcement                                   | In review: #108, #109, #110, #111 |
+| Phase | What                                                                          | State                                   |
+| ----- | ----------------------------------------------------------------------------- | --------------------------------------- |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85                     |
+| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88                     |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92                |
+| 2     | Moderator applications                                                        | Done: #93, #94, #95                     |
+| 3     | Commands, replies and pictures                                                | Done: #96, #97, #98, #100               |
+| 4     | Economy additions                                                             | Done: #101, #102, #103, #104            |
+| 5     | Local database, backups, Tailscale                                            | Done: #105, #106, #107                  |
+| 6     | Our own audit, then the member announcement                                   | In review: #108, #109, #110, #111, #112 |
 
 ## Rules that hold for every phase
 
@@ -224,6 +224,7 @@ Four pull requests, each built on the one before, so they are merged in this ord
 | #109 | Testify's music fixes                                                                                            |
 | #110 | Testify's typed commands and hardening                                                                           |
 | #111 | 44 of Testify's dashboard, phone, keyboard, backup, owner console and help desk fixes, and this file             |
+| #112 | What Alber picked from the audit: new accounts' transfers, large prizes, fewer database reads a message          |
 
 What was read: every dashboard route and button, everything that moves money, every index beside the query it serves, the
 timers, what a new member meets from joining to asking for help, and every command, path and script the docs name.
