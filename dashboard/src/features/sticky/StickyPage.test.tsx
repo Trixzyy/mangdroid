@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { StickyPage } from "@/features/sticky/StickyPage";
 import { expectNoViolations } from "@/test/axe";
+import { stickyList } from "@/test/fixtures/channels";
 import { someChannels } from "@/test/fixtures/server";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
@@ -79,6 +80,38 @@ describe("the sticky page", () => {
 
 		await expectNoViolations(container);
 	});
+
+	/** The deleted key stayed hidden for the rest of the session, so a new sticky in the same channel never showed. */
+	it("shows a new sticky in a channel whose old one has been deleted", async () => {
+		const user = userEvent.setup();
+		const GENERAL = "400000000000000001";
+		let entries = [...stickyList.entries];
+		server.use(
+			http.get(`/api/guilds/${GUILD}/sticky`, () => HttpResponse.json({ limit: 25, entries })),
+			http.delete(`/api/guilds/${GUILD}/sticky/:channelId`, () => {
+				entries = [];
+				return HttpResponse.json({ limit: 25, entries });
+			}),
+			http.put(`/api/guilds/${GUILD}/sticky`, async ({ request }) => {
+				const body = (await request.json()) as { channelId: string; message: string; cap: number };
+				entries = [{ ...body, count: 0, posted: false, canSend: true }];
+				return HttpResponse.json({ limit: 25, entries });
+			}),
+		);
+		renderPage();
+		await screen.findByRole("heading", { name: "#general" });
+
+		await user.click(screen.getByRole("button", { name: /remove the sticky in #general/i }));
+		screen.getByRole("button", { name: "Undo" }).focus();
+		await user.keyboard("{Escape}");
+		expect(await screen.findByRole("option", { name: "#general" })).toBeInTheDocument();
+
+		await user.selectOptions(screen.getByLabelText(/^Channel/), GENERAL);
+		await user.type(screen.getByLabelText(/^Message/, { selector: "#sticky-message" }), "Welcome back");
+		await user.click(screen.getByRole("button", { name: /add sticky/i }));
+
+		expect(await screen.findByRole("heading", { name: "#general" })).toBeInTheDocument();
+	});
 });
 
 describe("adding a sticky", () => {
@@ -107,26 +140,12 @@ describe("adding a sticky", () => {
 		expect(screen.getByText(/^3 of [\d,]+$/)).toBeInTheDocument();
 	});
 
-	/** The warning is a heads-up, not a refusal: the strip runs on the way out and the save goes through. */
-	it("strips HTML on the way out, having said it would", async () => {
-		const user = userEvent.setup();
-		let sent: unknown = null;
-		server.use(
-			http.put(`/api/guilds/${GUILD}/sticky`, async ({ request }) => {
-				sent = await request.json();
-				return HttpResponse.json({ limit: 25, entries: [] });
-			}),
-		);
+	it("waits for HTML to be taken out rather than cutting the message short", async () => {
 		renderPage();
-		await fillIn(user, "<b>hi</b>");
+		await fillIn(userEvent.setup(), "open if x<y so come at eight");
 
 		expect(await screen.findByText(/HTML is not allowed here/i)).toBeInTheDocument();
-
-		await user.click(screen.getByRole("button", { name: /add sticky/i }));
-
-		await waitFor(() => {
-			expect(sent).toMatchObject({ message: "hi" });
-		});
+		expect(screen.getByRole("button", { name: /add sticky/i })).toBeDisabled();
 	});
 
 	it("refuses another once the server is full", async () => {

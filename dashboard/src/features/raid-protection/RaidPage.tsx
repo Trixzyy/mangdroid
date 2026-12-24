@@ -41,7 +41,7 @@ export function RaidPage(): React.JSX.Element {
 
 	usePageTitle(t("raid.title"), overview.data?.name);
 
-	if (raid.isError) return <ErrorState error={raid.error} onRetry={() => void raid.refetch()} />;
+	if (raid.isLoadingError) return <ErrorState error={raid.error} onRetry={() => void raid.refetch()} />;
 	if (raid.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = raid.data;

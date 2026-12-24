@@ -322,6 +322,7 @@
 		"scheduled": "die geplante Nachricht in {{channel}}",
 		"reminder": "die Erinnerung „{{text}}“",
 		"profile": "dein Profil",
+		"access": "Dashboard-Zugang von {{name}}",
 		"logsNow": "die Logs des aktuellen Laufs",
 		"logsPast": "die Logs des Laufs vom {{time}}",
 		"transcript": "das Transkript von Ticket {{id}}"
@@ -527,7 +528,7 @@
 		"nothingChangedBody": "Jede Änderung aus diesem Dashboard wird festgehalten, so ist nachvollziehbar, wer wann was abgeschaltet hat.",
 		"recentChanges": "Letzte Änderungen",
 		"missingTitle": "{{bot}} fehlen Berechtigungen",
-		"missingBody": "Diese Funktionen sind eingerichtet, tun aber stillschweigend nichts, solange {{bot}} sie nicht bekommt.",
+		"missingBody": "Funktionen, die diese Rechte brauchen, laufen erst, wenn die Rolle von {{bot}} sie in Discord unter Servereinstellungen → Rollen bekommt.",
 		"seeAllChanges": "Alle Änderungen ansehen",
 		"notSetUp": "Nicht eingerichtet",
 		"countEvents_one": "{{count, number}} Ereignis",
@@ -644,8 +645,11 @@
 		"envBody": "Das Dashboard ist aktiviert, kann aber noch niemanden anmelden. Füge das zu deiner <code>.env</code> hinzu und starte den Bot neu:",
 		"secretBody": "Führe <code>npm run secret -- --write</code> aus, um den zu erzeugen.",
 		"redirectBody": "Trage das anschließend unter OAuth2 → Redirects im Discord Developer Portal ein:",
-		"configureBody": "Richte {{name}} auf jedem Server ein, auf dem du Server verwalten hast — ohne Discord zu öffnen.",
+		"configureBody": "Richte {{name}} in den Servern ein, die du verwaltest, oder lege Einspruch gegen einen Bann ein und sieh, was über dich gespeichert ist.",
 		"cancelled": "Du hast die Discord-Anmeldung abgebrochen. Es wurde nichts geteilt.",
+		"signInStale": "Diese Anmeldung war abgelaufen oder wurde in einem anderen Tab gestartet, daher bist du nicht angemeldet. Versuche es noch einmal.",
+		"signInFailed": "Die Anmeldung wurde nicht abgeschlossen, du bist also noch nicht angemeldet. Versuche es in einer Minute noch einmal.",
+		"sessionEnded": "Du wurdest abgemeldet, daher wurde deine letzte Änderung vielleicht nicht gespeichert. Melde dich an, um dorthin zurückzukehren, wo du warst.",
 		"signInWith": "Mit Discord anmelden",
 		"scopes": "{{name}} fragt <scope>identify</scope> ab, um zu wissen, wer du bist, und <scope>guilds</scope>, um deine Server aufzulisten. Nach deiner E-Mail wird nie gefragt, und deine Nachrichten kann er hierüber nicht lesen.",
 		"agree": "Mit der Anmeldung stimmst du den <terms>Nutzungsbedingungen</terms> zu. Was {{name}} speichert, steht im <privacy>Datenschutzhinweis</privacy>.",
@@ -4059,7 +4063,6 @@
 		"removeTitle": "Zugang entziehen",
 		"removeBody": "{{name}} sieht diesen Server dann nicht mehr im Dashboard. Was die Person geändert hat, bleibt im Protokoll.",
 		"remove": "Zugang entziehen",
-		"removed": "{{name}} den Zugang entzogen",
 		"serverGroup": "Server"
 	},
 	"wordFilter": {

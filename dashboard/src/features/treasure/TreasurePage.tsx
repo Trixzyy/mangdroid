@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Refusal, RowActions, SavingIndicator, savingStateOf, SettingRows, Toggle, Warning } from "@/components/form";
 import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -41,7 +42,7 @@ export function TreasurePage(): React.JSX.Element {
 		setDraft(saved);
 	}
 
-	if (treasure.isError) return <ErrorState error={treasure.error} onRetry={() => void treasure.refetch()} />;
+	if (treasure.isLoadingError) return <ErrorState error={treasure.error} onRetry={() => void treasure.refetch()} />;
 	if (settings === undefined || draft === null) return <Skeleton className="h-96 w-full" />;
 
 	const problem = draftProblem(draft, t);
@@ -54,6 +55,7 @@ export function TreasurePage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={dirty && !busy} />
 			<PageHeader
 				server={overview.data}
 				title={t("treasure.title")}

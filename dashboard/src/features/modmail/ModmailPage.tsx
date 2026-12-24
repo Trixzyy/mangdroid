@@ -54,7 +54,7 @@ export function ModmailPage(): React.JSX.Element {
 
 	usePageTitle(t("modmail.title"), overview.data?.name);
 
-	if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+	if (settings.isLoadingError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
 	if (settings.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const current = settings.data;

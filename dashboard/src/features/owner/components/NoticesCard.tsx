@@ -27,7 +27,7 @@ import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.ut
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { problemText } from "@/lib/problemText";
-import { sanitiseInput } from "@/lib/sanitise";
+import { markupWarning, sanitiseInput } from "@/lib/sanitise";
 
 type Words = Pick<NoticeInput, "title" | "body" | "tone">;
 
@@ -57,6 +57,7 @@ function NoticeForm({
 	const now = new Date();
 	const valid = noticeInput.safeParse(draft).success;
 	const { change, problem } = timingChange(timing, notice, now);
+	const markup = markupWarning(draft.title) ?? markupWarning(draft.body);
 	const waiting = notice === null ? timing.start === "later" : isScheduled(notice, now);
 	const keptEnd = notice?.endsAt ?? null;
 
@@ -160,11 +161,12 @@ function NoticeForm({
 				</Field>
 			</div>
 
+			{markup !== null && <Warning>{markup}</Warning>}
 			{problem !== null && <Warning>{problemText(problem, t)}</Warning>}
 
 			<div className="flex flex-wrap gap-2">
 				<Button
-					disabled={!valid || problem !== null || busy || disabled}
+					disabled={!valid || markup !== null || problem !== null || busy || disabled}
 					onClick={() => {
 						const words = { title: sanitiseInput(draft.title), body: sanitiseInput(draft.body), tone: draft.tone };
 						onSubmit({ ...words, ...change }, () => {

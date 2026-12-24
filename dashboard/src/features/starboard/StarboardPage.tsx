@@ -35,7 +35,7 @@ export function StarboardPage(): React.JSX.Element {
 
 	usePageTitle(t("starboard.title"), overview.data?.name);
 
-	if (starboard.isError) return <ErrorState error={starboard.error} onRetry={() => void starboard.refetch()} />;
+	if (starboard.isLoadingError) return <ErrorState error={starboard.error} onRetry={() => void starboard.refetch()} />;
 	if (starboard.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = starboard.data;

@@ -27,7 +27,7 @@ export function LevellingPage(): React.JSX.Element {
 	usePageTitle(t("levelling.title"), overview.data?.name);
 
 	if (config.isPending) return <Skeleton className="h-96 w-full" />;
-	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
 
 	const shared = { guildId, channels: channels.data ?? [], roles: roles.data ?? [] };
 

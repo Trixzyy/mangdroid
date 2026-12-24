@@ -25,7 +25,7 @@ export function MediaCopies({ guildId, channels }: { guildId: string; channels: 
 	const read = useAuditMedia(guildId);
 	const save = useSaveAuditMedia(guildId);
 
-	if (read.isError) return <ErrorState as="h2" error={read.error} onRetry={() => void read.refetch()} />;
+	if (read.isLoadingError) return <ErrorState as="h2" error={read.error} onRetry={() => void read.refetch()} />;
 	if (read.isPending) return <Skeleton className="h-64 w-full" />;
 
 	const { media, available, uploadMb, hostAllows } = read.data;

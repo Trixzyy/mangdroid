@@ -14,7 +14,7 @@ export function LevelCard({
 }: {
 	detail: MemberDetail;
 	busy: boolean;
-	onChange: (body: LevelBody) => void;
+	onChange: (body: LevelBody, done: () => void) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [level, setLevel] = useState("");
@@ -76,8 +76,9 @@ export function LevelCard({
 					variant="secondary"
 					disabled={!levelValid || xpValid || busy}
 					onClick={() => {
-						onChange({ level: levelValue });
-						setLevel("");
+						onChange({ level: levelValue }, () => {
+							setLevel("");
+						});
 					}}
 				>
 					{t("members.setLevelAction")}
@@ -86,8 +87,9 @@ export function LevelCard({
 					variant="secondary"
 					disabled={!xpValid || levelValid || busy}
 					onClick={() => {
-						onChange({ xp: xpValue });
-						setXp("");
+						onChange({ xp: xpValue }, () => {
+							setXp("");
+						});
 					}}
 				>
 					{t("members.changeXpAction")}

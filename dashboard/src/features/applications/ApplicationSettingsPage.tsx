@@ -50,7 +50,7 @@ export function ApplicationSettingsPage(): React.JSX.Element {
 
 	usePageTitle(t("applications.title"), overview.data?.name);
 
-	if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+	if (settings.isLoadingError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
 	if (settings.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const write = (patch: ApplicationSettingsPatch): void => {

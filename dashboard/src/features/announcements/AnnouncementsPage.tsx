@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Field,
@@ -58,11 +59,12 @@ export function AnnouncementsPage(): React.JSX.Element {
 	};
 	const problem = draftProblem(draft);
 	const postable = postableChannels(channels.data ?? []);
-	const markup = markupWarning(draft.message);
+	const markup = markupWarning(draft.title) ?? markupWarning(draft.message);
 
 	return (
 		<>
 			<PageHeader server={overview.data} title={t("announcements.title")} subtitle={t("announcements.subtitle")} />
+			<LeaveGuard when={(draft.title !== "" || draft.message !== "") && !post.isPending} />
 
 			<Summary>{announcementSummary(draft, channelLabel(postable, draft.channelId, t), t)}</Summary>
 
@@ -169,7 +171,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 
 				<RowActions>
 					<Button
-						disabled={problem !== null || post.isPending}
+						disabled={problem !== null || markup !== null || post.isPending}
 						onClick={() => {
 							if (draft.channelId === null) return;
 							post.mutate(bodyOf({ ...draft, channelId: draft.channelId }), {

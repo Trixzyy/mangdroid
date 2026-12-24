@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { useUndo } from "@/app/undo";
 import {
 	ChannelPicker,
@@ -49,13 +50,14 @@ export function StickyPage(): React.JSX.Element {
 	const [cap, setCap] = useState(STICKY_LIMITS.minCap * 5);
 
 	if (list.isPending) return <Skeleton className="h-96 w-full" />;
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 
 	const taken = list.data.entries.map((entry) => entry.channelId);
 	const keyOf = (channel: string): string => `sticky:${guildId}:${channel}`;
 	const entries = list.data.entries.filter((entry) => !undo.isHidden(keyOf(entry.channelId)));
 	const channelName = (id: string): string => channelLabel(channels.data ?? [], id, t);
 	const blocked = problemText(stickyBlocked({ channelId, message }, taken), t);
+	const markup = markupWarning(message);
 	const full = taken.length >= list.data.limit;
 
 	// A row's save and the add form share one write, so a refusal is shown under whichever channel it was for.
@@ -63,7 +65,7 @@ export function StickyPage(): React.JSX.Element {
 	const addFailure = failedFor !== null && taken.includes(failedFor) ? null : save.error;
 
 	function add(): void {
-		if (blocked !== null || channelId === null || full) return;
+		if (blocked !== null || markup !== null || channelId === null || full) return;
 		save.mutate(
 			{ channelId, message: sanitiseInput(message), cap },
 			{
@@ -77,6 +79,7 @@ export function StickyPage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={message !== "" && !save.isPending} />
 			<PageHeader
 				server={overview.data}
 				title={t("sticky.title")}
@@ -170,13 +173,13 @@ export function StickyPage(): React.JSX.Element {
 					</div>
 				</Field>
 
-				{markupWarning(message) !== null && <Warning>{markupWarning(message)}</Warning>}
+				{markup !== null && <Warning>{markup}</Warning>}
 				{full && <Warning>{t("sticky.full")}</Warning>}
 				{blocked !== null && message !== "" && <Warning>{blocked}</Warning>}
 				<Refusal error={addFailure} />
 
 				<RowActions>
-					<Button disabled={blocked !== null || full || save.isPending} onClick={add}>
+					<Button disabled={blocked !== null || markup !== null || full || save.isPending} onClick={add}>
 						<Plus size={16} aria-hidden="true" /> {t("sticky.addSticky")}
 					</Button>
 				</RowActions>

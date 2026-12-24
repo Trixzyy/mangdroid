@@ -1,4 +1,4 @@
-import { type Guild, type GuildMember } from "discord.js";
+import { DiscordAPIError, type Guild, type GuildMember, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { type ContentfulStatusCode } from "hono/utils/http-status";
 import { botName } from "@core/brand";
 import { UserFacingError } from "@core/errors";
@@ -56,6 +56,11 @@ export class UpstreamProblem extends ApiProblem {
 		this.service = service;
 		this.advice = advice;
 	}
+
+	/** No answer, a limit or a 5xx is the service's to put right; any other answer is about what was asked. */
+	get theirs(): boolean {
+		return this.upstreamStatus === 0 || this.upstreamStatus === 429 || this.upstreamStatus >= 500;
+	}
 }
 
 export function problemBody(problem: ApiProblem): ApiErrorBody {
@@ -102,13 +107,39 @@ function namingChannels(message: string, guild: Guild | undefined, reader: Guild
 	});
 }
 
+/** Discord turning the bot away in a server is the server's to fix, not a bug, whatever route ran into it. */
+const REFUSED_THE_BOT = new Set<number | string>([
+	RESTJSONErrorCodes.MissingAccess,
+	RESTJSONErrorCodes.MissingPermissions,
+]);
+
+/** What Discord answers about something deleted that the bot has not heard about yet, as while it is paused. */
+const GONE = new Set<number | string>([
+	RESTJSONErrorCodes.UnknownChannel,
+	RESTJSONErrorCodes.UnknownMember,
+	RESTJSONErrorCodes.UnknownMessage,
+	RESTJSONErrorCodes.UnknownRole,
+]);
+
 /**
- * A refusal keeps its status and wording, a `UserFacingError` is a 400, and anything else is a bug the caller learns
- * nothing about.
+ * A refusal keeps its status and wording, a `UserFacingError` is a 400, Discord's own trouble is said to be Discord's,
+ * and anything else is a bug the caller learns nothing about.
  */
 export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): ApiProblem {
 	if (error instanceof ApiProblem) return error;
 	if (error instanceof UserFacingError) return badRequest(namingChannels(error.message, guild, reader));
+	if (error instanceof DiscordAPIError && REFUSED_THE_BOT.has(error.code)) {
+		return forbidden(
+			"bot_missing_permission",
+			`Discord refused, because ${botName()} is missing a permission or cannot see the channel for that in this server.`,
+		);
+	}
+	if (error instanceof DiscordAPIError && GONE.has(error.code)) {
+		return notFound("gone_from_discord", "Discord says that is no longer there. Reload the page and try again.");
+	}
+	if (error instanceof HTTPError && error.status >= 500) {
+		return new UpstreamProblem(error.status, "Discord is not answering right now. Try again in a moment.");
+	}
 
 	return new ApiProblem(500, "internal", "Something went wrong on our side.");
 }

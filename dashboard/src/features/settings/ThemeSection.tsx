@@ -35,7 +35,7 @@ export function ThemeSection({ guildId }: { guildId: string }): React.JSX.Elemen
 	const [draft, setDraft] = useState<ResolvedTheme | null>(null);
 
 	if (theme.isPending) return <div className="h-40 animate-pulse rounded-field bg-muted" />;
-	if (theme.isError) return <Refusal error={theme.error} />;
+	if (theme.isLoadingError) return <Refusal error={theme.error} />;
 
 	const current = draft ?? theme.data;
 	const issues = THEME_COLOUR_KEYS.flatMap((field) =>

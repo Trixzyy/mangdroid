@@ -226,6 +226,7 @@ export function DirectoryTab({ guildId }: { guildId: string }): React.JSX.Elemen
 
 			{page !== undefined && acting !== null && acting.from === null && (
 				<ActionForm
+					key={acting.action}
 					guildId={guildId}
 					action={acting.action}
 					targets={acting.targets}
@@ -433,7 +434,7 @@ function MemberRow({
 					</div>
 					{row.block !== null && <p className="text-muted-foreground text-sm">{t(SKIP_LABELS[row.block])}</p>}
 					{acting !== null && (
-						<ActionForm guildId={guildId} action={acting} targets={[row]} page={page} onClose={onClose} />
+						<ActionForm key={acting} guildId={guildId} action={acting} targets={[row]} page={page} onClose={onClose} />
 					)}
 				</div>
 			)}

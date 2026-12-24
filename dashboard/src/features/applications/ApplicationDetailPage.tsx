@@ -32,6 +32,7 @@ import {
 } from "@/features/applications/useApplications";
 import { LEVEL_LABELS } from "@/features/staff/staff.utils";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { isRefusal } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { dateAndTime, readerTimeZone, shortDate } from "@/lib/datetime";
 import { personName } from "@/lib/people";
@@ -45,7 +46,8 @@ export function ApplicationDetailPage(): React.JSX.Element {
 
 	usePageTitle(detail.data === undefined ? t("applications.detailTitle") : detail.data.reference);
 
-	if (detail.isError) {
+	// A reviewer who loses the role loses the page, while a dropped connection leaves a half-written note alone.
+	if (detail.isLoadingError || isRefusal(detail.error)) {
 		return (
 			<>
 				<PageHeader title={t("applications.detailTitle")} back={back} />
