@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                                        | State                   |
-| ----- | ------------------------------------------------------------------------------------------- | ----------------------- |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                                         | In review               |
-| 1     | Urgent fixes: the application form, money bugs, security                                    | Next                    |
-| 1.5   | Testify's other fixes, in themed batches (suggested, see [below](#phase-15-is-my-addition)) | Waiting for a yes or no |
-| 2     | Moderator applications                                                                      | Not started             |
-| 3     | Commands, replies and pictures                                                              | Not started             |
-| 4     | Economy additions                                                                           | Not started             |
-| 5     | Local database, backups, Tailscale                                                          | Not started             |
-| 6     | Our own audit, then the member announcement                                                 | Not started             |
+| Phase | What                                                                                        | State                    |
+| ----- | ------------------------------------------------------------------------------------------- | ------------------------ |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                                         | In review: #83, #84, #85 |
+| 1     | Urgent fixes: the application form, money bugs, security                                    | Next                     |
+| 1.5   | Testify's other fixes, in themed batches (suggested, see [below](#phase-15-is-my-addition)) | Waiting for a yes or no  |
+| 2     | Moderator applications                                                                      | Not started              |
+| 3     | Commands, replies and pictures                                                              | Not started              |
+| 4     | Economy additions                                                                           | Not started              |
+| 5     | Local database, backups, Tailscale                                                          | Not started              |
+| 6     | Our own audit, then the member announcement                                                 | Not started              |
 
 ## Rules that hold for every phase
 
@@ -58,10 +58,10 @@ may still turn out not to fit, and the session that ports it should drop it and 
 
 ### Phase 0: done now
 
-| Theme                | Decision | Commits | Clean | Why                                                                                                                                           |
-| -------------------- | -------- | ------: | ----: | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Split of `AGENTS.md` | Port     |       1 |     0 | Every AI session loads 363 KB before it reads a line of code. Done in its own pull request, with our own text.                                |
-| Dependency fixes     | Port     |       3 |     0 | `parse5` is what turns the audit check red. hono, undici and fastify have newer fixed releases than ours. Done in its own small pull request. |
+| Theme                | Decision | Commits | Clean | Why                                                                                                                    |
+| -------------------- | -------- | ------: | ----: | ---------------------------------------------------------------------------------------------------------------------- |
+| Split of `AGENTS.md` | Port     |       1 |     0 | Every AI session loads 363 KB before it reads a line of code. Done in #84, with our own text.                          |
+| Dependency fixes     | Port     |       3 |     0 | `parse5` is what turns the audit check red. hono, undici and fastify have newer fixed releases than ours. Done in #85. |
 
 ### Phase 1: urgent
 
