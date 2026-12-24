@@ -11,7 +11,7 @@ import { type ApiErrorBody, type SiteInfo } from "@testify/shared";
 import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 jest.mock("@lib/infra/http.util", () => ({ fetchJson: jest.fn(), fetchRaw: jest.fn() }));
 
 const COMMIT = "a".repeat(40);

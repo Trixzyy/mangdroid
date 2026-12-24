@@ -243,6 +243,23 @@ to reap orphaned processes.
 | `npm ci` … `Missing: … from lock file`               | `npm install` rewrote the lockfile. `git checkout -- package-lock.json`       |
 | `Database` fails with `localhost` in the address     | `localhost` is the bot's own container. Remove `MONGODB_URI` to use `mongo`   |
 | `Permission denied: '--Frag1.part'` playing music    | yt-dlp cannot write to `/tmp`. On a read-only container, add `tmpfs: /tmp`    |
+| `[DATABASE_ERROR] MongoDB is not answering`          | One line stands for the whole outage. The bot answers again once MongoDB does |
+| `[DATABASE] MongoDB is full`                         | Nothing can be saved. See [below](#when-the-database-is-full)                 |
+
+### When the database is full
+
+Atlas's free cluster holds 512 MB across every database on it, and a database on your own machine holds what the disk
+does. Once that is used MongoDB refuses every write while reads still work. The bot says so in one
+`[DATABASE] MongoDB is full` line every ten minutes, and members are told it could not save rather than given a bug
+reference.
+
+1. **On your own machine**, free some disk first: `df -h` shows how full it is, and `docker system df` how much of that is
+   old images, which `docker image prune -a` removes.
+2. **In Atlas**, open the cluster's **Browse Collections** and compare the sizes. A database you no longer use counts too,
+   and Atlas still lets you delete documents and drop collections while writes are refused.
+3. Shardlens's events (`shardlens_interactions`, `shardlens_rest_calls`, `shardlens_gauges`, `shardlens_rollup_1m`) are only
+   analytics history. Dropping them loses that history and nothing else; restart the bot afterwards so it builds their
+   indexes again. Keep `shardlens_apps`, `shardlens_secrets` and `shardlens_settings`.
 
 ---
 

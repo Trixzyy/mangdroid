@@ -1,6 +1,7 @@
 import { type APIEmbedField, type ColorResolvable, type Guild } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { ageRestricted } from "@lib/discord/channels.util";
@@ -95,6 +96,8 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 			...(files.length === 0 ? {} : { files: files.map((file) => ({ attachment: file.data, name: file.name })) }),
 		});
 	} catch (error) {
+		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;
+
 		client.logger.warn(
 			{ err: toError(error), guildId: guild.id },
 			"[AUDIT_LOG] Could not write the audit log entry. Check the bot can post in the log channel.",

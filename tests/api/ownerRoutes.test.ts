@@ -12,7 +12,7 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { AnalyticsUnavailable, guildActivity } from "@lib/bot";
 import { type OwnerGuildPage } from "@testify/shared";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 jest.mock("@database/repositories/levelRepository", () => ({ getLevelSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@database/repositories/auditLogRepository", () => ({
 	getAuditLogConfig: jest.fn(() => Promise.resolve(null)),

@@ -87,6 +87,9 @@ user:` shows somebody else.
 
 ### Fixes
 
+- **A database outage is no longer a mystery.** While the database is away every command, button and form says so at once
+  instead of leaving "the application did not respond", the website and its status page still open, and the word and link
+  filters go on working. The bot picks up again on its own when the database is back. A database that is full says that too.
 - **"Ready to decide" counts right.** It counted an application as ready after a single vote; now it waits for as many as the
   server asks for. An interview vote is only offered where the server holds interviews, and changing a vote keeps what you
   first said.

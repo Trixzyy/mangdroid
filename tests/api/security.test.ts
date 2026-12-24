@@ -4,11 +4,14 @@ import { createApi } from "@api/server";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { databaseConnected } from "@database/connection";
-import { findSession } from "@database/repositories/dashboardSessionRepository";
+import { databaseConnected, databaseLost } from "@database/connection";
+import { findSession, touchSession } from "@database/repositories/dashboardSessionRepository";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({
+	databaseConnected: jest.fn(() => true),
+	databaseLost: jest.fn(() => false),
+}));
 jest.mock("@database/repositories/dashboardSessionRepository", () => ({
 	findSession: jest.fn(() => Promise.resolve(null)),
 	touchSession: jest.fn(() => Promise.resolve()),
@@ -297,7 +300,32 @@ describe("rate limiting", () => {
 });
 
 /** `verifyCsrf` reads the session's stored secret, so it has to run after `loadSession`. */
+jest.mock("@database/repositories/blacklistRepository", () => ({
+	findBlacklistEntry: jest.fn(() => Promise.resolve(null)),
+}));
+
 describe("the CSRF check and the session it reads", () => {
+	it("answers somebody signed in while the database is too full to extend their session", async () => {
+		jest.mocked(touchSession).mockRejectedValueOnce(new Error("you are over your space quota, using 513 MB of 512 MB"));
+
+		const app = apiFor(oauthEnv(), withSession());
+		app.get("/api/thing", (context) => context.text(context.get("session")?.userId ?? "nobody"));
+
+		const response = await app.request("/api/thing", { headers: { cookie: "__Host-dash_session=session-id" } });
+
+		expect(await response.text()).toBe("100000000000000001");
+	});
+
+	it("opens the website to somebody signed in while the database is away", async () => {
+		jest.mocked(databaseLost).mockReturnValue(true);
+		const app = apiFor(oauthEnv(), withSession());
+		const ask = async (path: string) =>
+			(await app.request(path, { headers: { cookie: "__Host-dash_session=session-id" } })).status;
+
+		expect([await ask("/api/site"), await ask("/api/auth/me")]).toEqual([200, 503]);
+		jest.mocked(databaseLost).mockReturnValue(false);
+	});
+
 	const SESSION_SECRET = "the-secret-stored-on-the-session";
 
 	function oauthEnv(): Env {

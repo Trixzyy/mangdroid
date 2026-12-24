@@ -2,6 +2,9 @@ import { getServers } from "node:dns";
 import mongoose from "mongoose";
 import { SetupError, toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { databaseConnected, link } from "@database/connectionState.util";
+
+export { databaseBack, databaseConnected, databaseLost } from "@database/connectionState.util";
 
 /** The only place a Mongo connection is opened. */
 
@@ -11,10 +14,6 @@ interface ConnectOptions {
 	retries?: number;
 	retryDelayMs?: number;
 }
-
-let everConnected = false;
-/** Set by `disconnectDatabase`, so the disconnect it asks for is not reported as a lost connection. */
-let closing = false;
 
 /** Turns the driver's failure into something you can act on. */
 export function explainConnectionFailure(error: unknown, uri: string): string {
@@ -110,11 +109,11 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	const retryDelayMs = options.retryDelayMs ?? 2_000;
 
 	mongoose.set("strictQuery", true);
-	closing = false;
+	link.closing = false;
 
 	mongoose.connection.on("disconnected", () => {
 		// Only worth saying after a connection has been lost, and not when shutting down closed it.
-		if (everConnected && !closing)
+		if (link.everConnected && !link.closing)
 			options.logger.warn("[DATABASE] Lost the connection to MongoDB. Mongoose is reconnecting on its own.");
 	});
 	mongoose.connection.on("reconnected", () => {
@@ -122,14 +121,14 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	});
 	mongoose.connection.on("error", (error: unknown) => {
 		// The retry loop below reports a failure to connect, so this would only say the same thing twice.
-		if (everConnected && !closing)
+		if (link.everConnected && !link.closing)
 			options.logger.error({ err: toError(error) }, "[DATABASE_ERROR] The MongoDB connection reported an error.");
 	});
 
 	for (let attempt = 1; attempt <= retries; attempt += 1) {
 		try {
 			await mongoose.connect(options.uri, { serverSelectionTimeoutMS: 10_000 });
-			everConnected = true;
+			link.everConnected = true;
 			options.logger.debug({ database: mongoose.connection.name }, "[DATABASE] Connected to MongoDB.");
 			return mongoose;
 		} catch (error) {
@@ -145,10 +144,6 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	}
 
 	throw new Error("unreachable");
-}
-
-export function databaseConnected(): boolean {
-	return mongoose.connection.readyState === mongoose.ConnectionStates.connected;
 }
 
 /** Round-trip time of one `ping`, or null when there is no connection or it did not answer in time. */
@@ -173,7 +168,7 @@ export async function pingDatabase(timeoutMs = 2_000): Promise<number | null> {
 }
 
 export async function disconnectDatabase(): Promise<void> {
-	closing = true;
+	link.closing = true;
 	if (mongoose.connection.readyState === mongoose.ConnectionStates.disconnected) return;
 	await mongoose.disconnect();
 }

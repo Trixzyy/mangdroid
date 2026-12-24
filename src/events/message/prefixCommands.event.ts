@@ -2,10 +2,11 @@ import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { checkCommand } from "@core/checks";
 import { chosenSubcommand, givenOptions } from "@core/command";
-import { runCommand, toError } from "@core/errors";
+import { answerFailure, runCommand, toError } from "@core/errors";
 import { readerLanguage, say } from "@core/language";
 import { defineMessageHandler } from "@core/message";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
+import { databaseLost } from "@database/connection";
 import { markEconomyActive } from "@database/repositories/economyRepository";
 import { getPrefixConfig } from "@database/repositories/prefixRepository";
 import { logCommandUse, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
@@ -16,6 +17,8 @@ import { commandIsOff } from "@testify/shared";
 export default defineMessageHandler({
 	name: "prefixCommands",
 	order: 10,
+	// The one handler with somebody waiting on it, who is told the database is away.
+	withoutDatabase: true,
 	async run(message, client) {
 		const botId = client.user?.id;
 		if (botId === undefined) return;
@@ -50,10 +53,22 @@ export default defineMessageHandler({
 
 		client.logger.debug({ command: command.name, user: message.author.id }, "[PREFIX] Running a prefix command.");
 
+		if (databaseLost()) {
+			const refusal = say(readerLanguage({ guild: message.guild }), "databaseDown");
+			await replyTemporarily(client, message, refusalEmbed(refusal));
+			return true;
+		}
+
 		const interaction = new PrefixInteraction(message, command, args, parsed.name);
 		await interaction.options.prepare();
 
-		const refusal = await checkCommand(interaction, command, client);
+		let refusal: Awaited<ReturnType<typeof checkCommand>>;
+		try {
+			refusal = await checkCommand(interaction, command, client);
+		} catch (error) {
+			await answerFailure(interaction, error, client, command.name, command);
+			return true;
+		}
 		if (refusal !== null) {
 			recordRefusal(client, command.name, refusal.reason, "prefix", message.guildId);
 			// A message cannot be private, so the refusal clears itself rather than staying in the channel.

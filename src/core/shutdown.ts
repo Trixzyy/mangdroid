@@ -1,3 +1,4 @@
+import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { ErrorThrottle, reportSurvivable } from "@core/resilience";
@@ -12,6 +13,31 @@ import { destroyAllSessions } from "@lib/music/musicSession.util";
 
 let stopping = false;
 
+/** Docker kills a container ten seconds after asking it to stop, so one step that hangs must not hold back the rest. */
+export const SHUTDOWN_STEP_MS = 3 * SECOND_MS;
+
+/** For all the steps together, since a database that is away can hold several of them to their own limit. */
+export const SHUTDOWN_MS = 7 * SECOND_MS;
+
+/** What a step still gets once that has run out, enough for one that has nothing to wait for. */
+const LATE_STEP_MS = 250;
+
+/** After giving up on a send, the SDK can take another second writing what is left to its spool, inside the same step. */
+const LENS_FLUSH_MS = SHUTDOWN_STEP_MS / 2;
+
+async function withinTime(run: () => unknown, ms: number): Promise<void> {
+	let timer: NodeJS.Timeout | undefined;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error(`It did not finish within ${String(ms)}ms.`)), ms);
+	});
+
+	try {
+		await Promise.race([Promise.resolve().then(run), late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 /** True from the first signal on, so start-up stops instead of reporting what shutting down undid. */
 export function isShuttingDown(): boolean {
 	return stopping;
@@ -24,7 +50,7 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 
 	client.logger.info({ reason }, "[SHUTDOWN] Shutting down.");
 
-	// In this order, and each on its own, so one that fails cannot leave the database open or a log unflushed.
+	// In this order, and each on its own, so one that fails or hangs cannot leave the database open or a log unflushed.
 	const steps: [step: string, run: () => unknown][] = [
 		["timers", () => client.timers.stopAll()],
 		["eventLoop", stopEventLoopMonitor],
@@ -35,7 +61,7 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 		["insights", () => flushActivity(client.logger)],
 		["commandLog", () => flushCommandLog(client)],
 		// Before the archive closes, so anything it says on the way out is kept, and before the client it listens to goes.
-		["shardlens", () => client.shardlens?.shutdown()],
+		["shardlens", () => client.shardlens?.shutdown({ timeoutMs: LENS_FLUSH_MS })],
 		["logArchive", () => logArchive.close(client.logger)],
 		["database", disconnectDatabase],
 		["discord", () => client.destroy()],
@@ -44,9 +70,10 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 	];
 
 	let failed = false;
+	const deadline = Date.now() + SHUTDOWN_MS;
 	for (const [step, run] of steps) {
 		try {
-			await run();
+			await withinTime(run, Math.max(LATE_STEP_MS, Math.min(SHUTDOWN_STEP_MS, deadline - Date.now())));
 		} catch (error) {
 			failed = true;
 			client.logger.error({ err: toError(error), step }, "[SHUTDOWN_ERROR] Something went wrong while shutting down.");

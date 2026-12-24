@@ -12,7 +12,7 @@ jest.mock("@hono/node-server", () => {
 	const actual = jest.requireActual<{ serve: typeof serve }>("@hono/node-server");
 	return { ...actual, serve: jest.fn(actual.serve) };
 });
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 
 const connected = jest.mocked(databaseConnected);
 

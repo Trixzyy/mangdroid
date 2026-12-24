@@ -35,6 +35,7 @@ import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { botVersion, siteUrl } from "@lib/bot";
 import { GitHubReader, readLinkPreview } from "@lib/site";
@@ -153,11 +154,17 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		app.use("/t/r/:id", limit);
 		app.use("/t/*", loadSession);
 	}
+	// Public, so before the session: somebody signed in can still open them while the database is away.
+	app.use("/api/*", refuseSwitchedOff);
+	app.route("/api/health", health);
+	app.route("/api/bot", bot);
+	app.route("/api/site", siteRoutes(github));
+	app.route("/api/support", supportArticles);
+	app.route("/api/status", status);
 	// Before `verifyCsrf`, which compares against the session's stored secret when there is one.
 	app.use("/api/*", loadSession);
 	app.use("*", verifyCsrf);
 	app.use("/api/*", refuseBlacklisted);
-	app.use("/api/*", refuseSwitchedOff);
 
 	app.onError((error, context) => {
 		const problem = asProblem(error, context.get("guild"), readerOf(context));
@@ -174,7 +181,11 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					? `[API] ${problem.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
 					: `[API] ${problem.service} refused a request. ${problem.advice}`,
 			);
-		} else if (!(error instanceof ApiProblem) && problem.status >= 500) {
+		} else if (
+			!(error instanceof ApiProblem) &&
+			problem.status >= 500 &&
+			!reportDatabaseTrouble(client.logger, "API", error)
+		) {
 			client.logger.error(
 				{ err: toError(error), path: context.req.path, method: context.req.method },
 				"[API_ERROR] A dashboard request failed",
@@ -199,12 +210,6 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	});
 
 	app.notFound((context) => context.json(problemBody(notFound()), 404));
-
-	app.route("/api/health", health);
-	app.route("/api/bot", bot);
-	app.route("/api/site", siteRoutes(github));
-	app.route("/api/support", supportArticles);
-	app.route("/api/status", status);
 
 	// Without the dashboard these do not exist at all, rather than answering every request with a refusal.
 	if (env.DASHBOARD_ENABLED) {

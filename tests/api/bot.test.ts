@@ -5,7 +5,7 @@ import { forgetBotIdentity } from "@lib/bot/botIdentity.util";
 import { type BotIdentity } from "@testify/shared";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 
 function clientWith(ready = true, overrides: Record<string, unknown> = {}): TestifyClient {
 	return createMockClient({
