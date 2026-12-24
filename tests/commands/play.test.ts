@@ -2,7 +2,7 @@ import play from "@commands/music/play.command";
 import { CHOICE_MAX } from "@lib/music/music.constants";
 import { type Track } from "@lib/music/music.types";
 import type * as MusicBinaries from "@lib/music/musicBinaries.util";
-import { MAX_CHOICES } from "@lib/music/musicSearch.util";
+import { INTERACTION_WINDOW_MS, MAX_CHOICES } from "@lib/music/musicSearch.util";
 import type * as MusicSource from "@lib/music/musicSource.util";
 
 jest.mock("@lib/music/musicBinaries.util", () => ({
@@ -144,6 +144,22 @@ describe("/play autocomplete", () => {
 
 		expect(first.respond).not.toHaveBeenCalled();
 		expect(second.respond).toHaveBeenCalledTimes(1);
+	});
+
+	it("searches for a few of the letters typed quickly, and always for the last", async () => {
+		resolveTracks.mockImplementation(() => new Promise(() => undefined));
+		jest.useFakeTimers();
+
+		const title = "never gonna give you up";
+		for (let length = 3; length <= title.length; length += 1) {
+			void play.autocomplete?.(typing(title.slice(0, length), "100000000000000003") as never, {} as never);
+			await jest.advanceTimersByTimeAsync(100);
+		}
+		await jest.advanceTimersByTimeAsync(INTERACTION_WINDOW_MS).finally(() => jest.useRealTimers());
+
+		const searched = resolveTracks.mock.calls.map(([query]: [{ terms: string }]) => query.terms);
+		expect(searched.length).toBeLessThan(5);
+		expect(searched.at(-1)).toContain(title);
 	});
 
 	it("answers two people typing at once, because one person's keystroke never supersedes another's", async () => {

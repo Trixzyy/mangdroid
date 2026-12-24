@@ -33,26 +33,33 @@ function fakeSession(queue: QueueState, active: boolean) {
 	return {
 		queue,
 		active,
+		channelId: null as string | null,
 		connect: jest.fn(() => Promise.resolve()),
 		play: jest.fn(() => Promise.resolve()),
+		notice: jest.fn((): string | undefined => undefined),
+		on: jest.fn(),
 	};
 }
 
 const lensTrack = jest.fn();
 
+const ROOM = { id: "voice-1", guild: { members: { me: null } } } as unknown as VoiceBasedChannel;
+
 function request(next = false) {
 	return {
 		guild: { id: "guild-1" } as Guild,
 		client: { env: {}, logger: { warn: jest.fn() }, shardlens: { track: lensTrack } } as never,
-		channel: { id: "voice-1" } as VoiceBasedChannel,
+		channel: ROOM,
 		query: requestedQuery("never gonna give you up"),
 		requestedBy: "100000000000000001",
+		language: "en" as const,
 		next,
 	};
 }
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	findSession.mockReturnValue(null);
 	getBotSettings.mockResolvedValue({ musicSources: "youtube" });
 	resolveTracks.mockResolvedValue([track("new"), track("second result")]);
 });
@@ -99,6 +106,67 @@ describe("queueRequest", () => {
 
 		expect(session.play).toHaveBeenCalledTimes(1);
 		expect([(await first).note, second.note]).toEqual(["Added **first** to the queue.", "Playing **second**."]);
+	});
+
+	/** `/play` from another voice channel moved the bot out of the channel it was playing to. */
+	it("refuses a request from another channel while the player is busy, and moves an idle one", async () => {
+		const busy = { ...fakeSession({ tracks: [track("current")], index: 0, loop: "off" }, true), channelId: "voice-2" };
+		sessionFor.mockReturnValue(busy);
+		findSession.mockReturnValue(busy);
+
+		await expect(queueRequest(request())).rejects.toThrow(UserFacingError);
+		expect([resolveTracks.mock.calls.length, busy.connect.mock.calls.length]).toEqual([0, 0]);
+
+		const idle = {
+			...fakeSession(finished({ tracks: [track("done")], index: 0, loop: "off" }), false),
+			channelId: "voice-2",
+		};
+		sessionFor.mockReturnValue(idle);
+		findSession.mockReturnValue(idle);
+
+		await queueRequest(request());
+		expect(idle.connect).toHaveBeenCalledWith(ROOM);
+	});
+
+	/** The bot waited twenty seconds outside a channel it may not join, then called it a fault of its own. */
+	it("names what stops it joining before it searches", async () => {
+		const closed = (missing: string[], full = false): VoiceBasedChannel =>
+			({
+				id: "voice-1",
+				full,
+				toString: () => "<#voice-1>",
+				permissionsFor: () => ({ missing: () => missing, has: () => false }),
+				guild: { members: { me: { voice: { channelId: null } } } },
+			}) as unknown as VoiceBasedChannel;
+
+		await expect(queueRequest({ ...request(), channel: closed(["Connect"]) })).rejects.toThrow(/<#voice-1>.*connect/i);
+		await expect(queueRequest({ ...request(), channel: closed([], true) })).rejects.toThrow(/full/);
+		expect(resolveTracks).not.toHaveBeenCalled();
+	});
+
+	/** "Playing X" was the answer to a song that never opened, with the reason nowhere on it. */
+	it("answers with the reason when the track it started would not open", async () => {
+		const session = fakeSession({ tracks: [], index: -1, loop: "off" }, false);
+		session.play.mockImplementation(() => {
+			session.queue = finished(session.queue);
+			return Promise.resolve();
+		});
+		session.notice.mockReturnValue("Skipped **new** — it is private.");
+		sessionFor.mockReturnValue(session);
+
+		expect((await queueRequest(request())).note).toBe("Skipped **new** — it is private.");
+	});
+
+	/** A search that found nothing left a session behind, which `/music` then read as something playing. */
+	it("opens no session for a search that finds nothing or is refused", async () => {
+		resolveTracks.mockResolvedValueOnce([]);
+		await expect(queueRequest(request())).rejects.toThrow("Nothing turned up for that.");
+
+		const { MusicProblemError } = jest.requireActual<typeof Source>("@lib/music/musicSource.util");
+		resolveTracks.mockRejectedValueOnce(new MusicProblemError({ kind: "unavailable", advice: "Gone." }));
+		await expect(queueRequest(request())).rejects.toThrow("Gone.");
+
+		expect(sessionFor).not.toHaveBeenCalled();
 	});
 
 	/** Only the first result is played, so the search asks YouTube for one rather than eight. */
@@ -226,9 +294,13 @@ describe("hostAdvice", () => {
 describe("counting tracks", () => {
 	/** One listener per session, attached as it opens, so a long queue is not counted once per request. */
 	it("counts a fresh start and a give-up, and nothing for a track opened again", async () => {
-		const session = { ...fakeSession({ tracks: [], index: -1, loop: "off" }, false), on: jest.fn() };
-		sessionFor.mockReturnValue(session);
-		findSession.mockReturnValueOnce(null);
+		const session = fakeSession({ tracks: [], index: -1, loop: "off" }, false);
+		let opened = false;
+		sessionFor.mockImplementation(() => {
+			opened = true;
+			return session;
+		});
+		findSession.mockImplementation(() => (opened ? session : null));
 
 		await queueRequest(request());
 		await queueRequest(request());

@@ -73,6 +73,13 @@ describe("musicPanel", () => {
 		expect(labels(done)).toEqual(["Add to queue", "Play the last one again"]);
 	});
 
+	it("names and pages from the last page when asked for one past the end", () => {
+		const panel = musicPanel({ ...longQueue(), page: 9_998 }, OWNER);
+
+		expect(labels(panel)).toContain("Page 3/3");
+		expect(idsOf(panel)).toContain(`${MUSIC_ID}:page:1:${OWNER}`);
+	});
+
 	/** The router compares the last argument, so a missing owner would let anybody drive somebody else's panel. */
 	it("puts the invoking user last in every player control's custom ID", () => {
 		const player = idsOf(musicPanel(state(), OWNER)).filter((id) => parseCustomId(id).id === MUSIC_ID);
@@ -140,6 +147,26 @@ describe("trackLine", () => {
 	/** A 200-character title would push the length off the row it belongs to. */
 	it("truncates a very long title", () => {
 		expect(trackLine(track("x".repeat(200))).length).toBeLessThan(140);
+	});
+});
+
+/** Anybody can upload a track, so its title and artist would otherwise draw a link or a heading under the bot's name. */
+describe("a track's own words", () => {
+	const unescapedBracket = /(?:^|[^\\])(?:\\\\)*\[/;
+	const hostile = track("[Free Nitro](https://phish.example)", {
+		url: "https://youtu.be/abc",
+		author: "# [Claim](https://phish.example)",
+	});
+
+	it("are text in a queue row", () => {
+		expect(trackLine(hostile)).not.toMatch(unescapedBracket);
+	});
+
+	it("are text in the now-playing line, which still links to the track", () => {
+		const shown = textOf(musicPanel({ ...state(), queue: { tracks: [hostile], index: 0, loop: "off" } }, OWNER));
+
+		expect(shown).toContain("**[\\[Free Nitro\\](https://phish.example)](https://youtu.be/abc)**");
+		expect(shown).toContain("-# \\# \\[Claim](https://phish.example)");
 	});
 });
 

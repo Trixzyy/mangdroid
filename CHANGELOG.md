@@ -105,6 +105,10 @@ user:` shows somebody else.
 
 - **A heist or raid cut short always gives the money back.** If the database went away as one played, it blocked the next
   until the bot restarted. Now it is put right within twenty minutes.
+- **Music behaves itself.** The bot leaves two minutes after the last person does, and comes back after its channel is deleted.
+  Skip and Stop work on a song that is still opening, a song that breaks carries on where it stopped, and a loop of
+  broken songs ends. `/play` no longer pulls the player out of somebody else's channel, says why a video was refused, and
+  takes at most a hundred songs from one playlist. Losing the DJ role stops the player's buttons too.
 - **A database outage is no longer a mystery.** While the database is away every command, button and form says so at once
   instead of leaving "the application did not respond", the website and its status page still open, and the word and link
   filters go on working. The bot picks up again on its own when the database is back. A database that is full says that too.
