@@ -1,0 +1,62 @@
+# The bot's database on this machine, on its own so that updating, rebuilding or removing the bot never touches it.
+#
+#   npm run db:local      # makes .env.database, checks the machine and starts this
+#
+# To stop or start it by hand, from this folder:
+#   docker compose -f docker-compose.database.yml --env-file .env.database stop
+#   docker compose -f docker-compose.database.yml --env-file .env.database up -d
+
+name: mangdroid-db
+
+services:
+  mongo:
+    image: ${MONGO_IMAGE:?run npm run db:local first}
+    container_name: mangdroid-mongo
+    restart: unless-stopped
+    # Left alone it takes half the machine's memory. It listens on every address inside its own network only.
+    command: ["mongod", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB:-0.5}"]
+    mem_limit: ${MONGO_MEMORY_MB:-1792}m
+    # Time to write everything down before Docker stops waiting.
+    stop_grace_period: 60s
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      # A file rather than the password itself, which `docker inspect` would show.
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets:
+      - mongo_root_password
+    ports:
+      # This machine only. Never change 127.0.0.1: Docker opens a published port past the firewall.
+      # For another computer of yours, see docs/database.md, which uses Tailscale.
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - ${MONGO_DATA:-mangdroid-mongo-data}:/data/db
+    tmpfs:
+      - /data/configdb
+    networks:
+      - database
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      # Only that it listens: a whole mongosh every few seconds is a lot for a Raspberry Pi.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/27017"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+secrets:
+  mongo_root_password:
+    environment: MONGO_ROOT_PASSWORD
+
+networks:
+  database:
+    name: mangdroid-db
+
+volumes:
+  # Made by `npm run db:local` rather than by Compose, so that `docker compose down -v` cannot delete it.
+  mangdroid-mongo-data:
+    name: mangdroid-mongo-data
+    external: true

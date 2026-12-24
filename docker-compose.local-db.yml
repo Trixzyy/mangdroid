@@ -1,0 +1,18 @@
+# Added to a bot in Docker when its database is the one docker-compose.database.yml runs. `npm run db:move` puts both
+# files in .env as COMPOSE_FILE, so `docker compose up -d` goes on working as it did.
+
+services:
+  bot:
+    depends_on: !reset null
+    networks:
+      - default
+      - database
+
+  # The database docker-compose.yml brings with it is not used, so it does not start.
+  mongo:
+    profiles: ["bundled-database"]
+
+networks:
+  database:
+    name: mangdroid-db
+    external: true

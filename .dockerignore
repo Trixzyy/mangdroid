@@ -31,4 +31,7 @@ tests
 Dockerfile
 .dockerignore
 docker-compose.yml
+docker-compose.*.yml
+# Copies of the database, which hold members' data.
+backups
 *.log
