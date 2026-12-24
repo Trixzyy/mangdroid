@@ -360,6 +360,13 @@ describe("observeCase", () => {
 });
 
 describe("antiNukeAlert", () => {
+	/** Whoever is attacking picks their own name, and staff act on this alert in a hurry. */
+	it("shows a name spelling a link as text", () => {
+		const alert = antiNukeAlert(ban, "[Appeal here](https://phish.example)", 5, "anyone", null);
+
+		expect(JSON.stringify(alert.embeds)).toContain("\\\\[Appeal here]");
+	});
+
 	it("pings nobody and says why it left somebody alone", () => {
 		const alert = antiNukeAlert(ban, "rogue", 5, "owner", null);
 		expect(alert.allowedMentions).toEqual({ parse: [] });

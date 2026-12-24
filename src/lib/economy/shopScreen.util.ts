@@ -21,7 +21,7 @@ import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
 import { BUSINESSES, findBusiness, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
-import { capitalise, formatMesos, mesosText } from "@lib/format/format.util";
+import { capitalise, escapeMarkdown, formatMesos, mesosText } from "@lib/format/format.util";
 
 /** The shop, as a drill-down rather than a list of IDs to copy. */
 
@@ -228,14 +228,14 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 		case "roles":
 			return balances.rolesForSale.map((role) => ({
 				id: role.roleId,
-				name: role.name,
+				name: escapeMarkdown(role.name),
 				emoji: inlineIcon("tag"),
 				price: role.price,
 				description: "A role in this server, yours to keep.",
 				...(role.held
 					? { blocked: "You already have this role." }
 					: role.problem !== null
-						? { blocked: role.problem }
+						? { blocked: escapeMarkdown(role.problem) }
 						: {}),
 			}));
 

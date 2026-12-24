@@ -4,6 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { findAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
 import { balancePanel, dailyReadyIn } from "@lib/economy";
+import { escapeMarkdown } from "@lib/format";
 
 export default defineCommand({
 	name: "balance",
@@ -25,7 +26,7 @@ export default defineCommand({
 			throw new UserFacingError(
 				target.id === interaction.user.id
 					? strings.economy.noAccount
-					: strings.economy.targetNoAccount(target.username),
+					: strings.economy.targetNoAccount(escapeMarkdown(target.username)),
 			);
 		}
 

@@ -1,5 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { icon } from "@core/emoji";
 import { channelSelect, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { formatNumber } from "@lib/format/format.util";
@@ -31,6 +32,14 @@ export function countingPanel(state: CountingPanelState, ownerId: string): Conta
 						value: formatNumber(state.goal),
 						action: { action: "goal", label: "Change" },
 					},
+					...(state.canPost
+						? []
+						: [
+								{
+									label: `${icon("warning")} I cannot answer there`,
+									value: "Let me send messages, embed links and add reactions in that channel, or pick another.",
+								},
+							]),
 				],
 		pickers: [
 			{

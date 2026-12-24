@@ -15,6 +15,7 @@ import {
 	suspendStaff,
 } from "@database/repositories/staffRequestRepository";
 import { DashboardInteraction, optionsFor, serialiseReply } from "@lib/bot/commandRunner.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { staffActionFor, readStaffSettings } from "@lib/staff/staffAccess.util";
 import { staffRequestPost, suspensionPost } from "@lib/staff/staffRequestPost.util";
 import {
@@ -263,7 +264,7 @@ export async function countStrike(client: TestifyClient, guild: Guild, request: 
 	const owner = await guild.fetchOwner().catch(() => null);
 	await owner
 		?.send(
-			`${icon("cross")} In **${guild.name}**, ${request.requesterName} can no longer use the moderation commands. ${reason}`,
+			`${icon("cross")} In **${escapeMarkdown(guild.name)}**, ${escapeMarkdown(request.requesterName)} can no longer use the moderation commands. ${reason}`,
 		)
 		.catch(() => null);
 	return true;

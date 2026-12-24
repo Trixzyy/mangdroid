@@ -26,7 +26,7 @@ import {
 	type StoredStarPost,
 } from "@database/repositories/starboardRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
-import { canPostIn } from "@lib/discord/channels.util";
+import { ageRestricted, canPostIn } from "@lib/discord/channels.util";
 import { shownIn } from "@lib/discord/forwards.util";
 import { VOTER_PAGE } from "@lib/starboard/starboard.constants";
 import { starboardPost, starLine, starsFrom, type StarredMessage } from "@lib/starboard/starboardPanel.util";
@@ -139,7 +139,7 @@ function lacksAccess(error: unknown): boolean {
 const STALE_CLAIM_MS = MINUTE_MS;
 
 /** Moves the count on a repost; one a moderator has deleted is remembered, so it is never posted again. */
-async function updateRepost(guild: Guild, post: StoredStarPost, stars: number): Promise<void> {
+async function updateRepost(client: TestifyClient, guild: Guild, post: StoredStarPost, stars: number): Promise<void> {
 	const updated = await recordStars(guild.id, post.messageId, stars);
 	const boardChannelId = updated?.boardChannelId ?? null;
 	const boardMessageId = updated?.boardMessageId ?? null;
@@ -153,7 +153,13 @@ async function updateRepost(guild: Guild, post: StoredStarPost, stars: number): 
 		.catch(async (error: unknown) => {
 			if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage) {
 				await markStarPostRemoved(guild.id, post.messageId);
+				return;
 			}
+			if (!lacksAccess(error)) throw error;
+			client.logger.warn(
+				{ guildId: guild.id, boardId: board.id, messageId: post.messageId },
+				"[STARBOARD] I cannot update a repost's stars. Give me View Channel and Send Messages in the board's channel.",
+			);
 		});
 }
 
@@ -194,9 +200,7 @@ export async function handleStarChange(
 
 	// Nothing from an age-restricted channel reaches a board that is not one.
 	const board = await guild.channels.fetch(settings.channelId).catch(() => null);
-	const sourceNsfw = "nsfw" in message.channel && message.channel.nsfw;
-	const boardNsfw = board !== null && "nsfw" in board && board.nsfw;
-	if (sourceNsfw && !boardNsfw)
+	if (ageRestricted(message.channel) && !ageRestricted(board))
 		return trace("A star in an age-restricted channel does not reach a board that is not one.");
 
 	let existing = await findStarPost(guild.id, message.id);
@@ -215,7 +219,7 @@ export async function handleStarChange(
 	const { stars, ownStar } = await countStars(reaction, message.author.id, settings.selfStar);
 
 	if (existing !== null) {
-		await updateRepost(guild, existing, stars);
+		await updateRepost(client, guild, existing, stars);
 		return;
 	}
 	if (stars < settings.threshold) {
@@ -234,7 +238,7 @@ export async function handleStarChange(
 		stars,
 	});
 	if (!created) {
-		await updateRepost(guild, post, stars);
+		await updateRepost(client, guild, post, stars);
 		return;
 	}
 
@@ -293,8 +297,7 @@ export async function addToStarboard(message: Message<true>): Promise<{ channelI
 	if (board?.isSendable() !== true) {
 		throw new UserFacingError("The board's channel is gone. Pick another with `/starboard`.");
 	}
-	const sourceNsfw = "nsfw" in message.channel && message.channel.nsfw;
-	if (sourceNsfw && !("nsfw" in board && board.nsfw)) {
+	if (ageRestricted(message.channel) && !ageRestricted(board)) {
 		throw new UserFacingError("A message from an age-restricted channel cannot go on a board that is not one.");
 	}
 

@@ -13,7 +13,7 @@ import {
 import { listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, formatDurationLong } from "@lib/format/format.util";
+import { escapeMarkdown, discordTime, formatDurationLong } from "@lib/format/format.util";
 import { dmOutcomeText } from "@lib/moderation/moderationActions.util";
 import {
 	type CaseAction,
@@ -72,13 +72,17 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 		icon: "shield",
 		title: `${modCase.number === null ? "Earlier warning" : `Case ${String(modCase.number)}`} · ${CASE_ACTION_LABELS[modCase.action]}`,
 		fields: [
-			{ name: "Member", value: `<@${modCase.userId}> · ${modCase.username} (\`${modCase.userId}\`)`, inline: false },
+			{
+				name: "Member",
+				value: `<@${modCase.userId}> · ${escapeMarkdown(modCase.username)} (\`${modCase.userId}\`)`,
+				inline: false,
+			},
 			{
 				name: "Moderator",
 				value:
 					(modCase.moderatorId === DELETED_USER_ID
 						? modCase.moderatorName
-						: `<@${modCase.moderatorId}> · ${modCase.moderatorName}`) +
+						: `<@${modCase.moderatorId}> · ${escapeMarkdown(modCase.moderatorName)}`) +
 					(modCase.source === "discord" ? "\nDone in Discord, not through the bot" : ""),
 				inline: true,
 			},

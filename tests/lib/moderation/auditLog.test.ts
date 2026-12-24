@@ -13,7 +13,9 @@ function clientWith(send: SendMock, channel: Record<string, unknown> | null = nu
 	return createMockClient({
 		logger: { warn: jest.fn() },
 		channels: {
-			fetch: jest.fn(() => Promise.resolve(channel ?? { isTextBased: () => true, isSendable: () => true, send })),
+			fetch: jest.fn(() =>
+				Promise.resolve(channel ?? { isTextBased: () => true, isThread: () => false, isSendable: () => true, send }),
+			),
 		},
 	} as never);
 }
@@ -51,7 +53,7 @@ describe("writeAuditLog", () => {
 		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"] });
 
 		await writeAuditLog(
-			clientWith(send, { isTextBased: () => true, isSendable: () => false, send }),
+			clientWith(send, { isTextBased: () => true, isThread: () => false, isSendable: () => false, send }),
 			createMockGuild(),
 			entry,
 		);
@@ -108,7 +110,7 @@ describe("re-posted copies", () => {
 	it("sends the copies and the held-back note with the entry", async () => {
 		const send = jest.fn((_payload: unknown) => Promise.resolve({}));
 		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"] });
-		const channel = { isTextBased: () => true, isSendable: () => true, nsfw: false, send };
+		const channel = { isTextBased: () => true, isThread: () => false, isSendable: () => true, nsfw: false, send };
 
 		await writeAuditLog(clientWith(send as never, channel), createMockGuild(), { ...entry, media: copy(false) });
 		await writeAuditLog(clientWith(send as never, channel), createMockGuild(), { ...entry, media: copy(true) });

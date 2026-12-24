@@ -6,7 +6,7 @@ import { type StaffRequest } from "@database/repositories/staffRequestRepository
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { discordTime } from "@lib/format/format.util";
+import { escapeMarkdown, discordTime } from "@lib/format/format.util";
 import { STAFF_REQUEST_ID } from "@lib/staff/staff.constants";
 import { LEVEL_NAMES } from "@lib/staff/staffActions.util";
 import { ACTION_NAMES } from "@lib/staff/staffPanel.util";
@@ -47,7 +47,9 @@ export function staffRequestPost(request: StaffRequest, outcome: RequestOutcome)
 			`## ${icon("shield")} Approval needed\n<@${request.requesterId}>${who} has reached their limit for **${ACTION_NAMES[request.action]}** ` +
 				`in ${String(STAFF_LIMITS.windowMinutes)} minutes and asked to run:\n\`\`\`\n${request.summary}\n\`\`\``,
 		),
-		text(`-# From ${request.requesterName} · ${request.requesterId} · ${discordTime(request.createdAt, "R")}`),
+		text(
+			`-# From ${escapeMarkdown(request.requesterName)} · ${request.requesterId} · ${discordTime(request.createdAt, "R")}`,
+		),
 	];
 
 	if (outcome.kind === "pending") {
@@ -78,7 +80,7 @@ export function suspensionPost(
 ): Quiet {
 	const parts: ContainerPart[] = [
 		text(
-			`## ${icon("cross")} Staff member suspended\n<@${suspended.userId}> (${suspended.username}) can no longer use the moderation ` +
+			`## ${icon("cross")} Staff member suspended\n<@${suspended.userId}> (${escapeMarkdown(suspended.username)}) can no longer use the moderation ` +
 				`commands here. ${suspended.reason}\nTheir roles are left alone.`,
 		),
 	];

@@ -1,13 +1,13 @@
 import { type APIEmbedField, type EmbedBuilder, type GuildMember, type User } from "discord.js";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
 /** Discord caps a field at 1,024 characters, which twenty role mentions stay well inside. */
 const ROLES_SHOWN = 20;
 
 export function avatarEmbed(user: User): EmbedBuilder {
 	const url = user.displayAvatarURL({ size: 1024 });
-	return embed({ category: "info", title: `${user.username}'s avatar`, url, image: url });
+	return embed({ category: "info", title: `${escapeMarkdown(user.username)}'s avatar`, url, image: url });
 }
 
 export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
@@ -17,12 +17,12 @@ export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
 	if (url === null || url === undefined) {
 		return embed({
 			category: "info",
-			title: `${user.username}'s banner`,
+			title: `${escapeMarkdown(user.username)}'s banner`,
 			description: "This user does not have a banner.",
 		});
 	}
 
-	return embed({ category: "info", title: `${user.username}'s banner`, url, image: url });
+	return embed({ category: "info", title: `${escapeMarkdown(user.username)}'s banner`, url, image: url });
 }
 
 /** The day, and how long ago under it, so a date reads at a glance and exactly. */
@@ -32,7 +32,7 @@ function when(at: Date): string {
 
 export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuilder {
 	const fields: APIEmbedField[] = [
-		{ name: "Username", value: user.username, inline: true },
+		{ name: "Username", value: escapeMarkdown(user.username), inline: true },
 		{ name: "ID", value: `\`${user.id}\``, inline: true },
 		{ name: "Bot", value: user.bot ? "Yes" : "No", inline: true },
 		{ name: "Account created", value: when(user.createdAt), inline: true },
@@ -48,7 +48,8 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 
 		fields.push(
 			{ name: "Joined server", value: member.joinedAt ? when(member.joinedAt) : "Unknown", inline: true },
-			{ name: "Nickname", value: member.nickname ?? "None", inline: true },
+			// A nickname is whatever its member typed, a link included, and this card is the bot vouching for it.
+			{ name: "Nickname", value: member.nickname === null ? "None" : escapeMarkdown(member.nickname), inline: true },
 			{
 				name: "Highest role",
 				value: highest.id === member.guild.id ? "None" : highest.toString(),
@@ -71,7 +72,7 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 
 	return embed({
 		category: "info",
-		title: user.displayName,
+		title: escapeMarkdown(user.displayName),
 		fields,
 		thumbnail: user.displayAvatarURL({ size: 512 }),
 		footer: `User ID: ${user.id}`,

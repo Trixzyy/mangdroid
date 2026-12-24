@@ -5,7 +5,7 @@ import { createAccount, findAccount, openedBefore } from "@database/repositories
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
 import { closeAccountPanel, requireClosable, sellShopRole, tuningPanel, withdrawShopRole } from "@lib/economy";
-import { formatMesos } from "@lib/format";
+import { escapeMarkdown, formatMesos } from "@lib/format";
 import { SHOP_ROLE_LIMITS } from "@testify/shared";
 
 export default defineCommand({
@@ -84,13 +84,19 @@ export default defineCommand({
 
 				if (price === 0) {
 					await withdrawShopRole(guild, actor, role.id);
-					await reply(interaction, { embeds: [successEmbed(`**${role.name}** is no longer for sale.`)] });
+					await reply(interaction, {
+						embeds: [successEmbed(`**${escapeMarkdown(role.name)}** is no longer for sale.`)],
+					});
 					return;
 				}
 
 				await sellShopRole(guild, actor, role.id, price, interaction.user.id);
 				await reply(interaction, {
-					embeds: [successEmbed(`**${role.name}** is on sale in the shop for ${formatMesos(price, { bold: true })}.`)],
+					embeds: [
+						successEmbed(
+							`**${escapeMarkdown(role.name)}** is on sale in the shop for ${formatMesos(price, { bold: true })}.`,
+						),
+					],
 				});
 			},
 		},

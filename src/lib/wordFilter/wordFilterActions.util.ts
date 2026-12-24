@@ -10,6 +10,7 @@ import { TIDY_AFTER_MS } from "@lib/discord/discord.constants";
 import { embed } from "@lib/discord/embeds.util";
 import { wordsIn } from "@lib/discord/forwards.util";
 import { cleanupFooter } from "@lib/discord/tidyReply.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { timeoutMember } from "@lib/moderation/sanctions.util";
 import { issueWarning } from "@lib/moderation/warnActions.util";
 import { customWordKey, redact, type WordMatch, WordMatcher } from "@lib/moderation/wordMatcher.util";
@@ -203,7 +204,7 @@ export function wordFilterAlert(options: {
 				category: "moderation",
 				icon: "shield",
 				title: "Word filter",
-				description: `<@${options.user.id}> (${options.user.username}) ${options.where}`,
+				description: `<@${options.user.id}> (${escapeMarkdown(options.user.username)}) ${options.where}`,
 				fields: [
 					{ name: "List", value: TIER_LABELS[options.match.tier], inline: true },
 					{ name: "Matched", value: `\`${redact(options.match.word)}\``, inline: true },

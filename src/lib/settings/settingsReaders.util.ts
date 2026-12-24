@@ -35,14 +35,15 @@ import {
 	type WelcomeConfigResponse,
 } from "@testify/shared";
 
-/** No record means off, so an absent one becomes a disabled config with defaults; `normaliseWelcome` migrates old ones. */
+/** An absent record becomes a disabled config with defaults; `normaliseWelcome` migrates old ones. */
 export async function readWelcomeConfig(guildId: string): Promise<WelcomeConfigResponse> {
-	const stored = normaliseWelcome(await getWelcome(guildId));
-	if (stored === null) {
+	const stored = await getWelcome(guildId, { evenIfOff: true });
+	const config = normaliseWelcome(stored);
+	if (config === null) {
 		return { enabled: false, channelId: null, message: DEFAULT_WELCOME_MESSAGE, style: "card", hasBackground: false };
 	}
 
-	return { enabled: true, ...stored };
+	return { enabled: stored?.enabled !== false, ...config };
 }
 
 export async function readLevelConfig(guildId: string): Promise<LevelConfigResponse> {

@@ -48,6 +48,21 @@ What changed in each release of mangdroid. The newest release is first.
 - **The word and link filters cover more of what members can post.**
 - A mod mail conversation stays open when Discord cannot reach its thread for a moment.
 - `/create thread` adds whoever made a private thread to it.
+- **Names show as they are written.** A name with stars, underscores, brackets or dollar signs in it no longer turns bold,
+  becomes a link or loses a letter, in every message the bot posts.
+- **The bot says when it cannot post in a channel you choose**, naming the permission it is missing, on the website and in
+  Discord. Panels warn when the channel they already use has stopped working.
+- **Turning welcome messages off keeps their wording and picture** for when they are turned on again.
+- Sending yourself a test greeting no longer puts the wording you are still trying out live, and an announcement's
+  preview and test look exactly like the real post.
+- Several people writing at once leave one sticky message, count in order in the counting channel, and cannot slip past
+  the wait between ideas. Pressing Post twice posts one role menu.
+- An invite is credited with everybody who joins together, and never with somebody else's member.
+- Join-to-create still opens a channel when its category is full, and voice counters stay right after a restart.
+- A role list, level reward or ignored channel can be saved again after something in it was deleted in Discord.
+- Giveaways answer when Discord refuses them, and say they are still loading just after a restart.
+- A panel can no longer grow past what Discord accepts, which used to show as "Something went wrong".
+- An emoji made of several, such as a family or a flag, stays whole when it is typed on the website.
 - **Security.** Sign-in, slow connections, downloads and what the bot writes in its logs are all stricter.
 - Heist buttons only ever act on the heist in the server they are pressed in.
 - A number too large for Discord is refused in typed commands too.

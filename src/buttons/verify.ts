@@ -11,6 +11,7 @@ import {
 	markVerified,
 } from "@database/repositories/verificationRepository";
 import { successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { pickProblem } from "@lib/roles";
 import { memberHoldsRole, verifyStepFor } from "@lib/settings";
 import { type VerifyRejoin } from "@testify/shared";
@@ -25,7 +26,8 @@ async function grant(guild: Guild, roleId: string, userId: string, reason: strin
 
 	// Asked on every pass, because the role can be deleted, moved above the bot or given moderation permissions after setup.
 	const problem = pickProblem(guild.roles.cache.get(roleId), guild);
-	if (problem !== null) throw new UserFacingError(`${problem} Ask the staff to choose another role for verifying.`);
+	if (problem !== null)
+		throw new UserFacingError(`${escapeMarkdown(problem)} Ask the staff to choose another role for verifying.`);
 
 	await member.roles.add(roleId, reason);
 }

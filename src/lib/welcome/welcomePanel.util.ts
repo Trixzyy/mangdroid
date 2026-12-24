@@ -13,6 +13,7 @@ import { PLACEHOLDER_HELP, WELCOME_PLACEHOLDERS } from "@lib/welcome/welcome.uti
 interface WelcomePanelState {
 	/** `null` before anything is configured. */
 	config: WelcomeConfig | null;
+	canSend?: boolean;
 	note?: string;
 }
 
@@ -63,6 +64,13 @@ export function welcomePanel(
 
 	const parts: ContainerPart[] = [text(summary(config))];
 	if (state.note !== undefined) parts.push(text(`-# ${state.note}`));
+	if (config !== null && state.canSend === false) {
+		parts.push(
+			text(
+				`${icon("warning")} **I cannot post there**\nLet me send messages, embed links and attach files in that channel, or pick another.`,
+			),
+		);
+	}
 
 	parts.push(divider());
 

@@ -28,6 +28,7 @@ import {
 import { createChannelIn, requirePostable } from "@lib/discord/channels.util";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { transcriptDelivery, transcriptSettingsOf } from "@lib/tickets/ticketActions.util";
 import { addedTo } from "@lib/tickets/ticketMembers.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
@@ -262,7 +263,7 @@ async function fileTranscript(
 				embeds: [
 					embed({
 						category: "tickets",
-						description: `Your ticket in **${channel.guild.name}** was closed. You can read it back for ${String(settings.keepDays)} days.`,
+						description: `Your ticket in **${escapeMarkdown(channel.guild.name)}** was closed. You can read it back for ${String(settings.keepDays)} days.`,
 					}),
 				],
 				components: [row(linkButton("View transcript", link))],

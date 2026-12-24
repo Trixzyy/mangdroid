@@ -15,6 +15,7 @@ import {
 	undoneMessage,
 } from "@lib/antiNuke";
 import { button, embed, row } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { planIsEmpty } from "@testify/shared";
 
 const UNDOABLE = new Set(["contained", "reported", "interrupted"]);
@@ -54,7 +55,7 @@ export default defineButton({
 		if (!UNDOABLE.has(incident.status)) {
 			const done =
 				incident.status === "undone"
-					? `This was already undone by ${incident.undoneByName ?? "somebody"}.`
+					? `This was already undone by ${escapeMarkdown(incident.undoneByName ?? "somebody")}.`
 					: "I am still dealing with this one. Try again in a minute.";
 			throw new UserFacingError(done);
 		}
@@ -70,8 +71,12 @@ export default defineButton({
 						icon: "shield",
 						title: "Undo this attack?",
 						description:
-							(lines.length === 0 ? "There is nothing I can put back." : lines.map((line) => `• ${line}`).join("\n")) +
-							(lost.length === 0 ? "" : `\n\n**Cannot be put back**\n${lost.map((line) => `• ${line}`).join("\n")}`),
+							(lines.length === 0
+								? "There is nothing I can put back."
+								: lines.map((line) => `• ${escapeMarkdown(line)}`).join("\n")) +
+							(lost.length === 0
+								? ""
+								: `\n\n**Cannot be put back**\n${lost.map((line) => `• ${escapeMarkdown(line)}`).join("\n")}`),
 					}),
 				],
 				components: planIsEmpty(plan)
@@ -116,7 +121,7 @@ export default defineButton({
 					client,
 					guild,
 					await readAntiNuke(guild.id),
-					undoneMessage(outcome.lines, `by ${interaction.user.username}`),
+					undoneMessage(outcome.lines, `by ${escapeMarkdown(interaction.user.username)}`),
 				);
 			} catch (error) {
 				client.logger.warn({ err: toError(error), guildId: guild.id }, "[ANTI_NUKE] An undo could not run.");

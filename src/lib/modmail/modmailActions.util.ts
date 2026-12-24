@@ -32,6 +32,7 @@ import {
 	type StoredModmailSettings,
 } from "@database/repositories/modmailRepository";
 import { shownIn } from "@lib/discord/forwards.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { MODMAIL_COMMAND } from "@lib/modmail/modmail.constants";
 import { offerPanel, openedNotice, openingPost, staffSignature, threadName } from "@lib/modmail/modmailPanel.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
@@ -137,15 +138,17 @@ export async function startConversation(
 
 	const settings = await getModmailSettings(guild.id);
 	if (settings?.enabled !== true || settings.channelId === null) {
-		throw new UserFacingError(`**${guild.name}** does not take mod mail.`);
+		throw new UserFacingError(`**${escapeMarkdown(guild.name)}** does not take mod mail.`);
 	}
 	if ((await guild.members.fetch(user.id).catch(() => null)) === null) {
-		throw new UserFacingError(`You are not in **${guild.name}**.`);
+		throw new UserFacingError(`You are not in **${escapeMarkdown(guild.name)}**.`);
 	}
 
 	const channel = guild.channels.cache.get(settings.channelId);
 	if (!usableChannel(guild, channel)) {
-		throw new UserFacingError(`**${guild.name}**'s mod mail cannot take messages right now. Try again later.`);
+		throw new UserFacingError(
+			`**${escapeMarkdown(guild.name)}**'s mod mail cannot take messages right now. Try again later.`,
+		);
 	}
 
 	const claimed = await claimConversation({ guildId: guild.id, userId: user.id, username: user.username });
@@ -153,7 +156,7 @@ export async function startConversation(
 		const open = await openConversationOf(user.id);
 		const where = client.guilds.cache.get(open?.guildId ?? "")?.name ?? "another server";
 		throw new UserFacingError(
-			`You already have a conversation open with the staff of **${where}**. Close it first, from the message I sent you.`,
+			`You already have a conversation open with the staff of **${escapeMarkdown(where)}**. Close it first, from the message I sent you.`,
 		);
 	}
 
@@ -286,7 +289,7 @@ export async function relayFromMember(
 	}
 
 	try {
-		await relay(thread, `**${message.author.username}**`, message);
+		await relay(thread, `**${escapeMarkdown(message.author.username)}**`, message);
 	} catch (error) {
 		client.logger.warn(
 			{ err: toError(error), guildId: conversation.guildId },
@@ -349,7 +352,9 @@ export async function closeModmail(
 			: await guild.channels.fetch(closed.threadId).catch(() => null);
 	if (thread?.isThread() === true) {
 		const line =
-			side === "member" ? `${icon("lock")} They closed the conversation.` : `${icon("lock")} Closed by ${by.name}.`;
+			side === "member"
+				? `${icon("lock")} They closed the conversation.`
+				: `${icon("lock")} Closed by ${escapeMarkdown(by.name)}.`;
 		await thread.send({ content: line, ...SILENT }).catch(() => undefined);
 		await thread.edit({ locked: true, archived: true }).catch(() => undefined);
 	}
@@ -359,7 +364,7 @@ export async function closeModmail(
 			.fetch(closed.userId)
 			.then((user) =>
 				user.send({
-					content: `${icon("mail")} Your conversation with the staff of **${guild?.name ?? "that server"}** is closed. Write to me again to start a new one.`,
+					content: `${icon("mail")} Your conversation with the staff of **${escapeMarkdown(guild?.name ?? "that server")}** is closed. Write to me again to start a new one.`,
 					...SILENT,
 				}),
 			)

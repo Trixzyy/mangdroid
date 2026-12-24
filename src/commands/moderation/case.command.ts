@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild, textChannelOption } from "@core/command";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, truncate } from "@lib/format";
+import { discordTime, escapeMarkdown, truncate } from "@lib/format";
 import { applyCaseSettings, CASE_ACTION_LABELS, caseEmbed, readCase, readCases } from "@lib/moderation";
 import { recordsSettings } from "@lib/settings";
 import { type CaseSettings } from "@testify/shared";
@@ -55,7 +55,7 @@ export default recordsSettings(
 						embeds: [
 							embed({
 								category: "moderation",
-								title: user === null ? "Latest cases" : `Cases for ${user.username}`,
+								title: user === null ? "Latest cases" : `Cases for ${escapeMarkdown(user.username)}`,
 								description: lines.length === 0 ? "No cases yet." : lines.join("\n"),
 								...(page.total > page.items.length
 									? {

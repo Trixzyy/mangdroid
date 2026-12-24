@@ -1,4 +1,4 @@
-import { type Guild, type User } from "discord.js";
+import { DiscordAPIError, type Guild, RESTJSONErrorCodes, type User } from "discord.js";
 import { getBirthdaySettings, saveBirthdaySettings, shareBirthday } from "@database/repositories/birthdayRepository";
 import { applyBirthdaySettings, birthdayPost, postBirthday, setOwnBirthday } from "@lib/birthdays/birthdayActions.util";
 import { canPostIn } from "@lib/discord/channels.util";
@@ -59,11 +59,32 @@ describe("birthdayPost", () => {
 	});
 });
 
+it("keeps a birthday post to what one message holds, however long the server's name", () => {
+	const post = birthdayPost(
+		{ id: "1", username: "sam" },
+		{ name: "n".repeat(100), memberCount: 3 },
+		{
+			message: "{server}".repeat(62),
+		},
+	);
+
+	expect(post.content?.length).toBeLessThanOrEqual(2_000);
+});
+
 describe("postBirthday", () => {
 	const settings = { enabled: true, channelId: CHANNEL, message: "Happy birthday, {user}!" };
 	const stored = { guildId: GUILD, userId: "1", username: "sam", day: 25, month: 10 };
 
-	function clientWith(member: unknown, channel: unknown) {
+	const unknownMember = new DiscordAPIError(
+		{ message: "Unknown Member", code: RESTJSONErrorCodes.UnknownMember },
+		RESTJSONErrorCodes.UnknownMember,
+		404,
+		"GET",
+		"u",
+		{},
+	);
+
+	function clientWith(member: unknown, channel: unknown, refusal: Error = unknownMember) {
 		return createMockClient({
 			guilds: {
 				cache: new Map([
@@ -72,9 +93,7 @@ describe("postBirthday", () => {
 						{
 							...guild,
 							members: {
-								fetch: jest.fn(() =>
-									member === null ? Promise.reject(new Error("unknown")) : Promise.resolve(member),
-								),
+								fetch: jest.fn(() => (member === null ? Promise.reject(refusal) : Promise.resolve(member))),
 							},
 							channels: { fetch: jest.fn(() => Promise.resolve(channel)) },
 						},
@@ -94,5 +113,12 @@ describe("postBirthday", () => {
 			),
 		).toBe("unreachable");
 		expect(await postBirthday(clientWith(null, null), { ...stored, guildId: "9" }, settings)).toBe("unreachable");
+	});
+
+	/** Any failure to fetch the member read as gone, so a moment of Discord trouble deleted the birthday they shared. */
+	it("throws a failure that may pass rather than calling the member gone", async () => {
+		await expect(
+			postBirthday(clientWith(null, null, new Error("Service Unavailable")), stored, settings),
+		).rejects.toThrow("Service Unavailable");
 	});
 });
