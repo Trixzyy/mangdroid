@@ -48,6 +48,7 @@
 | 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks                          |
 | 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway                         |
 | 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there                         |
+| 🗄️ [`database.md`](database.md)               | MongoDB on your own machine: setting it up, moving, backups, and opening it with Compass            |
 | 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception                           |
 | 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem                                 |
 | 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting                        |

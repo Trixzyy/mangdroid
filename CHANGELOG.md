@@ -85,6 +85,17 @@ user:` shows somebody else.
   preview that is exactly what an applicant gets. The page warns when a form is getting long, and a server that is new
   to applications is walked through setting them up. They can only be turned on once there is a question to answer.
 
+### Hosting
+
+- **The database can live on your own machine.** `npm run db:local` sets MongoDB up beside the bot with logins of its own,
+  `npm run db:move` practises the move with the bot still running and then makes it, and puts everything back if any
+  step fails. [The guide](docs/database.md) has every step.
+- **Nightly backups that are tried.** `npm run db:backup -- --install` makes one a night, restores it into an empty database to
+  prove it works, and copies it to a second place. The owners get a message when one fails, the bot notices when they stop,
+  and the owner console shows the last one. `npm run db:restore` puts one back, or beside the live data to look at.
+- **Open it from your own computer** with MongoDB Compass over Tailscale: `npm run db:compass` prints the address, with a
+  login that can only look unless you ask for the other.
+
 ### Fixes
 
 - **A database outage is no longer a mystery.** While the database is away every command, button and form says so at once

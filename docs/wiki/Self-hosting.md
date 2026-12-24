@@ -58,6 +58,9 @@ For working on the code, use `npm run setup -- --dev` and `npm run dev` instead.
 [`docs/hosting.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/hosting.md) is the full hosting guide:
 reverse proxies, what's in the image and what isn't, which hosts can run a bot, and a troubleshooting table.
 
+[`docs/database.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/database.md) covers keeping the database on your own
+machine: setting it up, moving the data, nightly backups, and opening it from your computer.
+
 ## Configuration
 
 Everything is set in `.env`, and `npm run setup` writes it for you.

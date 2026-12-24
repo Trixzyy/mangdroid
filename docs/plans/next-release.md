@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                          | State                             |
-| ----- | ----------------------------------------------------------------------------- | --------------------------------- |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85               |
-| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88               |
-| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92          |
-| 2     | Moderator applications                                                        | Done: #93, #94, #95               |
-| 3     | Commands, replies and pictures                                                | Done: #96, #97, #98, #100         |
-| 4     | Economy additions                                                             | In review: #101, #102, #103, #104 |
-| 5     | Local database, backups, Tailscale                                            | Not started                       |
-| 6     | Our own audit, then the member announcement                                   | Not started                       |
+| Phase | What                                                                          | State                        |
+| ----- | ----------------------------------------------------------------------------- | ---------------------------- |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85          |
+| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88          |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92     |
+| 2     | Moderator applications                                                        | Done: #93, #94, #95          |
+| 3     | Commands, replies and pictures                                                | Done: #96, #97, #98, #100    |
+| 4     | Economy additions                                                             | Done: #101, #102, #103, #104 |
+| 5     | Local database, backups, Tailscale                                            | In review: #105, #106, #107  |
+| 6     | Our own audit, then the member announcement                                   | Not started                  |
 
 ## Rules that hold for every phase
 
@@ -167,6 +167,52 @@ Decisions in phase 4:
 - **Not checked:** live Discord, the Pi and the real database. The simulation is a model of 500 made-up players, not ours.
 
 What I recommend: watch `/economy server` for two weeks before adding anything that pays, then build the server project first.
+
+## Phase 5: what was done
+
+Three pull requests, each built on the one before, so they are merged in this order: #105, #106, #107.
+
+| Part | What                                                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| #105 | The bot stays calm while the database is away, restarting or full: it says so at once, the filters go on, and it picks up by itself |
+| #106 | Shardlens 1.4 storing less, a checked yt-dlp, clearer start-up and setup, an honest Delete my data                                  |
+| #107 | `db:local`, `db:move`, `db:backup`, `db:restore`, `db:compass`, the backup watch, [the guide](../database.md)                       |
+
+Tried on throwaway databases only, with made-up records for every model, collections like Shardlens's and awkward types,
+34,000 in all. A move compares every record byte for byte.
+
+| Tried                                                      | Result                                                           |
+| ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| 8.0.40 to 8.0.40, 8.0.40 to 7.0.50, and back up            | The same every time. The bot was off for 1 min 7 s to 1 min 11 s |
+| 8.2 to 7.0.50 with the bot in Docker, and pointing it back | The same                                                         |
+| Ctrl+C half way                                            | The bot back on the old database, the half copy gone             |
+| A second copy of the bot                                   | Noticed, nothing switched                                        |
+| A bot that does not start on the new database              | Put back after three minutes                                     |
+| A backup that comes back short, a damaged one              | Refused, and the live data put back as it was                    |
+| Passwords in the list of running programs                  | None, looked for several times a second during the moves         |
+
+Decisions in phase 5:
+
+- **Most of the time off is a check, not the copy.** The copy takes seconds. The bot stays off for just over a minute so that
+  a second bot, forgotten on another machine, gives itself away. A copy that keeps up with the original was not built, since that is
+  only worth it above five minutes, and the rehearsal says so if it ever is.
+- **MongoDB 8.0.40 first, 7.0.50 where it does not hold.** Both are pinned. Linux 6.19 to 7.0.13 goes to 7.0 straight away.
+- **The bundled `mongo:8` for people who use plain compose stays unpinned.** Pinning it to 8.0 would stop anybody whose
+  data a newer 8.x has opened.
+- **Copies elsewhere go to a folder or through rclone**, which covers a USB disk, another computer and cloud drives, and can
+  encrypt.
+- **Added to the brief:** the bot itself warns when backups stop, since a nightly job that never runs cannot; the owner
+  console shows the last one; the nightly run also looks whether an old bot still writes to the old database.
+- **Left from Testify:** the parts of its index and audit work that serve the old JavaScript bot or its audit trail, and its
+  own calculator and figlet.
+- **Baseline:** `develop` at `7fcadf55` was green in every check on GitHub. After the phase: 4,159 bot tests, none skipped, with
+  MongoDB 8.0.40, and 1,320 dashboard tests.
+- **Not checked:** the Pi itself with its processor and kernel, Atlas, a real Tailscale network, Compass, a real rclone
+  remote, cron at night, a bot run by systemd or pm2, the Discord messages about backups on real Discord, and the image's
+  yt-dlp download, which this machine may not fetch.
+
+What I recommend: a small "correct a balance" tool in the owner console, with a reason and a line in the change log. No
+command can fix one today, so it is the edit most likely to be made by hand.
 
 ## The baseline
 

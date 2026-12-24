@@ -57,7 +57,7 @@ src/
 
 tests/                    Mirrors src/. 411 suites; the dashboard's 203 sit beside its code.
 └── helpers/              mocks.ts, mongo.ts, containers.ts (shared harness — not tests)
-scripts/                  One-off tooling. `no-console` is off here.
+scripts/                  One-off tooling. `no-console` is off here. `scripts/database/` is behind the `db:*` commands.
 shared/                   npm workspace @testify/shared — types and zod both surfaces import
 dashboard/                npm workspace — the Vite + React SPA
 docs/                     Every document except this one. Start at docs/README.md
