@@ -44,7 +44,7 @@ function message(content: string | null, attachments: object[] = []): never {
 }
 
 function fieldValues(call = 0): string[] {
-	return (written.mock.calls[call]?.[2].fields ?? []).map((field) => field.value);
+	return (written.mock.calls[call]?.[2]?.fields ?? []).map((field) => field.value);
 }
 
 beforeEach(() => jest.clearAllMocks());
@@ -64,7 +64,7 @@ describe("the message audit entries", () => {
 	it("lists what a deleted message held besides its text", async () => {
 		await deleted.run(createMockClient(), message("", [picture("a")]));
 
-		expect(written.mock.calls[0]?.[2].fields?.map((field) => field.name)).toContain("Attachments");
+		expect(written.mock.calls[0]?.[2]?.fields?.map((field) => field.name)).toContain("Attachments");
 		expect(fieldValues().join()).toContain("`a.png` · Image");
 	});
 
@@ -84,7 +84,7 @@ describe("the message audit entries", () => {
 		await edited.run(createMockClient(), message("same", [picture("a")]), message("same", [picture("a")]));
 
 		expect(written).toHaveBeenCalledTimes(1);
-		expect(written.mock.calls[0]?.[2].title).toBe("Attachment removed");
+		expect(written.mock.calls[0]?.[2]?.title).toBe("Attachment removed");
 		expect(fieldValues()).toEqual(expect.arrayContaining([expect.stringContaining("`a.png`")]));
 	});
 });
@@ -104,8 +104,8 @@ describe("re-posting copies", () => {
 		await edited.run(client, message("same", [picture("a"), picture("b")]), message("same", [picture("b")]));
 		await deleted.run(client, message("same", [picture("b")]));
 
-		expect(written.mock.calls[0]?.[2].media?.files.map((file) => file.name)).toEqual(["a.png"]);
-		expect(written.mock.calls[1]?.[2].media?.files.map((file) => file.name)).toEqual(["b.png"]);
+		expect(written.mock.calls[0]?.[2]?.media?.files.map((file) => file.name)).toEqual(["a.png"]);
+		expect(written.mock.calls[1]?.[2]?.media?.files.map((file) => file.name)).toEqual(["b.png"]);
 	});
 });
 

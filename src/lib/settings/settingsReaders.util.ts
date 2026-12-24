@@ -17,7 +17,7 @@ import { readMusicSettings } from "@lib/music/musicSettings.util";
 import { readRaidOverview } from "@lib/raid/raidActions.util";
 import { type VerifyConfig } from "@lib/settings/settings.types";
 import { roleTooHigh } from "@lib/settings/verifyActions.util";
-import { normaliseVerify } from "@lib/settings/verifyPanel.util";
+import { isReady, normaliseVerify } from "@lib/settings/verifyPanel.util";
 import { readStarboardSettings } from "@lib/starboard/starboardActions.util";
 import { readTempVoiceSettings } from "@lib/tempVoice/tempVoiceActions.util";
 import { readGoodbye } from "@lib/welcome/goodbyeActions.util";
@@ -49,9 +49,9 @@ export async function readLevelConfig(guildId: string): Promise<LevelConfigRespo
 	return normaliseSettings(await getLevelSettings(guildId));
 }
 
-function verificationBody(guild: Guild, stored: VerifyConfig, exists: boolean): VerificationConfigResponse {
+function verificationBody(guild: Guild, stored: VerifyConfig): VerificationConfigResponse {
 	return {
-		enabled: exists,
+		enabled: isReady(stored),
 		channelId: stored.channelId,
 		roleId: stored.roleId,
 		message: stored.message,
@@ -64,8 +64,7 @@ function verificationBody(guild: Guild, stored: VerifyConfig, exists: boolean): 
 }
 
 export async function readVerificationConfig(guild: Guild): Promise<VerificationConfigResponse> {
-	const record = await getVerifyConfig(guild.id);
-	return verificationBody(guild, normaliseVerify(record), record !== null);
+	return verificationBody(guild, normaliseVerify(await getVerifyConfig(guild.id)));
 }
 
 /** The settings page's five sections, read together as the page shows them. */

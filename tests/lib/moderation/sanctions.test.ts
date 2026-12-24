@@ -1,3 +1,4 @@
+import { DiscordAPIError } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { createSoftban, deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
@@ -5,6 +6,7 @@ import {
 	banUser,
 	kickMember,
 	removeTimeout,
+	revokeSoftban,
 	softbanUser,
 	timeoutMember,
 	unbanUser,
@@ -51,6 +53,16 @@ beforeEach(() => {
 });
 
 describe("kickMember", () => {
+	it("says they have gone when somebody else got there first", async () => {
+		const { member, guild } = world();
+		member.kick.mockRejectedValueOnce(
+			new DiscordAPIError({ message: "Unknown Member", code: 10007 }, 10007, 404, "DELETE", "u", {}),
+		);
+
+		await expect(kickMember(guild as never, member as never, MOD, "spam")).rejects.toBeInstanceOf(UserFacingError);
+		expect(recordCase).not.toHaveBeenCalled();
+	});
+
 	it("refuses a member the bot cannot reach", async () => {
 		const { member, guild } = world({ reachable: false });
 
@@ -95,7 +107,6 @@ describe("banUser", () => {
 });
 
 describe("softbans beside bans", () => {
-	/** The softban's expiry unbanned whoever it named, so softbanning somebody banned for good let them back in. */
 	it("refuses to put an end on a permanent ban", async () => {
 		const { user, guild } = world({ alreadyBanned: true });
 
@@ -103,7 +114,6 @@ describe("softbans beside bans", () => {
 		expect(createSoftban).not.toHaveBeenCalled();
 	});
 
-	/** A softban lifted with `/unban`, or made permanent with `/ban`, still expired and lifted the ban that followed. */
 	it("ends the softban when the ban is lifted or made permanent", async () => {
 		const { user, guild } = world({ alreadyBanned: true });
 		jest.mocked(getActiveSoftban).mockResolvedValueOnce({} as never);
@@ -117,7 +127,6 @@ describe("softbans beside bans", () => {
 		]);
 	});
 
-	/** A length past any date was only refused by the database, after the ban had been made with nothing to lift it. */
 	it("bans nobody when the softban cannot be recorded", async () => {
 		const { user, guild } = world();
 		jest.mocked(createSoftban).mockRejectedValueOnce(new Error("down"));
@@ -125,6 +134,17 @@ describe("softbans beside bans", () => {
 		await expect(softbanUser(guild as never, user as never, null, MOD, 1e15, "spam")).rejects.toThrow(/five years/);
 		await expect(softbanUser(guild as never, user as never, null, MOD, 1_000, "spam")).rejects.toThrow("down");
 		expect(guild.members.ban).not.toHaveBeenCalled();
+	});
+});
+
+describe("revokeSoftban", () => {
+	it("keeps the softban when Discord refuses to lift the ban", async () => {
+		const { user, guild } = world({ alreadyBanned: true });
+		jest.mocked(getActiveSoftban).mockResolvedValueOnce({} as never);
+		guild.bans.remove.mockRejectedValueOnce(new Error("50013"));
+
+		await expect(revokeSoftban(guild as never, user.id, MOD)).rejects.toThrow("50013");
+		expect(deactivateSoftban).not.toHaveBeenCalled();
 	});
 });
 
@@ -137,6 +157,25 @@ describe("timeouts", () => {
 		);
 		await expect(timeoutMember(guild as never, member as never, MOD, 0, "spam")).rejects.toThrow(/not valid/);
 		expect(member.user.send).not.toHaveBeenCalled();
+	});
+
+	it("tells nobody they were timed out when Discord refuses it", async () => {
+		const { member, guild } = world();
+		member.timeout.mockRejectedValueOnce(new Error("Missing Permissions"));
+
+		await expect(timeoutMember(guild as never, member as never, MOD, 60_000, "spam")).rejects.toThrow();
+		expect(member.user.send).not.toHaveBeenCalled();
+	});
+
+	/** Discord leaves a timeout that ran out in the past rather than clearing it, so it read as still running. */
+	it("refuses to lift a timeout that has already run out, before telling anybody", async () => {
+		const { member, guild } = world();
+		member.communicationDisabledUntilTimestamp = Date.now() - 60_000;
+
+		await expect(removeTimeout(guild as never, member as never, MOD, "Served its time")).rejects.toThrow(
+			/not currently timed out/,
+		);
+		expect([member.timeout.mock.calls.length, member.user.send.mock.calls.length]).toEqual([0, 0]);
 	});
 
 	it("tells the member their timeout was lifted in words that read as news, not as something done to them", async () => {

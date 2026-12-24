@@ -353,6 +353,14 @@ describe("a value outside what the command declares", () => {
 		expect(new PrefixInteraction(fakeMessage(), lottery, ["enter", "3"]).options.getInteger("tickets")).toBe(3);
 	});
 
+	it("reads quoted spaces as an option left out", () => {
+		const ban = client.commands.get("ban")!;
+		const read = new PrefixInteraction(fakeMessage(), ban, [`<@${BOB}>`, "  "]).options;
+
+		expect(read.getString("reason")).toBeNull();
+		expect(() => read.getString("reason", true)).toThrow(/need to give me/);
+	});
+
 	/** Discord holds a slash command to its declaration; every bounded option of every command is held here too. */
 	it("refuses each bounded option just past its bound, and takes the bound itself", () => {
 		const leaks: string[] = [];
