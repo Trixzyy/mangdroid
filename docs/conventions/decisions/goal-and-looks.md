@@ -1,0 +1,17 @@
+# A goal is paid by claiming it, and a title never pays anything
+
+The weekly goal lives in `goal.util.ts`, `goalActions.util.ts` and `serverGoalRepository.ts`; titles and styles in
+`cosmetics.util.ts`. `GOAL` in `constants.ts` holds the numbers, and `simulation.test.ts` plays them.
+
+- **A share is claimed, never handed out.** Paying everybody at once would mean a job that has to know whom it had paid.
+  `claimGoalShare` marks the share paid and pays it in one update, so two presses pay once.
+- **The account keeps two weeks**, `goal` and `lastGoal`, so a share can be claimed in the week after. `countOwnTrip` moves
+  one to the other in a single update. Closing an account keeps both, or a second account could be paid again.
+- **`servergoals` names nobody.** It is one count for each server and week, and MongoDB deletes it after a month.
+- **The target is set by the week's first trip and never moves**, so exactly one trip is the one that reaches it, and that
+  is the only one that posts the public line.
+- **Titles and styles change nothing that is earned.** One that did would sell an advantage. Earned ones are worked out from
+  the account where it shows them (`earned`) and stored only where it does not.
+- **`wornLook` checks that what is worn is still owned**, since a finished set or a prestige can go with the account.
+- **The simulation leaves the titles out of its limits.** Nobody has to buy one, so they must not be what keeps the money
+  supply inside them.

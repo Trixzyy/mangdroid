@@ -13,6 +13,8 @@ import {
 	startQuestDay,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { countsForGoal } from "@lib/economy/goal.util";
+import { countTrip } from "@lib/economy/goalActions.util";
 import {
 	type Achievement,
 	type Deed,
@@ -32,6 +34,8 @@ export interface ProgressNews {
 	finished: Quest[];
 	achievements: Achievement[];
 	questRate: number;
+	/** The size of the server's weekly goal, when this was the trip that reached it. */
+	goalReached?: number;
 }
 
 const NOTHING: ProgressNews = { finished: [], achievements: [], questRate: 100 };
@@ -69,10 +73,12 @@ export async function recordProgress(
 	);
 	if (!account) return NOTHING;
 	const { questRate } = await getTuning(guildId);
+	const goalReached = countsForGoal(deed) ? await countTrip(guildId, userId, now) : null;
 	return {
 		finished: justFinished(account, day, deed, amount),
 		achievements: await award(account, questRate, now),
 		questRate,
+		...(goalReached === null ? {} : { goalReached }),
 	};
 }
 

@@ -2662,7 +2662,7 @@
 		"storedP1": "Chaque fonction qu’un serveur active tient ses propres fiches, liées à ce serveur :",
 		"storedL1": "Réglages : le préfixe, les fonctions et commandes actives, les salons et rôles qu’elles utilisent, et le texte des messages de bienvenue, épinglés, du panneau de tickets et des menus de rôles.",
 		"storedL2": "Niveaux : votre XP, votre niveau et le moment où vous avez gagné de l’XP pour la dernière fois.",
-		"storedL3": "Économie : vos soldes, objets, maisons, entreprises et animaux, et le moment où vous avez réclamé chaque récompense périodique pour la dernière fois. Si vous fermez un compte, le bot retient que vous l’avez fait et quels succès et quêtes il vous a payés, pour ne rien payer deux fois.",
+		"storedL3": "Économie : vos soldes, objets, maisons, entreprises et animaux, votre collection de prises, vos titres et styles, vos sorties pour l’objectif de la semaine du serveur, et le moment où vous avez réclamé chaque récompense périodique pour la dernière fois. Si vous fermez un compte, le bot retient que vous l’avez fait et quels succès, quêtes et objectifs de la semaine il vous a payés, pour ne rien payer deux fois.",
 		"storedL4": "Modération : les avertissements avec leur motif et leur auteur, et les bannissements temporaires jusqu’à leur expiration.",
 		"storedL5": "Tickets, giveaways, loteries et vérification : qui a ouvert, rejoint ou pris en charge un ticket, l’organisateur et les gagnants de chaque giveaway, les participations et gagnants de la loterie, et qui s’est vérifié.",
 		"storedL6": "Comptage : qui a compté en dernier, pour que personne ne compte deux fois de suite.",

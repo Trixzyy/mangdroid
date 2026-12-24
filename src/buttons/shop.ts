@@ -5,12 +5,14 @@ import { type EconomyAccount } from "@database/models/economy.schema";
 import {
 	addBusiness,
 	addInventoryItem,
+	buyCosmetic,
 	emptySlot,
 	fillSlot,
 	getOrCreateAccount,
 	removeBusiness,
 	lookAtAccount,
 	setFields,
+	wearCosmetic,
 } from "@database/repositories/economyRepository";
 import {
 	type Balances,
@@ -18,12 +20,14 @@ import {
 	buyShopRole,
 	decodeShopState,
 	findBusiness,
+	findCosmetic,
 	findEntry,
 	findHouse,
 	findJob,
 	findPet,
 	findShopItem,
 	itemNames,
+	ownsCosmetic,
 	sellBack,
 	sellConfirmScreen,
 	SHOP_ID,
@@ -163,6 +167,18 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			return `Bought ${item.emoji} **${item.name}** for ${formatMesos(item.price, { bold: true })}.`;
 		}
 
+		case "titles":
+		case "styles": {
+			const cosmetic = findCosmetic(id);
+			if (cosmetic?.price === undefined) throw new UserFacingError("That is not for sale.");
+
+			await getOrCreateAccount(guildId, userId);
+			if (!(await buyCosmetic(guildId, userId, cosmetic, cosmetic.price))) {
+				throw await notSold(guildId, userId, cosmetic.price, `You already own ${cosmetic.name}.`);
+			}
+			return `You bought **${cosmetic.name}** and put it on. It shows on \`/profile view\` and \`/economy stats\`.`;
+		}
+
 		case "roles": {
 			const member = await guild.members.fetch(userId).catch(() => null);
 			if (member === null) throw new UserFacingError("You are no longer in this server.");
@@ -235,6 +251,22 @@ export default defineButton({
 			await interaction.update(
 				shopScreen(withoutSelection, await balancesFor(guild, userId, await lookAtAccount(guildId, userId)), userId),
 			);
+			return;
+		}
+
+		if (context.action === "wear" || context.action === "off") {
+			const cosmetic = findCosmetic(state.selectedId);
+			const account = await lookAtAccount(guildId, userId);
+			if (cosmetic === undefined || !ownsCosmetic(account, cosmetic)) {
+				throw new UserFacingError("You do not have that one yet.");
+			}
+			const worn = context.action === "wear" ? cosmetic.id : null;
+			await wearCosmetic(guildId, userId, cosmetic.slot, worn);
+
+			const { selectedId: _changed, ...here } = state;
+			const balances = await balancesFor(guild, userId, await lookAtAccount(guildId, userId));
+			const note = `You ${worn === null ? "took off" : "are now wearing"} **${cosmetic.name}**.`;
+			await interaction.update(shopScreen(here, balances, userId, note));
 			return;
 		}
 

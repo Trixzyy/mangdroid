@@ -29,6 +29,7 @@ import { purgeRaidSettings } from "@database/repositories/raidRepository";
 import { purgeRetiredCasino } from "@database/repositories/retiredCasinoRepository";
 import { purgeRoleMenus } from "@database/repositories/roleMenuRepository";
 import { purgeSchedules } from "@database/repositories/scheduledMessageRepository";
+import { purgeGoals } from "@database/repositories/serverGoalRepository";
 import { purgeShopRoles } from "@database/repositories/shopRoleRepository";
 import { purgeStaffSettings } from "@database/repositories/staffRepository";
 import { purgeStaffRequests } from "@database/repositories/staffRequestRepository";
@@ -49,6 +50,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeHeists(guildId),
 		purgeBounties(guildId),
 		purgeStash(guildId),
+		purgeGoals(guildId),
 		purgeAppeals(guildId),
 		purgeApplications(guildId),
 		purgeModmail(guildId),

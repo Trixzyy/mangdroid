@@ -150,6 +150,7 @@
 "gather hunt": "Geht auf die Jagd. Braucht ein Gewehr.",
 "gather scout": "Wähle einen von ein paar Orten zum Durchsuchen. Kein Werkzeug nötig.",
 "gather bag": "Zeigt, was du gefangen hast, um es Sorte für Sorte zu verkaufen.",
+"gather collection": "Jeder Fang, den du gemacht hast, dein größter von jedem, und was noch fehlt.",
 "gather sell": "Verkauft alles in deiner Tasche.",
 "give": "Gibt einem Mitglied Geld oder XP.",
 "give currency": "Füge dem Guthaben eines Mitglieds Geld hinzu.",
@@ -309,8 +310,9 @@
 "profile set --hobbies": "Was du gern machst.",
 "profile set --birthday": "Dein Geburtstag als JJJJ-MM-TT.",
 "profile delete": "Lösche dein Profil.",
-"quests": "Heutige Quests, deine Erfolge und Prestige.",
+"quests": "Heutige Quests, das Wochenziel des Servers, deine Erfolge und Prestige.",
 "quests today": "Zeigt die drei heutigen Quests, die du nach Abschluss einlöst.",
+"quests goal": "Zeigt, wie nah der Server dem gemeinsamen Wochenziel ist, und löst deinen Anteil ein.",
 "quests achievements": "Zeigt jeden Erfolg und wie nah du dran bist.",
 "quests prestige": "Tauscht dein Geld und deine Immobilien gegen einen dauerhaften Bonus.",
 "raid-protection": "Hält ganz neue Konten zurück und warnt das Team, wenn viele beitreten.",
@@ -453,6 +455,5 @@
 "menu: Add to starboard": "Zum Starboard hinzufügen",
 "menu: Report message": "Nachricht melden",
 "menu: Time out": "Timeout geben",
-"menu: Warn": "Verwarnen",
-"gather collection": "Jeder Fang, den du gemacht hast, dein größter von jedem, und was noch fehlt."
+"menu: Warn": "Verwarnen"
 }

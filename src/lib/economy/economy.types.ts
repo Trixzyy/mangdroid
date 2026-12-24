@@ -72,6 +72,8 @@ export interface Balances {
 	sellBack?: Record<string, SellBack>;
 	/** How many of each item they hold, for items that can only be held a few at a time. */
 	held?: Record<string, number>;
+	/** Titles and styles they own, and the ones they are wearing. */
+	cosmetics?: { owned: readonly string[]; worn: readonly string[] };
 }
 
 /** Moving money into the bank, or out of it. */

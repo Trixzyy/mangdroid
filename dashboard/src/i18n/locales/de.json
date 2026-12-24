@@ -2589,7 +2589,7 @@
 		"storedP1": "Jede Funktion, die ein Server einschaltet, führt eigene Datensätze, die an diesen Server gebunden sind:",
 		"storedL1": "Einstellungen: das Präfix, welche Funktionen und Befehle an sind, die Kanäle und Rollen, die sie nutzen, und der Text von Willkommens-, Sticky-, Ticket-Panel- und Rollenmenü-Nachrichten.",
 		"storedL2": "Level: deine XP, dein Level und wann du zuletzt XP bekommen hast.",
-		"storedL3": "Wirtschaft: deine Guthaben, Gegenstände, Häuser, Unternehmen und Haustiere sowie wann du jede zeitgebundene Belohnung zuletzt abgeholt hast. Wenn du ein Konto schließt, merkt sich der Bot das und für welche Erfolge und Aufträge er dich bezahlt hat, damit nichts doppelt ausgezahlt wird.",
+		"storedL3": "Wirtschaft: deine Guthaben, Gegenstände, Häuser, Unternehmen und Haustiere, deine Fangsammlung, deine Titel und Stile, deine Ausflüge für das Wochenziel des Servers sowie wann du jede zeitgebundene Belohnung zuletzt abgeholt hast. Wenn du ein Konto schließt, merkt sich der Bot das und für welche Erfolge, Aufträge und Wochenziele er dich bezahlt hat, damit nichts doppelt ausgezahlt wird.",
 		"storedL4": "Moderation: Verwarnungen mit Grund und wer sie ausgesprochen hat, und befristete Banns bis zu ihrem Ablauf.",
 		"storedL5": "Tickets, Giveaways, Lotterien und Verifizierung: wer ein Ticket geöffnet, ihm beigetreten ist oder es übernommen hat, Gastgeber und Gewinner jedes Giveaways, Lotterie-Teilnahmen und -Gewinner, und wer sich verifiziert hat.",
 		"storedL6": "Zählen: wer zuletzt gezählt hat, damit niemand zweimal hintereinander zählt.",

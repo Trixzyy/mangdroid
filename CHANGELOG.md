@@ -24,6 +24,10 @@ user:` shows somebody else.
   fishing and hunting and nothing else.
 - **A collection to fill.** `/gather collection` keeps every catch you have found and your biggest of each. Finishing a set
   gives a little luck for good. It starts with your next catch.
+- **A goal for the whole server, every week.** Everybody's fishing, hunting and scouting counts towards one number, on
+  `/quests goal`. Reach it together and everybody who made 10 trips can claim 1,000 mesos and a title.
+- **Titles and styles.** Six titles and six colours to buy in `/shop`, and seven titles that can only be earned. They show on
+  your profile and `/economy stats`, and change nothing you earn.
 - **Heist gear.** Anybody in a crew can press **Buy gear** for up to 3 more points of success. It costs 5% of all the stakes
   together, never more, and nothing at all when the crew is already at the best odds there are.
 - **The shop never charges a price you were not shown.** If a price changed while the shop was open, you see the new one

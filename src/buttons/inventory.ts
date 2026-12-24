@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
 import { lookAtAccount } from "@database/repositories/economyRepository";
 import {
+	announceGoal,
 	BALANCE_PANEL_ID,
 	balancePanel,
 	balancesOf,
@@ -27,10 +28,11 @@ export default defineButton({
 		switch (context.action) {
 			case "use": {
 				const [itemId = "", rawPage = "0"] = context.args;
-				const note = await useItem(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
+				const { note, news } = await useItem(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
 				const updated = await lookAtAccount(guildId, userId);
 
 				await interaction.update(inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note));
+				await announceGoal(context.client, interaction.channel, news?.goalReached);
 				return;
 			}
 

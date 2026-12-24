@@ -34,6 +34,10 @@ function view(overrides: Partial<QuestView> = {}, account: Partial<EconomyAccoun
 	};
 }
 
+const WEEK = { week: "2026-12-07", trips: 120, target: 110, mine: 14, paid: false };
+const LAST = { week: "2026-11-30", trips: 100, target: 100, mine: 10, paid: false };
+const GOAL_STATUS = { current: WEEK, last: LAST };
+
 const button = (rendered: ReturnType<typeof questScreen>, label: string) =>
 	buttonsOf(rendered).filter((entry) => entry.label === label);
 
@@ -53,9 +57,9 @@ describe("questScreen", () => {
 
 	/** The router lets only the person whose id is last press a button. */
 	it("puts the owner last in every custom id, with none repeated, inside Discord's 40 components", () => {
-		for (const tab of ["today", "badges", "prestige"] as const) {
+		for (const tab of ["today", "goal", "badges", "prestige"] as const) {
 			for (const confirming of [false, true]) {
-				const rendered = questScreen(view({ tab, confirming }), OWNER);
+				const rendered = questScreen(view({ tab, confirming, goal: GOAL_STATUS }), OWNER);
 				expect(buttonsOf(rendered).map((entry) => parseCustomId(entry.custom_id as string).args.at(-1))).toEqual(
 					buttonsOf(rendered).map(() => OWNER),
 				);
@@ -104,5 +108,33 @@ describe("questScreen", () => {
 			false,
 			false,
 		]);
+	});
+});
+
+describe("the server goal's tab", () => {
+	const claims = (goal: QuestView["goal"]) =>
+		button(questScreen(view({ tab: "goal", ...(goal === undefined ? {} : { goal }) }), OWNER), "Claim").map((entry) => [
+			parseCustomId(entry.custom_id as string).args[0],
+			entry.disabled,
+		]);
+
+	it("offers this week's share and last week's while both can be claimed", () => {
+		expect(claims(GOAL_STATUS)).toEqual([
+			["2026-12-07", false],
+			["2026-11-30", false],
+		]);
+	});
+
+	it("keeps Claim shut until the goal is reached and the member did their part, and drops a paid last week", () => {
+		expect(claims({ current: { ...WEEK, trips: 109 }, last: { ...LAST, paid: true } })).toEqual([["2026-12-07", true]]);
+		expect(claims({ current: { ...WEEK, mine: 9 }, last: null })).toEqual([["2026-12-07", true]]);
+	});
+
+	it("says how far the server and the member are", () => {
+		const shown = textOf(questScreen(view({ tab: "goal", goal: GOAL_STATUS }), OWNER));
+		expect(shown).toContain("120 of 110 trips");
+		expect(shown).toContain("14, enough for a share");
+		const early = { current: { ...WEEK, mine: 4 }, last: null };
+		expect(textOf(questScreen(view({ tab: "goal", goal: early }), OWNER))).toContain("4 of the 10 you need");
 	});
 });

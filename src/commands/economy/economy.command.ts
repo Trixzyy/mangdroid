@@ -4,10 +4,12 @@ import { asMember, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getGuildTotals } from "@database/repositories/economyRepository";
 import { getStash } from "@database/repositories/mangoStashRepository";
+import { getGoal } from "@database/repositories/serverGoalRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { reply, successEmbed } from "@lib/discord";
 import {
 	closeAccountPanel,
+	goalWeek,
 	readCooldowns,
 	readStats,
 	requireClosable,
@@ -54,10 +56,14 @@ export default defineCommand({
 			description: "How much money there is in this server, and who has the most.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const [totals, stash] = await Promise.all([getGuildTotals(guild.id), getStash(guild.id)]);
+				const [totals, stash, goal] = await Promise.all([
+					getGuildTotals(guild.id),
+					getStash(guild.id),
+					getGoal(guild.id, goalWeek(Date.now())),
+				]);
 				await reply(
 					interaction,
-					serverEconomyCard({ name: guild.name, iconUrl: guild.iconURL() }, { ...totals, stash }),
+					serverEconomyCard({ name: guild.name, iconUrl: guild.iconURL() }, { ...totals, stash, goal }),
 				);
 			},
 		},

@@ -19,6 +19,9 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	removeBusiness: jest.fn(() => Promise.resolve(true)),
 	addInventoryItem: jest.fn(),
 	setFields: jest.fn(),
+	getOrCreateAccount: jest.fn(() => Promise.resolve({})),
+	buyCosmetic: jest.fn(() => Promise.resolve(true)),
+	wearCosmetic: jest.fn(() => Promise.resolve()),
 	setCooldown: jest.fn(() => Promise.resolve()),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 	resetGuild: jest.fn(() => Promise.resolve(3)),
@@ -124,6 +127,31 @@ describe("the shop", () => {
 		await expect(shopPress("sell-yes", "houses", "mansion", [600])).rejects.toThrow("no longer own");
 		await expect(shopPress("sell-yes", "houses", "small_apartment", [1_000])).rejects.toThrow("now sells for");
 		expect(repository.emptySlot).not.toHaveBeenCalled();
+	});
+
+	it("sells a title once it is for sale, and never one that has to be earned", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		await shopPress("buy", "titles", "fruit_picker");
+		expect(repository.buyCosmetic).toHaveBeenCalledWith(
+			GUILD,
+			USER_ID,
+			expect.objectContaining({ id: "fruit_picker", slot: "title" }),
+			2_500,
+		);
+
+		await expect(shopPress("buy", "titles", "stash_finder")).rejects.toThrow(/Not for sale/);
+		expect(repository.buyCosmetic).toHaveBeenCalledTimes(1);
+	});
+
+	it("puts on and takes off only a title the member has", async () => {
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, cosmetics: ["fruit_picker"] });
+		await shopPress("wear", "titles", "fruit_picker");
+		await shopPress("off", "titles", "fruit_picker");
+		expect(repository.wearCosmetic.mock.calls).toEqual([
+			[GUILD, USER_ID, "title", "fruit_picker"],
+			[GUILD, USER_ID, "title", null],
+		]);
+		await expect(shopPress("wear", "titles", "mango_royalty")).rejects.toThrow(/do not have that one/);
 	});
 
 	/** Pressing Sell twice paid the half price back twice for one house. */

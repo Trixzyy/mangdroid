@@ -7,6 +7,7 @@ import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { COSMETICS, ownsCosmetic } from "@lib/economy/cosmetics.util";
 import { BALANCE_PANEL_ID, SHOP_SECTIONS, PET_RARITIES, SHOP_ID } from "@lib/economy/economy.constants";
 import {
 	type ShopSection,
@@ -35,6 +36,8 @@ const SECTION_LABELS: Record<ShopSection, string> = {
 	businesses: "Businesses",
 	jobs: "Jobs",
 	pets: "Pets",
+	titles: "Titles",
+	styles: "Styles",
 	roles: "Roles",
 };
 
@@ -141,6 +144,10 @@ export interface Entry {
 	/** Sells back for its whole price, in the month after the rebalance. */
 	fullRefund?: boolean;
 	rarity?: PetRarity;
+	/** Shown in place of the price, for something that is not for sale. */
+	priceText?: string;
+	/** A title or style already theirs, to put on or take off. */
+	wear?: "wear" | "off";
 }
 
 /** What a pet does at full care, in one line beside its price. */
@@ -176,6 +183,27 @@ function ownedEntry(balances: Balances, id: string, fallback: number): Pick<Entr
 /** Job requirements as the shop names them, since `laptop` is an id and "Laptop" is what is on sale. */
 export function itemNames(ids: readonly string[]): string {
 	return ids.map((id) => findShopItem(id)?.name ?? id).join(", ");
+}
+
+function cosmeticEntries(slot: "title" | "style", balances: Balances): Entry[] {
+	const { owned = [], worn = [] } = balances.cosmetics ?? {};
+	return COSMETICS.filter((cosmetic) => cosmetic.slot === slot).map((cosmetic) => {
+		const isMine = owned.includes(cosmetic.id);
+		const isWorn = worn.includes(cosmetic.id);
+		return {
+			id: cosmetic.id,
+			name: cosmetic.name,
+			emoji: inlineIcon(cosmetic.icon),
+			price: cosmetic.price ?? 0,
+			description: cosmetic.description,
+			...(isMine ? { priceText: "Yours" } : cosmetic.price === undefined ? { priceText: "Earned" } : {}),
+			...(isMine
+				? { wear: isWorn ? ("off" as const) : ("wear" as const), ...(isWorn ? { detail: "You are wearing it." } : {}) }
+				: cosmetic.how !== undefined
+					? { blocked: `Not for sale: ${cosmetic.how}.` }
+					: {}),
+		};
+	});
 }
 
 /** Everything on sale in one section, already annotated with what you cannot buy. */
@@ -235,6 +263,12 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 				petEntry(pet, balances),
 			);
 
+		case "titles":
+			return cosmeticEntries("title", balances);
+
+		case "styles":
+			return cosmeticEntries("style", balances);
+
 		case "roles":
 			return balances.rolesForSale.map((role) => ({
 				id: role.roleId,
@@ -269,6 +303,7 @@ export function findEntry(state: ShopState, balances: Balances, id: string): Ent
 }
 
 function priceLabel(entry: Entry): string {
+	if (entry.priceText !== undefined) return entry.priceText;
 	return entry.price > 0 ? formatMesos(entry.price) : "Free";
 }
 
@@ -281,14 +316,14 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 	const parts: ContainerPart[] = [
 		text(
 			`## ${icon("cart")} Shop — ${SECTION_LABELS[state.section]}\n` +
-				`Wallet ${formatMesos(balances.wallet, { bold: true, icon: true })} · ${entries.length} for sale` +
+				`Wallet ${formatMesos(balances.wallet, { bold: true, icon: true })} · ${String(entries.filter((entry) => entry.priceText === undefined).length)} for sale` +
 				(pages > 1 ? ` · Page ${page + 1} of ${pages}` : "") +
 				(balances.opened === false ? `\n-# ${startHint()}` : ""),
 		),
 		divider(),
 	];
 
-	if (note !== undefined) parts.push(text(`${icon("check")} ${note}`), divider());
+	if (note !== undefined) parts.push(text(`${icon("check")} ${note}`));
 
 	for (const entry of shown) {
 		const owned = entry.owned === true;
@@ -298,18 +333,31 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 			sectionWithButton(
 				`**${entry.emoji} ${entry.name}** — ${priceLabel(entry)}\n` +
 					`${entry.description}${hint !== undefined ? `\n-# ${hint}` : ""}`,
-				owned
+				entry.wear !== undefined
 					? button({
-							id: encodeShopState("sell", { ...state, selectedId: entry.id, page }, ownerId),
-							label: "Sell",
-							style: ButtonStyle.Danger,
+							id: encodeShopState(entry.wear, { ...state, selectedId: entry.id, page }, ownerId),
+							label: entry.wear === "wear" ? "Wear" : "Take off",
+							style: entry.wear === "wear" ? ButtonStyle.Primary : ButtonStyle.Secondary,
 						})
-					: button({
-							id: encodeShopState("buy", { ...state, selectedId: entry.id, page, price: entry.price }, ownerId),
-							label: entry.blocked !== undefined ? "Unavailable" : entry.price > 0 ? "Buy" : "Take",
-							style: ButtonStyle.Success,
-							disabled: entry.blocked !== undefined || balances.wallet < entry.price,
-						}),
+					: owned
+						? button({
+								id: encodeShopState("sell", { ...state, selectedId: entry.id, page }, ownerId),
+								label: "Sell",
+								style: ButtonStyle.Danger,
+							})
+						: button({
+								id: encodeShopState("buy", { ...state, selectedId: entry.id, page, price: entry.price }, ownerId),
+								label:
+									entry.priceText !== undefined
+										? "Locked"
+										: entry.blocked !== undefined
+											? "Unavailable"
+											: entry.price > 0
+												? "Buy"
+												: "Take",
+								style: ButtonStyle.Success,
+								disabled: entry.blocked !== undefined || balances.wallet < entry.price,
+							}),
 			),
 		);
 	}
@@ -317,6 +365,18 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 	if (shown.length === 0) parts.push(text("_Nothing for sale here yet._"));
 
 	parts.push(divider());
+
+	const back =
+		state.from === "balance"
+			? [
+					button({
+						id: customId(BALANCE_PANEL_ID, "refresh", ownerId),
+						label: "Back to balance",
+						icon: "previous",
+						style: ButtonStyle.Secondary,
+					}),
+				]
+			: [];
 
 	if (pages > 1) {
 		parts.push(
@@ -332,11 +392,16 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 					label: "Next",
 					disabled: page >= pages - 1,
 				}),
+				...back,
 			),
 		);
 	}
 
 	parts.push(...sectionTabs(state, ownerId));
+
+	if (state.section === "titles" || state.section === "styles") {
+		parts.push(text("-# They show on `/profile view` and `/economy stats`, and change nothing you earn."));
+	}
 
 	if (state.section === "pets") {
 		parts.push(
@@ -353,18 +418,7 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 		);
 	}
 
-	if (state.from === "balance") {
-		parts.push(
-			row(
-				button({
-					id: customId(BALANCE_PANEL_ID, "refresh", ownerId),
-					label: "Back to balance",
-					icon: "previous",
-					style: ButtonStyle.Secondary,
-				}),
-			),
-		);
-	}
+	if (pages <= 1 && back.length > 0) parts.push(row(...back));
 
 	return containerMessage(container({ category: "economy", parts }));
 }
@@ -492,6 +546,10 @@ export function balancesOf(
 		hasPet: account.pet !== null,
 		rolesForSale,
 		sellBack: sellBacks,
+		cosmetics: {
+			owned: COSMETICS.filter((cosmetic) => ownsCosmetic(account, cosmetic)).map((cosmetic) => cosmetic.id),
+			worn: [account.title, account.style].filter((id) => typeof id === "string"),
+		},
 		held: Object.fromEntries(account.inventory.map((entry) => [entry.itemId, entry.quantity])),
 	};
 }

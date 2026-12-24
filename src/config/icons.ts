@@ -110,7 +110,7 @@ export const ICONS = {
 	off: { colour: "grey", fallback: "🔴", meaning: "Switched off, stopped" },
 	todo: { colour: "grey", fallback: "▫️", meaning: "Not done yet" },
 	reply: { colour: "grey", fallback: "↩️", meaning: "Reply, withdrawn", glyph: true },
-	flag: { colour: "red", fallback: "🚩", meaning: "Reports and bugs" },
+	flag: { colour: "red", fallback: "🚩", meaning: "Reports and bugs, and the weekly goal", glyph: true },
 	globe: { colour: "blue", fallback: "🌍", meaning: "Every server", glyph: true, white: true },
 	home: { colour: "grey", fallback: "🏠", meaning: "This server", glyph: true, white: true },
 } as const satisfies Record<string, IconDefinition>;

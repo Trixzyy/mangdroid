@@ -3,12 +3,16 @@ import { animatedIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getTuning } from "@database/repositories/tuningRepository";
 import {
+	claimGoal,
 	claimQuest,
+	findCosmetic,
+	GOAL_TITLE,
 	isQuestTab,
 	openQuests,
 	type QuestTab,
 	questScreen,
 	QUESTS_PANEL_ID,
+	readGoal,
 	takePrestige,
 } from "@lib/economy";
 import { formatMesos } from "@lib/format";
@@ -26,11 +30,20 @@ export default defineButton({
 			const now = Date.now();
 			const { account, granted } = await openQuests(guildId, userId, now);
 			const { questRate } = await getTuning(guildId);
+			const goal = tab === "goal" ? { goal: await readGoal(guildId, account, now) } : {};
 			const earned = granted.map((entry) => `${animatedIcon("trophy")} Achievement: **${entry.name}**.`);
 			const lines = [note, ...earned].filter((line) => line !== undefined);
 			await interaction.update(
 				questScreen(
-					{ account, tab, questRate, now, confirming, ...(lines.length > 0 ? { note: lines.join("\n") } : {}) },
+					{
+						account,
+						tab,
+						questRate,
+						now,
+						confirming,
+						...goal,
+						...(lines.length > 0 ? { note: lines.join("\n") } : {}),
+					},
 					userId,
 				),
 			);
@@ -54,6 +67,16 @@ export default defineButton({
 							? `\n${animatedIcon("mango")} Every quest done: ${formatMesos(result.bonus, { bold: true })} bonus.`
 							: "") +
 						earned,
+				);
+				return;
+			}
+
+			case "share": {
+				const [week = ""] = context.args;
+				const reward = await claimGoal(guildId, userId, week);
+				await show(
+					"goal",
+					`Claimed ${formatMesos(reward, { bold: true, icon: "animated" })}. The title **${findCosmetic(GOAL_TITLE)?.name ?? ""}** is yours, to wear from \`/shop section:titles\`.`,
 				);
 				return;
 			}

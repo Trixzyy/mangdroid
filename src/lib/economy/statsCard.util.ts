@@ -9,6 +9,7 @@ import { card, fact, factsInline, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
+import { wornLook } from "@lib/economy/cosmetics.util";
 import { BALANCE_PANEL_ID, STATS_PANEL_ID } from "@lib/economy/economy.constants";
 import { toolFor } from "@lib/economy/gathering.util";
 import { heldItems } from "@lib/economy/inventoryScreen.util";
@@ -95,6 +96,7 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 	const name = escapeMarkdown(view.username);
 	const items = heldItems(account).length;
 	const prestige = account.prestige ?? 0;
+	const look = wornLook(account);
 
 	const daily = button({
 		id: customId(BALANCE_PANEL_ID, "daily", ownerId),
@@ -107,10 +109,12 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 	return withoutPings(
 		card({
 			category: "economy",
+			...(look.colour === undefined ? {} : { accent: look.colour }),
 			icon: "moneybag",
 			title: `${name}'s economy`,
 			headline: [
 				`${inlineIcon("mesos")} **Net worth ${mesosText(netWorthOf(account))}**`,
+				look.title !== undefined && iconFact(look.icon ?? "star", "Title", look.title),
 				iconFact("wallet", "Wallet", mesosText(account.wallet)),
 				iconFact("bank", "Bank", mesosText(account.bank)),
 				account.house !== null && iconFact("home", "House", mesosText(account.house.value)),
@@ -231,6 +235,8 @@ export function cooldownsCard(view: Pick<StatsView, "account" | "tuning" | "now"
 interface ServerTotals {
 	/** What Mango is holding, which is in nobody's wallet. */
 	stash?: number;
+	/** This week's shared goal, once somebody has made a trip towards it. */
+	goal?: { trips: number; target: number } | null;
 	accounts: number;
 	wallet: number;
 	bank: number;
@@ -276,6 +282,12 @@ export function serverEconomyCard(
 				},
 				{
 					lines: [
+						(totals.goal ?? null) !== null &&
+							iconFact(
+								"flag",
+								"Weekly goal",
+								`${formatNumber(totals.goal?.trips ?? 0)} of ${formatNumber(totals.goal?.target ?? 0)} trips · \`/quests goal\``,
+							),
 						(totals.stash ?? 0) > 0 &&
 							`${icon("mango")} **${PLANTATION.owner}'s Stash** ${mesosText(totals.stash ?? 0)}\n-# He took it from people who found his plantation. Somebody will find where he keeps it.`,
 					],

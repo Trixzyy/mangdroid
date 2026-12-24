@@ -14,4 +14,6 @@ Your profile is about you rather than a server, so it follows you everywhere the
 - `/profile delete` removes it.
 - On the dashboard, your picture opens [your account](/account), whose Profile tab edits the same profile by the same rules.
 
+A title or style from `/shop` shows on your profile in the server you bought it in.
+
 > **Tip:** Your profile's birthday shows its year to anybody who views it. A server's birthday posts use `/birthday set` instead, which never shows a year.

@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 160](https://img.shields.io/badge/subcommands-160-0ea5e9?style=for-the-badge) ![prefix aliases: 125](https://img.shields.io/badge/prefix%20aliases-125-16a34a?style=for-the-badge)
+![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 161](https://img.shields.io/badge/subcommands-161-0ea5e9?style=for-the-badge) ![prefix aliases: 126](https://img.shields.io/badge/prefix%20aliases-126-16a34a?style=for-the-badge)
 
 </div>
 
@@ -15,7 +15,7 @@
 | Category                      | Commands | Subcommands |
 | ----------------------------- | :------: | :---------: |
 | [👥 Community](#-community)   |    11    |     17      |
-| [💰 Economy](#-economy)       |    20    |     40      |
+| [💰 Economy](#-economy)       |    20    |     41      |
 | [🎮 Fun](#-fun)               |    2     |     13      |
 | [🎲 Games](#-games)           |    1     |      6      |
 | [📚 Info](#-info)             |    10    |     12      |
@@ -60,7 +60,7 @@
 | `/leaderboard` | Shows the top ten, by money or by level.                                  | `economy`, `levels`                                               | `t?lb`, `t?top`                                                               | —                           |
 | `/lottery`     | Runs and enters the server lottery.                                       | `info`, `enter`, `setup`, `freeze`, `delete`                      | —                                                                             | Manage server               |
 | `/pet`         | Looks after your pet. Adopt one from the shop.                            | `shop`, `rename`, `rehome`, `view`, `feed`, `walk`                | `t?rehome`                                                                    | —                           |
-| `/quests`      | Today's quests, your achievements and prestige.                           | `today`, `achievements`, `prestige`                               | `t?quest`, `t?achievements`, `t?badges`, `t?prestige`                         | —                           |
+| `/quests`      | Today's quests, the server's weekly goal, your achievements and prestige. | `today`, `goal`, `achievements`, `prestige`                       | `t?quest`, `t?goal`, `t?achievements`, `t?badges`, `t?prestige`               | —                           |
 | `/reset`       | Resets economy or level data.                                             | `user`, `server`, `levels`                                        | —                                                                             | Administrator               |
 | `/rob`         | Tries to rob another member's wallet.                                     | —                                                                 | —                                                                             | —                           |
 | `/shop`        | Browses and buys from the shop.                                           | —                                                                 | `t?store`, `t?buy`                                                            | —                           |

@@ -150,6 +150,7 @@
 "gather hunt": "狩りに出かけます。ライフルが必要です。",
 "gather scout": "いくつかの場所から1つ選んで探します。道具は不要です。",
 "gather bag": "捕まえた物を表示し、種類ごとに売れます。",
+"gather collection": "見つけた獲物の一覧、それぞれの最大記録、まだ見つけていないもの。",
 "gather sell": "バッグの中身をすべて売ります。",
 "give": "メンバーにお金か XP を与えます。",
 "give currency": "メンバーの残高にお金を足します。",
@@ -309,8 +310,9 @@
 "profile set --hobbies": "趣味。",
 "profile set --birthday": "誕生日（YYYY-MM-DD）。",
 "profile delete": "プロフィールを削除します。",
-"quests": "今日のクエスト、実績、プレステージ。",
+"quests": "今日のクエスト、サーバーの週間目標、実績、プレステージ。",
 "quests today": "今日の3つのクエストを表示します。達成したら受け取れます。",
+"quests goal": "今週のサーバー共通目標の進み具合を表示します。達成したら報酬を受け取れます。",
 "quests achievements": "すべての実績と達成までの進み具合を表示します。",
 "quests prestige": "お金と不動産を手放して、永続的なボーナスを得ます。",
 "raid-protection": "作られたばかりのアカウントを足止めし、参加が急増したらスタッフに知らせます。",
@@ -453,6 +455,5 @@
 "menu: Add to starboard": "スターボードに追加",
 "menu: Report message": "メッセージを報告",
 "menu: Time out": "タイムアウト",
-"menu: Warn": "警告する",
-"gather collection": "見つけた獲物の一覧、それぞれの最大記録、まだ見つけていないもの。"
+"menu: Warn": "警告する"
 }
