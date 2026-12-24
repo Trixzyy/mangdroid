@@ -7,7 +7,7 @@ passes. Anything that fails goes in a bug report with the steps that caused it.
 ## Before you start
 
 - [ ] `npm ci`, then `npm run check` passes.
-- [ ] `npm run build` and `npm start` boot with no error box. The start-up report lists 100 commands.
+- [ ] `npm run build` and `npm start` boot with no error box. The start-up report lists 93 commands.
 - [ ] Back up the production database before the release reaches it (old economy accounts convert on first read).
 
 ## Stage 1: reliability

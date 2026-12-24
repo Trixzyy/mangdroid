@@ -250,23 +250,33 @@ function List({ list, scope }: { list: Tokens.List; scope: Scope }): React.JSX.E
 	return list.ordered ? (
 		<ol
 			start={typeof list.start === "number" ? list.start : undefined}
-			className="flex list-decimal flex-col gap-1 pl-6"
+			className="flex max-w-prose list-decimal flex-col gap-1 pl-6"
 		>
 			{items}
 		</ol>
 	) : (
-		<ul className="flex list-disc flex-col gap-1 pl-6">{items}</ul>
+		<ul className="flex max-w-prose list-disc flex-col gap-1 pl-6">{items}</ul>
 	);
 }
+
+/** The longest cell a column may hold before it keeps a minimum width, so the table scrolls rather than squeezing it. */
+const WORDY = 40;
 
 const ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
 function Table({ table, scope }: { table: Tokens.Table; scope: Scope }): React.JSX.Element {
+	const { t } = useTranslation();
 	const cell = (align: Tokens.TableCell["align"]): string =>
 		cn("border-border border-b px-3 py-2 align-top", align === null ? "text-left" : ALIGN[align]);
+	const wordy = table.header.map((_, column) => table.rows.some((row) => (row[column]?.text.length ?? 0) > WORDY));
 
 	return (
-		<div className="border-border rounded-field min-w-0 overflow-x-auto border">
+		<div
+			role="group"
+			aria-label={t("docs.table")}
+			tabIndex={0}
+			className="border-border rounded-field focus-visible:outline-ring min-w-0 overflow-x-auto border focus-visible:outline-2"
+		>
 			<table className="w-full border-collapse text-sm">
 				<thead className="bg-muted/50">
 					<tr>
@@ -281,7 +291,7 @@ function Table({ table, scope }: { table: Tokens.Table; scope: Scope }): React.J
 					{table.rows.map((row, index) => (
 						<tr key={index} className="last:[&>td]:border-b-0">
 							{row.map((data, column) => (
-								<td key={column} className={cell(data.align)}>
+								<td key={column} className={cn(cell(data.align), wordy[column] === true && "min-w-56")}>
 									{inline(data.tokens, scope)}
 								</td>
 							))}

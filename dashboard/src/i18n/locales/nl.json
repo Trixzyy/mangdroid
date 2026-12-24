@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Tabbladen naar links scrollen",
+		"scrollTabsForward": "Tabbladen naar rechts scrollen",
 		"actionNeedsPermission": "{{action}}: je hebt de machtiging {{permission}} in deze server nodig.",
 		"youNeedPermission": "Je hebt de machtiging {{permission}} in deze server nodig om dit te gebruiken.",
 		"preview": "Voorbeeld",
@@ -324,6 +326,7 @@
 		"reminder": "de herinnering ‘{{text}}’",
 		"profile": "je profiel",
 		"access": "de toegang van {{name}} tot het dashboard",
+		"block": "de blokkering van {{name}}",
 		"logsNow": "de logs van de huidige run",
 		"logsPast": "de logs van de run van {{time}}",
 		"transcript": "het transcript van ticket {{id}}"
@@ -3039,7 +3042,7 @@
 		"created": "Gemaakt",
 		"owner": "Eigenaar",
 		"members": "Leden",
-		"membersValue": "{{count, number}} ({{people, number}} mensen, {{bots, number}} bots)",
+		"membersValue": "{{count, number}} (mensen: {{people, number}}, bots: {{bots, number}})",
 		"channels": "Kanalen",
 		"channelsValue": "{{text, number}} tekst, {{voice, number}} spraak, {{categories, number}} categorieën",
 		"roles": "Rollen",
@@ -3231,6 +3234,8 @@
 		"taskOpen": "Niet klaar",
 		"copy": "De code kopiëren",
 		"copied": "Gekopieerd",
+		"codeExample": "Codevoorbeeld",
+		"table": "Tabel",
 		"alerts": {
 			"note": "Opmerking",
 			"tip": "Tip",
@@ -4110,8 +4115,7 @@
 		"previewBody": "Opgeslagen op {{time}}. Vink uit wat je wilt laten zoals het is.",
 		"nothing": "Er staat niets in dat deze server kan gebruiken.",
 		"same": "Hier al hetzelfde",
-		"changes_one": "{{count, number}} instelling over te nemen",
-		"changes_other": "{{count, number}} instellingen over te nemen",
+		"after": "Daarna: {{value}}",
 		"missingChannel": "Geen kanaal hier heet #{{name}}, dus dat deel blijft zoals het is.",
 		"missingRole": "Geen rol hier heet @{{name}}, dus dat deel blijft zoals het is.",
 		"missingChannelUnnamed": "Een kanaal dat erin staat heeft hier geen tegenhanger, dus dat deel blijft zoals het is.",
@@ -4133,9 +4137,6 @@
 		"summary_other": "{{count, number}} mensen kunnen een paar schermen van dit dashboard gebruiken.",
 		"addTitle": "Iemand toegang geven",
 		"addBody": "Die persoon moet in deze server zitten. Een scherm vervangt daar Server beheren; kicken, bannen en rollen geven vragen nog steeds hun eigen Discord-machtiging.",
-		"userId": "Hun gebruikers-ID",
-		"userIdHint": "Zet in Discord de ontwikkelaarsmodus aan, klik dan met rechts op de persoon en kies Gebruikers-ID kopiëren. Een vermelding werkt ook.",
-		"notAnId": "Dat is geen gebruikers-ID. Plak het getal van Gebruikers-ID kopiëren, of een vermelding.",
 		"give_one": "Toegang geven tot {{count, number}} scherm",
 		"give_other": "Toegang geven tot {{count, number}} schermen",
 		"refusedNotMember": "Die persoon zit niet in deze server.",

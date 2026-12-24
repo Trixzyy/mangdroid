@@ -26,7 +26,7 @@ tab is a worse tool than doing it in the channel, where you can see them.
 ## ✨ Features worth adding
 
 Added on 27 November 2026. Each one can be built from what the bot already has, works for a self-hoster with no account,
-key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 98: three of them
+key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 93: three of them
 are subcommands of commands that exist, so only tags would take a new name.
 
 Each still needs what every feature here has: a declaration in `shared/src/botFeatures.ts` so a host can switch it off,
@@ -232,7 +232,7 @@ would follow the shape the starboard and idea board already have, and drop a dep
 
 ### The dashboard's first load
 
-The first load was held to 200 kB gzipped and is past it: `vendor` alone is about 208 kB after the react-router 8 and
+The first load was held to 200 kB gzipped and is past it: `vendor` and `react` are about 209 kB after the react-router 8 and
 i18next 27 upgrades, the English dictionary about 60 kB, and two shared chunks another 50. Load the dictionary per
 screen rather than whole (the screens are lazy already), and measure what in `vendor` could move behind a lazy route,
 before anything more is added to it. `npm run build` prints each chunk's gzipped size.

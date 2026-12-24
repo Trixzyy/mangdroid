@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "タブを左にスクロール",
+		"scrollTabsForward": "タブを右にスクロール",
 		"actionNeedsPermission": "{{action}}：このサーバーで「{{permission}}」の権限が必要です。",
 		"youNeedPermission": "これを使うには、このサーバーで「{{permission}}」の権限が必要です。",
 		"preview": "プレビュー",
@@ -318,6 +320,7 @@
 		"reminder": "リマインダー「{{text}}」",
 		"profile": "あなたのプロフィール",
 		"access": "{{name}} のダッシュボードへのアクセス",
+		"block": "{{name}} のブロック",
 		"logsNow": "現在の実行のログ",
 		"logsPast": "{{time}} に起動した実行のログ",
 		"transcript": "チケット {{id}} のトランスクリプト"
@@ -3150,6 +3153,8 @@
 		"taskOpen": "未完了",
 		"copy": "コードをコピー",
 		"copied": "コピーしました",
+		"codeExample": "コード例",
+		"table": "表",
 		"alerts": {
 			"note": "注記",
 			"tip": "ヒント",
@@ -4005,7 +4010,7 @@
 		"previewBody": "{{time}} に保存。そのままにしたい項目はチェックを外してください。",
 		"nothing": "このサーバーで使えるものは含まれていません。",
 		"same": "ここではすでに同じです",
-		"changes_other": "取り込む設定 {{count, number}} 件",
+		"after": "適用後: {{value}}",
 		"missingChannel": "ここには #{{name}} というチャンネルがないため、その部分はそのままです。",
 		"missingRole": "ここには @{{name}} というロールがないため、その部分はそのままです。",
 		"missingChannelUnnamed": "指定されたチャンネルに該当するものがここにないため、その部分はそのままです。",
@@ -4025,9 +4030,6 @@
 		"summary_other": "{{count, number}} 人がこのダッシュボードの一部の画面を使えます。",
 		"addTitle": "アクセスを与える",
 		"addBody": "相手はこのサーバーにいる必要があります。画面はそこで「サーバー管理」の代わりになりますが、キック、BAN、ロールの付与には引き続き Discord の権限が必要です。",
-		"userId": "ユーザー ID",
-		"userIdHint": "Discord で開発者モードをオンにし、相手を右クリックして「ユーザー ID をコピー」を選びます。メンションでも構いません。",
-		"notAnId": "これはユーザー ID ではありません。「ユーザー ID をコピー」で得た数字か、メンションを貼り付けてください。",
 		"give_other": "{{count, number}} 個の画面へのアクセスを与える",
 		"refusedNotMember": "その人はこのサーバーにいません。",
 		"refusedBot": "ボットはダッシュボードにサインインできません。",

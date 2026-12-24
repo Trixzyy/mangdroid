@@ -11,7 +11,7 @@
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
 
 <p align="center">
-<strong>92 commands and 160 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
+<strong>93 commands and over 160 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
 and games — plus a web dashboard. Every command works as <code>/ban</code> <strong>and</strong> as
 <code>t?ban</code>, because underneath it is one command, not two copies. Self-hosted, MIT-licensed, and one
 <code>docker compose</code> command from running.
@@ -456,7 +456,7 @@ t?ban @someone spamming
 The default prefix is `t?`, it matches in any case (so a phone's `T?help` works), and prefix commands are **on by
 default**. Server admins open `/prefix` to change it or to turn prefix commands off.
 
-There are **107 prefix aliases** — `t?bal`, `t?lb`, `t?np`, `t?gamble` and the rest — listed beside each command
+There are **126 prefix aliases** — `t?bal`, `t?lb`, `t?np`, `t?8ball` and the rest — listed beside each command
 in [`docs/commands.md`](docs/commands.md).
 
 A command that answers privately on a slash command cannot do that in a channel, since an ordinary message

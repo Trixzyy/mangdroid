@@ -9,6 +9,7 @@ import { commandEntries, fillPlaceholders, linkEntries, loadArticles } from "@li
 import { findLeak, secretsOf } from "@lib/support/supportGuard.util";
 import { createClaudePicker } from "@lib/support/supportModel.util";
 import {
+	BOT_FEATURES,
 	isConfident,
 	isRelated,
 	partIsOff,
@@ -74,6 +75,8 @@ export class SupportDesk {
 	readonly #now: () => number;
 	/** Keyed by the question, holding only which article was chosen and how; nothing here names who asked. */
 	readonly #cache = new Map<string, { at: number; id: string | null; by: ChosenBy }>();
+	/** The last catalogue built, since checking every entry for secrets again held up each guide page and sitemap. */
+	#catalogue: { key: string; entries: readonly SupportCatalogueEntry[] } | null = null;
 
 	constructor(options: DeskOptions) {
 		this.#entries = new Map(options.entries.map((entry) => [entry.id, entry]));
@@ -124,7 +127,13 @@ export class SupportDesk {
 	}
 
 	/** Everything but the bodies, which is what the dashboard's typeahead searches in the browser. */
-	catalogue(context: SupportContext): SupportCatalogueEntry[] {
+	catalogue(context: SupportContext): readonly SupportCatalogueEntry[] {
+		const key = JSON.stringify([context.bot, context.prefix, context.repository]);
+		if (this.#catalogue?.key !== key) this.#catalogue = { key, entries: this.#buildCatalogue(context) };
+		return this.#catalogue.entries;
+	}
+
+	#buildCatalogue(context: SupportContext): SupportCatalogueEntry[] {
 		return [...this.#entries.values()].flatMap((entry) => {
 			const [link] = this.#link(entry, context);
 			if (link === undefined) return [];
@@ -225,8 +234,20 @@ export class SupportDesk {
 /** Every entry the desk may answer with, minus any that could leak before a single question is asked. */
 function buildEntries(client: TestifyClient, secrets: readonly string[]): SupportEntry[] {
 	const off = client.featuresOff;
+	// A command shared by several features goes only when each of its subcommands is off, so it has no single owner.
+	const commandOff = (name: string): boolean =>
+		!client.commands.has(name) &&
+		[...off].some((feature) => BOT_FEATURES[feature].commands.some((part) => part.split(" ")[0] === name));
+	const articlesOff = new Set<string>();
 	const articles = loadArticles().flatMap((result) => {
-		if (result.ok) return partIsOff(off, "articles", result.article.entry.id) ? [] : [result.article];
+		if (result.ok) {
+			const { entry, commands } = result.article;
+			if (!partIsOff(off, "articles", entry.id) && !(commands.length > 0 && commands.every(commandOff))) {
+				return [result.article];
+			}
+			articlesOff.add(entry.id);
+			return [];
+		}
 
 		client.logger.warn(
 			{ file: result.file, reason: result.reason },
@@ -238,9 +259,7 @@ function buildEntries(client: TestifyClient, secrets: readonly string[]): Suppor
 	const { entries, problems } = linkEntries(articles, commandEntries(client.commands.values()));
 	// A link to a switched-off feature's article or command is left out without a warning, because it is meant.
 	const switchedOff = (target: string): boolean =>
-		target.startsWith("command-")
-			? partIsOff(off, "commands", target.slice("command-".length))
-			: partIsOff(off, "articles", target);
+		target.startsWith("command-") ? commandOff(target.slice("command-".length)) : articlesOff.has(target);
 	for (const problem of problems.filter((candidate) => !switchedOff(candidate.missing))) {
 		client.logger.warn(
 			problem,
