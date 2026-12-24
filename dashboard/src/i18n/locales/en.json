@@ -2581,7 +2581,7 @@
 		"storedP1": "Each feature a server turns on keeps its own records, tied to that server:",
 		"storedL1": "Settings: the prefix, which features and commands are on, the channels and roles they use, and the text of welcome, sticky, ticket panel and role menu messages.",
 		"storedL2": "Levels: your XP, your level and when you last earned XP.",
-		"storedL3": "Economy: your balances, items, houses, businesses and pets, and when you last claimed each timed reward.",
+		"storedL3": "Economy: your balances, items, houses, businesses and pets, and when you last claimed each timed reward. If you close an account, the bot remembers that you did and which achievements and quests it paid you for, so nothing is paid twice.",
 		"storedL4": "Moderation: warnings with their reasons and who gave them, and temporary bans until they expire.",
 		"storedL5": "Tickets, giveaways, lotteries and verification: who opened, joined or claimed a ticket, each giveaway’s host and winners, lottery entries and winners, and who has verified.",
 		"storedL6": "Counting: who counted last, so that nobody counts twice in a row.",

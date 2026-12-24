@@ -22,6 +22,7 @@ export * from "./models/dashboardAccess.schema";
 export * from "./models/dashboardAudit.schema";
 export * from "./models/dashboardSession.schema";
 export * from "./models/economy.schema";
+export * from "./models/economyClosure.schema";
 export * from "./models/githubTraffic.schema";
 export * from "./models/giveaway.schema";
 export * from "./models/goodbye.schema";

@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { type EmbedBuilder } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { toError } from "@core/errors";
 import { withGuildTheme } from "@core/theme";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
@@ -71,14 +72,22 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 
 		const tickets = lottery.entries.flatMap((entry) => Array.from({ length: entry.tickets }, () => entry));
 		const winners = tickets.length === 0 ? [] : pickWinners(lottery, tickets);
-		for (const winner of winners) await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount);
 
+		// The pot and the drawn tickets go first, so a payout that fails part-way cannot leave them to be paid again.
 		await recordDraw(lottery, {
 			drawTime: new Date(),
 			totalPrizePool: lottery.prizePool,
 			totalTickets: tickets.length,
 			winners,
 		});
+		for (const winner of winners) {
+			await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount).catch((error: unknown) => {
+				client.logger.error(
+					{ err: toError(error), guildId: lottery.guildId, ...winner },
+					"[LOTTERY] Could not pay a winner. Hand the prize over with /give currency.",
+				);
+			});
+		}
 
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
 		if (channel?.isTextBased() && channel.isSendable()) {

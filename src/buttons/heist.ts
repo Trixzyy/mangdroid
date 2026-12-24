@@ -2,6 +2,7 @@ import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
+import { findHeist } from "@database/repositories/heistRepository";
 import { callOffHeist, joinAnswer, joinHeist, playHeist, redrawHeist, HEIST_ID } from "@lib/economy";
 
 export default defineButton({
@@ -13,14 +14,19 @@ export default defineButton({
 		// Answered at once, so a crowd pressing together never waits on each other's database reads.
 		await interaction.deferUpdate();
 
-		const [guildId, leaderId] = context.args;
-		if (guildId === undefined) throw new UserFacingError("That heist has already finished.");
+		// The server is the one pressed in; the one in the custom ID only has to agree with it.
+		const { guildId } = interaction;
+		if (guildId === null || context.args[0] !== guildId) {
+			throw new UserFacingError("That heist has already finished.");
+		}
 
 		const refused = await checkOpenControl(context.client, { userId: interaction.user.id, guildId }, "heist");
 		if (refused !== null) throw new UserFacingError(refusalText(refused));
 
 		if (context.action === "start" || context.action === "calloff") {
-			if (leaderId !== interaction.user.id) {
+			const heist = await findHeist(guildId);
+			if (heist === null) throw new UserFacingError("That heist has already finished.");
+			if (heist.leaderId !== interaction.user.id) {
 				throw new UserFacingError("Only the person who started the heist can do that.");
 			}
 

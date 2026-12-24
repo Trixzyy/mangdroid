@@ -88,7 +88,7 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 			"transfer",
 			"work",
 		],
-		buttons: ["balance", "board", "bounty", "gather", "heist", "inv", "money", "quests", "shop", "tuning"],
+		buttons: ["balance", "board", "bounty", "closeacct", "gather", "heist", "inv", "money", "quests", "shop", "tuning"],
 		jobs: ["passive-income", "heists", "bounty-raids"],
 		routes: [guild("shop-roles"), guild("members/:userId/money")],
 		screens: [guild("economy")],

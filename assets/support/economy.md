@@ -19,3 +19,6 @@ Each server has its own economy, counted in **mesos**, so mesos earned in one se
 `/economy-info cooldowns` shows when each way of earning is ready again, and `/economy-info account` shows everything about an account.
 
 > **Tip:** Keep savings in the bank. Robbers can only take what is in your wallet.
+
+### Closing your account
+`/economy delete` shows what you would lose and asks before it closes anything. The account has to be a day old, with nothing cooling down. If you open one again it starts empty, because the starting mesos are only paid once.
