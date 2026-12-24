@@ -72,7 +72,8 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 	const channels = useChannels(guildId);
 	const update = useUpdateCaseSettings(guildId);
 
-	if (settings.isError) return <ErrorState as="h2" error={settings.error} onRetry={() => void settings.refetch()} />;
+	if (settings.isLoadingError)
+		return <ErrorState as="h2" error={settings.error} onRetry={() => void settings.refetch()} />;
 	if (settings.isPending) return <Skeleton className="h-36 w-full" />;
 
 	return (

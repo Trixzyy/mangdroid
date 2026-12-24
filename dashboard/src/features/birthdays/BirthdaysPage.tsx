@@ -40,7 +40,7 @@ export function BirthdaysPage(): React.JSX.Element {
 	const [draft = "", setDraft] = useDraft(config.data?.message);
 
 	if (config.isPending) return <Skeleton className="h-96 w-full" />;
-	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
 
 	const birthdays = config.data;
 	const needsChannel = birthdays.channelId === null;

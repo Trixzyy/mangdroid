@@ -76,7 +76,7 @@ export function ApplyPage(): React.JSX.Element {
 			</>
 		);
 	}
-	if (form.isError) {
+	if (form.isLoadingError) {
 		return (
 			<>
 				<PageHeader title={t("applications.applyTitle")} />

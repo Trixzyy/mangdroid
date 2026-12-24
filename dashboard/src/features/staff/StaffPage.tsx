@@ -47,7 +47,7 @@ export function StaffPage(): React.JSX.Element {
 
 	usePageTitle(t("staff.title"), overview.data?.name);
 
-	if (staff.isError) return <ErrorState error={staff.error} onRetry={() => void staff.refetch()} />;
+	if (staff.isLoadingError) return <ErrorState error={staff.error} onRetry={() => void staff.refetch()} />;
 	if (staff.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = staff.data;

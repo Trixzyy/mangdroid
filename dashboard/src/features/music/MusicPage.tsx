@@ -31,7 +31,7 @@ export function MusicPage(): React.JSX.Element {
 
 	usePageTitle(t("music.title"), overview.data?.name);
 
-	if (music.isError) return <ErrorState error={music.error} onRetry={() => void music.refetch()} />;
+	if (music.isLoadingError) return <ErrorState error={music.error} onRetry={() => void music.refetch()} />;
 	if (music.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = music.data;

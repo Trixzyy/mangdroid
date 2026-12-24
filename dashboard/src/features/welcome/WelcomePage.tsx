@@ -46,7 +46,7 @@ export function WelcomePage(): React.JSX.Element {
 	}, [config.data?.message]);
 
 	if (config.isPending) return <Skeleton className="h-96 w-full" />;
-	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
 
 	const welcome = config.data;
 	// The stored record requires a channel, so the API refuses every write except "off" until there is one.

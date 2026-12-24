@@ -43,9 +43,9 @@ export function RoleMenusPage(): React.JSX.Element {
 
 	usePageTitle(t("roleMenus.title"), overview.data?.name);
 
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 	// Without the server's roles every menu would read as offering deleted ones.
-	if (roles.isError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
+	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 	if (list.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const keyOf = (menuId: string): string => `role-menu:${guildId}:${menuId}`;

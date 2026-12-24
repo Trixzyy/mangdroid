@@ -59,7 +59,7 @@ export function IdeasPage(): React.JSX.Element {
 
 	usePageTitle(t("ideas.title"), overview.data?.name);
 
-	if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+	if (settings.isLoadingError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
 	if (settings.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const busy = decide.isPending || remove.isPending;

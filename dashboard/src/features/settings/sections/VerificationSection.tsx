@@ -7,6 +7,7 @@ import {
 } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Field,
@@ -45,7 +46,8 @@ export function VerificationSection({
 	const value = config.data;
 	const blocked = value === undefined ? null : verificationBlocked(value);
 	const dirty = value !== undefined && draft.trim() !== value.message;
-	const unsaved = dirty && draft.trim() !== "" ? { message: sanitiseInput(draft) } : {};
+	const markup = markupWarning(draft);
+	const unsaved = dirty && markup === null && draft.trim() !== "" ? { message: sanitiseInput(draft) } : {};
 
 	return (
 		<Section
@@ -54,7 +56,7 @@ export function VerificationSection({
 			saving={savingStateOf(save.isPending, save.isSuccess && !dirty)}
 			failure={save.error}
 		>
-			{config.isError ? (
+			{config.isLoadingError ? (
 				<ErrorState as="h2" error={config.error} onRetry={() => void config.refetch()} />
 			) : value === undefined ? (
 				<p className="text-muted-foreground text-sm">{t("settings.verifyReading")}</p>
@@ -115,6 +117,7 @@ export function VerificationSection({
 						</select>
 					</Field>
 
+					<LeaveGuard when={dirty && markup !== null} />
 					<Field label={t("settings.verifyPanel")} htmlFor="verify-message">
 						<textarea
 							id="verify-message"
@@ -131,7 +134,7 @@ export function VerificationSection({
 						/>
 					</Field>
 
-					{markupWarning(draft) !== null && <Warning>{markupWarning(draft)}</Warning>}
+					{markup !== null && <Warning>{markup}</Warning>}
 
 					{value.roleTooHigh && <Warning>{t("settings.roleTooHigh")}</Warning>}
 
@@ -140,7 +143,7 @@ export function VerificationSection({
 					{blocked === null && (
 						<RowActions>
 							<Button
-								disabled={save.isPending}
+								disabled={markup !== null || save.isPending}
 								onMouseDown={holdsFocus}
 								onClick={() => {
 									save.mutate({ ...unsaved, publish: true });
