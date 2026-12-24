@@ -37,8 +37,10 @@ return card({
 ## Records: labels above values
 
 What staff look up again and again (warnings, cases, kicks, bans, timeouts, ticket settings) is an embed with fields, because
-a label above its value is quicker to scan than a sentence. `recordFields()` in `src/lib/moderation/` keeps the order: who and
-by whom, the reason quoted, what came of it. A value too long for a column takes the whole width by itself. No field that
+a label above its value is quicker to scan than a sentence. `recordFields()` in `src/lib/moderation/` keeps the order: the
+member on a line of their own (`memberField()`), a row of short facts such as the moderator, the reason quoted, what came of it.
+A value too long for the row moves below the reason by itself. What a person wrote is always quoted, so it never reads as
+the bot's own words. No field that
 only repeats another, and no more than three across.
 
 ## Card or embed

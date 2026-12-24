@@ -18,7 +18,7 @@ import {
 	auditReason,
 	dmEmbed,
 	dmOutcomeText,
-	personText,
+	memberField,
 	recordFields,
 	sendNotice,
 } from "@lib/moderation/moderationActions.util";
@@ -170,15 +170,17 @@ export function warnedEmbed(target: User, reason: string, { entry, outcome, dm }
 		category: "moderation",
 		icon: "warning",
 		title: "Member warned",
-		fields: recordFields(
-			[
-				{ name: "Member", value: personText(target.id, target.username) },
-				{ name: "Warnings", value: String(outcome.count) },
-				{ name: "Told by DM", value: dm === null ? "No" : dmOutcomeText(dm) },
-			],
-			reason,
-			[{ name: "What happens", value: consequenceLine(outcome) }],
-		),
+		fields: [
+			memberField(target.id, target.username),
+			...recordFields(
+				[
+					{ name: "Warnings", value: String(outcome.count) },
+					{ name: "Told by DM", value: dm === null ? "No" : dmOutcomeText(dm) },
+				],
+				reason,
+				[{ name: "What happens", value: consequenceLine(outcome) }],
+			),
+		],
 		footer: `Warning ${entry.warnId}`,
 	});
 }
@@ -219,6 +221,7 @@ export async function issueWarning(options: {
 						moderator: { username: moderator.tag },
 						reason,
 						extra: [
+							{ name: "Warning ID", value: `\`${entry.warnId}\`` },
 							{
 								name:
 									ladder.expireAfterDays === null
@@ -229,7 +232,6 @@ export async function issueWarning(options: {
 							...(step === null || step.action === "warn" ? [] : [{ name: "Consequence", value: stepLabel(step) }]),
 							...(step?.action === "ban" ? await appealFields(guild) : []),
 						],
-						footer: `Warning ${entry.warnId}`,
 					}),
 				);
 

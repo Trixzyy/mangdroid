@@ -53,7 +53,7 @@ export default defineCommand({
 							: [
 									{
 										name: "Messages deleted",
-										value: `the last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
+										value: `The last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
 									},
 								]),
 						{ name: "Told by DM", value: dmOutcomeText(dm) },

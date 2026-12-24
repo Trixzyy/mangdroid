@@ -23,7 +23,8 @@ user:` shows somebody else.
   you asked for under it, room to breathe, then a row for each fact led by its icon. Titles are the same size everywhere,
   and a title without an icon of its own shows its command group's.
 - **Staff records read the same way each time.** Warnings, cases, kicks, bans and timeouts show who, by whom, the reason
-  quoted and what came of it, always in that order, with the ID in small print at the bottom.
+  quoted and what came of it, always in that order, with the ID in small print at the bottom. A member's own warning
+  message shows the warning ID beside how many they have.
 - **`/server-info`, `/role-info` and `/permissions` are easier to look things up in.** Server information keeps everything it
   had, in groups. Permissions are sorted into running the server, moderating, voice and chatting, each with what is allowed
   and what is not, and named as in Discord's own settings.

@@ -374,8 +374,8 @@ Versions: the **tile** is the coloured square, the **coloured glyph** (`_g`) the
 | `src/lib/moderation/auditPanel.util.ts:175` | check | tile | message text |
 | `src/lib/moderation/auditPanel.util.ts:184` | image | coloured glyph | button (Secondary) |
 | `src/lib/moderation/caseActions.util.ts:72` | shield | tile | heading |
-| `src/lib/moderation/moderationActions.util.ts:129` | (chosen at run time) | tile | heading |
-| `src/lib/moderation/moderationActions.util.ts:180` | (chosen at run time) | tile | heading |
+| `src/lib/moderation/moderationActions.util.ts:134` | (chosen at run time) | tile | heading |
+| `src/lib/moderation/moderationActions.util.ts:186` | (chosen at run time) | tile | heading |
 | `src/lib/moderation/warnActions.util.ts:171` | warning | tile | heading |
 | `src/lib/moderation/warnLadderPanel.util.ts:16` | warning | tile | message text |
 | `src/lib/moderation/warnLadderPanel.util.ts:69` | plus | coloured glyph | button (Secondary) |

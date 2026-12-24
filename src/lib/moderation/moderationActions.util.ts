@@ -99,15 +99,20 @@ interface Detail {
 /** Longer than this and a value wraps to pieces in a column, so it takes the whole width. */
 const COLUMN_FITS = 40;
 
-/** The one order a staff record keeps: who, then the reason quoted, then what came of it. Labels sit above their values, so staff find each in the same place. */
-export function recordFields(who: readonly Detail[], reason: string, outcome: readonly Detail[] = []): APIEmbedField[] {
-	const columns = (details: readonly Detail[]): APIEmbedField[] =>
-		details.map((detail) => ({ ...detail, inline: detail.value.length <= COLUMN_FITS }));
+/** The one order a staff record keeps: a row of short facts, the reason quoted, then what came of it. A fact too long for the row moves below the reason. */
+export function recordFields(row: readonly Detail[], reason: string, outcome: readonly Detail[] = []): APIEmbedField[] {
+	const fits = ({ value }: Detail): boolean => value.length <= COLUMN_FITS;
+	const below = [...row.filter((detail) => !fits(detail)), ...outcome];
 	return [
-		...who.map((detail) => ({ ...detail, inline: true })),
+		...row.filter(fits).map((detail) => ({ ...detail, inline: true })),
 		{ name: "Reason", value: blockquote(reason) },
-		...columns(outcome),
+		...below.map((detail) => ({ ...detail, inline: fits(detail) })),
 	];
+}
+
+/** Who a staff record is about, on a line of its own above the rest; their ID goes in the footer. */
+export function memberField(id: string, username: string): APIEmbedField {
+	return { name: "Member", value: `<@${id}> · ${escapeMarkdown(username)}` };
 }
 
 /** Somebody as a mention with the name beneath it, which still reads once they have left. */
@@ -128,14 +133,16 @@ export function actionEmbed(options: {
 		category: "moderation",
 		icon: options.icon,
 		title: options.action,
-		fields: recordFields(
-			[
-				{ name: "Member", value: personText(options.target.id, options.target.username) },
-				{ name: "Moderator", value: personText(options.moderator.id, options.moderator.username) },
-			],
-			options.reason,
-			options.extra,
-		),
+		fields: [
+			memberField(options.target.id, options.target.username),
+			...recordFields(
+				[
+					{ name: "Moderator", value: personText(options.moderator.id, options.moderator.username) },
+					...(options.extra ?? []),
+				],
+				options.reason,
+			),
+		],
 		thumbnail: options.target.displayAvatarURL(),
 		footer: `Member ID ${options.target.id}`,
 	});
@@ -172,7 +179,6 @@ export function dmEmbed(
 		moderator: Pick<User, "username">;
 		reason: string;
 		extra?: Detail[];
-		footer?: string;
 	},
 ): EmbedBuilder {
 	return embed({
@@ -187,6 +193,6 @@ export function dmEmbed(
 			options.reason,
 			options.extra,
 		),
-		footer: options.footer ?? options.guild.name,
+		footer: options.guild.name,
 	});
 }

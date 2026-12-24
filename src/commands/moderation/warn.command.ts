@@ -7,7 +7,7 @@ import { blockquote, discordTime, escapeMarkdown, mentionOf, truncate } from "@l
 import {
 	assertModeratable,
 	issueWarning,
-	personText,
+	memberField,
 	recordFields,
 	readWarnLadder,
 	warnLadderPanel,
@@ -142,9 +142,9 @@ export default defineCommand({
 							icon: "warning",
 							title: `Warning for ${escapeMarkdown(target.username)}`,
 							fields: [
+								memberField(target.id, target.username),
 								...recordFields(
 									[
-										{ name: "Member", value: personText(target.id, target.username) },
 										{ name: "Moderator", value: mentionOf(warning.executorId) },
 										{ name: "Given", value: discordTime(warning.timestamp, "f") },
 									],
