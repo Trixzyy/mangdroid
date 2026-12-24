@@ -69,6 +69,10 @@ describe("endedEarly", () => {
 	it("takes a track with no length at its word", () => {
 		expect([null, 0, -1].filter((expected) => endedEarly(1_000, expected))).toEqual([]);
 	});
+
+	it("judges a track broken when none of it played, whatever its length", () => {
+		expect([null, 1_000, 180_000].filter((expected) => !endedEarly(0, expected))).toEqual([]);
+	});
 });
 
 describe("decideOnIdle", () => {
@@ -89,6 +93,23 @@ describe("decideOnIdle", () => {
 	/** Skipping is deliberate, so a half-played track must not be read as a broken one and replayed. */
 	it("does not retry when somebody pressed skip", () => {
 		expect(decideOnIdle({ ...base, playedMs: 5_000, skipped: true })).toEqual({ action: "play", index: 1 });
+	});
+
+	/** Skip under a track loop said "Skipped" and then started the same song again. */
+	it("leaves a looped track that was skipped or given up on, and repeats one that finished", () => {
+		const looped = { ...base, state: queueOf(["a", "b"], 0, "track") };
+
+		expect([
+			decideOnIdle({ ...looped, playedMs: 5_000, skipped: true }),
+			decideOnIdle({ ...looped, playedMs: 0, attempts: MAX_TRACK_ATTEMPTS }),
+			decideOnIdle({ ...looped, state: queueOf(["a"], 0, "track"), playedMs: 5_000, skipped: true }),
+			decideOnIdle({ ...looped, playedMs: 180_000 }),
+		]).toEqual([
+			{ action: "play", index: 1 },
+			{ action: "play", index: 1 },
+			{ action: "stop", reason: "empty" },
+			{ action: "play", index: 0 },
+		]);
 	});
 
 	/** A live stream ends when it ends; retrying it for ever would pin the queue to a finished broadcast. */

@@ -1,18 +1,23 @@
-import { type Guild, type GuildMember, type VoiceBasedChannel } from "discord.js";
+import { type Guild, type GuildMember, PermissionFlagsBits, type VoiceBasedChannel } from "discord.js";
+import { type BotLanguage } from "@config/languages";
 import { type TestifyClient } from "@core/client";
 import { type CommandInput } from "@core/command";
-import { UserFacingError, toError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
+import { permissionList, say } from "@core/language";
+import { saveMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
 import { reply } from "@lib/discord/reply.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { type MusicBinaries, type ProblemKind, type Query, type Track } from "@lib/music/music.types";
 import { findBinaries } from "@lib/music/musicBinaries.util";
 import { aboutTheTrack } from "@lib/music/musicProblem.util";
 import { isPlaylistUrl, resolveQuery } from "@lib/music/musicQuery.util";
 import { addTracks } from "@lib/music/musicQueue.util";
 import { findSession, type MusicSession, type SessionEvent, sessionFor } from "@lib/music/musicSession.util";
-import { MusicProblemError, resolveTracks } from "@lib/music/musicSource.util";
+import { readMusicSettings } from "@lib/music/musicSettings.util";
+import { MusicProblemError, PLAYLIST_LIMIT, resolveTracks } from "@lib/music/musicSource.util";
 import { allowsSource, fallsBackToSoundCloud, readMusicSources, withinSources } from "@lib/music/musicSources.util";
-import { type MusicSourceChoice } from "@testify/shared";
+import { MUSIC_LIMITS, type MusicPatch, type MusicSettings, type MusicSourceChoice } from "@testify/shared";
 
 /** What `/play`, the `/music` subcommands and the panel buttons all need, written once. */
 
@@ -43,6 +48,34 @@ export function sameChannelAs(session: MusicSession, member: GuildMember): void 
 	}
 }
 
+/** Refuses a request that would pull the player out of the channel it is playing to; an idle player may move. */
+function refuseOtherChannel(session: MusicSession, channel: VoiceBasedChannel): void {
+	if ((session.active || session.joining) && session.channelId !== null && session.channelId !== channel.id) {
+		throw new UserFacingError("I am already playing in another voice channel. Join that one to add to the queue.");
+	}
+}
+
+/** Refuses a channel Discord would not let the bot into, which otherwise is only silence until the wait runs out. */
+function requireJoinable(channel: VoiceBasedChannel, language: BotLanguage): void {
+	const me = channel.guild.members.me;
+	if (me === null) return;
+
+	const held = channel.permissionsFor(me);
+	const missing = held.missing([
+		PermissionFlagsBits.ViewChannel,
+		PermissionFlagsBits.Connect,
+		PermissionFlagsBits.Speak,
+	]);
+	if (missing.length > 0) {
+		throw new UserFacingError(
+			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),
+		);
+	}
+	if (channel.full && me.voice.channelId !== channel.id && !held.has(PermissionFlagsBits.MoveMembers)) {
+		throw new UserFacingError("That voice channel is full. Make room for me, or join another one.");
+	}
+}
+
 /** What somebody typed as a song, refused before anything slow happens so the refusal can be the first reply. */
 export function requestedQuery(raw: string): Query {
 	const query = resolveQuery(raw);
@@ -62,6 +95,8 @@ interface TrackRequest {
 	channel: VoiceBasedChannel;
 	query: Query;
 	requestedBy: string;
+	/** The reader's, for naming a permission the bot lacks. */
+	language: BotLanguage;
 	next: boolean;
 }
 
@@ -131,14 +166,19 @@ async function findTracks(
 export async function queueRequest(request: TrackRequest): Promise<{ session: MusicSession; note: string }> {
 	const sources = await readMusicSources();
 	const query = withinSources(request.query, sources);
-	const session = openSession(request.guild, request.client);
+	const playing = findSession(request.guild.id);
+	if (playing !== null) refuseOtherChannel(playing, request.channel);
+	requireJoinable(request.channel, request.language);
 	const { found, fellBack } = await findTracks(request, query, sources);
 
 	if (found.length === 0) throw new UserFacingError("Nothing turned up for that.");
 
 	const tracks = query.kind === "search" ? found.slice(0, 1) : found;
 
+	// Opened once there is something to play, so a search that finds nothing leaves no session behind.
+	const session = openSession(request.guild, request.client);
 	// Joined first, so whether the player is idle is read in the same turn as the track that starts it.
+	refuseOtherChannel(session, request.channel);
 	await session.connect(request.channel);
 	const added = addTracks(session.queue, tracks, { next: request.next, idle: !session.active });
 
@@ -146,15 +186,23 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 
 	if (added.start !== null) await session.play(added.start);
 
-	const title = tracks[0]?.title ?? "a track";
-	const note =
-		tracks.length > 1
-			? `Added **${String(tracks.length)}** tracks.`
-			: added.start === null
-				? `Added **${title}** to the queue.`
-				: `Playing **${title}**.`;
+	const asked = requestNote(tracks, added.start !== null);
+	const note = fellBack ? `${asked} YouTube would not answer, so it came from SoundCloud.` : asked;
 
-	return { session, note: fellBack ? `${note} YouTube would not answer, so it came from SoundCloud.` : note };
+	// The track asked for never opened, and why is worth more than being told it is playing.
+	const skipped = added.start !== null && session.queue.index !== added.start ? session.notice() : undefined;
+	if (skipped === undefined) return { session, note };
+
+	return { session, note: tracks.length > 1 ? `${note} ${skipped}` : skipped };
+}
+
+function requestNote(tracks: Track[], starts: boolean): string {
+	const count = tracks.length;
+	if (count >= PLAYLIST_LIMIT) return `Added the first **${String(count)}** tracks, the most one playlist may add.`;
+	if (count > 1) return `Added **${String(count)}** tracks.`;
+
+	const title = escapeMarkdown(tracks[0]?.title ?? "a track");
+	return starts ? `Playing **${title}**.` : `Added **${title}** to the queue.`;
 }
 
 function openSession(guild: Guild, client: TestifyClient): MusicSession {
@@ -171,6 +219,43 @@ function countTrack(client: TestifyClient, guildId: string, event: SessionEvent)
 	} else if (event.kind === "failed") {
 		recordMusicProblem(client, LENS_EVENTS.musicSkipped, event.track.source, event.problem, guildId);
 	}
+}
+
+/** Tells the player whether anybody but bots is still in its channel, and ends one whose channel was deleted. */
+export function followListeners(guild: Guild): void {
+	const session = findSession(guild.id);
+	const listening = session?.channelId ?? null;
+	if (session === null || listening === null) return;
+
+	if (!guild.channels.cache.has(listening)) {
+		session.destroy();
+		return;
+	}
+
+	session.setListened(
+		// An uncached member counts as a person, so nobody is left in silence for want of a record.
+		guild.voiceStates.cache.some((state) => state.channelId === listening && state.member?.user.bot !== true),
+	);
+}
+
+/** Writes only what the patch carries, so a role change cannot silently flip the switch beside it. */
+export async function applyMusicSettings(
+	guildId: string,
+	patch: MusicPatch,
+	actorId: string | null,
+): Promise<MusicSettings> {
+	const current = await readMusicSettings(guildId);
+	const next: MusicSettings = {
+		enabled: patch.enabled ?? current.enabled,
+		djRoleIds: (patch.djRoleIds ?? current.djRoleIds).slice(0, MUSIC_LIMITS.maxDjRoles),
+		configured: true,
+	};
+
+	await saveMusicSettings(guildId, { enabled: next.enabled, djRoleIds: next.djRoleIds }, actorId);
+	// Every control is refused once it is off, so a player left running could not be stopped by anybody.
+	if (!next.enabled) findSession(guildId)?.destroy("The music system was switched off here.");
+
+	return next;
 }
 
 export function requireSession(guild: Guild): MusicSession {
