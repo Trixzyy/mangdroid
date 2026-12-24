@@ -4070,6 +4070,8 @@
 		"questRateHint": "Scales what daily quests and achievements pay.",
 		"startingWallet": "New accounts start with",
 		"startingWalletHint": "Applies to accounts opened from now on.",
+		"newAccountSend": "New accounts can send a day",
+		"newAccountSendHint": "With /transfer, in their first week. 0 turns the limit off.",
 		"walletRange": "Give a whole number from 0 to {{max}}.",
 		"robbing": "Members can rob each other",
 		"robbingHint": "Turned off, /rob is refused in this server.",

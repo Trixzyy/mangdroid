@@ -236,14 +236,14 @@ where somebody complains.
 
 What is left, in the order I would do it. Alber answered on 24 December 2026:
 
-| #   | What                                                        | Risk   | Effort | What happened                                                                            |
-| --- | ----------------------------------------------------------- | ------ | ------ | ---------------------------------------------------------------------------------------- |
-| 1   | Heists: joining while on cooldown                           | Low    | Small  | Stays. Alber made it so on purpose                                                       |
-| 2   | Second accounts and `/transfer`                             | Medium | Small  | Done: 5,000 mesos a day in an account's first week, and only to people in the server     |
-| 3   | `/impersonate` and `/say`                                   | Medium | Small  | Stay as they are, Alber's choice                                                         |
-| 4   | Lottery and treasure amounts a manager can set              | Low    | Small  | Done: Administrator above 50,000 for a starting pot and 5,000 for a drop                 |
-| 5   | A tool in the owner console to correct one member's balance | Low    | Medium | Open, and what I would build next                                                        |
-| 6   | Four database reads for each chat message                   | Low    | Small  | Done: the settings behind them are remembered, so an ordinary message only writes its XP |
+| #   | What                                                        | Risk   | Effort | What happened                                                                                                                       |
+| --- | ----------------------------------------------------------- | ------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Heists: joining while on cooldown                           | Low    | Small  | Stays. Alber made it so on purpose                                                                                                  |
+| 2   | Second accounts and `/transfer`                             | Medium | Small  | Done: a server setting, 100,000 mesos a day in an account's first week, and only to people in the server. Alber found 5,000 too low |
+| 3   | `/impersonate` and `/say`                                   | Medium | Small  | Stay as they are, Alber's choice                                                                                                    |
+| 4   | Lottery and treasure amounts a manager can set              | Low    | Small  | Done: Administrator above 50,000 for a starting pot and 5,000 for a drop                                                            |
+| 5   | A tool in the owner console to correct one member's balance | Low    | Medium | Open, and what I would build next                                                                                                   |
+| 6   | Four database reads for each chat message                   | Low    | Small  | Done: the settings behind them are remembered, so an ordinary message only writes its XP                                            |
 
 Decisions in phase 6:
 

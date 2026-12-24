@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { lookAtAccount, transfer } from "@database/repositories/economyRepository";
+import { getTuning } from "@database/repositories/tuningRepository";
 import { reply, successEmbed } from "@lib/discord";
 import { dailySend } from "@lib/economy";
 import { discordTime, formatMesos, resolveAmount } from "@lib/format";
@@ -34,7 +35,7 @@ export default defineCommand({
 
 		if (amount > account.wallet) throw new UserFacingError(strings.economy.insufficientWallet(amount - account.wallet));
 
-		const daily = dailySend(account);
+		const daily = dailySend(account, (await getTuning(guild.id)).newAccountSend);
 		if (daily !== null && amount > daily.left) {
 			const oldEnough = discordTime(account.createdAt.getTime() + ECONOMY.newAccountMs, "R");
 			throw new UserFacingError(

@@ -4070,6 +4070,8 @@
 		"questRateHint": "Schaalt wat dagelijkse opdrachten en prestaties opleveren.",
 		"startingWallet": "Nieuwe rekeningen beginnen met",
 		"startingWalletHint": "Geldt voor rekeningen die vanaf nu worden geopend.",
+		"newAccountSend": "Nieuwe rekeningen kunnen per dag versturen",
+		"newAccountSendHint": "Met /transfer, in de eerste week. 0 zet de limiet uit.",
 		"walletRange": "Geef een geheel getal van 0 tot {{max}}.",
 		"robbing": "Leden kunnen elkaar beroven",
 		"robbingHint": "Uitgezet wordt /rob op deze server geweigerd.",

@@ -45,7 +45,7 @@ Each topic starts in plain words, then answers what people ask, and ends with **
 
 **Do my mesos work in other servers?** No. Each server has its own economy, and you start fresh in each.
 
-**Can I give mesos to a friend?** Yes, with `/transfer`. It comes out of your wallet, and nothing is taken off it. In its first week, an account can send 5,000 mesos a day.
+**Can I give mesos to a friend?** Yes, with `/transfer`. It comes out of your wallet, and nothing is taken off it. In its first week, an account can send 100,000 mesos a day, unless your server changed that.
 
 **Is there gambling?** No. There are no casino games. The lottery is the nearest thing, and it only runs if your server sets it up.
 

@@ -58,7 +58,6 @@ export const ECONOMY = {
 	transferMin: 1,
 	/** An account this young may send only so much a day, so a second account is a poor way to feed a first one. */
 	newAccountMs: 7 * DAY_MS,
-	newAccountDailySend: 5_000,
 } as const;
 
 /** What a pet does for its owner, all scaled by how well it is looked after and the server's pet strength. */

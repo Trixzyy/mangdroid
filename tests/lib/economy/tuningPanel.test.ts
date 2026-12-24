@@ -29,4 +29,9 @@ describe("tuningPanel", () => {
 		expect(rendered).toContain("Scales /daily, /work and /beg.");
 		expect(textOf(tuningPanel(DEFAULT_TUNING, OWNER))).not.toContain("**Pay**");
 	});
+
+	it("says what a new account can send, and that 0 is no limit", () => {
+		expect(textOf(tuningPanel(DEFAULT_TUNING, OWNER))).toContain("100,000 mesos a day in their first week");
+		expect(textOf(tuningPanel({ ...DEFAULT_TUNING, newAccountSend: 0 }, OWNER))).toContain("No limit");
+	});
 });

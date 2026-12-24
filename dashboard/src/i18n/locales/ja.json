@@ -3965,6 +3965,8 @@
 		"questRateHint": "デイリークエストと実績の報酬を調整します。",
 		"startingWallet": "新しい口座の初期額",
 		"startingWalletHint": "今後開設される口座に適用されます。",
+		"newAccountSend": "新しい口座が1日に送れる額",
+		"newAccountSendHint": "最初の1週間の /transfer が対象です。0 にすると上限がなくなります。",
 		"walletRange": "0〜{{max}} の整数を入力してください。",
 		"robbing": "メンバー同士で強盗できる",
 		"robbingHint": "オフにすると、このサーバーでは /rob が使えません。",

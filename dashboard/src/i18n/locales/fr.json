@@ -4175,6 +4175,8 @@
 		"questRateHint": "Ajuste ce que rapportent les quêtes quotidiennes et les succès.",
 		"startingWallet": "Les nouveaux comptes commencent avec",
 		"startingWalletHint": "S’applique aux comptes ouverts à partir de maintenant.",
+		"newAccountSend": "Les nouveaux comptes peuvent envoyer par jour",
+		"newAccountSendHint": "Avec /transfer, pendant leur première semaine. 0 désactive la limite.",
 		"walletRange": "Indiquez un nombre entier de 0 à {{max}}.",
 		"robbing": "Les membres peuvent se voler entre eux",
 		"robbingHint": "Désactivé, /rob est refusé sur ce serveur.",

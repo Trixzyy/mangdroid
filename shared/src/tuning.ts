@@ -6,7 +6,7 @@ export const TUNING_RATES = [25, 50, 75, 100, 125, 150, 200, 300] as const;
 /** Seconds between two messages that each earn XP. */
 export const XP_COOLDOWN_SECONDS = [15, 30, 60, 120, 300] as const;
 
-export const TUNING_LIMITS = { maxStartingWallet: 100_000 } as const;
+export const TUNING_LIMITS = { maxStartingWallet: 100_000, maxNewAccountSend: 10_000_000 } as const;
 
 export type TuningRate = (typeof TUNING_RATES)[number];
 
@@ -31,6 +31,8 @@ export interface ServerTuning {
 	questRate: TuningRate;
 	/** Whether members can put bounties on each other and raid a target's bank; robbing must be on as well. */
 	bounties: boolean;
+	/** Mesos an account can send with `/transfer` a day in its first week; 0 is no limit. */
+	newAccountSend: number;
 }
 
 /** The bot's own numbers, which a server with no record plays by. */
@@ -46,6 +48,7 @@ export const DEFAULT_TUNING: ServerTuning = {
 	petStrength: 100,
 	questRate: 100,
 	bounties: true,
+	newAccountSend: 100_000,
 };
 
 const rate = z.union(TUNING_RATES.map((value) => z.literal(value)));
@@ -64,6 +67,7 @@ export const tuningPatch = z
 		petStrength: rate.optional(),
 		questRate: rate.optional(),
 		bounties: z.boolean().optional(),
+		newAccountSend: z.number().int().min(0).max(TUNING_LIMITS.maxNewAccountSend).optional(),
 	})
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
 
@@ -73,14 +77,12 @@ export type TuningPatch = z.infer<typeof tuningPatch>;
 export function tuningOf(stored: Partial<Record<keyof ServerTuning, unknown>> | null): ServerTuning {
 	const pick = <T extends number>(list: readonly T[], value: unknown, fallback: T): T =>
 		list.find((choice) => choice === value) ?? fallback;
-	const wallet = stored?.startingWallet;
+	const amount = (value: unknown, max: number, fallback: number): number =>
+		typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max ? value : fallback;
 
 	return {
 		payRate: pick(TUNING_RATES, stored?.payRate, DEFAULT_TUNING.payRate),
-		startingWallet:
-			typeof wallet === "number" && Number.isInteger(wallet) && wallet >= 0 && wallet <= TUNING_LIMITS.maxStartingWallet
-				? wallet
-				: DEFAULT_TUNING.startingWallet,
+		startingWallet: amount(stored?.startingWallet, TUNING_LIMITS.maxStartingWallet, DEFAULT_TUNING.startingWallet),
 		robbing: typeof stored?.robbing === "boolean" ? stored.robbing : DEFAULT_TUNING.robbing,
 		xpRate: pick(TUNING_RATES, stored?.xpRate, DEFAULT_TUNING.xpRate),
 		xpCooldownSeconds: pick(XP_COOLDOWN_SECONDS, stored?.xpCooldownSeconds, DEFAULT_TUNING.xpCooldownSeconds),
@@ -90,6 +92,7 @@ export function tuningOf(stored: Partial<Record<keyof ServerTuning, unknown>> | 
 		petStrength: pick(TUNING_RATES, stored?.petStrength, DEFAULT_TUNING.petStrength),
 		questRate: pick(TUNING_RATES, stored?.questRate, DEFAULT_TUNING.questRate),
 		bounties: typeof stored?.bounties === "boolean" ? stored.bounties : DEFAULT_TUNING.bounties,
+		newAccountSend: amount(stored?.newAccountSend, TUNING_LIMITS.maxNewAccountSend, DEFAULT_TUNING.newAccountSend),
 	};
 }
 

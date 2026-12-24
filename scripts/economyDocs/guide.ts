@@ -3,7 +3,7 @@ import { ECONOMY, ECONOMY_COOLDOWNS, type EconomyCooldownKey, HOUR_MS, PETS, QUE
 import { expectedValue, scoutExpectedCoins, TOOLS } from "@lib/economy/gathering.util";
 import { heistChance, shiftPay } from "@lib/economy/rewards.util";
 import { findJob, findShopItem, HOUSES } from "@lib/economy/shop.util";
-import { atPace, atRate, LOTTERY_LIMITS, TREASURE_LIMITS, TUNING_RATES } from "@testify/shared";
+import { atPace, atRate, DEFAULT_TUNING, LOTTERY_LIMITS, TREASURE_LIMITS, TUNING_RATES } from "@testify/shared";
 
 /** Page one of the guide: where to begin, every wait, the questions people ask most, and what an owner can change. */
 
@@ -77,7 +77,7 @@ function questions(): string {
 			["Do my mesos work in other servers?", "No. Each server has its own economy, and you start fresh in each."],
 			[
 				"Can I give mesos to a friend?",
-				`Yes, with \`/transfer\`. It comes out of your wallet, and nothing is taken off it. In its first week, an account can send ${n(ECONOMY.newAccountDailySend)} mesos a day.`,
+				`Yes, with \`/transfer\`. It comes out of your wallet, and nothing is taken off it. In its first week, an account can send ${n(DEFAULT_TUNING.newAccountSend)} mesos a day, unless your server changed that.`,
 			],
 			[
 				"Is there gambling?",

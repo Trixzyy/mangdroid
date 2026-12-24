@@ -29,6 +29,13 @@ describe("server tuning", () => {
 		});
 	});
 
+	it("keeps a new account's limit within its range, and 0 as no limit", () => {
+		const send = (newAccountSend: unknown) => tuningOf({ newAccountSend }).newAccountSend;
+		expect([send(0), send(250_000), send(-1), send(10_000_001), send("5")]).toEqual([
+			0, 250_000, 100_000, 100_000, 100_000,
+		]);
+	});
+
 	it("scales a cooldown by the pace rate", () => {
 		expect([atPace(3_600_000, 50), atPace(600_000, 200)]).toEqual([1_800_000, 1_200_000]);
 	});

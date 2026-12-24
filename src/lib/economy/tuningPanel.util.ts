@@ -56,6 +56,12 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 				action: { action: "wallet", label: "Change", style: ButtonStyle.Secondary },
 			},
 			{
+				label: "New accounts can send",
+				value:
+					tuning.newAccountSend === 0 ? "No limit" : `${formatMesos(tuning.newAccountSend)} a day in their first week`,
+				action: { action: "send", label: "Change", style: ButtonStyle.Secondary },
+			},
+			{
 				label: "Robbing",
 				value: tuning.robbing ? "On — members can `/rob` each other" : "Off",
 				action: {

@@ -80,35 +80,57 @@ export default defineButton({
 			return;
 		}
 
-		if (context.action === "wallet" && interaction.isButton()) {
-			const current = await getTuning(guild.id);
-			await interaction.showModal(
-				modalForm({
-					id: TUNING_PANEL_ID,
-					action: "wallet-save",
-					args: [ownerId],
-					title: "Starting wallet",
-					fields: [
-						{
-							id: "amount",
-							label: `Between 0 and ${formatNumber(TUNING_LIMITS.maxStartingWallet)}`,
-							value: String(current.startingWallet),
-							maxLength: 6,
-						},
-					],
-				}),
-			);
-			return;
-		}
+		const amounts = {
+			wallet: {
+				field: "startingWallet",
+				title: "Starting wallet",
+				hint: "",
+				max: TUNING_LIMITS.maxStartingWallet,
+				saved: (amount: number) => `New accounts start with ${formatMesos(amount)}.`,
+			},
+			send: {
+				field: "newAccountSend",
+				title: "New accounts can send a day",
+				hint: " (0 is no limit)",
+				max: TUNING_LIMITS.maxNewAccountSend,
+				saved: (amount: number) =>
+					amount === 0
+						? "New accounts can send as much as they like."
+						: `New accounts can send ${formatMesos(amount)} a day in their first week.`,
+			},
+		} as const;
 
-		if (context.action === "wallet-save" && interaction.isModalSubmit()) {
-			const amount = Number(interaction.fields.getTextInputValue("amount").replace(/[,\s]/g, ""));
-			if (!Number.isInteger(amount) || amount < 0 || amount > TUNING_LIMITS.maxStartingWallet) {
-				throw new UserFacingError(
-					`Give a whole number between 0 and ${formatNumber(TUNING_LIMITS.maxStartingWallet)}.`,
+		for (const [action, setting] of Object.entries(amounts)) {
+			if (context.action === action && interaction.isButton()) {
+				const current = await getTuning(guild.id);
+				await interaction.showModal(
+					modalForm({
+						id: TUNING_PANEL_ID,
+						action: `${action}-save`,
+						args: [ownerId],
+						title: setting.title,
+						fields: [
+							{
+								id: "amount",
+								label: `Between 0 and ${formatNumber(setting.max)}${setting.hint}`,
+								value: String(current[setting.field]),
+								maxLength: formatNumber(setting.max).length,
+							},
+						],
+					}),
 				);
+				return;
 			}
-			await update({ startingWallet: amount }, `New accounts start with ${formatMesos(amount)}.`);
+
+			if (context.action === `${action}-save` && interaction.isModalSubmit()) {
+				const typed = interaction.fields.getTextInputValue("amount").replace(/[,\s]/g, "");
+				const amount = Number(typed);
+				if (typed === "" || !Number.isInteger(amount) || amount < 0 || amount > setting.max) {
+					throw new UserFacingError(`Give a whole number between 0 and ${formatNumber(setting.max)}.`);
+				}
+				await update({ [setting.field]: amount }, setting.saved(amount));
+				return;
+			}
 		}
 	},
 });

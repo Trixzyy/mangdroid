@@ -34,7 +34,8 @@ user:` shows somebody else.
   first. Selling works the same way, and a job says which items it still needs by their names.
 - **Sturdier lotteries and heists.** One server's broken lottery channel no longer holds up everybody else's draw, pausing a
   lottery cannot bring a deleted one back, and a heist whose message could not be posted gives the stake back.
-- **A new account sends at most 5,000 mesos a day for its first week**, and `/transfer` only pays people in the server, so a
+- **A new account sends at most 100,000 mesos a day for its first week**, which `/economy settings` and the dashboard can change or
+  turn off, and `/transfer` only pays people in the server, so a
   second account is no way to feed a first one.
 - **Big prizes ask for Administrator.** A lottery's starting pot above 50,000 or treasure drops above 5,000 need it, as
   `/give` does. What is already set stays.

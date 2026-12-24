@@ -4070,6 +4070,8 @@
 		"questRateHint": "Skaliert, was tägliche Quests und Erfolge einbringen.",
 		"startingWallet": "Neue Konten starten mit",
 		"startingWalletHint": "Gilt für Konten, die ab jetzt eröffnet werden.",
+		"newAccountSend": "Neue Konten können pro Tag senden",
+		"newAccountSendHint": "Mit /transfer in der ersten Woche. 0 schaltet das Limit aus.",
 		"walletRange": "Gib eine ganze Zahl von 0 bis {{max}} an.",
 		"robbing": "Mitglieder können sich gegenseitig ausrauben",
 		"robbingHint": "Ausgeschaltet wird /rob auf diesem Server abgelehnt.",
