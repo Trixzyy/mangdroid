@@ -20,6 +20,7 @@ the same commit.
 | [adding-an-event.md](adding-an-event.md)   | adding a gateway event handler                                                |
 | [panels.md](panels.md)                     | building a panel with buttons: custom IDs, state, `ownerOnly`                 |
 | [components-v2.md](components-v2.md)       | building a Components V2 message, or anything that names a member or a role   |
+| [replies.md](replies.md)                   | writing or restyling anything the bot answers with                            |
 | [icons.md](icons.md)                       | putting an icon, an emoji or an amount of mesos in anything the bot says      |
 | [multi-guild.md](multi-guild.md)           | storing or caching anything that belongs to a server                          |
 | [data.md](data.md)                         | writing a schema or a repository, moving money, or adding a field             |

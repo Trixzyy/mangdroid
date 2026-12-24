@@ -5,13 +5,12 @@ import {
 	addInventoryItem,
 	adjustWallet,
 	closeAccount,
-	createAccount,
 	deleteAccount,
 	emptySlot,
 	fillSlot,
 	findAccount,
 	getOrCreateAccount,
-	openedBefore,
+	lookAtAccount,
 	removeBusiness,
 	resetGuild,
 } from "@database/repositories/economyRepository";
@@ -42,7 +41,7 @@ describeWithMongo("an account closed and opened again", () => {
 		await closed();
 		expect(await findAccount(GUILD, ALICE)).toBeNull();
 
-		expect((await createAccount(GUILD, ALICE))?.wallet).toBe(0);
+		expect((await getOrCreateAccount(GUILD, ALICE)).wallet).toBe(0);
 		await closed();
 		expect((await adjustWallet(GUILD, ALICE, 5)).wallet).toBe(5);
 	});
@@ -61,6 +60,19 @@ describeWithMongo("an account closed and opened again", () => {
 		expect(reopened.quests).toMatchObject(quests);
 	});
 
+	it("shows what was already paid for while it is closed, without opening it again", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+		await Economy.updateOne(
+			{ guildId: GUILD, userId: ALICE },
+			{ $set: { achievements: [{ id: "first-shift", at: new Date(0) }] } },
+		);
+		await closed();
+
+		const look = await lookAtAccount(GUILD, ALICE);
+		expect(look).toMatchObject({ opened: false, wallet: 0, achievements: [{ id: "first-shift" }] });
+		expect(await findAccount(GUILD, ALICE)).toBeNull();
+	});
+
 	it("stays open when it changed after it was read", async () => {
 		const read = await getOrCreateAccount(GUILD, ALICE);
 		await adjustWallet(GUILD, ALICE, 5);
@@ -77,7 +89,7 @@ describeWithMongo("an account closed and opened again", () => {
 
 		await closed();
 		await resetGuild(GUILD);
-		expect(await openedBefore(GUILD, ALICE)).toBe(false);
+		expect((await getOrCreateAccount(GUILD, ALICE)).wallet).toBe(first);
 	});
 });
 

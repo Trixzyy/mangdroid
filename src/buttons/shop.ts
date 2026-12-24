@@ -7,8 +7,9 @@ import {
 	addInventoryItem,
 	emptySlot,
 	fillSlot,
+	getOrCreateAccount,
 	removeBusiness,
-	requireAccount,
+	lookAtAccount,
 	setFields,
 } from "@database/repositories/economyRepository";
 import {
@@ -39,7 +40,7 @@ async function balancesFor(guild: Guild, userId: string, account: EconomyAccount
 
 /** Why a purchase did not happen; the price goes with the goods or not at all, so nothing was taken. */
 async function notSold(guildId: string, userId: string, price: number, otherwise: string): Promise<UserFacingError> {
-	const { wallet } = await requireAccount(guildId, userId);
+	const { wallet } = await lookAtAccount(guildId, userId);
 	return new UserFacingError(
 		wallet < price ? "You cannot afford that any more." : `${otherwise} You were not charged.`,
 	);
@@ -107,6 +108,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const missing = job.requirements.filter((required) => !owned.includes(required));
 			if (missing.length > 0) throw new UserFacingError(`You still need: ${missing.join(", ")}.`);
 
+			await getOrCreateAccount(guildId, userId);
 			await setFields(guildId, userId, { job: job.name });
 			return `You are now a ${job.emoji} **${job.name}**.`;
 		}
@@ -206,7 +208,7 @@ export default defineButton({
 			await interaction.update(
 				shopScreen(
 					{ ...state, ...(picked !== undefined ? { selectedId: picked } : {}) },
-					await balancesFor(guild, userId, await requireAccount(guildId, userId)),
+					await balancesFor(guild, userId, await lookAtAccount(guildId, userId)),
 					userId,
 				),
 			);
@@ -218,13 +220,13 @@ export default defineButton({
 		if (context.action === "nav" || context.action === "page") {
 			const { selectedId: _cleared, ...withoutSelection } = state;
 			await interaction.update(
-				shopScreen(withoutSelection, await balancesFor(guild, userId, await requireAccount(guildId, userId)), userId),
+				shopScreen(withoutSelection, await balancesFor(guild, userId, await lookAtAccount(guildId, userId)), userId),
 			);
 			return;
 		}
 
 		if (context.action === "sell") {
-			const account = await requireAccount(guildId, userId);
+			const account = await lookAtAccount(guildId, userId);
 			const section = state.section === "businesses" ? "businesses" : "houses";
 			const balances = await balancesFor(guild, userId, account);
 			const entry = findEntry({ section }, balances, state.selectedId ?? "");
@@ -241,7 +243,7 @@ export default defineButton({
 						section: state.section === "businesses" ? "businesses" : "houses",
 						...(state.from ? { from: state.from } : {}),
 					},
-					await balancesFor(guild, userId, await requireAccount(guildId, userId)),
+					await balancesFor(guild, userId, await lookAtAccount(guildId, userId)),
 					userId,
 				),
 			);
@@ -249,11 +251,11 @@ export default defineButton({
 		}
 
 		if (context.action === "sell-yes") {
-			const account = await requireAccount(guildId, userId);
+			const account = await lookAtAccount(guildId, userId);
 			const sold =
 				state.section === "businesses" ? await sellBusiness(account, state.selectedId ?? "") : await sellHouse(account);
 
-			const updated = await requireAccount(guildId, userId);
+			const updated = await lookAtAccount(guildId, userId);
 			await interaction.update(
 				shopScreen(
 					{
@@ -270,14 +272,14 @@ export default defineButton({
 
 		if (context.action !== "buy") return;
 
-		const account = await requireAccount(guildId, userId);
+		const account = await lookAtAccount(guildId, userId);
 
 		// Re-checked, since the money may have been spent after the screen rendered.
 		const entry = findEntry(state, await balancesFor(guild, userId, account), state.selectedId ?? "");
 		if (entry?.blocked !== undefined) throw new UserFacingError(entry.blocked);
 
 		const message = await purchase(state, guild, userId, account);
-		const updated = await requireAccount(guildId, userId);
+		const updated = await lookAtAccount(guildId, userId);
 
 		await interaction.update(
 			shopScreen(

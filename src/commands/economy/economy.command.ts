@@ -1,46 +1,60 @@
 import { PermissionFlagsBits } from "discord.js";
+import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { createAccount, findAccount, openedBefore } from "@database/repositories/economyRepository";
+import { getGuildTotals } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { closeAccountPanel, requireClosable, sellShopRole, tuningPanel, withdrawShopRole } from "@lib/economy";
+import { reply, successEmbed } from "@lib/discord";
+import {
+	closeAccountPanel,
+	readCooldowns,
+	readStats,
+	requireClosable,
+	sellShopRole,
+	serverEconomyCard,
+	tuningPanel,
+	withdrawShopRole,
+} from "@lib/economy";
 import { escapeMarkdown, formatMesos } from "@lib/format";
 import { SHOP_ROLE_LIMITS } from "@testify/shared";
 
 export default defineCommand({
 	name: "economy",
-	description: "Manages your economy account.",
+	description: "Your economy stats and cooldowns, this server's totals, and the settings.",
 	category: "economy",
 	private: true,
+	aliases: ["eco", "economy-info"],
+	prefixDefault: "stats",
 	guildOnly: true,
 	subcommands: [
 		{
-			name: "create",
-			description: "Open an economy account in this server.",
+			name: "stats",
+			description: "Your economy life at a glance: worth, job, streak, pet and what you own.",
+			options: [{ name: "user", description: "Whose stats. Defaults to you.", type: "user" }],
+			formerly: ["account", "create", "status"],
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await createAccount(guild.id, interaction.user.id);
-				if (!account) throw new UserFacingError("You already have an account here.");
-
-				if (await openedBefore(guild.id, interaction.user.id)) {
-					await reply(interaction, {
-						embeds: [
-							successEmbed(
-								"Your account is open again. You had the starting money here before, so your wallet is empty. Try `/daily` next.",
-							),
-						],
-					});
-					return;
-				}
-
-				await reply(interaction, {
-					embeds: [
-						successEmbed(
-							`Your account is open with ${formatMesos(account.wallet, { bold: true })} in your wallet. Try \`/daily\` next.`,
-						),
-					],
-				});
+				const target = interaction.options.getUser("user") ?? interaction.user;
+				if (target.bot) throw new UserFacingError(strings.economy.botTarget);
+				await reply(interaction, await readStats(guild.id, target, interaction.user.id));
+			},
+		},
+		{
+			name: "cooldowns",
+			description: "What you can do now, and when the rest is ready.",
+			aliases: ["cooldowns", "cd"],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				await reply(interaction, await readCooldowns(guild.id, interaction.user.id));
+			},
+		},
+		{
+			name: "server",
+			description: "How much money there is in this server, and who has the most.",
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const totals = await getGuildTotals(guild.id);
+				await reply(interaction, serverEconomyCard({ name: guild.name, iconUrl: guild.iconURL() }, totals));
 			},
 		},
 		{
@@ -96,26 +110,6 @@ export default defineCommand({
 						successEmbed(
 							`**${escapeMarkdown(role.name)}** is on sale in the shop for ${formatMesos(price, { bold: true })}.`,
 						),
-					],
-				});
-			},
-		},
-		{
-			name: "status",
-			description: "Check whether you have an account.",
-			async run(interaction) {
-				const guild = inGuild(interaction);
-				const account = await findAccount(guild.id, interaction.user.id);
-
-				await reply(interaction, {
-					embeds: [
-						embed({
-							category: "economy",
-							title: "Account status",
-							description: account
-								? `Open since <t:${Math.floor(account.createdAt.getTime() / 1_000)}:D>.`
-								: "You do not have an account yet. Use `/economy create`.",
-						}),
 					],
 				});
 			},

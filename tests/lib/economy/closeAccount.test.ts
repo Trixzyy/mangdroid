@@ -1,5 +1,5 @@
 import economyClose from "@buttons/economyClose";
-import economy from "@commands/economy/create.command";
+import economy from "@commands/economy/economy.command";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "@config/constants";
 import { UserFacingError } from "@core/errors";
 import { closeAccount, COOLDOWN_FIELDS, findAccount } from "@database/repositories/economyRepository";

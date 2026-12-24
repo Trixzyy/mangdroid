@@ -27,7 +27,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 			lastRobbed: null,
 		}),
 	),
-	requireAccount: jest.fn(() =>
+	lookAtAccount: jest.fn(() =>
 		Promise.resolve({
 			wallet: 1_000,
 			pet: { petId: "hamster", name: "Hammy", emoji: "🐹", happiness: 50, hunger: 50, lastFed: null, lastWalked: null },

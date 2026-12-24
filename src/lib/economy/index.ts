@@ -29,5 +29,8 @@ export * from "./robbery.util";
 export * from "./shop.util";
 export * from "./shopScreen.util";
 export * from "./shopRoles.util";
+export * from "./starting.util";
+export * from "./statsActions.util";
+export * from "./statsCard.util";
 export * from "./treasureActions.util";
 export * from "./tuningPanel.util";

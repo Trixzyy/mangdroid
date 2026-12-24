@@ -79,7 +79,7 @@ function plainView(): string[] {
 		"  `/bounty raid`. A Vault Lock from the shop stops a raid if the target presses it in time.",
 		"- **The casino is gone.** Any stake it was still holding was paid back.",
 		"- **Moved commands.** `/deposit` and `/withdraw` are now `/bank deposit` and `/bank withdraw`, and",
-		"  `/cooldowns` is `/economy-info cooldowns`. The old prefix forms still work.",
+		"  `/cooldowns` is `/economy cooldowns`. The old prefix forms still work.",
 		"",
 		"### For server owners",
 		"",

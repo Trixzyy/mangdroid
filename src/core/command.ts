@@ -187,6 +187,8 @@ export interface Subcommand {
 	permissions?: PermissionResolvable[];
 	/** Prefix-only short forms, so `t?meme` still works after `/lookup meme`. */
 	aliases?: string[];
+	/** Prefix-only names it used to have after the command, so `t?economy-info account` still works. */
+	formerly?: string[];
 	/** Only the person who ran it sees the answer. */
 	private?: boolean;
 	/** See `Command.defer`. */
@@ -201,6 +203,8 @@ export interface Command {
 
 	options?: CommandOption[];
 	subcommands?: Subcommand[];
+	/** Prefix-only: the subcommand that runs when none is named, as in `t?eco` or `t?eco @someone`. */
+	prefixDefault?: string;
 
 	aliases?: string[];
 

@@ -22,6 +22,7 @@ import {
 	type CommandInputOptions,
 	type CommandOption,
 	OptionReader,
+	type Subcommand,
 	subcommandsOf,
 } from "@core/command";
 import { UserFacingError } from "@core/errors";
@@ -68,6 +69,26 @@ export function parseMessage(content: string, prefix: string, botId: string): Pa
 	return { name: name.toLowerCase(), args, prefix: mentioned === null ? used : null };
 }
 
+/** By its name first, so a short form can never take over a subcommand of that name. */
+function namedSubcommand(subcommands: Subcommand[], typed: string | undefined): Subcommand | undefined {
+	const wanted = typed?.toLowerCase();
+	if (wanted === undefined) return undefined;
+	return (
+		subcommands.find((sub) => sub.name === wanted) ??
+		subcommands.find((sub) => sub.aliases?.includes(wanted) === true || sub.formerly?.includes(wanted) === true)
+	);
+}
+
+/** Only for nothing or a person: any other word is a subcommand mistyped, which is better refused than guessed at. */
+function defaultSubcommand(
+	command: Command,
+	subcommands: Subcommand[],
+	typed: string | undefined,
+): Subcommand | undefined {
+	if (typed !== undefined && !MENTION.test(typed) && !SNOWFLAKE.test(typed)) return undefined;
+	return subcommands.find((sub) => sub.name === command.prefixDefault);
+}
+
 class PrefixOptions extends OptionReader implements CommandInputOptions {
 	private readonly message: Message;
 	private readonly command: Command;
@@ -92,8 +113,8 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		let subcommand: string | null = null;
 
 		if (subcommands.length > 0) {
-			const wanted = remaining[0]?.toLowerCase() ?? "";
-			const chosen = subcommands.find((candidate) => candidate.name === wanted);
+			const named = namedSubcommand(subcommands, remaining[0]);
+			const chosen = named ?? defaultSubcommand(this.command, subcommands, remaining[0]);
 
 			if (!chosen) {
 				throw new UserFacingError(`Pick one of: ${subcommands.map((sub) => `\`${sub.name}\``).join(", ")}.`);
@@ -101,7 +122,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 
 			subcommand = chosen.name;
 			declared = chosen.options ?? [];
-			remaining = remaining.slice(1);
+			if (named !== undefined) remaining = remaining.slice(1);
 		} else {
 			declared = this.command.options ?? [];
 		}

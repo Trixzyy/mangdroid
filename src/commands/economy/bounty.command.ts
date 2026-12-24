@@ -25,6 +25,7 @@ export default defineCommand({
 	description: "Puts money on a rich member, and raids their bank with a crew.",
 	category: "economy",
 	guildOnly: true,
+	prefixDefault: "list",
 	subcommands: [
 		{
 			name: "place",

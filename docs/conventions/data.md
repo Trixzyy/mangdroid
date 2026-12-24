@@ -23,7 +23,9 @@ Rules:
    starting money, an achievement or a quest twice. `getOrCreateAccount` is the one place that reads it. It is a member
    record, so it stays when the bot leaves; an administrator's reset and Delete my data remove it.
 3. **`getOrCreate*` never returns null.** Use it when absence should mean "start them off"; use `find*` when
-   absence is meaningful.
+   absence is meaningful. **A screen that only shows an account uses `lookAtAccount`**, which writes nothing and answers
+   zeros with `opened: false` for somebody who has none: looking must not open an account or pay the starting wallet, and
+   nobody is refused for not having one. `startHint` is the one line such a screen adds, only on the reader's own.
 4. **One collection per shape.** Two models sharing a collection with different shapes was the single worst
    finding in the audit of the original.
 5. **A feature's settings have their own schema and repository, and leaving a server forgets them.** Each

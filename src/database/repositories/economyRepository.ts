@@ -1,7 +1,5 @@
 import { type PipelineStage } from "mongoose";
 import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
-import { strings } from "@config/strings";
-import { UserFacingError } from "@core/errors";
 import { Economy, type EconomyAccount, type InventoryItem, type Pet } from "@database/models/economy.schema";
 import { type EconomyClosure, EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { getTuning } from "@database/repositories/tuningRepository";
@@ -111,20 +109,19 @@ export function clearActivityMarks(): void {
 	lastMarked.clear();
 }
 
-/** Throws a user-facing error when the account does not exist yet. */
-export async function requireAccount(guildId: string, userId: string): Promise<EconomyAccount> {
+/** An account to look at. `opened` is false for somebody with none here, whose every figure is then zero. */
+export type AccountLook = EconomyAccount & { opened: boolean };
+
+/** For a screen that only shows: it writes nothing, so looking never opens an account or pays the starting wallet. */
+export async function lookAtAccount(guildId: string, userId: string): Promise<AccountLook> {
 	const account = await findAccount(guildId, userId);
-	if (!account) throw new UserFacingError(strings.economy.noAccount);
-	return account;
-}
+	if (account !== null) return { ...account, opened: true };
 
-async function accountExists(guildId: string, userId: string): Promise<boolean> {
-	return (await Economy.exists({ guildId, userId })) !== null;
-}
-
-export async function createAccount(guildId: string, userId: string): Promise<EconomyAccount | null> {
-	if (await accountExists(guildId, userId)) return null;
-	return getOrCreateAccount(guildId, userId);
+	const closure = await findClosure(guildId, userId);
+	return {
+		...new Economy({ guildId, userId, ...(closure ?? {}) }).toObject<EconomyAccount>(),
+		opened: false,
+	};
 }
 
 /** An administrator's wipe, which starts the member off afresh, so what they closed before is forgotten too. */
@@ -142,11 +139,6 @@ async function findClosure(
 		.select("achievements quests")
 		.lean<Pick<EconomyClosure, "achievements" | "quests">>()
 		.exec();
-}
-
-/** What somebody opening an account here starts with: nothing when they closed one before. */
-export async function openedBefore(guildId: string, userId: string): Promise<boolean> {
-	return (await findClosure(guildId, userId)) !== null;
 }
 
 /**
@@ -240,7 +232,6 @@ export async function withdraw(guildId: string, userId: string, amount: number):
 
 /** The credit only happens once the debit has landed. */
 export async function transfer(guildId: string, fromId: string, toId: string, amount: number): Promise<boolean> {
-	await getOrCreateAccount(guildId, toId);
 	const debited = await debitWallet(guildId, fromId, amount);
 	if (!debited) return false;
 

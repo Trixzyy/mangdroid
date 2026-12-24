@@ -1,7 +1,7 @@
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { requireAccount, withdraw } from "@database/repositories/economyRepository";
+import { lookAtAccount, withdraw } from "@database/repositories/economyRepository";
 import { reply, successEmbed } from "@lib/discord";
 import { amountPanel } from "@lib/economy";
 import { formatMesos, resolveAmount } from "@lib/format";
@@ -17,7 +17,7 @@ export default defineCommand({
 
 	async run(interaction) {
 		const guild = inGuild(interaction);
-		const account = await requireAccount(guild.id, interaction.user.id);
+		const account = await lookAtAccount(guild.id, interaction.user.id);
 		const typed = interaction.options.getString("amount");
 
 		if (typed === null) {

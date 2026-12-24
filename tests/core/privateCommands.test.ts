@@ -67,7 +67,6 @@ describe("which commands answer privately", () => {
 				"bank",
 				"dm",
 				"economy",
-				"economy-info",
 				"eval",
 				"flush-logs",
 				"gather",

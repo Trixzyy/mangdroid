@@ -6,6 +6,7 @@ import {
 	claimQuestBonus,
 	claimQuestReward,
 	getOrCreateAccount,
+	lookAtAccount,
 	grantAchievement,
 	prestigeAccount,
 	recordDeed,
@@ -99,7 +100,15 @@ export async function openQuests(
 	now = Date.now(),
 ): Promise<{ account: EconomyAccount; granted: Achievement[] }> {
 	const day = questDay(now);
-	let account = await getOrCreateAccount(guildId, userId);
+	const look = await lookAtAccount(guildId, userId);
+	if (!look.opened) {
+		// Picked the same way as they will be stored, so the first task counts towards what is shown here.
+		const ids = pickQuests(seedOf(guildId, userId, day), look);
+		const today = look.quests?.day === day ? look.quests : { day, ids, progress: {}, claimed: [], bonus: false };
+		return { account: { ...look, quests: today }, granted: [] };
+	}
+
+	let account: EconomyAccount = look;
 	if (account.quests?.day !== day) {
 		await startQuestDay(guildId, userId, day, pickQuests(seedOf(guildId, userId, day), account));
 		account = await getOrCreateAccount(guildId, userId);

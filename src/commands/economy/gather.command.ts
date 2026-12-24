@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { defineCommand, inGuild } from "@core/command";
 import { type CommandInput } from "@core/command";
-import { getOrCreateAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import {
@@ -78,7 +78,7 @@ export default defineCommand({
 			aliases: ["bag"],
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await getOrCreateAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 				const { gatherRate } = await getTuning(guild.id);
 				await reply(
 					interaction,

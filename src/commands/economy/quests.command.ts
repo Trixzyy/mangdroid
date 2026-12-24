@@ -23,6 +23,7 @@ export default defineCommand({
 	category: "economy",
 	private: true,
 	guildOnly: true,
+	prefixDefault: "today",
 	subcommands: [
 		{
 			name: "today",

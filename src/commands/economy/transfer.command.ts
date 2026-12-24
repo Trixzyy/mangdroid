@@ -2,7 +2,7 @@ import { ECONOMY } from "@config/constants";
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { requireAccount, transfer } from "@database/repositories/economyRepository";
+import { lookAtAccount, transfer } from "@database/repositories/economyRepository";
 import { reply, successEmbed } from "@lib/discord";
 import { formatMesos, resolveAmount } from "@lib/format";
 
@@ -24,7 +24,7 @@ export default defineCommand({
 		if (target.id === interaction.user.id) throw new UserFacingError(strings.economy.selfTarget);
 		if (target.bot) throw new UserFacingError(strings.economy.botTarget);
 
-		const account = await requireAccount(guild.id, interaction.user.id);
+		const account = await lookAtAccount(guild.id, interaction.user.id);
 		const amount = resolveAmount(interaction.options.getString("amount", true), account.wallet);
 		if (amount < ECONOMY.transferMin) throw new UserFacingError(strings.economy.amountPositive);
 

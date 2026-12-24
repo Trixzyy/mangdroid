@@ -5,8 +5,6 @@ export const strings = {
 	},
 
 	economy: {
-		noAccount: "You do not have an economy account yet. Create one with `/economy create`.",
-		targetNoAccount: (tag: string): string => `${tag} does not have an economy account yet.`,
 		insufficientWallet: (needed: number): string => `You need **${needed.toLocaleString()}** more in your wallet.`,
 		insufficientBank: (needed: number): string => `You need **${needed.toLocaleString()}** more in your bank.`,
 		amountPositive: "The amount has to be a positive whole number.",

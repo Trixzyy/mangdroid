@@ -5,7 +5,7 @@ import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { type LotteryFrequency } from "@database/models/lottery.schema";
-import { adjustWallet, debitWallet, requireAccount } from "@database/repositories/economyRepository";
+import { adjustWallet, debitWallet, lookAtAccount } from "@database/repositories/economyRepository";
 import {
 	addEntry,
 	deleteLottery,
@@ -26,6 +26,7 @@ export default recordsSettings(
 		description: "Runs and enters the server lottery.",
 		category: "economy",
 		guildOnly: true,
+		prefixDefault: "info",
 		subcommands: [
 			{
 				name: "info",
@@ -85,7 +86,7 @@ export default recordsSettings(
 					const tickets = interaction.options.getInteger("tickets") ?? 1;
 					const cost = lottery.entryFee * tickets;
 
-					const account = await requireAccount(guild.id, interaction.user.id);
+					const account = await lookAtAccount(guild.id, interaction.user.id);
 					const paid = await debitWallet(guild.id, interaction.user.id, cost);
 					if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
 

@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
-import { requireAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import {
 	BALANCE_PANEL_ID,
 	balancePanel,
@@ -28,7 +28,7 @@ export default defineButton({
 			case "use": {
 				const [itemId = "", rawPage = "0"] = context.args;
 				const note = await useTool(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
-				const updated = await requireAccount(guildId, userId);
+				const updated = await lookAtAccount(guildId, userId);
 
 				await interaction.update(inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note));
 				return;
@@ -36,20 +36,20 @@ export default defineButton({
 
 			case "page": {
 				const [rawPage = "0"] = context.args;
-				const account = await requireAccount(guildId, userId);
+				const account = await lookAtAccount(guildId, userId);
 
 				await interaction.update(inventoryScreen(account, username, userId, Number.parseInt(rawPage, 10) || 0));
 				return;
 			}
 
 			case "shop": {
-				const account = await requireAccount(guildId, userId);
+				const account = await lookAtAccount(guildId, userId);
 				await interaction.update(shopScreen({ section: "items" }, balancesOf(account), userId));
 				return;
 			}
 
 			case "bal": {
-				const account = await requireAccount(guildId, userId);
+				const account = await lookAtAccount(guildId, userId);
 				await interaction.update(
 					balancePanel(
 						{
@@ -58,6 +58,7 @@ export default defineButton({
 							username,
 							avatarUrl: interaction.user.displayAvatarURL(),
 							own: true,
+							opened: account.opened,
 							dailyReady: await dailyReadyIn(guildId, account.lastDaily),
 						},
 						userId,
