@@ -9,6 +9,7 @@ import { toError } from "@core/errors";
 import { logRing } from "@core/logRing";
 import { findLogRun, listLogRuns, readLogLines } from "@database/repositories/logRepository";
 import {
+	backupStatus,
 	AnalyticsUnavailable,
 	audienceReport,
 	botActivityReport,
@@ -43,6 +44,7 @@ import {
 	type LogRuns,
 	retentionQuery,
 	runsBody,
+	type RuntimeInfo,
 	topRunnersQuery,
 } from "@testify/shared";
 
@@ -266,7 +268,11 @@ function storedContext(text: string): Record<string, unknown> {
 	}
 }
 
-analytics.get("/runtime", (context) => context.json(runtimeInfo(context.get("client"))));
+analytics.get("/runtime", async (context) => {
+	const client = context.get("client");
+	const runtime: RuntimeInfo = { ...runtimeInfo(client), backups: await backupStatus(client) };
+	return context.json(runtime);
+});
 
 function botGuild(client: TestifyClient, guildId: string): Guild {
 	const guild = client.guilds.cache.get(guildId);

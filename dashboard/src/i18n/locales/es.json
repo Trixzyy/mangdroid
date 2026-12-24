@@ -2584,7 +2584,7 @@
 			"subcommandsHint": "Qué parte de él se ejecutó."
 		},
 		"hostChecks": "Comprobaciones del alojamiento",
-		"hostChecksHint": "Dos cosas que un alojamiento nuevo suele tener mal: la dirección a la que vuelve el inicio de sesión y las fuentes de las tarjetas.",
+		"hostChecksHint": "Tres cosas que un alojamiento nuevo suele tener mal: la dirección a la que vuelve el inicio de sesión, las fuentes de las tarjetas y las copias de seguridad de la base de datos.",
 		"dashboardAddress": "Dirección del panel",
 		"addressNotSet": "Sin configurar",
 		"addressLocal": "Solo esta máquina abre esta dirección, pero el sitio también escucha a otras. Quien inicie sesión desde otra máquina vuelve aquí y falla: pon en DASHBOARD_BASE_URL la dirección que se abre allí.",
@@ -2595,6 +2595,12 @@
 		"fontBundled": "Las fuentes propias del bot",
 		"fontMissing": "Faltan",
 		"fontMissingHint": "Las tarjetas dibujan cuadros donde deberían ir estos caracteres. Ejecuta npm run fonts:fallback o instala las fuentes que instala el Dockerfile.",
+		"backup": "Última copia de seguridad",
+		"backupNever": "Ninguna todavía",
+		"backupFailedHint": "La última copia de seguridad no terminó: {{problem}}. Ejecuta npm run db:backup en la máquina del bot para volver a intentarlo.",
+		"backupLateHint": "La base de datos lleva más de un día y medio sin copia de seguridad. Ejecuta npm run db:backup en la máquina del bot para ver por qué.",
+		"backupNeverHint": "Esta base de datos está en tu propia máquina y nada la copia. Ejecuta allí npm run db:backup -- --install para que se haga cada noche.",
+		"backupOnlyHere": "Las copias de seguridad solo están en la máquina del bot, así que se perderían con ella. docs/database.md explica cómo guardarlas también en otro sitio.",
 		"elsewhereTitle": "Pedido en otras direcciones",
 		"elsewhereHint": "El sitio rechazó estas porque no son DASHBOARD_BASE_URL. Si la gente llega al panel por una de ellas, pon DASHBOARD_BASE_URL en ella, añádela con /api/auth/callback al final como redirección en el Discord Developer Portal y reinicia el bot.",
 		"elsewhereRow_one": "{{count, number}} petición, la última {{time}}",
@@ -2825,7 +2831,8 @@
 		"storedL24": "Incidentes de anti-nuke: quién activó el vigilante, qué hizo (los ID de usuario y nombres de los miembros que baneó o expulsó, y los nombres y ajustes de los canales y roles que eliminó, para que Deshacer pueda crearlos de nuevo) y quién pulsó Deshacer. Para devolver un rol creado de nuevo a sus miembros, {{bot}} guarda también una instantánea, renovada cada hora, de qué miembros tienen cada rol y dónde está cada canal.",
 		"storedL25": "Solicitudes de moderación: si te postulas para moderar un servidor, tu id y nombre de usuario, tus respuestas, la zona horaria y los horarios semanales que diste, si confirmaste tener la edad suficiente (nunca tu edad ni tu fecha de nacimiento), lo que comprobaron las reglas del servidor al enviarla, como si tu cuenta de Discord tiene la verificación en dos pasos activada, y los votos, valoraciones, notas y decisión del equipo. Las notas del equipo nunca se te muestran. Las imágenes que un servidor añade a sus preguntas se guardan tal como el bot las volvió a dibujar, sin lo que el archivo traía consigo.",
 		"retentionL27": "Incidentes de anti-nuke: 30 días. La instantánea de roles y canales: se sustituye cada hora mientras anti-nuke está activado y se elimina con los ajustes del servidor cuando se quita el bot. Al eliminar tus datos sales de la instantánea y tu nombre se quita de cualquier Deshacer que pulsaras; un incidente sobre lo que hiciste se conserva, como un caso de moderación.",
-		"retentionL28": "Solicitudes de moderación: un borrador que nadie toca durante 3 a 30 días, según elija el servidor; una que espera una decisión caduca tras 7 a 90 días; una terminada se elimina de 30 a 365 días después de terminar. Borrar tus datos elimina tus solicitudes, y todas se eliminan cuando el bot sale del servidor."
+		"retentionL28": "Solicitudes de moderación: un borrador que nadie toca durante 3 a 30 días, según elija el servidor; una que espera una decisión caduca tras 7 a 90 días; una terminada se elimina de 30 a 365 días después de terminar. Borrar tus datos elimina tus solicitudes, y todas se eliminan cuando el bot sale del servidor.",
+		"retentionL29": "Copias de seguridad de la base de datos, si el operador las hace: hasta unos tres meses, en la máquina del operador y donde guarde la segunda copia. Lo que borras desaparece de {{bot}} al momento y de las copias a medida que caducan. Si alguna vez se restaura una copia antigua, vuelve lo que se borró desde entonces y puedes borrarlo de nuevo."
 	},
 	"problem": {
 		"automodMentionLimit": "Elige cuántas menciones permitir.",

@@ -56,4 +56,31 @@ describe("the runtime tab's hosting checks", () => {
 		expect(await screen.findByText("Missing")).toBeInTheDocument();
 		expect(screen.getByText(/npm run fonts:fallback/)).toBeInTheDocument();
 	});
+
+	it("says nothing about backups on a hosted database", async () => {
+		renderWithProviders(<OwnerPage />, { path: "/owner", route: "/owner?tab=runtime" });
+
+		expect(await screen.findByText("https://dash.example.com")).toBeInTheDocument();
+		expect(screen.queryByText("Last backup")).not.toBeInTheDocument();
+	});
+
+	const good = {
+		state: "good",
+		lastGoodAt: new Date().toISOString(),
+		tested: true,
+		copiedAway: true,
+		problem: null,
+	} as const;
+
+	it.each([
+		[{ ...good, state: "never", lastGoodAt: null }, /nothing backs it up/],
+		[{ ...good, state: "late" }, /more than a day and a half/],
+		[{ ...good, state: "failed", problem: "the disk is full" }, /did not finish: the disk is full/],
+		[{ ...good, copiedAway: false }, /only kept on the bot’s own machine/],
+	] as const)("warns when backups need the owner (%o)", async (backups, warning) => {
+		runtimeWith({ backups });
+		renderWithProviders(<OwnerPage />, { path: "/owner", route: "/owner?tab=runtime" });
+
+		expect(await screen.findByText(warning)).toBeInTheDocument();
+	});
 });

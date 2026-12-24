@@ -2584,7 +2584,7 @@
 			"subcommandsHint": "Quelle partie a été exécutée."
 		},
 		"hostChecks": "Vérifications de l’hébergement",
-		"hostChecksHint": "Deux choses qu’un nouvel hébergement règle souvent mal : l’adresse où revient la connexion, et les polices des cartes.",
+		"hostChecksHint": "Trois choses qu’un nouvel hébergement règle souvent mal : l’adresse où revient la connexion, les polices des cartes et les sauvegardes de la base de données.",
 		"dashboardAddress": "Adresse du tableau de bord",
 		"addressNotSet": "Non définie",
 		"addressLocal": "Seule cette machine ouvre cette adresse, mais le site écoute aussi les autres. Quiconque se connecte depuis une autre machine est renvoyé ici et échoue : mettez dans DASHBOARD_BASE_URL l’adresse ouverte là-bas.",
@@ -2595,6 +2595,12 @@
 		"fontBundled": "Les polices du bot",
 		"fontMissing": "Manquantes",
 		"fontMissingHint": "Les cartes dessinent des carrés là où ces caractères devraient être. Lancez npm run fonts:fallback, ou installez les polices que le Dockerfile installe.",
+		"backup": "Dernière sauvegarde",
+		"backupNever": "Aucune pour l’instant",
+		"backupFailedHint": "La dernière sauvegarde ne s’est pas terminée : {{problem}}. Lancez npm run db:backup sur la machine du bot pour réessayer.",
+		"backupLateHint": "La base de données n’a pas été sauvegardée depuis plus d’un jour et demi. Lancez npm run db:backup sur la machine du bot pour voir pourquoi.",
+		"backupNeverHint": "Cette base de données est sur votre propre machine et rien ne la sauvegarde. Lancez-y npm run db:backup -- --install pour que ce soit fait chaque nuit.",
+		"backupOnlyHere": "Les sauvegardes ne sont que sur la machine du bot et seraient perdues avec elle. docs/database.md explique comment leur donner un second emplacement.",
 		"elsewhereTitle": "Demandé à d’autres adresses",
 		"elsewhereHint": "Le site les a refusées, car ce ne sont pas DASHBOARD_BASE_URL. Si les gens atteignent le tableau de bord par l’une d’elles, mettez-la dans DASHBOARD_BASE_URL, ajoutez-la avec /api/auth/callback à la fin comme redirection dans le Discord Developer Portal, puis redémarrez le bot.",
 		"elsewhereRow_one": "{{count, number}} requête, la dernière {{time}}",
@@ -2825,7 +2831,8 @@
 		"storedL24": "Incidents anti-nuke : qui a déclenché le chien de garde, ce qu’il a fait (les ID et noms d’utilisateur des membres bannis ou expulsés, et les noms et réglages des salons et rôles supprimés, pour que l’annulation puisse les recréer) et qui a appuyé sur Annuler. Pour rendre un rôle recréé à ses membres, {{bot}} garde aussi un instantané, renouvelé chaque heure, des membres qui ont chaque rôle et de la place de chaque salon.",
 		"storedL25": "Candidatures à la modération : si tu postules pour modérer un serveur, ton identifiant et ton nom d’utilisateur, tes réponses, le fuseau horaire et les horaires hebdomadaires indiqués, si tu as confirmé avoir l’âge requis (jamais ton âge ni ta date de naissance), ce que les règles du serveur ont constaté à l’envoi, par exemple si ton compte Discord a l’authentification à deux facteurs, ainsi que les votes, évaluations, notes et la décision de l’équipe. Les notes de l’équipe ne te sont jamais montrées. Les images qu’un serveur ajoute à ses questions sont gardées telles que le bot les a redessinées, sans ce que le fichier contenait d’autre.",
 		"retentionL27": "Incidents anti-nuke : 30 jours. L’instantané des rôles et salons : remplacé chaque heure tant que l’anti-nuke est activé, et supprimé avec les réglages du serveur quand le bot est retiré. Supprimer vos données vous retire de l’instantané et retire votre nom de toute annulation que vous avez lancée ; un incident sur ce que vous avez fait est conservé, comme un cas de modération.",
-		"retentionL28": "Candidatures à la modération : un brouillon que personne ne touche pendant 3 à 30 jours, selon le choix du serveur ; une candidature en attente de décision expire après 7 à 90 jours ; une candidature terminée est supprimée 30 à 365 jours après sa fin. Supprimer tes données supprime tes candidatures, et toutes partent quand le bot est retiré du serveur."
+		"retentionL28": "Candidatures à la modération : un brouillon que personne ne touche pendant 3 à 30 jours, selon le choix du serveur ; une candidature en attente de décision expire après 7 à 90 jours ; une candidature terminée est supprimée 30 à 365 jours après sa fin. Supprimer tes données supprime tes candidatures, et toutes partent quand le bot est retiré du serveur.",
+		"retentionL29": "Sauvegardes de la base de données, quand l’opérateur en fait : jusqu’à environ trois mois, sur la machine de l’opérateur et là où il garde la seconde copie. Ce que tu supprimes disparaît aussitôt de {{bot}}, et des sauvegardes à mesure qu’elles expirent. Si une ancienne sauvegarde est un jour restaurée, ce qui a été supprimé depuis revient, et tu peux le supprimer à nouveau."
 	},
 	"problem": {
 		"automodMentionLimit": "Choisis le nombre de mentions autorisées.",

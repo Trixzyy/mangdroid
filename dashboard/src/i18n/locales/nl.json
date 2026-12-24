@@ -2512,7 +2512,7 @@
 			"subcommandsHint": "Welk deel ervan werd uitgevoerd."
 		},
 		"hostChecks": "Hostingcontroles",
-		"hostChecksHint": "Twee dingen die bij een nieuwe host vaak mis zijn: het adres waar het inloggen naar terugkeert, en lettertypen voor de kaarten.",
+		"hostChecksHint": "Drie dingen die bij een nieuwe host vaak mis zijn: het adres waar het inloggen naar terugkeert, lettertypen voor de kaarten en back-ups van de database.",
 		"dashboardAddress": "Dashboardadres",
 		"addressNotSet": "Niet ingesteld",
 		"addressLocal": "Alleen deze machine opent dit adres, maar de site luistert ook naar andere. Wie vanaf een andere machine inlogt, wordt hierheen teruggestuurd en dat mislukt: zet DASHBOARD_BASE_URL op het adres dat daar wordt geopend.",
@@ -2523,6 +2523,12 @@
 		"fontBundled": "De eigen lettertypen van de bot",
 		"fontMissing": "Ontbreken",
 		"fontMissingHint": "Kaarten tekenen hokjes waar deze tekens horen. Voer npm run fonts:fallback uit, of installeer de lettertypen die het Dockerfile installeert.",
+		"backup": "Laatste back-up",
+		"backupNever": "Nog geen",
+		"backupFailedHint": "De laatste back-up is niet afgemaakt: {{problem}}. Voer npm run db:backup uit op de machine van de bot om het opnieuw te proberen.",
+		"backupLateHint": "Er is al meer dan anderhalve dag geen back-up van de database gemaakt. Voer npm run db:backup uit op de machine van de bot om te zien waarom.",
+		"backupNeverHint": "Deze database staat op je eigen machine en niets maakt er een back-up van. Voer daar npm run db:backup -- --install uit om dat elke nacht te doen.",
+		"backupOnlyHere": "Back-ups staan alleen op de machine van de bot en zouden samen daarmee verloren gaan. In docs/database.md staat hoe je ze ook ergens anders bewaart.",
 		"elsewhereTitle": "Opgevraagd op andere adressen",
 		"elsewhereHint": "De website heeft deze geweigerd, omdat ze niet DASHBOARD_BASE_URL zijn. Bereiken mensen het dashboard via een ervan, zet DASHBOARD_BASE_URL er dan op, voeg het met /api/auth/callback erachter toe als redirect in de Discord Developer Portal en herstart de bot.",
 		"elsewhereRow_one": "{{count, number}} verzoek, laatst {{time}}",
@@ -2752,7 +2758,8 @@
 		"storedL24": "Anti-nuke-incidenten: wie de waakhond liet afgaan, wat diegene deed (de gebruikers-ID’s en gebruikersnamen van leden die werden verbannen of verwijderd, en de namen en instellingen van verwijderde kanalen en rollen, zodat ongedaan maken ze opnieuw kan maken) en wie op Ongedaan maken drukte. Om een opnieuw gemaakte rol aan zijn leden terug te geven, bewaart {{bot}} ook een momentopname, elk uur vernieuwd, van welke leden welke rol hebben en waar elk kanaal staat.",
 		"storedL25": "Moderatorsollicitaties: als je solliciteert om een server te modereren, je gebruikers-id en gebruikersnaam, je antwoorden, de tijdzone en weektijden die je opgaf, of je bevestigde oud genoeg te zijn (nooit je leeftijd of geboortedatum), wat de regels van de server bij het versturen vonden, zoals of je Discord-account tweestapsverificatie aan heeft, en de stemmen, beoordelingen, notities en het besluit van de staff. Staffnotities worden nooit aan jou getoond. Afbeeldingen die een server aan zijn vragen toevoegt, worden bewaard zoals de bot ze opnieuw tekende, zonder wat het bestand verder meedroeg.",
 		"retentionL27": "Anti-nuke-incidenten: 30 dagen. De momentopname van rollen en kanalen: elk uur vervangen zolang anti-nuke aan staat, en met de serverinstellingen verwijderd als de bot wordt verwijderd. Je gegevens verwijderen haalt je uit de momentopname en je naam van elk ongedaan maken waarop je drukte; een incident over wat jij deed blijft bewaard, net als een moderatiezaak.",
-		"retentionL28": "Moderatorsollicitaties: een concept dat 3 tot 30 dagen niemand aanraakt, naar keuze van de server; een sollicitatie die op een besluit wacht, verloopt na 7 tot 90 dagen; een afgeronde wordt 30 tot 365 dagen na afloop verwijderd. Je gegevens verwijderen verwijdert je sollicitaties, en alle sollicitaties gaan weg als de bot uit de server wordt verwijderd."
+		"retentionL28": "Moderatorsollicitaties: een concept dat 3 tot 30 dagen niemand aanraakt, naar keuze van de server; een sollicitatie die op een besluit wacht, verloopt na 7 tot 90 dagen; een afgeronde wordt 30 tot 365 dagen na afloop verwijderd. Je gegevens verwijderen verwijdert je sollicitaties, en alle sollicitaties gaan weg als de bot uit de server wordt verwijderd.",
+		"retentionL29": "Back-ups van de database, als de beheerder die maakt: tot ongeveer drie maanden, op de eigen machine van de beheerder en waar die de tweede kopie bewaart. Wat je verwijdert is meteen weg uit {{bot}}, en uit de back-ups zodra die verlopen. Als er ooit een oude back-up wordt teruggezet, komt terug wat sindsdien is verwijderd, en kun je het opnieuw verwijderen."
 	},
 	"problem": {
 		"automodMentionLimit": "Kies hoeveel mentions je toestaat.",

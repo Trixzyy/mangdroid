@@ -2512,7 +2512,7 @@
 			"subcommandsHint": "Welcher Teil davon ausgeführt wurde."
 		},
 		"hostChecks": "Hosting-Prüfungen",
-		"hostChecksHint": "Zwei Dinge, die bei einem neuen Host oft falsch sind: die Adresse, zu der die Anmeldung zurückkehrt, und Schriften für die Karten.",
+		"hostChecksHint": "Drei Dinge, die bei einem neuen Host oft falsch sind: die Adresse, zu der die Anmeldung zurückkehrt, Schriften für die Karten und Sicherungen der Datenbank.",
 		"dashboardAddress": "Dashboard-Adresse",
 		"addressNotSet": "Nicht gesetzt",
 		"addressLocal": "Nur dieser Rechner öffnet diese Adresse, aber die Website wartet auch auf andere. Wer sich von einem anderen Rechner anmeldet, wird hierher zurückgeschickt und scheitert: Setze DASHBOARD_BASE_URL auf die Adresse, die dort geöffnet wird.",
@@ -2523,6 +2523,12 @@
 		"fontBundled": "Die eigenen Schriften des Bots",
 		"fontMissing": "Fehlen",
 		"fontMissingHint": "Karten zeichnen Kästchen, wo diese Zeichen stehen sollten. Führe npm run fonts:fallback aus oder installiere die Schriften, die das Dockerfile installiert.",
+		"backup": "Letzte Sicherung",
+		"backupNever": "Noch keine",
+		"backupFailedHint": "Die letzte Sicherung wurde nicht fertig: {{problem}}. Führe npm run db:backup auf dem Rechner des Bots aus, um es erneut zu versuchen.",
+		"backupLateHint": "Die Datenbank wurde seit über anderthalb Tagen nicht gesichert. Führe npm run db:backup auf dem Rechner des Bots aus, um den Grund zu sehen.",
+		"backupNeverHint": "Diese Datenbank liegt auf deinem eigenen Rechner und nichts sichert sie. Führe dort npm run db:backup -- --install aus, damit es jede Nacht geschieht.",
+		"backupOnlyHere": "Sicherungen liegen nur auf dem Rechner des Bots und gingen mit ihm verloren. docs/database.md erklärt, wie du sie an einem zweiten Ort ablegst.",
 		"elsewhereTitle": "Unter anderen Adressen aufgerufen",
 		"elsewhereHint": "Die Website hat diese abgelehnt, weil sie nicht DASHBOARD_BASE_URL sind. Erreichen Leute das Dashboard unter einer davon, setze DASHBOARD_BASE_URL darauf, trage sie mit /api/auth/callback am Ende als Weiterleitung im Discord Developer Portal ein und starte den Bot neu.",
 		"elsewhereRow_one": "{{count, number}} Anfrage, zuletzt {{time}}",
@@ -2752,7 +2758,8 @@
 		"storedL24": "Anti-Nuke-Vorfälle: wer den Wachhund ausgelöst hat, was die Person getan hat (die Nutzer-IDs und Nutzernamen der gebannten oder entfernten Mitglieder sowie Namen und Einstellungen gelöschter Kanäle und Rollen, damit Rückgängig sie neu erstellen kann) und wer Rückgängig gedrückt hat. Um eine neu erstellte Rolle ihren Mitgliedern zurückzugeben, behält {{bot}} außerdem eine stündlich erneuerte Momentaufnahme, welche Mitglieder welche Rolle haben und wo jeder Kanal steht.",
 		"storedL25": "Moderatorbewerbungen: Wenn du dich als Moderator auf einem Server bewirbst, deine Nutzer-ID und dein Nutzername, deine Antworten, die angegebene Zeitzone und Wochenzeiten, ob du bestätigt hast, alt genug zu sein (nie dein Alter oder Geburtsdatum), was die Regeln des Servers beim Absenden ergeben haben, etwa ob dein Discord-Konto Zwei-Faktor-Authentifizierung aktiviert hat, sowie Stimmen, Bewertungen, Notizen und Entscheidung des Teams. Teamnotizen werden dir nie gezeigt. Bilder, die ein Server zu seinen Fragen hinzufügt, werden so gespeichert, wie der Bot sie neu gezeichnet hat, ohne das, was die Datei sonst mitbrachte.",
 		"retentionL27": "Anti-Nuke-Vorfälle: 30 Tage. Die Momentaufnahme von Rollen und Kanälen: stündlich ersetzt, solange Anti-Nuke an ist, und mit den Servereinstellungen gelöscht, wenn der Bot entfernt wird. Wer seine Daten löscht, wird aus der Momentaufnahme entfernt und sein Name von jedem gedrückten Rückgängig; ein Vorfall über das, was jemand getan hat, bleibt wie ein Moderationsfall erhalten.",
-		"retentionL28": "Moderatorbewerbungen: ein Entwurf, den 3 bis 30 Tage niemand anrührt, je nach Wahl des Servers; eine Bewerbung, die auf eine Entscheidung wartet, läuft nach 7 bis 90 Tagen ab; eine abgeschlossene wird 30 bis 365 Tage nach ihrem Ende gelöscht. Wenn du deine Daten löschst, werden deine Bewerbungen entfernt, und alle Bewerbungen werden gelöscht, wenn der Bot vom Server entfernt wird."
+		"retentionL28": "Moderatorbewerbungen: ein Entwurf, den 3 bis 30 Tage niemand anrührt, je nach Wahl des Servers; eine Bewerbung, die auf eine Entscheidung wartet, läuft nach 7 bis 90 Tagen ab; eine abgeschlossene wird 30 bis 365 Tage nach ihrem Ende gelöscht. Wenn du deine Daten löschst, werden deine Bewerbungen entfernt, und alle Bewerbungen werden gelöscht, wenn der Bot vom Server entfernt wird.",
+		"retentionL29": "Sicherungen der Datenbank, wenn der Betreiber welche macht: bis zu etwa drei Monate, auf dem eigenen Rechner des Betreibers und dort, wo er die zweite Kopie aufbewahrt. Was du löschst, ist sofort aus {{bot}} verschwunden und aus den Sicherungen, sobald sie ablaufen. Wird einmal eine alte Sicherung zurückgespielt, kommt zurück, was seitdem gelöscht wurde, und du kannst es erneut löschen."
 	},
 	"problem": {
 		"automodMentionLimit": "Wähle, wie viele Erwähnungen erlaubt sind.",

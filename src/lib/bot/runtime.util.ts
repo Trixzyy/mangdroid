@@ -33,7 +33,7 @@ export function botVersion(): string {
 
 const MB = 1024 * 1024;
 
-export function runtimeInfo(client: TestifyClient, now = Date.now()): RuntimeInfo {
+export function runtimeInfo(client: TestifyClient, now = Date.now()): Omit<RuntimeInfo, "backups"> {
 	const memory = process.memoryUsage();
 
 	return {

@@ -2584,7 +2584,7 @@
 			"subcommandsHint": "Quale parte è stata eseguita."
 		},
 		"hostChecks": "Controlli dell’hosting",
-		"hostChecksHint": "Due cose che un nuovo hosting sbaglia spesso: l’indirizzo a cui torna l’accesso e i caratteri delle schede.",
+		"hostChecksHint": "Tre cose che un nuovo hosting sbaglia spesso: l’indirizzo a cui torna l’accesso, i caratteri delle schede e i backup del database.",
 		"dashboardAddress": "Indirizzo della dashboard",
 		"addressNotSet": "Non impostato",
 		"addressLocal": "Solo questa macchina apre questo indirizzo, ma il sito ascolta anche le altre. Chi accede da un’altra macchina viene rimandato qui e non riesce: imposta DASHBOARD_BASE_URL sull’indirizzo aperto lì.",
@@ -2595,6 +2595,12 @@
 		"fontBundled": "I caratteri del bot",
 		"fontMissing": "Mancano",
 		"fontMissingHint": "Le schede disegnano quadratini dove dovrebbero esserci questi caratteri. Esegui npm run fonts:fallback, oppure installa i caratteri che installa il Dockerfile.",
+		"backup": "Ultimo backup",
+		"backupNever": "Ancora nessuno",
+		"backupFailedHint": "L’ultimo backup non è stato completato: {{problem}}. Esegui npm run db:backup sulla macchina del bot per riprovare.",
+		"backupLateHint": "Il database non ha un backup da più di un giorno e mezzo. Esegui npm run db:backup sulla macchina del bot per vedere perché.",
+		"backupNeverHint": "Questo database è sulla tua macchina e nulla ne fa il backup. Esegui lì npm run db:backup -- --install per farlo ogni notte.",
+		"backupOnlyHere": "I backup sono solo sulla macchina del bot, quindi andrebbero persi con essa. docs/database.md spiega come conservarli anche altrove.",
 		"elsewhereTitle": "Richiesto ad altri indirizzi",
 		"elsewhereHint": "Il sito li ha rifiutati perché non sono DASHBOARD_BASE_URL. Se le persone raggiungono la dashboard da uno di questi, imposta DASHBOARD_BASE_URL su di esso, aggiungilo con /api/auth/callback in fondo come reindirizzamento nel Discord Developer Portal e riavvia il bot.",
 		"elsewhereRow_one": "{{count, number}} richiesta, l’ultima {{time}}",
@@ -2825,7 +2831,8 @@
 		"storedL24": "Incidenti anti-nuke: chi ha fatto scattare il cane da guardia, cosa ha fatto (gli ID utente e i nomi dei membri bannati o espulsi, e i nomi e le impostazioni dei canali e ruoli eliminati, perché Annulla possa ricrearli) e chi ha premuto Annulla. Per restituire un ruolo ricreato ai suoi membri, {{bot}} conserva anche un’istantanea, aggiornata ogni ora, di quali membri hanno ciascun ruolo e di dove si trova ogni canale.",
 		"storedL25": "Candidature alla moderazione: se ti candidi per moderare un server, il tuo id e nome utente, le tue risposte, il fuso orario e gli orari settimanali indicati, se hai confermato di avere l’età (mai la tua età o data di nascita), cosa hanno rilevato le regole del server all’invio, ad esempio se il tuo account Discord ha l’autenticazione a due fattori attiva, e i voti, le valutazioni, le note e la decisione dello staff. Le note dello staff non ti vengono mai mostrate. Le immagini che un server aggiunge alle sue domande vengono conservate come il bot le ha ridisegnate, senza ciò che il file portava con sé.",
 		"retentionL27": "Incidenti anti-nuke: 30 giorni. L’istantanea di ruoli e canali: sostituita ogni ora finché l’anti-nuke è attivo ed eliminata con le impostazioni del server quando il bot viene rimosso. Eliminare i tuoi dati ti toglie dall’istantanea e toglie il tuo nome da ogni Annulla che hai premuto; un incidente su ciò che hai fatto viene conservato, come un caso di moderazione.",
-		"retentionL28": "Candidature alla moderazione: una bozza che nessuno tocca per 3-30 giorni, a scelta del server; una in attesa di decisione scade dopo 7-90 giorni; una conclusa viene eliminata 30-365 giorni dopo la fine. Eliminare i tuoi dati rimuove le tue candidature, e tutte vengono eliminate quando il bot viene rimosso dal server."
+		"retentionL28": "Candidature alla moderazione: una bozza che nessuno tocca per 3-30 giorni, a scelta del server; una in attesa di decisione scade dopo 7-90 giorni; una conclusa viene eliminata 30-365 giorni dopo la fine. Eliminare i tuoi dati rimuove le tue candidature, e tutte vengono eliminate quando il bot viene rimosso dal server.",
+		"retentionL29": "Backup del database, quando il gestore li fa: fino a circa tre mesi, sulla macchina del gestore e dove tiene la seconda copia. Ciò che elimini sparisce subito da {{bot}} e dai backup man mano che scadono. Se un vecchio backup viene ripristinato, torna ciò che è stato eliminato da allora e puoi eliminarlo di nuovo."
 	},
 	"problem": {
 		"automodMentionLimit": "Scegli quante menzioni consentire.",
