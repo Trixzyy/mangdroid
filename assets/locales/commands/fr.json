@@ -148,7 +148,7 @@
 "gather": "Pêche, chasse et explore pour trouver des choses à vendre.",
 "gather fish": "Lance une ligne. Il faut une canne.",
 "gather hunt": "Part à la chasse. Il faut un fusil.",
-"gather scout": "Choisit un lieu parmi trois où chercher. Aucun outil nécessaire.",
+"gather scout": "Choisis un lieu à fouiller parmi quelques-uns. Aucun outil requis.",
 "gather bag": "Montre ce que tu as attrapé, pour le vendre sorte par sorte.",
 "gather sell": "Vend tout ce qu’il y a dans ton sac.",
 "give": "Donne de l’argent ou de l’XP à un membre.",
@@ -453,5 +453,6 @@
 "menu: Add to starboard": "Ajouter au tableau des étoiles",
 "menu: Report message": "Signaler le message",
 "menu: Time out": "Exclure temporairement",
-"menu: Warn": "Avertir"
+"menu: Warn": "Avertir",
+"gather collection": "Toutes tes prises, la plus grosse de chacune et celles qui manquent."
 }

@@ -160,40 +160,40 @@ Passive income lands for 1 day after the owner's last economy command. A sale re
 
 A pet gives its whole effect at 80 care and nothing at 20, in a straight line between. Care is the lower of happiness and fullness, which fall 2 points an hour.
 
-| Pet             | Was        | Rarity    |     Price | Boost | Food | Allowance/h | Heist       | Perks                       |
-| --------------- | ---------- | --------- | --------: | ----: | ---: | ----------: | ----------- | --------------------------- |
-| 🦊 Fennec       | Hamster    | Common    |     1,000 |    3% |   25 |           — | +0.5 points | —                           |
-| 🐰 Bunny        | Goldfish   | Common    |     1,500 |    5% |   25 |           — | +0.5 points | —                           |
-| 🦝 Raccoon      | Guinea Pig | Common    |     2,000 |    6% |   25 |           — | +0.5 points | —                           |
-| 🦦 Otter        | Budgie     | Common    |     3,000 |    7% |   25 |           — | +0.5 points | —                           |
-| 🐼 Red Panda    | Turtle     | Common    |     5,000 |    9% |   27 |           — | +0.5 points | —                           |
-| 🦊 Fox          | Rabbit     | Uncommon  |     7,500 |   11% |   33 |           — | +1 points   | Finder                      |
-| 🦨 Skunk        | Ferret     | Uncommon  |     9,000 |   12% |   36 |           — | +1 points   | Finder                      |
-| 🦌 Deer         | Cockatiel  | Uncommon  |    10,000 |   12% |   36 |           — | +1 points   | Finder                      |
-| 👽 Bob          | Hedgehog   | Uncommon  |    12,000 |   13% |   39 |           — | +1 points   | Finder                      |
-| 🦎 Kobold       | Gecko      | Uncommon  |    15,000 |   14% |   42 |           — | +1 points   | Finder                      |
-| 🐈 Lynx         | Cat        | Rare      |    20,000 |   15% |   45 |           — | +1.5 points | Finder, Guard               |
-| 🐕 Husky        | Dog        | Rare      |    25,000 |   16% |   48 |           — | +1.5 points | Finder, Guard               |
-| 🦅 Gryphon      | Parrot     | Rare      |    30,000 |   16% |   48 |           — | +1.5 points | Finder, Guard               |
-| 🐍 Naga         | Snake      | Rare      |    40,000 |   17% |   51 |           — | +1.5 points | Finder, Guard               |
-| 🦊 Kitsune      | Fox        | Rare      |    50,000 |   18% |   54 |           — | +1.5 points | Finder, Guard               |
-| 🦈 Sergal       | Monkey     | Epic      |    75,000 |   20% |   60 |         100 | +2 points   | Finder, Guard, Swift        |
-| 🐦 Avali        | Penguin    | Epic      |    90,000 |   21% |   63 |         125 | +2 points   | Finder, Guard, Swift        |
-| 🐆 Snow Leopard | Panda      | Epic      |   100,000 |   21% |   63 |         150 | +2 points   | Finder, Guard, Swift        |
-| 🐲 Wyvern       | Koala      | Epic      |   120,000 |   22% |   66 |         175 | +2 points   | Finder, Guard, Swift        |
-| 🐺 Dire Wolf    | Wolf       | Epic      |   150,000 |   23% |   69 |         200 | +2 points   | Finder, Guard, Swift        |
-| 🦁 Lion         | Lion       | Legendary |   200,000 |   24% |   72 |         200 | +3 points   | Finder, Guard, Swift, Lucky |
-| 🤖 Protogen     | Tiger      | Legendary |   300,000 |   25% |   75 |         225 | +3 points   | Finder, Guard, Swift, Lucky |
-| 🐉 Dragon       | Dragon     | Legendary |   500,000 |   27% |   81 |         250 | +3 points   | Finder, Guard, Swift, Lucky |
-| 🦄 Kirin        | Unicorn    | Legendary |   750,000 |   29% |   87 |         275 | +3 points   | Finder, Guard, Swift, Lucky |
-| 🔥 Phoenix      | Phoenix    | Legendary | 1,000,000 |   30% |   90 |         300 | +3 points   | Finder, Guard, Swift, Lucky |
+| Pet             | Was        | Rarity    |     Price | Boost | Food | Allowance/h | Heist       | Perks                          |
+| --------------- | ---------- | --------- | --------: | ----: | ---: | ----------: | ----------- | ------------------------------ |
+| 🦊 Fennec       | Hamster    | Common    |     1,000 |    3% |   25 |           — | +0.5 points | —                              |
+| 🐰 Bunny        | Goldfish   | Common    |     1,500 |    5% |   25 |           — | +0.5 points | —                              |
+| 🦝 Raccoon      | Guinea Pig | Common    |     2,000 |    6% |   25 |           — | +0.5 points | —                              |
+| 🦦 Otter        | Budgie     | Common    |     3,000 |    7% |   25 |           — | +0.5 points | —                              |
+| 🐼 Red Panda    | Turtle     | Common    |     5,000 |    9% |   27 |           — | +0.5 points | —                              |
+| 🦊 Fox          | Rabbit     | Uncommon  |     7,500 |   11% |   33 |           — | +1 points   | Finder                         |
+| 🦨 Skunk        | Ferret     | Uncommon  |     9,000 |   12% |   36 |           — | +1 points   | Finder                         |
+| 🦌 Deer         | Cockatiel  | Uncommon  |    10,000 |   12% |   36 |           — | +1 points   | Finder                         |
+| 👽 Bob          | Hedgehog   | Uncommon  |    12,000 |   13% |   39 |           — | +1 points   | Finder                         |
+| 🦎 Kobold       | Gecko      | Uncommon  |    15,000 |   14% |   42 |           — | +1 points   | Finder                         |
+| 🐈 Lynx         | Cat        | Rare      |    20,000 |   15% |   45 |           — | +1.5 points | Finder, Guard                  |
+| 🐕 Husky        | Dog        | Rare      |    25,000 |   16% |   48 |           — | +1.5 points | Finder, Guard                  |
+| 🦅 Gryphon      | Parrot     | Rare      |    30,000 |   16% |   48 |           — | +1.5 points | Finder, Guard                  |
+| 🐍 Naga         | Snake      | Rare      |    40,000 |   17% |   51 |           — | +1.5 points | Finder, Guard                  |
+| 🦊 Kitsune      | Fox        | Rare      |    50,000 |   18% |   54 |           — | +1.5 points | Finder, Guard                  |
+| 🦈 Sergal       | Monkey     | Epic      |    75,000 |   20% |   60 |         100 | +2 points   | Finder, Guard, Swift           |
+| 🐦 Avali        | Penguin    | Epic      |    90,000 |   21% |   63 |         125 | +2 points   | Finder, Guard, Swift           |
+| 🐆 Snow Leopard | Panda      | Epic      |   100,000 |   21% |   63 |         150 | +2 points   | Finder, Guard, Swift           |
+| 🐲 Wyvern       | Koala      | Epic      |   120,000 |   22% |   66 |         175 | +2 points   | Finder, Guard, Swift           |
+| 🐺 Dire Wolf    | Wolf       | Epic      |   150,000 |   23% |   69 |         200 | +2 points   | Finder, Guard, Swift           |
+| 🦁 Lion         | Lion       | Legendary |   200,000 |   24% |   72 |         200 | +3 points   | Finder, Guard, Swift, Generous |
+| 🤖 Protogen     | Tiger      | Legendary |   300,000 |   25% |   75 |         225 | +3 points   | Finder, Guard, Swift, Generous |
+| 🐉 Dragon       | Dragon     | Legendary |   500,000 |   27% |   81 |         250 | +3 points   | Finder, Guard, Swift, Generous |
+| 🦄 Kirin        | Unicorn    | Legendary |   750,000 |   29% |   87 |         275 | +3 points   | Finder, Guard, Swift, Generous |
+| 🔥 Phoenix      | Phoenix    | Legendary | 1,000,000 |   30% |   90 |         300 | +3 points   | Finder, Guard, Swift, Generous |
 
-| Perk   | Does                                            | Size             |
-| ------ | ----------------------------------------------- | ---------------- |
-| Finder | an extra catch now and then                     | 15%              |
-| Guard  | stops part of every robbery                     | 25% of a robbery |
-| Swift  | shorter fishing, hunting and scouting cooldowns | 10% shorter      |
-| Lucky  | a bigger daily                                  | 25% more         |
+| Perk     | Does                                            | Size             |
+| -------- | ----------------------------------------------- | ---------------- |
+| Finder   | an extra catch now and then                     | 15%              |
+| Guard    | stops part of every robbery                     | 25% of a robbery |
+| Swift    | shorter fishing, hunting and scouting cooldowns | 10% shorter      |
+| Generous | a bigger daily                                  | 25% more         |
 
 ### Heists
 

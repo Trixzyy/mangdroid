@@ -148,7 +148,7 @@
 "gather": "釣り、狩り、探索で売れる物を集めます。",
 "gather fish": "釣り糸を垂らします。釣り竿が必要です。",
 "gather hunt": "狩りに出かけます。ライフルが必要です。",
-"gather scout": "3 つの場所から 1 つを選んで探します。道具は不要です。",
+"gather scout": "いくつかの場所から1つ選んで探します。道具は不要です。",
 "gather bag": "捕まえた物を表示し、種類ごとに売れます。",
 "gather sell": "バッグの中身をすべて売ります。",
 "give": "メンバーにお金か XP を与えます。",
@@ -453,5 +453,6 @@
 "menu: Add to starboard": "スターボードに追加",
 "menu: Report message": "メッセージを報告",
 "menu: Time out": "タイムアウト",
-"menu: Warn": "警告する"
+"menu: Warn": "警告する",
+"gather collection": "見つけた獲物の一覧、それぞれの最大記録、まだ見つけていないもの。"
 }

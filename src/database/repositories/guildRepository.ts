@@ -20,6 +20,7 @@ import { purgeGoodbye } from "@database/repositories/goodbyeRepository";
 import { purgeHeists } from "@database/repositories/heistRepository";
 import { purgeIdeas } from "@database/repositories/ideaRepository";
 import { purgeInvites } from "@database/repositories/inviteRepository";
+import { purgeStash } from "@database/repositories/mangoStashRepository";
 import { purgeWarnLadder } from "@database/repositories/moderationRepository";
 import { purgeModmail } from "@database/repositories/modmailRepository";
 import { purgeMusicSettings } from "@database/repositories/musicSettingsRepository";
@@ -47,6 +48,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeAfk(guildId),
 		purgeHeists(guildId),
 		purgeBounties(guildId),
+		purgeStash(guildId),
 		purgeAppeals(guildId),
 		purgeApplications(guildId),
 		purgeModmail(guildId),

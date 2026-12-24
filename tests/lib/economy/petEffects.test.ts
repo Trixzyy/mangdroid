@@ -39,7 +39,7 @@ describe("perksOf", () => {
 	it("adds one perk per rarity and keeps the ones below", () => {
 		expect(perksOf("Common")).toEqual([]);
 		expect(perksOf("Rare")).toEqual(["finder", "guard"]);
-		expect(perksOf("Legendary")).toEqual(["finder", "guard", "swift", "lucky"]);
+		expect(perksOf("Legendary")).toEqual(["finder", "guard", "swift", "generous"]);
 	});
 });
 
@@ -52,7 +52,7 @@ describe("petEffects", () => {
 
 	it("gives a fed phoenix its whole effect, and half once a day of neglect has taken care to 50", () => {
 		const fresh = petEffects(pet("phoenix"), NOW)!;
-		expect(fresh).toMatchObject({ boost: 30, heistBonus: 0.03, allowance: 300, luckyShare: PETS.luckyShare });
+		expect(fresh).toMatchObject({ boost: 30, heistBonus: 0.03, allowance: 300, generousShare: PETS.generousShare });
 
 		const neglected = petEffects(pet("phoenix", 25), NOW)!;
 		expect(neglected.care).toBe(50);

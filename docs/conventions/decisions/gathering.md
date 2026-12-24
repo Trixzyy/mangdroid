@@ -1,0 +1,22 @@
+# Luck changes a catch and nothing else, and Mango only hands out what he took
+
+Fishing, hunting and scouting live in `gathering.util.ts` (tables and odds), `gatherActions.util.ts` (the writes),
+`luck.util.ts`, `collection.util.ts` and `plantation.util.ts`. `LUCK` and `PLANTATION` in `constants.ts` hold every number,
+and `simulation.test.ts` plays them. These things about it are load-bearing:
+
+- **Luck is one score from one pure function**, `luckOf`, capped at `LUCK.cap`. It multiplies the weight of uncommon and
+  better catches in `rowsOf`. Work, the daily, robbing, bounties, the lottery and the chance of the plantation never read it.
+  The legendary pet's bigger daily is called Generous for that reason: "luck" means one thing.
+- **One drink works at a time.** More of the same adds casts, and a different one is refused while any are left, so nobody
+  pours away a Golden Mango. The item goes and the luck starts in one update (`drinkLuck`).
+- **A finished set's luck is worked out from the catch log, never stored or paid**, so there is nothing to pay twice.
+- **A scouting trip records the places it offered** (`scoutPlaces`), and `claimScout` matches one of them. The place in the
+  button's custom ID is only what somebody asks for: before this, any known place was accepted.
+- **The stash holds only what Mango took** (`mangostashes`, one number for each server, naming nobody). Finding it moves
+  money and makes none. A share is worked out in the update that takes it, so two finders at once split what is there. An
+  almost empty stash pays an ordinary haul, which is new money and is in the simulation.
+- **Mango never touches the bank.** With next to nothing in the wallet he takes catches up to the same worth, so banking
+  everything first is no way round him.
+- **A haul gets the server's gather rate and no pet or prestige boost.** It is the plantation's own number.
+- **The public line never says what somebody lost**, and pings nobody. The full odds are left out of the guide and the help
+  desk on purpose: it is meant to be found.

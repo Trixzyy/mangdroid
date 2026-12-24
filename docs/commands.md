@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 159](https://img.shields.io/badge/subcommands-159-0ea5e9?style=for-the-badge) ![prefix aliases: 124](https://img.shields.io/badge/prefix%20aliases-124-16a34a?style=for-the-badge)
+![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 160](https://img.shields.io/badge/subcommands-160-0ea5e9?style=for-the-badge) ![prefix aliases: 125](https://img.shields.io/badge/prefix%20aliases-125-16a34a?style=for-the-badge)
 
 </div>
 
@@ -15,7 +15,7 @@
 | Category                      | Commands | Subcommands |
 | ----------------------------- | :------: | :---------: |
 | [👥 Community](#-community)   |    11    |     17      |
-| [💰 Economy](#-economy)       |    20    |     39      |
+| [💰 Economy](#-economy)       |    20    |     40      |
 | [🎮 Fun](#-fun)               |    2     |     13      |
 | [🎲 Games](#-games)           |    1     |      6      |
 | [📚 Info](#-info)             |    10    |     12      |
@@ -45,28 +45,28 @@
 
 ## 💰 Economy
 
-| Command        | Description                                                               | Subcommands                                                       | Prefix aliases                                                | Needs                       |
-| -------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------- |
-| `/balance`     | Shows a wallet and bank balance.                                          | —                                                                 | `t?bal`, `t?money`                                            | —                           |
-| `/bank`        | Moves money between your wallet and the bank.                             | `deposit`, `withdraw`                                             | `t?deposit`, `t?dep`, `t?withdraw`, `t?with`                  | —                           |
-| `/beg`         | Asks strangers for spare change.                                          | —                                                                 | —                                                             | —                           |
-| `/bounty`      | Puts money on a rich member, and raids their bank with a crew.            | `place`, `list`, `raid`                                           | —                                                             | —                           |
-| `/daily`       | Claims your daily reward.                                                 | —                                                                 | —                                                             | —                           |
-| `/economy`     | Your economy stats and cooldowns, this server's totals, and the settings. | `stats`, `cooldowns`, `server`, `delete`, `settings`, `shop-role` | `t?eco`, `t?economy-info`, `t?cooldowns`, `t?cd`              | Manage server, Manage roles |
-| `/gather`      | Fish, hunt and scout for things to sell.                                  | `fish`, `hunt`, `scout`, `bag`, `sell`                            | `t?fish`, `t?cast`, `t?hunt`, `t?scout`, `t?explore`, `t?bag` | —                           |
-| `/give`        | Grants currency or XP to a member.                                        | `currency`, `xp`                                                  | —                                                             | Administrator               |
-| `/heist`       | Starts a group heist that other members can join.                         | —                                                                 | —                                                             | —                           |
-| `/inventory`   | Shows what you own, and uses it.                                          | —                                                                 | `t?inv`, `t?use`, `t?items`                                   | —                           |
-| `/leaderboard` | Shows the top ten, by money or by level.                                  | `economy`, `levels`                                               | `t?lb`, `t?top`                                               | —                           |
-| `/lottery`     | Runs and enters the server lottery.                                       | `info`, `enter`, `setup`, `freeze`, `delete`                      | —                                                             | Manage server               |
-| `/pet`         | Looks after your pet. Adopt one from the shop.                            | `shop`, `rename`, `rehome`, `view`, `feed`, `walk`                | `t?rehome`                                                    | —                           |
-| `/quests`      | Today's quests, your achievements and prestige.                           | `today`, `achievements`, `prestige`                               | `t?quest`, `t?achievements`, `t?badges`, `t?prestige`         | —                           |
-| `/reset`       | Resets economy or level data.                                             | `user`, `server`, `levels`                                        | —                                                             | Administrator               |
-| `/rob`         | Tries to rob another member's wallet.                                     | —                                                                 | —                                                             | —                           |
-| `/shop`        | Browses and buys from the shop.                                           | —                                                                 | `t?store`, `t?buy`                                            | —                           |
-| `/transfer`    | Sends money from your wallet to someone else.                             | —                                                                 | —                                                             | —                           |
-| `/treasure`    | Configures random money drops in chat.                                    | `configure`, `status`                                             | —                                                             | Manage server               |
-| `/work`        | Works a shift for money.                                                  | —                                                                 | —                                                             | —                           |
+| Command        | Description                                                               | Subcommands                                                       | Prefix aliases                                                                | Needs                       |
+| -------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------- |
+| `/balance`     | Shows a wallet and bank balance.                                          | —                                                                 | `t?bal`, `t?money`                                                            | —                           |
+| `/bank`        | Moves money between your wallet and the bank.                             | `deposit`, `withdraw`                                             | `t?deposit`, `t?dep`, `t?withdraw`, `t?with`                                  | —                           |
+| `/beg`         | Asks strangers for spare change.                                          | —                                                                 | —                                                                             | —                           |
+| `/bounty`      | Puts money on a rich member, and raids their bank with a crew.            | `place`, `list`, `raid`                                           | —                                                                             | —                           |
+| `/daily`       | Claims your daily reward.                                                 | —                                                                 | —                                                                             | —                           |
+| `/economy`     | Your economy stats and cooldowns, this server's totals, and the settings. | `stats`, `cooldowns`, `server`, `delete`, `settings`, `shop-role` | `t?eco`, `t?economy-info`, `t?cooldowns`, `t?cd`                              | Manage server, Manage roles |
+| `/gather`      | Fish, hunt and scout for things to sell.                                  | `fish`, `hunt`, `scout`, `bag`, `collection`, `sell`              | `t?fish`, `t?cast`, `t?hunt`, `t?scout`, `t?explore`, `t?bag`, `t?collection` | —                           |
+| `/give`        | Grants currency or XP to a member.                                        | `currency`, `xp`                                                  | —                                                                             | Administrator               |
+| `/heist`       | Starts a group heist that other members can join.                         | —                                                                 | —                                                                             | —                           |
+| `/inventory`   | Shows what you own, and uses it.                                          | —                                                                 | `t?inv`, `t?use`, `t?items`                                                   | —                           |
+| `/leaderboard` | Shows the top ten, by money or by level.                                  | `economy`, `levels`                                               | `t?lb`, `t?top`                                                               | —                           |
+| `/lottery`     | Runs and enters the server lottery.                                       | `info`, `enter`, `setup`, `freeze`, `delete`                      | —                                                                             | Manage server               |
+| `/pet`         | Looks after your pet. Adopt one from the shop.                            | `shop`, `rename`, `rehome`, `view`, `feed`, `walk`                | `t?rehome`                                                                    | —                           |
+| `/quests`      | Today's quests, your achievements and prestige.                           | `today`, `achievements`, `prestige`                               | `t?quest`, `t?achievements`, `t?badges`, `t?prestige`                         | —                           |
+| `/reset`       | Resets economy or level data.                                             | `user`, `server`, `levels`                                        | —                                                                             | Administrator               |
+| `/rob`         | Tries to rob another member's wallet.                                     | —                                                                 | —                                                                             | —                           |
+| `/shop`        | Browses and buys from the shop.                                           | —                                                                 | `t?store`, `t?buy`                                                            | —                           |
+| `/transfer`    | Sends money from your wallet to someone else.                             | —                                                                 | —                                                                             | —                           |
+| `/treasure`    | Configures random money drops in chat.                                    | `configure`, `status`                                             | —                                                                             | Manage server               |
+| `/work`        | Works a shift for money.                                                  | —                                                                 | —                                                                             | —                           |
 
 ## 🎮 Fun
 

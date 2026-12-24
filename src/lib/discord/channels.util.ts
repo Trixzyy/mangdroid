@@ -16,7 +16,8 @@ import {
 	RESTJSONErrorCodes,
 } from "discord.js";
 import { type BotLanguage } from "@config/languages";
-import { UserFacingError } from "@core/errors";
+import { type TestifyClient } from "@core/client";
+import { toError, UserFacingError } from "@core/errors";
 import { permissionList, say } from "@core/language";
 
 /** View Channel, then Send Messages, or Send Messages in Threads for a thread, which Discord asks there instead. */
@@ -129,4 +130,16 @@ export function readerSees(channel: GuildBasedChannel, reader: GuildMember | und
 export function ageRestricted(channel: Channel | null): boolean {
 	const judged = channel?.isThread() ? channel.parent : channel;
 	return judged !== null && "nsfw" in judged && judged.nsfw;
+}
+
+/** One line in the channel for everybody, which pings nobody; where the bot cannot post it is left unsaid. */
+export async function sayInPublic(
+	client: Pick<TestifyClient, "logger">,
+	channel: Channel | null,
+	content: string,
+): Promise<void> {
+	if (channel?.isSendable() !== true || !canPostNow(channel)) return;
+	await channel.send({ content, allowedMentions: { parse: [] } }).catch((error: unknown) => {
+		client.logger.warn({ err: toError(error), channelId: channel.id }, "[CHANNEL] Could not post a public line.");
+	});
 }

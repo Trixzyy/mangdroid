@@ -1,11 +1,23 @@
 import { randomInt } from "node:crypto";
+import { GuildMember, type User } from "discord.js";
 import { defineButton } from "@core/button";
 import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { lookAtAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { bagScreen, finishScout, GATHER_PANEL_ID, scoutDoneScreen, scoutText, sellBag, sellStack } from "@lib/economy";
-import { mesosText, formatNumber } from "@lib/format";
+import { sayInPublic } from "@lib/discord";
+import {
+	bagScreen,
+	collectionScreen,
+	finishScout,
+	GATHER_PANEL_ID,
+	scoutDoneScreen,
+	scoutText,
+	sellBag,
+	sellStack,
+	visitNews,
+} from "@lib/economy";
+import { escapeMarkdown, mesosText, formatNumber } from "@lib/format";
 
 const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
@@ -13,6 +25,12 @@ function soldNote(sold: number, coins: number): string {
 	return sold === 0
 		? "Nothing left to sell there."
 		: `${icon("moneybag")} Sold ${formatNumber(sold)} for **${mesosText(coins)}**.`;
+}
+
+/** The name members see, with nothing in it that could ping or format. */
+function nameOf(interaction: { user: User; member: unknown }): string {
+	const { member, user } = interaction;
+	return escapeMarkdown(member instanceof GuildMember ? member.displayName : user.displayName);
 }
 
 export default defineButton({
@@ -24,7 +42,7 @@ export default defineButton({
 		const guildId = interaction.guild.id;
 		const userId = interaction.user.id;
 
-		const redrawBag = async (page: number, note: string): Promise<void> => {
+		const redrawBag = async (page: number, note?: string): Promise<void> => {
 			const account = await lookAtAccount(guildId, userId);
 			const { gatherRate } = await getTuning(guildId);
 			await interaction.update(bagScreen(account.bag, gatherRate, userId, page, note, account.bait ?? 0));
@@ -36,9 +54,22 @@ export default defineButton({
 				const at = Number.parseInt(rawAt, 10);
 				if (!Number.isFinite(at)) throw new UserFacingError("That trip has expired. `/gather scout` starts another.");
 				const result = await finishScout(guildId, userId, placeId, new Date(at), roll);
-				await interaction.update(scoutDoneScreen(scoutText(result)));
+				await interaction.update(scoutDoneScreen(scoutText(result, roll()), result.place));
+				if (result.visit !== undefined) {
+					await sayInPublic(context.client, interaction.channel, visitNews(nameOf(interaction), result.visit));
+				}
 				return;
 			}
+
+			case "log": {
+				const account = await lookAtAccount(guildId, userId);
+				await interaction.update(collectionScreen(account, userId));
+				return;
+			}
+
+			case "bag":
+				await redrawBag(0);
+				return;
 
 			case "sell": {
 				const [itemId = "", rawPage = "0"] = context.args;

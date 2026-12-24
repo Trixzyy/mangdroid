@@ -78,7 +78,7 @@ export const PETS = {
 	/** Epic and up: how much shorter the gathering cooldowns are. */
 	swiftShare: 0.1,
 	/** Legendary: how much more the daily pays. */
-	luckyShare: 0.25,
+	generousShare: 0.25,
 	/** Percentage points each crew member's pet adds to a heist, by rarity. */
 	heistBonus: { Common: 0.005, Uncommon: 0.01, Rare: 0.015, Epic: 0.02, Legendary: 0.03 },
 	/** A heist's chance with pets never passes this, so even a perfect crew can lose. */
@@ -112,6 +112,39 @@ export const BOUNTIES = {
 	refundFee: 0.1,
 	vaultLockPrice: 15_000,
 	maxVaultLocks: 2,
+} as const;
+
+/** The very rare fourth place a scouting trip can turn up, and the pot its owner keeps. */
+export const PLANTATION = {
+	name: "Mango's Plantation",
+	owner: "Mango",
+	/** The share of scouting trips that offer it. */
+	chance: 0.01,
+	/** What a visit turns into; the rest of the time it is a haul. */
+	robbedShare: 0.2,
+	stashShare: 0.08,
+	haulMin: 2500,
+	haulMax: 6000,
+	/** Mango takes this share of the wallet, never more than `takeCap`, and never the bank. */
+	takeShare: 0.15,
+	takeCap: 5000,
+	/** Below this wallet he takes catches from the bag instead, so banking everything is no way round him. */
+	poorWallet: 1000,
+	/** A lucky visitor finds this share of the stash, never more than `findCap`. */
+	findShare: 0.25,
+	findCap: 25_000,
+	/** With less than this in the stash, finding it pays an ordinary haul, which is then the better prize. */
+	stashFloor: 10_000,
+} as const;
+
+/** Luck makes uncommon and better catches likelier: their weight is multiplied by `1 + luck / 100`. */
+export const LUCK = {
+	/** However many things add luck, it never counts for more than this. */
+	cap: 50,
+	smoothie: { luck: 20, uses: 10, price: 250 },
+	goldenMango: { luck: 40, uses: 25 },
+	/** The most uses of one drink that can be waiting at once. */
+	maxUses: 100,
 } as const;
 
 export const QUESTS = {

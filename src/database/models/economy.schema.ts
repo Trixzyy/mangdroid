@@ -62,6 +62,19 @@ export interface EarnedAchievement {
 	at: Date;
 }
 
+/** How often one kind of catch was found, and the biggest of them. */
+export interface CollectionEntry {
+	count: number;
+	best: number;
+}
+
+/** A drink in effect: the luck it adds, and how many more casts or hunts it lasts. */
+export interface LuckBoost {
+	itemId: string;
+	luck: number;
+	left: number;
+}
+
 export interface EconomyAccount {
 	guildId: string;
 	userId: string;
@@ -109,6 +122,11 @@ export interface EconomyAccount {
 	lastScouted?: Date | null;
 	/** When a scouting trip was offered and not yet chosen, so one trip pays once. */
 	scoutOffered?: Date | null;
+	/** The places that trip offered, so nothing else can be claimed for it. */
+	scoutPlaces?: string[];
+	/** Every kind of catch found so far, by id; added later, so absent until the next catch. */
+	catchLog?: Record<string, CollectionEntry>;
+	luckBoost?: LuckBoost | null;
 	/** Added with quests, so absent on older records. */
 	quests?: QuestDay | null;
 	/** Lifetime counts of each kind of task, which achievements read. */
@@ -198,6 +216,15 @@ const achievementSchema = new Schema<EarnedAchievement>(
 	{ _id: false },
 );
 
+const luckBoostSchema = new Schema<LuckBoost>(
+	{
+		itemId: { type: String, required: true },
+		luck: { type: Number, required: true },
+		left: { type: Number, required: true },
+	},
+	{ _id: false },
+);
+
 const economySchema = new Schema<EconomyAccount>(
 	{
 		guildId: { type: String, required: true },
@@ -238,6 +265,9 @@ const economySchema = new Schema<EconomyAccount>(
 		lastHunted: { type: Date, default: null },
 		lastScouted: { type: Date, default: null },
 		scoutOffered: { type: Date, default: null },
+		scoutPlaces: { type: [String], default: [] },
+		catchLog: { type: Schema.Types.Mixed },
+		luckBoost: { type: luckBoostSchema, default: null },
 		quests: { type: questDaySchema, default: null },
 		deeds: { type: Schema.Types.Mixed },
 		achievements: { type: [achievementSchema], default: [] },

@@ -7,6 +7,7 @@ import {
 	ECONOMY_COOLDOWNS,
 	HOUR_MS,
 	LEVELLING,
+	LUCK,
 	MINUTE_MS,
 	PETS,
 	QUESTS,
@@ -14,7 +15,8 @@ import {
 } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
-import { BAG_STACKS, BAIT_PER_FIND, findTool } from "@lib/economy/gathering.util";
+import { CATCH_SETS } from "@lib/economy/collection.util";
+import { BAG_STACKS, BAIT_PER_FIND, CATCHES, findTool } from "@lib/economy/gathering.util";
 import { ALL_PETS } from "@lib/economy/pets.util";
 import { ACHIEVEMENTS } from "@lib/economy/quests.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
@@ -82,7 +84,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"pets.finder": `${String(Math.round(PETS.finderChance * 100))}%`,
 	"pets.guard": `${String(Math.round(PETS.guardShare * 100))}%`,
 	"pets.swift": `${String(Math.round(PETS.swiftShare * 100))}%`,
-	"pets.lucky": `${String(Math.round(PETS.luckyShare * 100))}%`,
+	"pets.generous": `${String(Math.round(PETS.generousShare * 100))}%`,
 	"pets.allowanceMax": formatNumber(Math.max(...ALL_PETS.map((pet) => pet.allowance))),
 	"pets.decay": String(PETS.decayPerHour),
 	"pets.careFull": `${String(PETS.careFull)}%`,
@@ -114,6 +116,12 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"gather.carbonUses": formatNumber(findTool("carbon_rod")?.uses ?? 0),
 	"gather.rifleUses": formatNumber(findTool("hunting_rifle")?.uses ?? 0),
 	"gather.bagStacks": formatNumber(BAG_STACKS),
+	"luck.cap": formatNumber(LUCK.cap),
+	"luck.smoothie": formatNumber(LUCK.smoothie.luck),
+	"luck.smoothieUses": formatNumber(LUCK.smoothie.uses),
+	"luck.smoothiePrice": formatNumber(LUCK.smoothie.price),
+	"luck.collection": formatNumber(CATCH_SETS.reduce((sum, set) => sum + set.luck, 0)),
+	"gather.catches": formatNumber(CATCHES.length),
 	"gather.baitPerFind": formatNumber(BAIT_PER_FIND),
 	"economy.robChance": `${String(Math.round(ECONOMY.robSuccessChance * 100))}%`,
 	"economy.robFine": `${String(Math.round(ECONOMY.robFinePercent * 100))}%`,

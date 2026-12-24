@@ -8,20 +8,25 @@ import { type ServerTuning } from "@testify/shared";
 
 /** What a pet does for its owner right now, from its species, how well it is kept and the server's pet strength. */
 
-export const PET_PERKS = ["finder", "guard", "swift", "lucky"] as const;
+export const PET_PERKS = ["finder", "guard", "swift", "generous"] as const;
 
 export type PetPerk = (typeof PET_PERKS)[number];
 
 const RANK: Record<PetRarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
 
 /** Each rarity brings one more perk and keeps the ones below it. */
-const PERK_FROM: Record<PetPerk, PetRarity> = { finder: "Uncommon", guard: "Rare", swift: "Epic", lucky: "Legendary" };
+const PERK_FROM: Record<PetPerk, PetRarity> = {
+	finder: "Uncommon",
+	guard: "Rare",
+	swift: "Epic",
+	generous: "Legendary",
+};
 
 export const PERK_TEXT: Record<PetPerk, { name: string; does: string }> = {
 	finder: { name: "Finder", does: "an extra catch now and then" },
 	guard: { name: "Guard", does: "stops part of every robbery" },
 	swift: { name: "Swift", does: "shorter fishing, hunting and scouting cooldowns" },
-	lucky: { name: "Lucky", does: "a bigger daily" },
+	generous: { name: "Generous", does: "a bigger daily" },
 };
 
 /** The most of a robbery a guard can stop, however strong a server makes pets. */
@@ -43,7 +48,7 @@ export interface PetEffects {
 	finderChance: number;
 	guardShare: number;
 	swiftShare: number;
-	luckyShare: number;
+	generousShare: number;
 	/** Added to a heist's chance of success, as a fraction. */
 	heistBonus: number;
 	/** Coins an hour before the server's passive rate. */
@@ -85,7 +90,7 @@ export function petEffects(pet: StoredPet | null | undefined, now: number, petSt
 		finderChance: has("finder") ? Math.min(1, PETS.finderChance * strength) : 0,
 		guardShare: has("guard") ? Math.min(GUARD_CEILING, PETS.guardShare * strength) : 0,
 		swiftShare: has("swift") ? Math.min(0.5, PETS.swiftShare * strength) : 0,
-		luckyShare: has("lucky") ? PETS.luckyShare * strength : 0,
+		generousShare: has("generous") ? PETS.generousShare * strength : 0,
 		heistBonus: PETS.heistBonus[species.rarity] * strength,
 		allowance: Math.floor(species.allowance * strength),
 	};

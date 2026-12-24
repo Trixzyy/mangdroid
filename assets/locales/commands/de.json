@@ -148,7 +148,7 @@
 "gather": "Angle, jage und erkunde, um Dinge zu verkaufen.",
 "gather fish": "Wirft eine Angel aus. Braucht eine Angelrute.",
 "gather hunt": "Geht auf die Jagd. Braucht ein Gewehr.",
-"gather scout": "Wählt einen von drei Orten zum Suchen. Kein Werkzeug nötig.",
+"gather scout": "Wähle einen von ein paar Orten zum Durchsuchen. Kein Werkzeug nötig.",
 "gather bag": "Zeigt, was du gefangen hast, um es Sorte für Sorte zu verkaufen.",
 "gather sell": "Verkauft alles in deiner Tasche.",
 "give": "Gibt einem Mitglied Geld oder XP.",
@@ -453,5 +453,6 @@
 "menu: Add to starboard": "Zum Starboard hinzufügen",
 "menu: Report message": "Nachricht melden",
 "menu: Time out": "Timeout geben",
-"menu: Warn": "Verwarnen"
+"menu: Warn": "Verwarnen",
+"gather collection": "Jeder Fang, den du gemacht hast, dein größter von jedem, und was noch fehlt."
 }

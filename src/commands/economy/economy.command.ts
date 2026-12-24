@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getGuildTotals } from "@database/repositories/economyRepository";
+import { getStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { reply, successEmbed } from "@lib/discord";
 import {
@@ -53,8 +54,11 @@ export default defineCommand({
 			description: "How much money there is in this server, and who has the most.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const totals = await getGuildTotals(guild.id);
-				await reply(interaction, serverEconomyCard({ name: guild.name, iconUrl: guild.iconURL() }, totals));
+				const [totals, stash] = await Promise.all([getGuildTotals(guild.id), getStash(guild.id)]);
+				await reply(
+					interaction,
+					serverEconomyCard({ name: guild.name, iconUrl: guild.iconURL() }, { ...totals, stash }),
+				);
 			},
 		},
 		{

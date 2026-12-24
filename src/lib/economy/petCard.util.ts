@@ -30,7 +30,7 @@ function perkLines({ perks, ...amounts }: NonNullable<ReturnType<typeof petEffec
 		finder: `${inlineIcon("search")} ${share(amounts.finderChance)} chance of an extra catch`,
 		guard: `${inlineIcon("shield")} ${share(amounts.guardShare)} of every robbery stopped`,
 		swift: `${inlineIcon("clock")} ${share(amounts.swiftShare)} shorter waits to fish, hunt and scout`,
-		lucky: `${inlineIcon("gift")} ${share(amounts.luckyShare)} more from your daily`,
+		generous: `${inlineIcon("gift")} ${share(amounts.generousShare)} more from your daily`,
 	};
 	return perks.map((perk) => lines[perk]);
 }
