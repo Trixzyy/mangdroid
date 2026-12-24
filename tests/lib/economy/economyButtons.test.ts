@@ -2,6 +2,7 @@ import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import reset from "@buttons/reset";
 import shop from "@buttons/shop";
 import { UserFacingError } from "@core/errors";
+import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { createMockClient, createMockGuild, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@core/checks", () => ({
@@ -27,6 +28,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	resetGuild: jest.fn(() => Promise.resolve(3)),
 }));
 jest.mock("@database/repositories/levelRepository", () => ({ resetGuildLevels: jest.fn(() => Promise.resolve(3)) }));
+jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/economy/shopRoles.util", () => ({
 	...jest.requireActual<object>("@lib/economy/shopRoles.util"),
 	rolesForSale: jest.fn(() => Promise.resolve([])),
@@ -207,4 +209,7 @@ it("wipes nothing for somebody who is no longer an administrator", async () => {
 
 	await reset.run(pressed() as never, { client: {} as never, action: "economy-yes", args: [] });
 	expect(repository.resetGuild).toHaveBeenCalledTimes(1);
+	expect(recordAudit).toHaveBeenCalledWith(
+		expect.objectContaining({ actorId: USER_ID, action: "economy.reset", source: "command" }),
+	);
 });
