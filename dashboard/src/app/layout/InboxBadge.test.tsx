@@ -15,12 +15,12 @@ const item = {
 } as const;
 
 describe("the inbox count in the sidebar", () => {
-	/** The number is drawn for the eye and spoken as words, so the link is never named just "Inbox 6". */
+	/** The number is drawn for the eye and spoken as words, so the link is never named just "Inbox 8". */
 	it("names how many are waiting, and nothing while none are", async () => {
 		server.use(http.get("/api/guilds/:guildId/inbox", () => HttpResponse.json(busyInbox)));
 		const { unmount } = renderWithProviders(<SidebarLink item={item} expanded />);
 
-		expect(await screen.findByRole("link", { name: "Inbox 6 waiting" })).toBeInTheDocument();
+		expect(await screen.findByRole("link", { name: "Inbox 8 waiting" })).toBeInTheDocument();
 		unmount();
 
 		server.resetHandlers();

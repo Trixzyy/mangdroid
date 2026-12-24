@@ -8,7 +8,8 @@ none of them asks more of the reader than Manage Server, as those screens do. Fo
   with, so only unclaimed ones count; a channel problem is a switched-on feature pointing at a channel that is gone or
   one the bot cannot post in, and only where the bot itself posts (`POSTS`), since a lobby or a counter needs other
   permissions. A failed post is not recorded anywhere, so it is not listed. The sidebar's count and the overview's
-  one line read the same query, and say nothing while nothing waits.
+  one line read the same query, and say nothing while nothing waits. Moderator applications are listed only for a reader
+  who may review them (`waitingFor`), never their own, since somebody given the inbox alone may not read applications.
 - **This week lists only what will happen.** A repeating post is listed once per time it goes out (`scheduleTimes`,
   capped at `WEEK_LIMITS.perSchedule`), a frozen lottery does not draw and is left out, and a birthday appears only
   while the server's birthday posts are on. Days are grouped by the reader's own calendar, never UTC's.

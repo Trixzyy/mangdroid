@@ -4,6 +4,7 @@ import {
 	type ApplicationQuestion,
 	answerable,
 	CHOICE_TYPES,
+	type CoverHours,
 } from "@testify/shared";
 import { Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -20,12 +21,15 @@ export function AnswerSummary({
 	timezone,
 	readerZone,
 	imageUrl,
+	cover = null,
 }: {
 	questions: readonly (ApplicantQuestion | ApplicationQuestion)[];
 	answers: Answers;
 	timezone: string;
 	readerZone: string;
 	imageUrl: (imageId: string) => string;
+	/** The hours the team wants covered, for staff alone. */
+	cover?: CoverHours | null;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const shown = questions.filter(answerable);
@@ -95,7 +99,7 @@ export function AnswerSummary({
 							given?.availability === undefined ? (
 								<p className="text-muted-foreground text-sm">{t("applications.notAnswered")}</p>
 							) : (
-								<AvailabilityView week={given.availability} from={timezone} to={readerZone} />
+								<AvailabilityView week={given.availability} from={timezone} to={readerZone} cover={cover} />
 							)
 						) : (given?.text ?? "") === "" ? (
 							<p className="text-muted-foreground text-sm">{t("applications.notAnswered")}</p>

@@ -45,6 +45,28 @@ describe("navigationFor", () => {
 		expect(pathsFor({ guild: undefined, isOwner: false })).not.toContain("/owner");
 	});
 
+	/** Everybody was once offered the page, which had nothing on it for all but a few. */
+	it("offers applications to review only to somebody who reviews, straight to the server when there is one", () => {
+		const server = { id: "1", name: "One", iconUrl: null, waiting: 2 };
+		const itemFor = (reviews: NavAudience["reviews"]) =>
+			allNavItems(navigationFor({ guild, isOwner: true, reviews })).find(
+				(item) => item.labelKey === "nav.reviewApplications",
+			);
+
+		expect(itemFor(undefined)).toBeUndefined();
+		expect(itemFor([])).toBeUndefined();
+		expect(itemFor([server])).toMatchObject({ to: "/applications/1", badge: { count: 2 } });
+		expect(itemFor([server, { ...server, id: "2", waiting: 3 }])).toMatchObject({
+			to: "/applications",
+			badge: { count: 5 },
+		});
+		expect(
+			allNavItems(
+				navigationFor({ guild, isOwner: true, reviews: [server], featuresOff: switchedOff(["applications"]).off }),
+			).map((item) => item.to),
+		).not.toContain("/applications/1");
+	});
+
 	/** The heading is how anybody knows which server the settings under it belong to. */
 	it("puts the server's screens under its name", () => {
 		const groups = navigationFor({ guild, isOwner: false });

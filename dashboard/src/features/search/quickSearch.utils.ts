@@ -32,6 +32,7 @@ export function searchEntries({
 	isOwner,
 	mayGrant,
 	featuresOff,
+	reviews,
 	commands,
 	channels = [],
 }: NavAudience & {
@@ -41,7 +42,7 @@ export function searchEntries({
 	channels?: readonly ChannelSummary[];
 }): SearchEntry[] {
 	const screens = [
-		...allNavItems(navigationFor({ guild, isOwner, mayGrant, featuresOff })),
+		...allNavItems(navigationFor({ guild, isOwner, mayGrant, featuresOff, reviews })),
 		...EXTRA_PAGES,
 	].map<SearchEntry>((item) => ({
 		id: `screen:${item.to}`,

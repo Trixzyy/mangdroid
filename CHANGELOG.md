@@ -13,9 +13,18 @@ What changed in each release of mangdroid. The newest release is first.
 - **Applying takes a few taps on a phone.** Tap the parts of the week you are around, or use "Weekday evenings",
   "Weekends" and "Copy to every day"; exact times are still there. The page says how long the form is, guesses your time
   zone, takes you to an answer that needs another look, and always says whether your draft is saved.
+- **Reviewing applications is one short page.** The answers are on one side and one **Your review** card on the other: vote,
+  comment and ratings under a single button, with everything that happened in one list below. Colleagues' votes and
+  comments appear by themselves, and if somebody else decides first the page says so and keeps what you were writing.
+- **Applications are where the work is.** They count in the server's inbox, the menu shows them only to people who review,
+  with how many wait, and a server's Applications page opens on the list. Mark the hours your team needs cover, and
+  each application says how much of them that person covers.
 
 ### Fixes
 
+- **"Ready to decide" counts right.** It counted an application as ready after a single vote; now it waits for as many as the
+  server asks for. An interview vote is only offered where the server holds interviews, and changing a vote keeps what you
+  first said.
 - **Applying to be a moderator no longer loses answers.** Times that run past midnight are accepted, the page keeps your
   place and your typing while it saves, and it says when a draft could not be saved and why. "Add a time" never offers
   a time that is already taken.

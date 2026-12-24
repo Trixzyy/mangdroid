@@ -5,6 +5,7 @@ import { t } from "@/test/english";
 const empty: GuildInbox = {
 	tickets: { total: 0, items: [] },
 	ideas: { total: 0, items: [] },
+	applications: { total: 0, items: [] },
 	permissions: [],
 	channels: [],
 };

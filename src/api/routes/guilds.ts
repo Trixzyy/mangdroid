@@ -160,7 +160,12 @@ guilds.get("/:guildId/overview", async (context) => {
 });
 
 guilds.get("/:guildId/inbox", async (context) => {
-	const body: GuildInbox = await readInbox(context.get("client"), guildOf(context));
+	const body: GuildInbox = await readInbox(
+		context.get("client"),
+		guildOf(context),
+		context.get("session")?.userId ?? "",
+		context.get("client").featuresOff,
+	);
 	return context.json(body);
 });
 

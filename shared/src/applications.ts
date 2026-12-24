@@ -223,6 +223,11 @@ export const DEFAULT_VOTING: VotingRules = {
 	confirmation: true,
 };
 
+export interface CoverHours {
+	week: WeeklyAvailability;
+	timezone: string;
+}
+
 export interface ApplicationConfig {
 	enabled: boolean;
 	/** On, but taking nobody new for now. */
@@ -248,6 +253,8 @@ export interface ApplicationConfig {
 	voting: VotingRules;
 	levels: ReviewLevels;
 	rubric: Criterion[];
+	/** The hours the team most needs somebody around, shown against each applicant's own; null marks none. */
+	cover: CoverHours | null;
 	questions: ApplicationQuestion[];
 	/** Counts up on every change to the questions, so an edit made elsewhere meanwhile is noticed. */
 	version: number;
@@ -276,6 +283,7 @@ export const DEFAULT_APPLICATION_CONFIG: ApplicationConfig = {
 	voting: DEFAULT_VOTING,
 	levels: DEFAULT_REVIEW_LEVELS,
 	rubric: [...DEFAULT_RUBRIC],
+	cover: null,
 	questions: [],
 	version: 0,
 };
@@ -430,6 +438,39 @@ export const eligibilitySchema = z.strictObject({
 	requireMfa: z.boolean(),
 });
 
+/** An IANA zone the runtime knows, such as `Europe/London`; an offset alone breaks every clock change. */
+export function isTimeZone(value: string): boolean {
+	if (!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(value) && value !== "UTC") return false;
+	try {
+		new Intl.DateTimeFormat("en", { timeZone: value });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** An end at or before the start is the next day's, so `22:00–02:00` is one night. */
+const timePeriod = z.strictObject({ start: z.string().regex(TIME), end: z.string().regex(TIME) });
+
+const dayPeriods = z.array(timePeriod).max(APPLICATION_LIMITS.periodsPerDay);
+
+const availability = z.strictObject({
+	mon: dayPeriods,
+	tue: dayPeriods,
+	wed: dayPeriods,
+	thu: dayPeriods,
+	fri: dayPeriods,
+	sat: dayPeriods,
+	sun: dayPeriods,
+});
+
+const timezone = z.string().max(64).refine(isTimeZone, "must be a time zone such as Europe/London");
+
+export const coverHoursSchema = z.strictObject({
+	week: availability.refine((week) => !overlaps(week), "has two times that overlap"),
+	timezone,
+});
+
 export const applicationSettingsPatch = z
 	.strictObject({
 		enabled: z.boolean(),
@@ -472,6 +513,7 @@ export const applicationSettingsPatch = z
 					items.every((item) => item.label !== "" || (BUILT_IN_CRITERIA as readonly string[]).includes(item.id)),
 				"has a criterion with no name",
 			),
+		cover: coverHoursSchema.nullable(),
 	})
 	.partial()
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
@@ -487,21 +529,6 @@ export const applicationIdParams = z.object({ applicationId: z.string().regex(/^
 export const imageIdParams = z.object({ imageId: z.string().regex(IMAGE_ID, "must be an image id") });
 export const templateIdParams = z.object({ templateId: z.string().regex(/^[a-f\d]{24}$/, "must be an id") });
 
-/** An end at or before the start is the next day's, so `22:00–02:00` is one night. */
-const timePeriod = z.strictObject({ start: z.string().regex(TIME), end: z.string().regex(TIME) });
-
-const dayPeriods = z.array(timePeriod).max(APPLICATION_LIMITS.periodsPerDay);
-
-const availability = z.strictObject({
-	mon: dayPeriods,
-	tue: dayPeriods,
-	wed: dayPeriods,
-	thu: dayPeriods,
-	fri: dayPeriods,
-	sat: dayPeriods,
-	sun: dayPeriods,
-});
-
 const answer = z.strictObject({
 	text: plainText(0, APPLICATION_LIMITS.longMax).optional(),
 	choices: z.array(shortId).max(APPLICATION_LIMITS.maxOptions).optional(),
@@ -509,22 +536,11 @@ const answer = z.strictObject({
 	availability: availability.optional(),
 });
 
-/** An IANA zone the runtime knows, such as `Europe/London`; an offset alone breaks every clock change. */
-export function isTimeZone(value: string): boolean {
-	if (!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(value) && value !== "UTC") return false;
-	try {
-		new Intl.DateTimeFormat("en", { timeZone: value });
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 export const draftBody = z.strictObject({
 	answers: z
 		.record(shortId, answer)
 		.refine((answers) => Object.keys(answers).length <= APPLICATION_LIMITS.maxQuestions, "has too many answers"),
-	timezone: z.string().max(64).refine(isTimeZone, "must be a time zone such as Europe/London"),
+	timezone,
 	ageConfirmed: z.boolean(),
 });
 
@@ -649,7 +665,7 @@ export function clashes(week: WeeklyAvailability, day: Weekday, period: TimePeri
 	);
 }
 
-function overlaps(week: WeeklyAvailability): boolean {
+export function overlaps(week: WeeklyAvailability): boolean {
 	return WEEKDAYS.some((day) => week[day].some((period) => isWholePeriod(period) && clashes(week, day, period)));
 }
 
@@ -1097,8 +1113,10 @@ export interface ReviewerAccess {
 export interface ReviewStats {
 	received: number;
 	waiting: number;
-	awaitingVotes: number;
-	awaitingDecision: number;
+	/** Waiting applications the reader has not voted on. */
+	needYou: number;
+	/** Waiting applications enough people have voted on to decide. */
+	ready: number;
 	accepted: number;
 	rejected: number;
 	/** Mean hours from sending to a decision, over what was decided; null with nothing decided. */
@@ -1132,7 +1150,8 @@ export interface VoteRow {
 	vote: VoteChoice;
 	comment: string;
 	at: string;
-	history: { vote: VoteChoice; at: string }[];
+	/** The votes this one replaced, oldest first, each with what was said at the time. */
+	history: { vote: VoteChoice; comment: string; at: string }[];
 }
 
 export interface AssessmentRow {
@@ -1178,7 +1197,13 @@ export interface ApplicationDetail extends ApplicationSummary {
 	} | null;
 	role: { state: "none" | "given" | "failed"; problem: string | null };
 	rubric: Criterion[];
+	cover: CoverHours | null;
 	voting: VotingRules;
+	/** Whether this server holds interviews, so a vote for one is only offered where it can be cast. */
+	interviews: boolean;
+	/** The waiting applications either side of this one in the list; null at an end. */
+	previous: string | null;
+	next: string | null;
 	you: ReviewerAccess;
 	/** The reader, so the page can find their own vote and assessment. */
 	yourId: string;

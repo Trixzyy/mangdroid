@@ -1,4 +1,4 @@
-import { type AccessArea, type BotFeature, isAccessArea, screenIsOff } from "@testify/shared";
+import { type AccessArea, type BotFeature, isAccessArea, type ReviewableServer, screenIsOff } from "@testify/shared";
 import {
 	ClipboardList,
 	Activity,
@@ -65,7 +65,7 @@ export interface NavItem {
 	icon: LucideIcon;
 	hintKey?: TranslationKey;
 	exact?: boolean;
-	badge?: { kind: "inbox"; guildId: string };
+	badge?: { kind: "inbox"; guildId: string } | { kind: "reviews"; count: number };
 }
 
 export interface NavSection {
@@ -90,6 +90,8 @@ export interface NavAudience {
 	mayGrant?: boolean | undefined;
 	/** Their screens are left out, since the bot does none of what they set up. */
 	featuresOff?: ReadonlySet<BotFeature> | undefined;
+	/** The servers whose applications the reader may review; nobody else is offered the page. */
+	reviews?: readonly ReviewableServer[] | undefined;
 }
 
 /** Whether somebody given only `areas` may open this path; their overview always, and a granted screen's pages. */
@@ -103,7 +105,29 @@ export function mayOpen(pathname: string, guildId: string, areas: readonly Acces
 	return isAccessArea(screen) && areas.includes(screen);
 }
 
-export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }: NavAudience): NavGroup[] {
+/** The page itself where there is one server to review for, so the list of servers is only for choosing between several. */
+function reviewItems(reviews: readonly ReviewableServer[]): NavItem[] {
+	const [first, ...rest] = reviews;
+	if (first === undefined) return [];
+	return [
+		{
+			to: rest.length === 0 ? `/applications/${first.id}` : "/applications",
+			labelKey: "nav.reviewApplications",
+			icon: ClipboardList,
+			hintKey: "nav.reviewApplicationsHint",
+			exact: false,
+			badge: { kind: "reviews", count: reviews.reduce((sum, { waiting }) => sum + waiting, 0) },
+		},
+	];
+}
+
+export function navigationFor({
+	guild,
+	isOwner,
+	mayGrant = false,
+	featuresOff,
+	reviews = [],
+}: NavAudience): NavGroup[] {
 	const guildCommands = guild !== undefined && mayOpen(`/guilds/${guild.id}/commands`, guild.id, guild.areas);
 	const groups: NavGroup[] = [
 		{
@@ -117,13 +141,7 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 				},
 				{ to: "/status", labelKey: "nav.status", icon: Activity, hintKey: "nav.statusHint" },
 				{ to: "/notifications", labelKey: "nav.notifications", icon: Bell, hintKey: "nav.notificationsHint" },
-				{
-					to: "/applications",
-					labelKey: "nav.reviewApplications",
-					icon: ClipboardList,
-					hintKey: "nav.reviewApplicationsHint",
-					exact: false,
-				},
+				...reviewItems(reviews),
 				{ to: "/help", labelKey: "nav.help", icon: LifeBuoy, hintKey: "nav.helpHint" },
 				{ to: "/docs", labelKey: "nav.docs", icon: BookOpen, hintKey: "nav.docsHint", exact: false },
 				{ to: "/source-code", labelKey: "nav.source", icon: FileCode, hintKey: "nav.sourceHint", exact: false },

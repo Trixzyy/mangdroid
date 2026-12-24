@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
+import { CountBadge } from "@/app/layout/CountBadge";
 import { InboxBadge } from "@/app/layout/InboxBadge";
 import { ICON_SLOT } from "@/app/layout/sidebarStyles";
 import { Tooltip } from "@/components/primitives";
@@ -39,7 +40,8 @@ export function SidebarLink({ item, expanded = false }: { item: NavItem; expande
 							<Icon size={18} />
 						</span>
 						<span className={expanded ? "truncate" : "sr-only truncate lg:not-sr-only"}>{label}</span>
-						{badge !== undefined && <InboxBadge guildId={badge.guildId} expanded={expanded} />}
+						{badge?.kind === "inbox" && <InboxBadge guildId={badge.guildId} expanded={expanded} />}
+						{badge?.kind === "reviews" && <CountBadge count={badge.count} expanded={expanded} />}
 					</>
 				)}
 			</NavLink>

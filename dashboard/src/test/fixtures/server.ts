@@ -193,6 +193,7 @@ export const guildPlaces: GuildPlaces = {
 export const quietInbox: GuildInbox = {
 	tickets: { total: 0, items: [] },
 	ideas: { total: 0, items: [] },
+	applications: { total: 0, items: [] },
 	permissions: [],
 	channels: [],
 };
@@ -216,6 +217,12 @@ export const busyInbox: GuildInbox = {
 				down: 1,
 				createdAt: "2026-09-26T10:00:00.000Z",
 			},
+		],
+	},
+	applications: {
+		total: 2,
+		items: [
+			{ id: "a".repeat(24), reference: "APP-7K2Q", username: "hopeful", submittedAt: "2026-09-26T10:00:00.000Z" },
 		],
 	},
 	permissions: ["ManageRoles"],
