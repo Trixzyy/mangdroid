@@ -1,4 +1,4 @@
-import { APPLICATION_LIMITS, type TimePeriod, WEEKDAYS, type WeeklyAvailability } from "@testify/shared";
+import { APPLICATION_LIMITS, isWholePeriod, type TimePeriod, WEEKDAYS, type WeeklyAvailability } from "@testify/shared";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { FIELD } from "@/components/form";
@@ -29,6 +29,7 @@ export function AvailabilityEditor({
 			{WEEKDAYS.map((day) => {
 				const periods = week[day];
 				const dayName = t(WEEKDAY_LABEL[day]);
+				const next = nextPeriod(week, day);
 				const setPeriod = (index: number, period: TimePeriod): void => {
 					onChange(changedPeriod(week, day, index, period));
 				};
@@ -66,6 +67,9 @@ export function AvailabilityEditor({
 										}}
 										className={cn(FIELD, "w-32 tabular-nums")}
 									/>
+									{isWholePeriod(period) && period.end <= period.start && (
+										<span className="text-muted-foreground text-xs">{t("applications.nextDay")}</span>
+									)}
 									<Button
 										variant="ghost"
 										aria-label={t("applications.removePeriod", { day: dayName, number: index + 1 })}
@@ -81,9 +85,9 @@ export function AvailabilityEditor({
 						<Button
 							variant="ghost"
 							className="self-start"
-							disabled={periods.length >= APPLICATION_LIMITS.periodsPerDay}
+							disabled={next === null || periods.length >= APPLICATION_LIMITS.periodsPerDay}
 							onClick={() => {
-								onChange(withPeriod(week, day, nextPeriod(periods)));
+								if (next !== null) onChange(withPeriod(week, day, next));
 							}}
 						>
 							<Plus size={15} aria-hidden="true" />

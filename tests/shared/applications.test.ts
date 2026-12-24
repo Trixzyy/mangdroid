@@ -3,6 +3,7 @@ import {
 	answerProblems,
 	DEFAULT_VOTING,
 	decisionBody,
+	draftBody,
 	EMPTY_WEEK,
 	forApplicant,
 	isOverride,
@@ -16,6 +17,7 @@ import {
 	submitBody,
 	tallyVotes,
 	voteBody,
+	type WeeklyAvailability,
 } from "@testify/shared";
 
 const DAY = 86_400_000;
@@ -119,6 +121,55 @@ describe("answerProblems", () => {
 		expect(answerProblems(questions, { pick: { choices: ["nope"] } }, false)).toEqual([
 			{ questionId: "pick", code: "unknown_choice" },
 		]);
+	});
+});
+
+describe("availability that runs past midnight", () => {
+	const questions = [question({ id: "week", type: "availability", required: false })];
+	const problems = (week: Partial<WeeklyAvailability>, final = true) =>
+		answerProblems(questions, { week: { availability: { ...EMPTY_WEEK, ...week } } }, final).map(({ code }) => code);
+
+	/** `22:00–02:00` and `18:00–00:00` were refused by the server while the browser said nothing was wrong. */
+	it("takes an end at or before the start as the next day's", () => {
+		const availability = {
+			...EMPTY_WEEK,
+			fri: [{ start: "22:00", end: "02:00" }],
+			sat: [{ start: "18:00", end: "00:00" }],
+			sun: [{ start: "00:00", end: "00:00" }],
+		};
+		const body = { answers: { week: { availability } }, timezone: "Europe/London", ageConfirmed: true };
+
+		expect(draftBody.safeParse(body).success).toBe(true);
+		expect(submitBody.safeParse({ ...body, version: 1 }).success).toBe(true);
+		expect(problems(availability)).toEqual([]);
+	});
+
+	it("finds an overlap with the next day, Sunday into Monday included", () => {
+		const night = [{ start: "22:00", end: "02:00" }];
+
+		expect(problems({ mon: night, tue: [{ start: "01:00", end: "03:00" }] })).toEqual(["overlap"]);
+		expect(problems({ sun: night, mon: [{ start: "01:00", end: "03:00" }] })).toEqual(["overlap"]);
+		expect(problems({ mon: [{ start: "20:00", end: "23:00" }, ...night] })).toEqual(["overlap"]);
+		expect(problems({ sun: night, mon: [{ start: "02:00", end: "03:00" }] })).toEqual([]);
+	});
+
+	/** A draft is saved half written: a time still being typed must not stop the rest of it from being kept. */
+	it("saves a draft with a cleared or an overlapping time, and refuses to send it", () => {
+		const unfinished = { mon: [{ start: "18:00", end: "" }] };
+		const clash = {
+			mon: [
+				{ start: "09:00", end: "12:00" },
+				{ start: "11:00", end: "13:00" },
+			],
+		};
+		const kept = keptAnswers(questions, {
+			week: { availability: { ...EMPTY_WEEK, mon: [...unfinished.mon, { start: "09:00", end: "10:00" }] } },
+		});
+
+		expect([problems(unfinished, false), problems(unfinished)]).toEqual([[], ["unfinished_time"]]);
+		expect([problems(clash, false), problems(clash)]).toEqual([[], ["overlap"]]);
+		expect(kept["week"]?.availability?.mon).toEqual([{ start: "09:00", end: "10:00" }]);
+		expect(draftBody.safeParse({ answers: kept, timezone: "UTC", ageConfirmed: false }).success).toBe(true);
 	});
 });
 
@@ -272,6 +323,29 @@ describe("shiftAvailability", () => {
 			{ day: "mon", start: "21:00", end: "24:00" },
 			{ day: "tue", start: "00:00", end: "03:00" },
 		]);
+	});
+});
+
+describe("shiftAvailability past midnight", () => {
+	it("carries a night into the next day, Sunday's into Monday", () => {
+		const night = [{ start: "22:00", end: "02:00" }];
+		const shifted = (week: Partial<WeeklyAvailability>, to: string) =>
+			shiftAvailability({ ...EMPTY_WEEK, ...week }, "Europe/London", to, new Date(NOW));
+
+		expect(shifted({ sun: night }, "Europe/London")).toEqual([
+			{ day: "mon", start: "00:00", end: "02:00" },
+			{ day: "sun", start: "22:00", end: "24:00" },
+		]);
+		expect(shifted({ fri: night }, "Asia/Tokyo")).toEqual([{ day: "sat", start: "07:00", end: "11:00" }]);
+		expect(shifted({ wed: [{ start: "18:00", end: "00:00" }] }, "Europe/London")).toEqual([
+			{ day: "wed", start: "18:00", end: "24:00" },
+		]);
+	});
+
+	it("leaves a time still being typed out", () => {
+		const week = { ...EMPTY_WEEK, mon: [{ start: "", end: "10:00" }] };
+
+		expect(shiftAvailability(week, "UTC", "UTC", new Date(NOW))).toEqual([]);
 	});
 });
 

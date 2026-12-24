@@ -1,11 +1,13 @@
 import {
 	type AnswerProblemCode,
 	type ApplicationQuestion,
+	clashes,
 	type ApplicationStatus,
 	BUILT_IN_CRITERIA,
 	type Criterion,
 	type EligibilityCheck,
 	type EligibilityKind,
+	isWholePeriod,
 	type QuestionProblem,
 	type QuestionType,
 	type Rating,
@@ -128,6 +130,7 @@ const ANSWER_PROBLEM: Readonly<Record<AnswerProblemCode, TranslationKey>> = {
 	one_choice: "applications.problemOneChoice",
 	must_confirm: "applications.problemMustConfirm",
 	overlap: "applications.problemOverlap",
+	unfinished_time: "applications.problemUnfinishedTime",
 };
 
 export function answerProblemText(code: AnswerProblemCode, limit: number | undefined, t: TFunction): string {
@@ -309,13 +312,24 @@ export function changedPeriod(
 	return { ...week, [day]: week[day].map((existing, at) => (at === index ? period : existing)) };
 }
 
-/** A sensible next period: the hour after the day's last, or the evening when the day is empty. */
-export function nextPeriod(periods: readonly TimePeriod[]): TimePeriod {
-	const last = periods.at(-1);
-	if (last === undefined) return { start: "18:00", end: "21:00" };
-	const [hours = "18"] = last.end.split(":");
-	const start = Math.min(Number(hours) + 1, 22);
-	return { start: `${String(start).padStart(2, "0")}:00`, end: `${String(start + 1).padStart(2, "0")}:00` };
+function hourFrom(hour: number): TimePeriod {
+	const write = (value: number): string => `${String(value % 24).padStart(2, "0")}:00`;
+	return { start: write(hour), end: write(hour + 1) };
+}
+
+/**
+ * A sensible next period: the evening for an empty day, an hour after the day's last otherwise, or the latest hour
+ * nothing else in the week takes; null when the day is full.
+ */
+export function nextPeriod(week: WeeklyAvailability, day: Weekday): TimePeriod | null {
+	const whole = week[day].filter(isWholePeriod);
+	const ends = whole.map(({ start, end }) => (end <= start ? 24 : Math.ceil(Number(end.replace(":", ".")))));
+	const last = Math.max(...ends);
+	const offered = [
+		...(whole.length === 0 ? [{ start: "18:00", end: "21:00" }] : [last + 1, last].filter((h) => h < 24).map(hourFrom)),
+		...Array.from({ length: 24 }, (_, index) => hourFrom(23 - index)),
+	];
+	return offered.find((period) => !clashes(week, day, period)) ?? null;
 }
 
 /* ─── The form, a step at a time ────────────────────────────────────────────────────────────────────────────────── */
