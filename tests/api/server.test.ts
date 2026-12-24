@@ -1,3 +1,5 @@
+import { type Server } from "node:http";
+import { serve } from "@hono/node-server";
 import { UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
 import { type Env } from "@config/env";
@@ -6,6 +8,10 @@ import { databaseConnected } from "@database/connection";
 import { type ApiErrorBody, type HealthResponse, RESTORABLE, type Restorable } from "@testify/shared";
 import { createMockClient } from "@tests/helpers/mocks";
 
+jest.mock("@hono/node-server", () => {
+	const actual = jest.requireActual<{ serve: typeof serve }>("@hono/node-server");
+	return { ...actual, serve: jest.fn(actual.serve) };
+});
 jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
 
 const connected = jest.mocked(databaseConnected);
@@ -268,6 +274,44 @@ describe("startApi", () => {
 				expect.objectContaining({ open: "http://localhost:5174" }),
 				expect.stringContaining("[WEBSITE]"),
 			);
+		} finally {
+			await running.close();
+		}
+	});
+
+	/** Node allows a request five minutes, and a handful of slow ones would hold every connection the Pi has. */
+	it("closes a connection that is slow to send its request", async () => {
+		const running = listen(readyClient());
+
+		try {
+			await running.ready;
+			const server = jest.mocked(serve).mock.results.at(-1)?.value as Server;
+			expect(server.headersTimeout).toBeLessThanOrEqual(20_000);
+			expect(server.requestTimeout).toBeLessThanOrEqual(120_000);
+		} finally {
+			await running.close();
+		}
+	});
+
+	/** Behind a proxy every visitor has the proxy's address, so one busy visitor would use up everybody's allowance. */
+	it.each([
+		["says so when it is served over HTTPS without trusting the proxy", false, 1],
+		["says nothing once the proxy is trusted", true, 0],
+	])("%s", async (_name, trusted, times) => {
+		const client = readyClient();
+		const warned = jest.spyOn(client.logger, "warn");
+		const running = startApi(client, {
+			NODE_ENV: "production",
+			DASHBOARD_PORT: 0,
+			DASHBOARD_BIND: "127.0.0.1",
+			DASHBOARD_BASE_URL: "https://bot.example.com",
+			DASHBOARD_TRUST_PROXY: trusted,
+		} as Env);
+
+		try {
+			await running.ready;
+			const said = warned.mock.calls.filter((call) => JSON.stringify(call).includes("DASHBOARD_TRUST_PROXY"));
+			expect(said).toHaveLength(times);
 		} finally {
 			await running.close();
 		}
