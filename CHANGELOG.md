@@ -2,7 +2,7 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
-## Unreleased
+## 3.1.0
 
 ### Economy
 
