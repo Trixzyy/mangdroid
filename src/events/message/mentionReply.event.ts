@@ -23,7 +23,7 @@ export default defineMessageHandler({
 					category: "info",
 					icon: "mango",
 					title: `Hello, I am ${botName()}`,
-					description: `My prefix here is \`${prefix}\`.\n\nUse \`/help\` or \`${prefix}help\` to see everything I can do.`,
+					description: `My prefix here is \`${prefix}\`.\n\nUse \`/help\` or \`${prefix}help\` to see everything I can do, or ask me how something works with \`/ask\`.`,
 					thumbnail: client.user?.displayAvatarURL(),
 				}),
 			],
