@@ -3,7 +3,7 @@ import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 
 /** No response anywhere may carry a key the log ring would redact. */
 const SECRET_KEY = /token|secret|password|credential|authorization|cookie|csrf|uri|dsn|key$/i;

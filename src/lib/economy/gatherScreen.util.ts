@@ -7,13 +7,19 @@ import { container, containerMessage, divider, sectionWithButton, text } from "@
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { GATHER_PANEL_ID } from "@lib/economy/economy.constants";
 import { BAIT_EMOJI, bagValue, findCatch, heldStacks, type ScoutPlace, stackValue } from "@lib/economy/gathering.util";
+import { smallLink } from "@lib/economy/guide.util";
 import { formatMesos, formatNumber } from "@lib/format/format.util";
 
 /** The bag of catches with a Sell button beside each, and the three places a scouting trip can go. */
 
 const BAG_PAGE = 5;
 
-const RISK_LABEL = { safe: "steady pickings", steady: "could go either way", wild: "big finds or nothing" } as const;
+const RISK_LABEL = {
+	safe: "steady pickings",
+	steady: "could go either way",
+	wild: "big finds or nothing",
+	secret: "this was not on the map yesterday",
+} as const;
 
 export function bagScreen(
 	bag: readonly BagStack[] | undefined,
@@ -34,7 +40,8 @@ export function bagScreen(
 				(stacks.length === 0
 					? "Empty. `/gather fish` and `/gather hunt` fill it."
 					: `Worth ${formatMesos(bagValue(stacks, gatherRate), { bold: true })} in all.`) +
-				(bait > 0 ? `\n${BAIT_EMOJI} ${formatNumber(bait)} bait` : ""),
+				(bait > 0 ? `\n${BAIT_EMOJI} ${formatNumber(bait)} bait` : "") +
+				smallLink("gathering"),
 		),
 		divider(),
 	];
@@ -87,13 +94,14 @@ export function bagScreen(
 				style: ButtonStyle.Danger,
 				disabled: stacks.length === 0,
 			}),
+			button({ id: customId(GATHER_PANEL_ID, "log", ownerId), label: "Collection", icon: "trophy" }),
 		),
 	);
 
 	return containerMessage(container({ category: "economy", parts }));
 }
 
-/** Three places, one of each risk, each a button that goes there; the offer's time makes the trip pay once. */
+/** The places a trip can go, each a button that goes there; the offer's time makes the trip pay once. */
 export function scoutScreen(places: readonly ScoutPlace[], offeredAt: Date, ownerId: string): ContainerMessage {
 	const parts: ContainerPart[] = [text(`## ${icon("search")} Where do you want to look?`), divider()];
 	for (const place of places) {
@@ -110,9 +118,8 @@ export function scoutScreen(places: readonly ScoutPlace[], offeredAt: Date, owne
 	return containerMessage(container({ category: "economy", parts }));
 }
 
-/** A scouting result in place of the choice, so nothing is left to press. */
-export function scoutDoneScreen(message: string): ContainerMessage {
-	return containerMessage(
-		container({ category: "economy", parts: [text(`## ${icon("search")} Scouting`), divider(), text(message)] }),
-	);
+/** A scouting result in place of the choice, so nothing is left to press; the plantation puts its own name on it. */
+export function scoutDoneScreen(message: string, place?: ScoutPlace): ContainerMessage {
+	const title = place?.risk === "secret" ? `${place.emoji} ${place.name}` : `${icon("search")} Scouting`;
+	return containerMessage(container({ category: "economy", parts: [text(`## ${title}`), divider(), text(message)] }));
 }

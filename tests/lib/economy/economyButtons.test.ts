@@ -2,6 +2,7 @@ import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import reset from "@buttons/reset";
 import shop from "@buttons/shop";
 import { UserFacingError } from "@core/errors";
+import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { createMockClient, createMockGuild, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@core/checks", () => ({
@@ -9,21 +10,25 @@ jest.mock("@core/checks", () => ({
 	checkOpenControl: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
-	requireAccount: jest.fn(),
+	lookAtAccount: jest.fn(),
 	findAccount: jest.fn(() => Promise.resolve({ wallet: 1_000, lastHeist: null })),
-	debitWallet: jest.fn(() => Promise.resolve({ wallet: 0 })),
-	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 0 })),
+	debitWallet: jest.fn(),
+	adjustWallet: jest.fn(),
 	fillSlot: jest.fn(() => Promise.resolve(false)),
 	emptySlot: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
 	removeBusiness: jest.fn(() => Promise.resolve(true)),
 	addInventoryItem: jest.fn(),
 	setFields: jest.fn(),
+	getOrCreateAccount: jest.fn(() => Promise.resolve({})),
+	buyCosmetic: jest.fn(() => Promise.resolve(true)),
+	wearCosmetic: jest.fn(() => Promise.resolve()),
 	setCooldown: jest.fn(() => Promise.resolve()),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 	resetGuild: jest.fn(() => Promise.resolve(3)),
 }));
 jest.mock("@database/repositories/levelRepository", () => ({ resetGuildLevels: jest.fn(() => Promise.resolve(3)) }));
+jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/economy/shopRoles.util", () => ({
 	...jest.requireActual<object>("@lib/economy/shopRoles.util"),
 	rolesForSale: jest.fn(() => Promise.resolve([])),
@@ -58,11 +63,17 @@ function pressed(overrides: object = {}) {
 	};
 }
 
-function shopPress(action: string, section: string, selectedId: string): Promise<void> {
-	return shop.run(pressed() as never, {
+function shopPress(
+	action: string,
+	section: string,
+	selectedId: string,
+	price: number[] = [],
+	interaction = pressed(),
+): Promise<void> {
+	return shop.run(interaction as never, {
 		client: createMockClient(),
 		action,
-		args: [section, "-", selectedId, "0", "-", USER_ID],
+		args: [section, "-", selectedId, "0", "-", ...price.map(String), USER_ID],
 	});
 }
 
@@ -71,30 +82,83 @@ beforeEach(() => {
 });
 
 describe("the shop", () => {
-	/** A second purchase landing first meant this one was charged for something it never got. */
-	it("gives the price back when the slot was filled or the business bought while the purchase was on its way", async () => {
-		repository.requireAccount.mockResolvedValue(ACCOUNT);
+	/** The price was taken first and handed back on a refusal, so a restart in between kept it. */
+	it("sends the price with the goods in one write, and moves no money of its own when that is refused", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
 		const buys: [section: string, id: string][] = [
 			["houses", "small_apartment"],
 			["businesses", "coffee_shop"],
 			["pets", "hamster"],
 		];
 
-		const kept: string[] = [];
 		for (const [section, id] of buys) {
-			await expect(shopPress("buy", section, id)).rejects.toBeInstanceOf(UserFacingError);
-			const [, , charged] = repository.debitWallet.mock.calls[0] ?? [];
-			const [, , refunded] = repository.adjustWallet.mock.calls[0] ?? [];
-			if (charged === undefined || refunded !== charged) kept.push(section);
-			jest.clearAllMocks();
+			await expect(shopPress("buy", section, id)).rejects.toThrow("You were not charged.");
 		}
 
-		expect(kept).toEqual([]);
+		for (const write of [...repository.fillSlot.mock.calls, ...repository.addBusiness.mock.calls]) {
+			expect(write.at(-1)).toBeGreaterThan(0);
+		}
+		expect(repository.debitWallet).not.toHaveBeenCalled();
+		expect(repository.adjustWallet).not.toHaveBeenCalled();
+	});
+
+	/** A bot update or an admin can move a price while the shop is open, and the press charged the new one unseen. */
+	it("shows a price that changed since the button was drawn instead of charging it", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		const interaction = pressed();
+
+		await shopPress("buy", "houses", "small_apartment", [1], interaction);
+
+		expect(JSON.stringify(interaction.update.mock.calls)).toContain("The price was 1 meso when you opened the shop.");
+		expect(repository.fillSlot).not.toHaveBeenCalled();
+	});
+
+	/** The confirmation named one house and sold whichever was owned by the time it was pressed. */
+	it("sells only the house, and only for the price, that the confirmation showed", async () => {
+		repository.lookAtAccount.mockResolvedValue({
+			...ACCOUNT,
+			house: {
+				houseId: "small_apartment",
+				name: "Small apartment",
+				emoji: "🏠",
+				value: 1_000,
+				purchasedAt: new Date(),
+			},
+		});
+
+		await expect(shopPress("sell-yes", "houses", "mansion", [600])).rejects.toThrow("no longer own");
+		await expect(shopPress("sell-yes", "houses", "small_apartment", [1_000])).rejects.toThrow("now sells for");
+		expect(repository.emptySlot).not.toHaveBeenCalled();
+	});
+
+	it("sells a title once it is for sale, and never one that has to be earned", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		await shopPress("buy", "titles", "fruit_picker");
+		expect(repository.buyCosmetic).toHaveBeenCalledWith(
+			GUILD,
+			USER_ID,
+			expect.objectContaining({ id: "fruit_picker", slot: "title" }),
+			2_500,
+		);
+
+		await expect(shopPress("buy", "titles", "stash_finder")).rejects.toThrow(/Not for sale/);
+		expect(repository.buyCosmetic).toHaveBeenCalledTimes(1);
+	});
+
+	it("puts on and takes off only a title the member has", async () => {
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, cosmetics: ["fruit_picker"] });
+		await shopPress("wear", "titles", "fruit_picker");
+		await shopPress("off", "titles", "fruit_picker");
+		expect(repository.wearCosmetic.mock.calls).toEqual([
+			[GUILD, USER_ID, "title", "fruit_picker"],
+			[GUILD, USER_ID, "title", null],
+		]);
+		await expect(shopPress("wear", "titles", "mango_royalty")).rejects.toThrow(/do not have that one/);
 	});
 
 	/** Pressing Sell twice paid the half price back twice for one house. */
 	it("refunds a house only for the press that sold it", async () => {
-		repository.requireAccount.mockResolvedValue({
+		repository.lookAtAccount.mockResolvedValue({
 			...ACCOUNT,
 			house: {
 				houseId: "small_apartment",
@@ -107,7 +171,7 @@ describe("the shop", () => {
 
 		await expect(shopPress("sell-yes", "houses", "small_apartment")).rejects.toBeInstanceOf(UserFacingError);
 
-		expect(repository.emptySlot).toHaveBeenCalledWith(GUILD, USER_ID, "house", "small_apartment");
+		expect(repository.emptySlot).toHaveBeenCalledWith(GUILD, USER_ID, "house", "small_apartment", 600);
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
 	});
 
@@ -120,16 +184,16 @@ describe("the shop", () => {
 			businesses: [{ businessId: "coffee_shop", name: "Coffee shop", emoji: "☕", purchasedAt }],
 		});
 
-		repository.requireAccount.mockResolvedValue(owned(new Date(), null));
+		repository.lookAtAccount.mockResolvedValue(owned(new Date(), null));
 		await shopPress("sell-yes", "businesses", "coffee_shop").catch(() => undefined);
-		const [, , newer] = repository.adjustWallet.mock.calls[0] ?? [];
+		const [, , , newer] = repository.removeBusiness.mock.calls[0] ?? [];
 
 		jest.clearAllMocks();
-		repository.requireAccount.mockResolvedValue(owned(new Date(Date.now() - 3 * day), new Date(Date.now() - day)));
+		repository.lookAtAccount.mockResolvedValue(owned(new Date(Date.now() - 3 * day), new Date(Date.now() - day)));
 		await shopPress("sell-yes", "businesses", "coffee_shop").catch(() => undefined);
-		const [, , older] = repository.adjustWallet.mock.calls[0] ?? [];
+		const [, , , older] = repository.removeBusiness.mock.calls[0] ?? [];
 
-		expect(repository.removeBusiness).toHaveBeenCalledWith(GUILD, USER_ID, "coffee_shop");
+		expect(older).toBeGreaterThan(0);
 		expect(newer).toBe(older * 0.6);
 	});
 });
@@ -145,4 +209,7 @@ it("wipes nothing for somebody who is no longer an administrator", async () => {
 
 	await reset.run(pressed() as never, { client: {} as never, action: "economy-yes", args: [] });
 	expect(repository.resetGuild).toHaveBeenCalledTimes(1);
+	expect(recordAudit).toHaveBeenCalledWith(
+		expect.objectContaining({ actorId: USER_ID, action: "economy.reset", source: "command" }),
+	);
 });

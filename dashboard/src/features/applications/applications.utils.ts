@@ -1,11 +1,13 @@
 import {
 	type AnswerProblemCode,
 	type ApplicationQuestion,
+	clashes,
 	type ApplicationStatus,
 	BUILT_IN_CRITERIA,
 	type Criterion,
 	type EligibilityCheck,
 	type EligibilityKind,
+	isWholePeriod,
 	type QuestionProblem,
 	type QuestionType,
 	type Rating,
@@ -128,6 +130,7 @@ const ANSWER_PROBLEM: Readonly<Record<AnswerProblemCode, TranslationKey>> = {
 	one_choice: "applications.problemOneChoice",
 	must_confirm: "applications.problemMustConfirm",
 	overlap: "applications.problemOverlap",
+	unfinished_time: "applications.problemUnfinishedTime",
 };
 
 export function answerProblemText(code: AnswerProblemCode, limit: number | undefined, t: TFunction): string {
@@ -249,6 +252,8 @@ interface BankEntry {
 	description?: TranslationKey;
 	rubric?: TranslationKey;
 	options?: readonly TranslationKey[];
+	/** Which option is right, by its place, for a knowledge check. */
+	right?: number;
 }
 
 /** Suggestions a manager adds and then edits; every word is translated at the moment it is added. */
@@ -271,11 +276,26 @@ export const QUESTION_BANK: readonly BankEntry[] = [
 		type: "knowledge",
 		title: "applications.bankDoxx",
 		options: ["applications.bankDoxxIgnore", "applications.bankDoxxDelete", "applications.bankDoxxReply"],
+		right: 1,
 	},
 	{ key: "strength", type: "short", title: "applications.bankStrength" },
 	{ key: "rules", type: "checkbox", title: "applications.bankRules" },
 	{ key: "privacy", type: "info", title: "applications.bankPrivacy", description: "applications.bankPrivacyBody" },
 ];
+
+const READY_SET = ["privacy", "why", "experience", "available", "argument", "friend", "doxx", "rules"];
+
+/** A whole form to start from: long enough to choose by, short enough to finish on a phone. */
+export function readySet(t: TFunction): ApplicationQuestion[] {
+	const ids: string[] = [];
+	return READY_SET.flatMap((key) => QUESTION_BANK.filter((entry) => entry.key === key)).map((entry) => {
+		const id = freshId(ids);
+		ids.push(id);
+		return fromBank(entry, id, t);
+	});
+}
+
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
 export function fromBank(entry: BankEntry, id: string, t: TFunction): ApplicationQuestion {
 	const question = blankQuestion(entry.type, id, t(entry.title));
@@ -286,8 +306,19 @@ export function fromBank(entry: BankEntry, id: string, t: TFunction): Applicatio
 		options:
 			entry.options === undefined
 				? question.options
-				: entry.options.map((label, index) => ({ id: String.fromCharCode(97 + index), label: t(label) })),
+				: entry.options.map((label, index) => ({ id: LETTERS.charAt(index), label: t(label) })),
+		correct: entry.right === undefined ? [] : [LETTERS.charAt(entry.right)],
 	};
+}
+
+const LONG_QUESTIONS = 12;
+const LONG_MINUTES = 15;
+
+/** Past this most people on a phone give up, so whoever is writing the form is told. */
+export function isLongForm(questions: readonly { type: QuestionType }[]): boolean {
+	return (
+		questions.filter(({ type }) => type !== "info").length > LONG_QUESTIONS || minutesToFill(questions) > LONG_MINUTES
+	);
 }
 
 /* ─── Availability ──────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -309,13 +340,24 @@ export function changedPeriod(
 	return { ...week, [day]: week[day].map((existing, at) => (at === index ? period : existing)) };
 }
 
-/** A sensible next period: the hour after the day's last, or the evening when the day is empty. */
-export function nextPeriod(periods: readonly TimePeriod[]): TimePeriod {
-	const last = periods.at(-1);
-	if (last === undefined) return { start: "18:00", end: "21:00" };
-	const [hours = "18"] = last.end.split(":");
-	const start = Math.min(Number(hours) + 1, 22);
-	return { start: `${String(start).padStart(2, "0")}:00`, end: `${String(start + 1).padStart(2, "0")}:00` };
+function hourFrom(hour: number): TimePeriod {
+	const write = (value: number): string => `${String(value % 24).padStart(2, "0")}:00`;
+	return { start: write(hour), end: write(hour + 1) };
+}
+
+/**
+ * A sensible next period: the evening for an empty day, an hour after the day's last otherwise, or the latest hour
+ * nothing else in the week takes; null when the day is full.
+ */
+export function nextPeriod(week: WeeklyAvailability, day: Weekday): TimePeriod | null {
+	const whole = week[day].filter(isWholePeriod);
+	const ends = whole.map(({ start, end }) => (end <= start ? 24 : Math.ceil(Number(end.replace(":", ".")))));
+	const last = Math.max(...ends);
+	const offered = [
+		...(whole.length === 0 ? [{ start: "18:00", end: "21:00" }] : [last + 1, last].filter((h) => h < 24).map(hourFrom)),
+		...Array.from({ length: 24 }, (_, index) => hourFrom(23 - index)),
+	];
+	return offered.find((period) => !clashes(week, day, period)) ?? null;
 }
 
 /* ─── The form, a step at a time ────────────────────────────────────────────────────────────────────────────────── */
@@ -336,4 +378,22 @@ export function stepsOf<Question extends { type: QuestionType }>(questions: read
 	}
 	if (current.length > 0) steps.push(current);
 	return steps;
+}
+
+const MINUTES_EACH: Readonly<Record<QuestionType, number>> = {
+	short: 1,
+	long: 3,
+	single: 0.5,
+	multiple: 0.5,
+	checkbox: 0.25,
+	info: 0.5,
+	availability: 1,
+	scenario: 3,
+	image_scenario: 3,
+	knowledge: 0.5,
+};
+
+/** A rough guess at how long a form takes to fill in, for the applicant to plan by and its author to weigh. */
+export function minutesToFill(questions: readonly { type: QuestionType }[]): number {
+	return Math.max(1, Math.round(questions.reduce((sum, { type }) => sum + MINUTES_EACH[type], 0)));
 }

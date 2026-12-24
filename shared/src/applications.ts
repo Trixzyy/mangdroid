@@ -223,6 +223,11 @@ export const DEFAULT_VOTING: VotingRules = {
 	confirmation: true,
 };
 
+export interface CoverHours {
+	week: WeeklyAvailability;
+	timezone: string;
+}
+
 export interface ApplicationConfig {
 	enabled: boolean;
 	/** On, but taking nobody new for now. */
@@ -248,6 +253,8 @@ export interface ApplicationConfig {
 	voting: VotingRules;
 	levels: ReviewLevels;
 	rubric: Criterion[];
+	/** The hours the team most needs somebody around, shown against each applicant's own; null marks none. */
+	cover: CoverHours | null;
 	questions: ApplicationQuestion[];
 	/** Counts up on every change to the questions, so an edit made elsewhere meanwhile is noticed. */
 	version: number;
@@ -276,6 +283,7 @@ export const DEFAULT_APPLICATION_CONFIG: ApplicationConfig = {
 	voting: DEFAULT_VOTING,
 	levels: DEFAULT_REVIEW_LEVELS,
 	rubric: [...DEFAULT_RUBRIC],
+	cover: null,
 	questions: [],
 	version: 0,
 };
@@ -430,6 +438,39 @@ export const eligibilitySchema = z.strictObject({
 	requireMfa: z.boolean(),
 });
 
+/** An IANA zone the runtime knows, such as `Europe/London`; an offset alone breaks every clock change. */
+export function isTimeZone(value: string): boolean {
+	if (!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(value) && value !== "UTC") return false;
+	try {
+		new Intl.DateTimeFormat("en", { timeZone: value });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** An end at or before the start is the next day's, so `22:00–02:00` is one night. */
+const timePeriod = z.strictObject({ start: z.string().regex(TIME), end: z.string().regex(TIME) });
+
+const dayPeriods = z.array(timePeriod).max(APPLICATION_LIMITS.periodsPerDay);
+
+const availability = z.strictObject({
+	mon: dayPeriods,
+	tue: dayPeriods,
+	wed: dayPeriods,
+	thu: dayPeriods,
+	fri: dayPeriods,
+	sat: dayPeriods,
+	sun: dayPeriods,
+});
+
+const timezone = z.string().max(64).refine(isTimeZone, "must be a time zone such as Europe/London");
+
+export const coverHoursSchema = z.strictObject({
+	week: availability.refine((week) => !overlaps(week), "has two times that overlap"),
+	timezone,
+});
+
 export const applicationSettingsPatch = z
 	.strictObject({
 		enabled: z.boolean(),
@@ -472,6 +513,7 @@ export const applicationSettingsPatch = z
 					items.every((item) => item.label !== "" || (BUILT_IN_CRITERIA as readonly string[]).includes(item.id)),
 				"has a criterion with no name",
 			),
+		cover: coverHoursSchema.nullable(),
 	})
 	.partial()
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
@@ -487,22 +529,6 @@ export const applicationIdParams = z.object({ applicationId: z.string().regex(/^
 export const imageIdParams = z.object({ imageId: z.string().regex(IMAGE_ID, "must be an image id") });
 export const templateIdParams = z.object({ templateId: z.string().regex(/^[a-f\d]{24}$/, "must be an id") });
 
-const timePeriod = z
-	.strictObject({ start: z.string().regex(TIME), end: z.string().regex(TIME) })
-	.refine((period) => period.start < period.end, "must end after it starts");
-
-const dayPeriods = z.array(timePeriod).max(APPLICATION_LIMITS.periodsPerDay);
-
-const availability = z.strictObject({
-	mon: dayPeriods,
-	tue: dayPeriods,
-	wed: dayPeriods,
-	thu: dayPeriods,
-	fri: dayPeriods,
-	sat: dayPeriods,
-	sun: dayPeriods,
-});
-
 const answer = z.strictObject({
 	text: plainText(0, APPLICATION_LIMITS.longMax).optional(),
 	choices: z.array(shortId).max(APPLICATION_LIMITS.maxOptions).optional(),
@@ -510,22 +536,11 @@ const answer = z.strictObject({
 	availability: availability.optional(),
 });
 
-/** An IANA zone the runtime knows, such as `Europe/London`; an offset alone breaks every clock change. */
-export function isTimeZone(value: string): boolean {
-	if (!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(value) && value !== "UTC") return false;
-	try {
-		new Intl.DateTimeFormat("en", { timeZone: value });
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 export const draftBody = z.strictObject({
 	answers: z
 		.record(shortId, answer)
 		.refine((answers) => Object.keys(answers).length <= APPLICATION_LIMITS.maxQuestions, "has too many answers"),
-	timezone: z.string().max(64).refine(isTimeZone, "must be a time zone such as Europe/London"),
+	timezone,
 	ageConfirmed: z.boolean(),
 });
 
@@ -585,7 +600,14 @@ export const reviewListQuery = pagination.extend({
 /* ─── Answers ────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 export type AnswerProblemCode =
-	"required" | "too_short" | "too_long" | "unknown_choice" | "one_choice" | "must_confirm" | "overlap";
+	| "required"
+	| "too_short"
+	| "too_long"
+	| "unknown_choice"
+	| "one_choice"
+	| "must_confirm"
+	| "overlap"
+	| "unfinished_time";
 
 export interface AnswerProblem {
 	questionId: string;
@@ -613,11 +635,44 @@ function minutesOf(time: string): number {
 	return Number(hours) * 60 + Number(minutes);
 }
 
-function overlaps(periods: readonly TimePeriod[]): boolean {
-	const sorted = [...periods].sort((a, b) => minutesOf(a.start) - minutesOf(b.start));
-	return sorted.some(
-		(period, index) => index > 0 && minutesOf(period.start) < minutesOf(sorted[index - 1]?.end ?? "00:00"),
+export const MINUTES_IN_DAY = 1_440;
+export const MINUTES_IN_WEEK = 7 * MINUTES_IN_DAY;
+
+/** Whether both ends are written; a time box somebody cleared holds an empty string. */
+export function isWholePeriod(period: TimePeriod): boolean {
+	return TIME.test(period.start) && TIME.test(period.end);
+}
+
+/** A period in minutes from Monday 00:00, running past its own day when it ends at or before it starts. */
+function spanOf(day: Weekday, period: TimePeriod): { start: number; end: number } {
+	const midnight = WEEKDAYS.indexOf(day) * MINUTES_IN_DAY;
+	const start = midnight + minutesOf(period.start);
+	const end = midnight + minutesOf(period.end);
+	return { start, end: end <= start ? end + MINUTES_IN_DAY : end };
+}
+
+/** Whether a time on `day` meets any other in the week, Sunday night running into Monday included. */
+export function clashes(week: WeeklyAvailability, day: Weekday, period: TimePeriod): boolean {
+	const span = spanOf(day, period);
+	return WEEKDAYS.some((other) =>
+		week[other].some((held) => {
+			if (held === period || !isWholePeriod(held)) return false;
+			const taken = spanOf(other, held);
+			return [-MINUTES_IN_WEEK, 0, MINUTES_IN_WEEK].some(
+				(shift) => span.start < taken.end + shift && taken.start + shift < span.end,
+			);
+		}),
 	);
+}
+
+export function overlaps(week: WeeklyAvailability): boolean {
+	return WEEKDAYS.some((day) => week[day].some((period) => isWholePeriod(period) && clashes(week, day, period)));
+}
+
+function wholeWeek(week: WeeklyAvailability): WeeklyAvailability {
+	const whole = { ...week };
+	for (const day of WEEKDAYS) whole[day] = week[day].filter(isWholePeriod);
+	return whole;
 }
 
 function isEmpty(question: ApplicationQuestion | ApplicantQuestion, given: Answer | undefined): boolean {
@@ -679,16 +734,21 @@ export function answerProblems(
 			else if (!many && choices.length > 1) problems.push({ questionId: question.id, code: "one_choice" });
 		}
 
-		if (question.type === "availability" && given?.availability !== undefined) {
+		if (final && question.type === "availability" && given?.availability !== undefined) {
 			const week = given.availability;
-			if (WEEKDAYS.some((day) => overlaps(week[day]))) problems.push({ questionId: question.id, code: "overlap" });
+			if (WEEKDAYS.some((day) => !week[day].every(isWholePeriod))) {
+				problems.push({ questionId: question.id, code: "unfinished_time" });
+			} else if (overlaps(week)) problems.push({ questionId: question.id, code: "overlap" });
 		}
 	}
 
 	return problems;
 }
 
-/** Only the answers to questions that exist, in the shape each one takes, so nothing stray is ever stored. */
+/**
+ * Only the answers to questions that exist, in the shape each one takes, so nothing stray is ever stored; a time with
+ * an end still missing waits until it has both.
+ */
 export function keptAnswers(
 	questions: readonly (ApplicationQuestion | ApplicantQuestion)[],
 	answers: Answers,
@@ -700,7 +760,7 @@ export function keptAnswers(
 		if (CHOICE_TYPES.includes(question.type)) kept[question.id] = { choices: [...new Set(given.choices ?? [])] };
 		else if (question.type === "checkbox") kept[question.id] = { checked: given.checked === true };
 		else if (question.type === "availability" && given.availability !== undefined) {
-			kept[question.id] = { availability: given.availability };
+			kept[question.id] = { availability: wholeWeek(given.availability) };
 		} else if (given.text !== undefined) kept[question.id] = { text: given.text };
 	}
 	return kept;
@@ -890,16 +950,16 @@ export function shiftAvailability(
 	at: Date = new Date(),
 ): ShiftedPeriod[] {
 	const shift = zoneOffsetMinutes(to, at) - zoneOffsetMinutes(from, at);
-	const minutesInWeek = 7 * 1_440;
 	const out: ShiftedPeriod[] = [];
 
-	WEEKDAYS.forEach((day, index) => {
-		for (const period of week[day]) {
-			let start = index * 1_440 + minutesOf(period.start) + shift;
-			const end = index * 1_440 + minutesOf(period.end) + shift;
+	for (const day of WEEKDAYS) {
+		for (const period of week[day].filter(isWholePeriod)) {
+			const span = spanOf(day, period);
+			let start = span.start + shift;
+			const end = span.end + shift;
 			while (start < end) {
-				const dayIndex = Math.floor((((start % minutesInWeek) + minutesInWeek) % minutesInWeek) / 1_440);
-				const dayEnd = start - (((start % 1_440) + 1_440) % 1_440) + 1_440;
+				const dayIndex = Math.floor((((start % MINUTES_IN_WEEK) + MINUTES_IN_WEEK) % MINUTES_IN_WEEK) / MINUTES_IN_DAY);
+				const dayEnd = start - (((start % MINUTES_IN_DAY) + MINUTES_IN_DAY) % MINUTES_IN_DAY) + MINUTES_IN_DAY;
 				const stop = Math.min(end, dayEnd);
 				out.push({
 					day: WEEKDAYS[dayIndex] ?? "mon",
@@ -909,11 +969,86 @@ export function shiftAvailability(
 				start = stop;
 			}
 		}
-	});
+	}
 
 	return out.sort(
 		(a, b) => WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day) || minutesOf(a.start) - minutesOf(b.start),
 	);
+}
+
+/** Minutes from Monday 00:00, inside one week. */
+export interface WeekSpan {
+	start: number;
+	end: number;
+}
+
+function joined(spans: readonly WeekSpan[]): WeekSpan[] {
+	const out: WeekSpan[] = [];
+	for (const span of [...spans].sort((a, b) => a.start - b.start)) {
+		const last = out.at(-1);
+		if (last !== undefined && span.start <= last.end) last.end = Math.max(last.end, span.end);
+		else if (span.end > span.start) out.push({ ...span });
+	}
+	return out;
+}
+
+/** Every whole time in the week as joined spans, Sunday night's hours after midnight counted at Monday's start. */
+export function weekSpans(week: WeeklyAvailability): WeekSpan[] {
+	return joined(
+		WEEKDAYS.flatMap((day) =>
+			week[day].filter(isWholePeriod).flatMap((period) => {
+				const { start, end } = spanOf(day, period);
+				return end <= MINUTES_IN_WEEK
+					? [{ start, end }]
+					: [
+							{ start, end: MINUTES_IN_WEEK },
+							{ start: 0, end: end - MINUTES_IN_WEEK },
+						];
+			}),
+		),
+	);
+}
+
+export function sharedMinutes(one: readonly WeekSpan[], other: readonly WeekSpan[]): number {
+	return one.reduce(
+		(sum, a) =>
+			sum + other.reduce((part, b) => part + Math.max(0, Math.min(a.end, b.end) - Math.max(a.start, b.start)), 0),
+		0,
+	);
+}
+
+export const minutesIn = (spans: readonly WeekSpan[]): number =>
+	spans.reduce((sum, { start, end }) => sum + end - start, 0);
+
+/** Spans written back as a stored week: each time belongs to the day it starts on and is never longer than a day. */
+export function weekFromSpans(spans: readonly WeekSpan[]): WeeklyAvailability {
+	const week: WeeklyAvailability = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
+	const held = joined(spans);
+	const first = held[0];
+	const last = held.at(-1);
+	// Sunday night running into Monday is one time, unless that would swallow the whole week.
+	if (
+		first !== undefined &&
+		last !== undefined &&
+		first !== last &&
+		first.start === 0 &&
+		last.end === MINUTES_IN_WEEK
+	) {
+		held.shift();
+		last.end += first.end;
+	}
+
+	for (const span of held) {
+		let { start } = span;
+		while (start < span.end) {
+			const midnight = start - (start % MINUTES_IN_DAY) + MINUTES_IN_DAY;
+			const end = span.end - start > MINUTES_IN_DAY ? midnight : span.end;
+			const day = WEEKDAYS[Math.floor(start / MINUTES_IN_DAY) % 7] ?? "mon";
+			week[day].push({ start: clock(start), end: clock(end) });
+			start = end;
+		}
+	}
+	return week;
 }
 
 export const EMPTY_WEEK: WeeklyAvailability = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
@@ -954,6 +1089,8 @@ export interface ApplyForm {
 	panelDescription: string;
 	questions: ApplicantQuestion[];
 	version: number;
+	/** How long a draft nobody touches is kept. */
+	draftDays: number;
 	minAge: number | null;
 	eligibility: EligibilityResult;
 	/** A draft or an application waiting for a decision. */
@@ -976,8 +1113,10 @@ export interface ReviewerAccess {
 export interface ReviewStats {
 	received: number;
 	waiting: number;
-	awaitingVotes: number;
-	awaitingDecision: number;
+	/** Waiting applications the reader has not voted on. */
+	needYou: number;
+	/** Waiting applications enough people have voted on to decide. */
+	ready: number;
 	accepted: number;
 	rejected: number;
 	/** Mean hours from sending to a decision, over what was decided; null with nothing decided. */
@@ -1011,7 +1150,8 @@ export interface VoteRow {
 	vote: VoteChoice;
 	comment: string;
 	at: string;
-	history: { vote: VoteChoice; at: string }[];
+	/** The votes this one replaced, oldest first, each with what was said at the time. */
+	history: { vote: VoteChoice; comment: string; at: string }[];
 }
 
 export interface AssessmentRow {
@@ -1057,7 +1197,13 @@ export interface ApplicationDetail extends ApplicationSummary {
 	} | null;
 	role: { state: "none" | "given" | "failed"; problem: string | null };
 	rubric: Criterion[];
+	cover: CoverHours | null;
 	voting: VotingRules;
+	/** Whether this server holds interviews, so a vote for one is only offered where it can be cast. */
+	interviews: boolean;
+	/** The waiting applications either side of this one in the list; null at an end. */
+	previous: string | null;
+	next: string | null;
 	you: ReviewerAccess;
 	/** The reader, so the page can find their own vote and assessment. */
 	yourId: string;

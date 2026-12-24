@@ -45,6 +45,11 @@
 		"commit": "tsx scripts/commitRunner.ts",
 		"dashboard:dev": "npm run dev --workspace dashboard",
 		"dashboard:fixtures": "tsx dashboard/fixtures/server.ts",
+		"db:backup": "tsx scripts/backupDatabase.ts",
+		"db:compass": "tsx scripts/compassAddress.ts",
+		"db:local": "tsx scripts/localDatabase.ts",
+		"db:move": "tsx scripts/moveDatabase.ts",
+		"db:restore": "tsx scripts/restoreDatabase.ts",
 		"db:wipe": "tsx scripts/wipeDatabase.ts",
 		"db:wipe:dev": "tsx scripts/wipeDatabase.ts --dev",
 		"dev": "cross-env NODE_ENV=development tsx watch --clear-screen=false --conditions=development src/index.ts",
@@ -94,14 +99,17 @@
 		"ajv": {
 			"fast-uri": "^3.1.9"
 		},
-		"undici@^5": "^6.29.1",
+		"undici@^5": "^6.29.2",
 		"discord-giveaways": {
 			"deepmerge-ts": "^8.0.1"
 		},
 		"@istanbuljs/load-nyc-config": {
 			"js-yaml": "^3.15.1"
 		},
-		"jsdom": "^29.1.1"
+		"jsdom": "^29.1.1",
+		"@types/jsdom": {
+			"parse5": "^8.1.1"
+		}
 	},
 	"allowScripts": {
 		"@parcel/watcher": true,
@@ -114,11 +122,11 @@
 	"dependencies": {
 		"@anthropic-ai/sdk": "1.13.0",
 		"@discordjs/voice": "0.19.2",
-		"@hono/node-server": "2.1.11",
+		"@hono/node-server": "2.1.13",
 		"@napi-rs/canvas": "1.2.1",
 		"@shardlens/client": "1.0.0",
-		"@shardlens/collector": "1.3.0",
-		"@shardlens/discordjs": "1.2.0",
+		"@shardlens/collector": "1.4.0",
+		"@shardlens/discordjs": "1.3.0",
 		"@testify/shared": "*",
 		"discord-giveaways": "6.0.1",
 		"discord-html-transcripts": "3.2.0",
@@ -126,14 +134,13 @@
 		"dotenv": "18.0.10",
 		"figlet": "1.13.0",
 		"glob": "14.0.6",
-		"hono": "4.13.23",
+		"hono": "4.13.28",
 		"image-size": "2.1.0",
 		"mathjs": "15.3.0",
 		"mongoose": "9.13.6",
 		"obscenity": "0.4.6",
 		"pino": "10.4.0",
 		"pino-pretty": "13.2.0",
-		"quickchart-js": "4.0.0",
 		"zod": "4.6.7"
 	},
 	"optionalDependencies": {
@@ -144,10 +151,10 @@
 		"@commitlint/cli": "21.2.4",
 		"@eslint/js": "10.0.1",
 		"@resvg/resvg-js": "2.6.2",
-		"@swc/core": "1.16.22",
+		"@swc/core": "1.16.31",
 		"@swc/jest": "0.2.39",
 		"@types/jest": "30.0.0",
-		"@types/node": "26.6.11",
+		"@types/node": "26.6.12",
 		"@types/prompts": "2.4.9",
 		"better-npm-audit": "4.2.2",
 		"cross-env": "10.1.0",
@@ -160,11 +167,11 @@
 		"jest": "30.5.2",
 		"lint-staged": "17.6.3",
 		"mongodb-memory-server-core": "12.0.0",
-		"prettier": "3.10.2",
+		"prettier": "3.10.3",
 		"prompts": "2.4.2",
 		"tsc-alias": "1.9.12",
 		"tsup": "9.0.0",
-		"tsx": "4.23.15",
+		"tsx": "4.23.16",
 		"typescript": "6.0.3",
 		"typescript-eslint": "8.74.0",
 		"yaml": "2.9.1"

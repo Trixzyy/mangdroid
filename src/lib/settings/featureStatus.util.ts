@@ -31,6 +31,7 @@ import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { ageOnDisk } from "@lib/raid/raidActions.util";
+import { isReady, normaliseVerify } from "@lib/settings/verifyPanel.util";
 import { normaliseStaff } from "@lib/staff/staffAccess.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
 import {
@@ -45,6 +46,7 @@ import {
 	overviewIsOff,
 	type Place,
 	type PlaceRole,
+	resolveEnabled,
 	STAFF_LEVELS,
 	WORD_TIERS,
 } from "@testify/shared";
@@ -89,7 +91,7 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 			const audit = await getAuditLogConfig(guild.id);
 			return {
 				enabled: audit !== null && audit.enabledLogs.length > 0,
-				detail: audit === null ? null : counted("events", audit.enabledLogs.length),
+				detail: audit === null ? null : counted("events", resolveEnabled(audit.enabledLogs).length),
 				places: at("logs", audit?.channelId),
 			};
 		},
@@ -136,11 +138,12 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 		key: "verification",
 		label: "Verification",
 		async read(guild) {
-			const verify = await getVerifyConfig(guild.id);
+			const verify = normaliseVerify(await getVerifyConfig(guild.id));
+			const enabled = isReady(verify);
 			return {
-				enabled: verify !== null,
-				detail: verify === null ? null : counted("verified", verify.verifiedIds.length),
-				places: at("panel", verify?.channelId),
+				enabled,
+				detail: enabled ? counted("verified", verify.verifiedCount) : null,
+				places: at("panel", verify.channelId),
 			};
 		},
 	},

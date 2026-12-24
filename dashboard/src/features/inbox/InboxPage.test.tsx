@@ -19,13 +19,18 @@ describe("the inbox", () => {
 		server.use(http.get("/api/guilds/:guildId/inbox", () => HttpResponse.json(busyInbox)));
 		const { container } = renderInbox();
 
-		expect(await screen.findByText("6 things need you.")).toBeInTheDocument();
+		expect(await screen.findByText("8 things need you.")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: /Ticket 12/ })).toHaveAttribute("href", `/guilds/${GUILD}/tickets`);
 		expect(screen.getByRole("link", { name: "2 more" })).toHaveAttribute("href", `/guilds/${GUILD}/tickets`);
 		expect(screen.getByRole("link", { name: /Idea 4: A music quiz night/ })).toHaveAttribute(
 			"href",
 			`/guilds/${GUILD}/ideas`,
 		);
+		expect(screen.getByRole("link", { name: /hopeful/ })).toHaveAttribute(
+			"href",
+			`/applications/${GUILD}/${"a".repeat(24)}`,
+		);
+		expect(screen.getByRole("link", { name: "1 more" })).toHaveAttribute("href", `/guilds/${GUILD}/applications`);
 		expect(await screen.findByRole("link", { name: /cannot post in #locked/ })).toHaveAttribute(
 			"href",
 			`/guilds/${GUILD}/audit-log`,
@@ -54,7 +59,7 @@ describe("the inbox", () => {
 		server.use(http.get("/api/guilds/:guildId/inbox", () => HttpResponse.json(busyInbox)));
 		renderWithProviders(<GuildOverviewPage />, { route: `/guilds/${GUILD}`, path: "/guilds/:guildId" });
 
-		expect(await screen.findByRole("link", { name: /6 things need you\. Open the inbox/ })).toHaveAttribute(
+		expect(await screen.findByRole("link", { name: /8 things need you\. Open the inbox/ })).toHaveAttribute(
 			"href",
 			`/guilds/${GUILD}/inbox`,
 		);

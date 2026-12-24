@@ -1,8 +1,8 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { embed, reply } from "@lib/discord";
-import { humanisePermission } from "@lib/format";
+import { card, reply, withoutPings } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
+import { permissionCount, permissionSections } from "@lib/info";
 
 export default defineCommand({
 	name: "permissions",
@@ -17,26 +17,19 @@ export default defineCommand({
 		const member = interaction.guild ? await interaction.guild.members.fetch(target.id).catch(() => null) : null;
 		if (!member) throw new UserFacingError("That member is not in this server.");
 
-		const all = Object.keys(PermissionFlagsBits) as (keyof typeof PermissionFlagsBits)[];
-		const granted = all.filter((flag) => member.permissions.has(PermissionFlagsBits[flag]));
-		const denied = all.filter((flag) => !member.permissions.has(PermissionFlagsBits[flag]));
-
-		const format = (flags: string[]): string =>
-			flags.length > 0 ? flags.map((flag) => `\`${humanisePermission(flag)}\``).join(", ") : "None";
-
-		await reply(interaction, {
-			embeds: [
-				embed({
+		await reply(
+			interaction,
+			withoutPings(
+				card({
 					category: "info",
-					title: `Permissions for ${member.displayName}`,
-					fields: [
-						{ name: `Granted (${granted.length})`, value: format(granted) },
-						{ name: `Denied (${denied.length})`, value: format(denied) },
-					],
-					thumbnail: target.displayAvatarURL(),
-					footer: `${target.username} • ${target.id}`,
+					icon: "shield",
+					title: `What ${escapeMarkdown(member.displayName)} can do`,
+					headline: [permissionCount(member.permissions)],
+					thumbnail: { url: target.displayAvatarURL(), description: `${target.username}'s avatar` },
+					sections: permissionSections(member.permissions, { missing: true }),
+					hint: "Across the whole server. A channel can allow more or less.",
 				}),
-			],
-		});
+			),
+		);
 	},
 });

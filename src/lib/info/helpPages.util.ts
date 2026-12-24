@@ -21,7 +21,7 @@ import { dashboardUrl } from "@lib/bot/dashboard.util";
 import { projectLinkButtons } from "@lib/bot/projectLinks.util";
 import { button, option, row, select, selectRow } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDuration, truncate } from "@lib/format/format.util";
+import { formatDuration, inlineCode, truncate } from "@lib/format/format.util";
 import { HELP_HOME } from "@lib/info/info.constants";
 
 export type Surface = "slash" | "prefix";
@@ -60,6 +60,24 @@ function usage(command: Command, surface: Surface, prefix: string): string {
 	return surface === "slash" ? `/${command.name}` : `${prefix}${command.name}`;
 }
 
+/** What somebody new can do straight away; one a host switched off is left out. */
+const STARTERS = [
+	["ask", "Ask me how anything works."],
+	["daily", "Collect free mesos, once a day."],
+	["gather", "Go fishing, hunting or scouting."],
+	["game", "Play something in chat."],
+	["rank", "See your level."],
+	["profile", "Tell people a little about yourself."],
+] as const;
+
+function startersField(client: TestifyClient, surface: Surface, prefix: string): { name: string; value: string }[] {
+	const lines = STARTERS.flatMap(([name, what]) => {
+		const command = client.commands.get(name);
+		return command === undefined ? [] : [`> \`${usage(command, surface, prefix)}\` — ${what}`];
+	});
+	return lines.length === 0 ? [] : [{ name: "New here? Try these", value: lines.join("\n") }];
+}
+
 /** The front page: what the bot is, how many commands, and where to get help. */
 export function helpHome(client: TestifyClient, surface: Surface, prefix: string): EmbedBuilder {
 	const categories = populatedCategories(client);
@@ -70,19 +88,20 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 		category: "info",
 		title: `${botName()} help centre`,
 		description: [
-			`Everything here works as a slash command **and** with the \`${prefix}\` prefix.`,
+			`Everything here works as a slash command **and** with the ${inlineCode(prefix)} prefix.`,
 			"",
 			"Pick a category from the menu below to browse.",
 		].join("\n"),
 		thumbnail: client.user?.displayAvatarURL(),
 		fields: [
+			...startersField(client, surface, prefix),
 			{
 				name: "Commands",
 				value: `> **${visible.length}** commands and **${subcommands}** subcommands across **${categories.length}** categories.`,
 			},
 			{
 				name: "Prefix here",
-				value: `> \`${prefix}\` — change it with \`/prefix set\`. Mentioning me works too.`,
+				value: `> ${inlineCode(prefix)} — change it with \`/prefix\`. Mentioning me works too.`,
 			},
 			{
 				name: "Categories",
@@ -91,7 +110,7 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 			...dashboardField(client),
 			{
 				name: "Feedback",
-				value: "> Use `/suggest` or `/bug-report` to tell me what to fix next.",
+				value: "> Use `/feedback idea` or `/feedback bug` to tell me what to fix next.",
 			},
 		],
 		footer: `Showing ${surface === "slash" ? "slash" : "prefix"} commands`,
@@ -135,13 +154,13 @@ export function categoryPage(
 			if (subs.length > 0) {
 				lines.push("", "**Subcommands**");
 				for (const sub of subs.slice(0, 10)) {
-					lines.push(`> \`${usage(command, surface, prefix)} ${sub.name}\` — ${sub.description}`);
+					lines.push(`> ${inlineCode(`${usage(command, surface, prefix)} ${sub.name}`)} — ${sub.description}`);
 				}
 				if (subs.length > 10) lines.push(`> …and ${subs.length - 10} more.`);
 			}
 
 			if (surface === "prefix" && aliases.length > 0) {
-				lines.push("", `**Also** ${aliases.map((alias) => `\`${prefix}${alias}\``).join(", ")}`);
+				lines.push("", `**Also** ${aliases.map((alias) => inlineCode(`${prefix}${alias}`)).join(", ")}`);
 			}
 
 			return { name: usage(command, surface, prefix), value: truncate(lines.join("\n"), 1_000), inline: false };
@@ -159,12 +178,12 @@ export function commandPage(command: Command, surface: Surface, prefix: string):
 		description: command.description,
 		fields: [
 			{ name: "Category", value: categoryLabel(command.category), inline: true },
-			{ name: "Usage", value: `\`/${command.name}\` or \`${prefix}${command.name}\``, inline: true },
+			{ name: "Usage", value: `\`/${command.name}\` or ${inlineCode(`${prefix}${command.name}`)}`, inline: true },
 			...(command.cooldown !== undefined
 				? [{ name: "Cooldown", value: formatDuration(command.cooldown), inline: true }]
 				: []),
 			...(command.aliases?.length
-				? [{ name: "Aliases", value: command.aliases.map((alias) => `\`${prefix}${alias}\``).join(", ") }]
+				? [{ name: "Aliases", value: command.aliases.map((alias) => inlineCode(`${prefix}${alias}`)).join(", ") }]
 				: []),
 			...(command.options?.length
 				? [

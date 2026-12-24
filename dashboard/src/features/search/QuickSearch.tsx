@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Avatar, Badge } from "@/components/primitives";
 import { type NavAudience } from "@/config/navigation";
+import { useReviewableServers } from "@/features/applications/useApplications";
 import { useCommands } from "@/features/commands/useCommands";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { type SearchEntry, type SearchKind, searchEntries, searchFor } from "@/features/search/quickSearch.utils";
@@ -33,6 +34,7 @@ export function QuickSearch({
 	const navigate = useNavigate();
 	const commands = useCommands();
 	const featuresOff = useFeaturesOff();
+	const reviews = useReviewableServers().data;
 	const channels = useChannels(guild?.id ?? null);
 	const listId = useId();
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -48,13 +50,19 @@ export function QuickSearch({
 				isOwner,
 				mayGrant,
 				featuresOff,
+				reviews,
 				commands: commands.data?.commands ?? [],
 				channels: channels.data ?? [],
 			}),
-		[t, guild, guilds, isOwner, mayGrant, featuresOff, commands.data, channels.data],
+		[t, guild, guilds, isOwner, mayGrant, featuresOff, reviews, commands.data, channels.data],
 	);
 	const results = useMemo(() => searchFor(entries, query), [entries, query]);
 	const current = results[Math.min(active, results.length - 1)];
+
+	// Focus stays in the box, so nothing else brings a highlighted row below the list's edge back into view.
+	useEffect(() => {
+		if (current !== undefined) document.getElementById(`${listId}-${current.id}`)?.scrollIntoView({ block: "nearest" });
+	}, [current, listId]);
 
 	useEffect(() => {
 		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -124,7 +132,7 @@ export function QuickSearch({
 							setActive(0);
 						}}
 						onKeyDown={onKeyDown}
-						className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-3.5 text-[0.9375rem] outline-none"
+						className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-3.5 text-[0.9375rem] outline-hidden"
 					/>
 					<kbd className="text-muted-foreground border-border rounded-chip shrink-0 border px-1.5 py-0.5 font-mono text-[0.6875rem]">
 						Esc
@@ -146,7 +154,9 @@ export function QuickSearch({
 							}}
 							className={cn(
 								"rounded-field flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm",
-								entry === current ? "bg-muted text-foreground" : "text-muted-foreground",
+								entry === current
+									? "bg-muted text-foreground outline-ring outline-1 -outline-offset-1"
+									: "text-muted-foreground",
 							)}
 						>
 							<ResultIcon entry={entry} />

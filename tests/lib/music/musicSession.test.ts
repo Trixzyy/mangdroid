@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
-import { type Guild } from "discord.js";
+import { type Guild, type VoiceBasedChannel } from "discord.js";
+import { UserFacingError } from "@core/errors";
 import { UNITY_VOLUME } from "@lib/music/music.constants";
 import { type MusicBinaries, type Track } from "@lib/music/music.types";
 import {
@@ -11,6 +12,7 @@ import {
 	type SessionEvent,
 	sessionFor,
 } from "@lib/music/musicSession.util";
+import type * as Source from "@lib/music/musicSource.util";
 
 /** A stand-in player, so the idle wiring can be driven without a voice connection. */
 class FakePlayer extends EventEmitter {
@@ -38,7 +40,22 @@ class FakePlayer extends EventEmitter {
 	}
 }
 
+/** A connection that only changes state when a test says so. */
+class FakeConnection extends EventEmitter {
+	joinConfig = { channelId: "chan" };
+	state = { status: "ready" };
+	subscribe = jest.fn();
+	destroy = jest.fn(() => this.become("destroyed"));
+	become(status: string): void {
+		const before = this.state;
+		this.state = { status };
+		this.emit("stateChange", before, this.state);
+		this.emit(status);
+	}
+}
+
 let player: FakePlayer;
+let connection: FakeConnection;
 let resource: { playbackDuration: number };
 
 jest.mock("@discordjs/voice", () => ({
@@ -48,17 +65,13 @@ jest.mock("@discordjs/voice", () => ({
 		Disconnected: "disconnected",
 		Signalling: "signalling",
 		Connecting: "connecting",
+		Destroyed: "destroyed",
 	},
 	StreamType: { WebmOpus: "webm/opus", OggOpus: "ogg/opus", Arbitrary: "arbitrary" },
 	NoSubscriberBehavior: { Pause: "pause" },
 	createAudioPlayer: () => player,
 	createAudioResource: () => resource,
-	joinVoiceChannel: () => ({
-		joinConfig: { channelId: "chan" },
-		on: jest.fn(),
-		subscribe: jest.fn(),
-		destroy: jest.fn(),
-	}),
+	joinVoiceChannel: () => connection,
 	entersState: jest.fn(() => Promise.resolve(undefined)),
 }));
 
@@ -72,6 +85,7 @@ jest.mock("@lib/music/musicSource.util", () => ({
 	describeTrack: jest.fn(),
 	openStream: jest.fn(),
 	forgetDescription: jest.fn(),
+	withDetails: jest.requireActual<typeof Source>("@lib/music/musicSource.util").withDetails,
 }));
 
 const DESCRIBED = {
@@ -107,6 +121,7 @@ function sessionWith(titles: string[], binaries = BINARIES): { session: MusicSes
 
 beforeEach(() => {
 	player = new FakePlayer();
+	connection = new FakeConnection();
 	resource = { playbackDuration: 0 };
 	jest.clearAllMocks();
 
@@ -173,6 +188,104 @@ describe("a track that comes apart", () => {
 
 		expect(session.queue.index).toBe(1);
 	});
+
+	/** Each retry used to start the song again, so a room heard its first minute four times. */
+	it("carries on from where it stopped, and calls it broken only when much of it is missing", async () => {
+		const { openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const failures: number[] = [];
+		for (const stoppedAt of [20_000, 170_000]) {
+			const { session, events } = sessionWith(["a", "b"], WITH_FFMPEG);
+			await session.play(0);
+
+			resource.playbackDuration = stoppedAt;
+			const idle = player.goIdle();
+			resource = { playbackDuration: 0 };
+			await idle;
+			expect(openStream.mock.calls.at(-1)?.[3]).toMatchObject({ seekMs: stoppedAt });
+
+			await player.goIdle();
+			expect(session.queue.index).toBe(1);
+			failures.push(events.filter((event) => event.kind === "failed").length);
+			session.destroy();
+		}
+
+		expect(failures).toEqual([1, 0]);
+	});
+
+	/** A dead broadcast has no length to fall short of, so a loop downloaded it again for ever and nobody was told. */
+	it("is given up on with its reason when it has no length and never plays", async () => {
+		const { session, events } = sessionWith([]);
+		session.queue = { tracks: [track("broadcast", null)], index: 0, loop: "track" };
+		await session.play(0);
+
+		for (let idle = 0; idle < 60 && session.active; idle++) await player.goIdle();
+
+		expect(events.at(-1)?.kind).toBe("queue-ended");
+		expect(session.notice()).toContain("Skipped **broadcast**");
+	});
+});
+
+describe("the voice connection", () => {
+	const guild = { id: "guild-1" } as Guild;
+	const room = { id: "chan", guild } as VoiceBasedChannel;
+
+	async function connected(): Promise<MusicSession> {
+		const session = sessionFor(guild, BINARIES, LOGGER as never);
+		await session.connect(room);
+		return session;
+	}
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	/** A session that outlived its channel refused every /play in the server until the bot was restarted. */
+	it("ends the session when it is lost and never comes back, but not for a blip", async () => {
+		await connected();
+
+		connection.become("signalling");
+		connection.become("ready");
+		jest.advanceTimersByTime(60_000);
+		expect(findSession("guild-1")).not.toBeNull();
+
+		connection.become("signalling");
+		jest.advanceTimersByTime(60_000);
+		expect(findSession("guild-1")).toBeNull();
+	});
+
+	it("ends the session when discord.js destroys it, without destroying it twice", async () => {
+		await connected();
+		connection.become("destroyed");
+
+		expect(findSession("guild-1")).toBeNull();
+		expect(connection.destroy).not.toHaveBeenCalled();
+	});
+
+	it("says so when a channel cannot be joined, and leaves no session behind", async () => {
+		const { entersState } = jest.requireMock("@discordjs/voice");
+		entersState.mockRejectedValueOnce(new Error("The operation was aborted"));
+
+		await expect(connected()).rejects.toThrow(UserFacingError);
+		expect(findSession("guild-1")).toBeNull();
+	});
+
+	it("leaves a channel everybody left, unless somebody comes back in time", async () => {
+		const session = await connected();
+
+		session.setListened(false);
+		jest.advanceTimersByTime(60_000);
+		session.setListened(true);
+		jest.advanceTimersByTime(600_000);
+		expect(findSession("guild-1")).toBe(session);
+
+		session.setListened(false);
+		jest.advanceTimersByTime(120_000);
+		expect(findSession("guild-1")).toBeNull();
+	});
 });
 
 describe("skipping", () => {
@@ -190,6 +303,25 @@ describe("skipping", () => {
 	});
 });
 
+describe("skipping a track still opening", () => {
+	/** The panel said "Skipped" while the player was idle waiting on yt-dlp, and then the same track started. */
+	it("never starts it, and opens the next one instead", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session } = sessionWith(["a", "b"]);
+		let release: (value: unknown) => void = () => undefined;
+		describeTrack.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+
+		const opening = session.play(0);
+		session.skip();
+		release(DESCRIBED);
+		await opening;
+		await new Promise((resolve) => setImmediate(resolve));
+
+		expect(session.queue.index).toBe(1);
+		expect((openStream as jest.Mock).mock.calls.map((call) => call[0] as string)).toEqual(["https://youtu.be/b"]);
+	});
+});
+
 describe("stopping", () => {
 	it("ends the queue rather than advancing", async () => {
 		const { session, events } = sessionWith(["a", "b", "c"]);
@@ -199,6 +331,28 @@ describe("stopping", () => {
 		await player.goIdle();
 
 		expect(events.map((event) => event.kind)).toContain("queue-ended");
+	});
+
+	/** Stop with nothing playing left its flag up, so the next queue ended after its first song. */
+	it("leaves nothing behind when nothing was playing, and drops a track still opening", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session, events } = sessionWith(["a"]);
+		let release: (value: unknown) => void = () => undefined;
+		describeTrack.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+
+		const opening = session.play(0);
+		session.stop();
+		release(DESCRIBED);
+		await opening;
+		expect([openStream.mock.calls.length, session.active, events.at(-1)?.kind]).toEqual([0, false, "queue-ended"]);
+
+		session.stop();
+		session.queue = { tracks: [track("b"), track("c")], index: 0, loop: "off" };
+		await session.play(0);
+		resource.playbackDuration = 180_000;
+		await player.goIdle();
+
+		expect(session.queue.index).toBe(1);
 	});
 });
 
@@ -315,6 +469,39 @@ describe("the volume", () => {
 		expect(openStream).toHaveBeenCalledTimes(1);
 		expect(openStream.mock.calls[0]?.[3]).toMatchObject({ seekMs: 100_000, volume: 70 });
 	});
+
+	/** Changing the level of a paused track started it playing. */
+	it("waits for a paused track to be resumed", async () => {
+		const { openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session } = sessionWith(["a"], WITH_FFMPEG);
+		await session.play(0);
+		resource.playbackDuration = 40_000;
+
+		session.pause();
+		session.setVolume(70);
+		await new Promise((resolve) => setImmediate(resolve));
+		expect([session.paused, openStream.mock.calls.length]).toEqual([true, 1]);
+
+		session.resume();
+		expect(session.paused).toBe(false);
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(openStream.mock.calls.at(-1)?.[3]).toMatchObject({ seekMs: 40_000, volume: 70 });
+	});
+
+	/** Seeking into a broadcast is silent for as long as the seek, so an hour in it went quiet for an hour. */
+	it("opens a broadcast at the present", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		describeTrack.mockResolvedValue({ ...DESCRIBED, is_live: true });
+		const { session } = sessionWith([], WITH_FFMPEG);
+		session.queue = { tracks: [track("radio", null)], index: 0, loop: "off" };
+		await session.play(0);
+		resource.playbackDuration = 3_600_000;
+
+		session.setVolume(70);
+		await new Promise((resolve) => setImmediate(resolve));
+
+		expect(openStream.mock.calls.at(-1)?.[3]).toMatchObject({ seekMs: 0 });
+	});
 });
 
 describe("a track still opening", () => {
@@ -366,6 +553,24 @@ describe("a queue where nothing can be opened", () => {
 
 		expect(events.filter((event) => event.kind === "failed")).toHaveLength(3);
 		expect(events.at(-1)?.kind).toBe("queue-ended");
+	});
+
+	/** A track that opens and then always breaks was replayed for ever under a loop, downloading it again each time. */
+	it("ends a looped queue whose every track breaks after it opens", async () => {
+		const ends: string[] = [];
+		for (const loop of ["queue", "track"] as const) {
+			const { session, events } = sessionWith(["a", "b"]);
+			session.queue = { ...session.queue, loop };
+			await session.play(0);
+
+			resource.playbackDuration = 20_000;
+			for (let idle = 0; idle < 60 && session.active; idle++) await player.goIdle();
+
+			ends.push(`${loop}: ${events.at(-1)?.kind ?? "nothing"}`);
+			session.destroy();
+		}
+
+		expect(ends).toEqual(["queue: queue-ended", "track: queue-ended"]);
 	});
 
 	it("steps past a track yt-dlp could not describe at all", async () => {
@@ -429,6 +634,19 @@ describe("the live panel", () => {
 		await jest.advanceTimersByTimeAsync(PANEL_REFRESH_MS);
 
 		expect(edit).toHaveBeenCalledTimes(1);
+	});
+
+	/** The panel went on counting down a song after the bot had been disconnected. */
+	it("says the bot has left as its last edit", async () => {
+		const edit = jest.fn((payload: unknown) => Promise.resolve(payload));
+		const { session } = sessionWith(["a"]);
+		await session.play(0);
+		session.watchPanel({ userId: "100000000000000001", page: 0, edit });
+
+		session.destroy();
+		await jest.advanceTimersByTimeAsync(0);
+
+		expect(JSON.stringify(edit.mock.calls.at(-1)?.[0])).toContain("I have left the voice channel.");
 	});
 
 	/** A deleted message answers with a 404 for ever, so retrying it every ten seconds is pure noise. */

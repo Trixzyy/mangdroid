@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { defineCommand } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
-import { embed, reply } from "@lib/discord";
-import { formatNumber, truncate } from "@lib/format";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
+import { blockquote, escapeMarkdown, formatNumber, truncate } from "@lib/format";
 import { fetchJson } from "@lib/infra";
 
 const statusSchema = z.object({
@@ -25,7 +26,7 @@ export default defineCommand({
 	category: "community",
 	cooldown: 5_000,
 	options: [
-		{ name: "address", description: "The server address.", type: "string", required: true },
+		{ name: "address", description: "The server address.", type: "string", required: true, takesLinks: true },
 		{
 			name: "edition",
 			description: "Java or Bedrock.",
@@ -45,25 +46,26 @@ export default defineCommand({
 		const base = edition === "bedrock" ? "https://api.mcsrvstat.us/bedrock/3" : "https://api.mcsrvstat.us/3";
 
 		const status = await fetchJson("mcsrvstat", `${base}/${encodeURIComponent(address)}`, statusSchema);
-		if (!status.online) throw new UserFacingError(`**${address}** appears to be offline or does not exist.`);
+		if (!status.online) {
+			throw new UserFacingError(`**${escapeMarkdown(address)}** appears to be offline or does not exist.`);
+		}
+		// Whoever runs the server writes these, so a link in them is shown as text rather than under the bot's name.
+		const motd = escapeMarkdown(status.motd?.clean.join("\n").trim() ?? "");
 
 		await reply(interaction, {
 			embeds: [
 				embed({
 					category: "community",
-					title: status.hostname ?? address,
-					description: truncate(status.motd?.clean.join("\n") ?? "No message of the day.", 500),
-					fields: [
-						{ name: "Status", value: "\u{1f7e2} Online", inline: true },
-						{
-							name: "Players",
-							value: `${formatNumber(status.players?.online ?? 0)} / ${formatNumber(status.players?.max ?? 0)}`,
-							inline: true,
-						},
-						{ name: "Version", value: status.version ?? "Unknown", inline: true },
-						{ name: "Address", value: `${status.ip ?? address}:${status.port ?? 25_565}`, inline: true },
-						{ name: "Software", value: status.software ?? "Unknown", inline: true },
-					],
+					title: escapeMarkdown(status.hostname ?? address),
+					description: groupsOf(
+						`${icon("on")} **${formatNumber(status.players?.online ?? 0)}** of ${formatNumber(status.players?.max ?? 0)} players online`,
+						motd === "" ? null : blockquote(truncate(motd, 500)),
+						linesOf(
+							iconFact("globe", "Address", `${escapeMarkdown(status.ip ?? address)}:${String(status.port ?? 25_565)}`),
+							iconFact("tag", "Version", escapeMarkdown(status.version ?? "")),
+							iconFact("settings", "Software", escapeMarkdown(status.software ?? "")),
+						),
+					),
 					footer: `${edition} edition`,
 				}),
 			],

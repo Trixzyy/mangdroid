@@ -2,10 +2,12 @@ import { PermissionFlagsBits } from "discord.js";
 import { settingsOf, treasurePanel } from "@buttons/treasure";
 import { TREASURE_DEFAULTS } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { formatDuration, formatMesos, formatNumber } from "@lib/format";
+import { embed, groupsOf, reply, successEmbed } from "@lib/discord";
+import { treasureRefusal } from "@lib/economy";
+import { formatDuration, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 
 export default recordsSettings(
@@ -57,6 +59,14 @@ export default recordsSettings(
 						throw new UserFacingError("The minimum message count cannot exceed the maximum.");
 					if (minAmount > maxAmount) throw new UserFacingError("The minimum amount cannot exceed the maximum.");
 
+					const before = settingsOf(existing);
+					const refusal = treasureRefusal(
+						before,
+						{ ...before, minMessages, maxMessages, minAmount, maxAmount },
+						interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true,
+					);
+					if (refusal !== null) throw new UserFacingError(refusal);
+
 					await saveTreasureConfig(guild.id, {
 						isEnabled: interaction.options.getBoolean("enabled", true),
 						minMessages,
@@ -82,28 +92,16 @@ export default recordsSettings(
 							embed({
 								category: "economy",
 								title: "Treasure drops",
-								description: config
-									? config.isEnabled
-										? "Enabled."
-										: "Configured but currently disabled."
-									: "Not configured. Use `/treasure configure`.",
-								...(config
-									? {
-											fields: [
-												{
-													name: "Messages between drops",
-													value: `${config.minMessages}\u2013${config.maxMessages}`,
-													inline: true,
-												},
-												{
-													name: "Drop size",
-													value: `${formatMesos(config.minAmount)}\u2013${formatNumber(config.maxAmount)}`,
-													inline: true,
-												},
-												{ name: "Cooldown", value: formatDuration(config.cooldownMs), inline: true },
-											],
-										}
-									: {}),
+								icon: "gift",
+								description:
+									config === null
+										? "Not set up yet. `/treasure configure` starts them."
+										: groupsOf(
+												config.isEnabled
+													? `${icon("on")} Dropping **${formatNumber(config.minAmount)} to ${formatNumber(config.maxAmount)}** mesos`
+													: `${icon("off")} Set up, but switched off`,
+												`Every ${String(config.minMessages)} to ${String(config.maxMessages)} messages, at most once in ${formatDuration(config.cooldownMs)}`,
+											),
 							}),
 						],
 					});

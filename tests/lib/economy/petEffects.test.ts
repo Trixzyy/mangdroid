@@ -39,7 +39,7 @@ describe("perksOf", () => {
 	it("adds one perk per rarity and keeps the ones below", () => {
 		expect(perksOf("Common")).toEqual([]);
 		expect(perksOf("Rare")).toEqual(["finder", "guard"]);
-		expect(perksOf("Legendary")).toEqual(["finder", "guard", "swift", "lucky"]);
+		expect(perksOf("Legendary")).toEqual(["finder", "guard", "swift", "generous"]);
 	});
 });
 
@@ -52,7 +52,7 @@ describe("petEffects", () => {
 
 	it("gives a fed phoenix its whole effect, and half once a day of neglect has taken care to 50", () => {
 		const fresh = petEffects(pet("phoenix"), NOW)!;
-		expect(fresh).toMatchObject({ boost: 30, heistBonus: 0.03, allowance: 300, luckyShare: PETS.luckyShare });
+		expect(fresh).toMatchObject({ boost: 30, heistBonus: 0.03, allowance: 300, generousShare: PETS.generousShare });
 
 		const neglected = petEffects(pet("phoenix", 25), NOW)!;
 		expect(neglected.care).toBe(50);
@@ -94,16 +94,16 @@ describe("what a pet changes", () => {
 
 describe("petCard", () => {
 	it("says what a pet does now, its perks and allowance, and how care is limiting it", () => {
-		const card = JSON.stringify(petCard(pet("tiger", 25), NOW, 100).toJSON());
+		const card = JSON.stringify(petCard(pet("tiger", 25), NOW, 100, "1"));
 		expect(card).toContain("Protogen");
-		expect(card).toContain("Lucky");
-		expect(card).toContain("an hour allowance");
+		expect(card).toContain("more from your daily");
+		expect(card).toContain("an hour into your bank");
 		expect(card).toContain("gives **50%** of its effect");
 	});
 
 	it("says a neglected pet does nothing", () => {
-		const card = JSON.stringify(petCard(pet("hamster", 60), NOW, 100).toJSON());
+		const card = JSON.stringify(petCard(pet("hamster", 60), NOW, 100, "1"));
 		expect(card).toContain("does nothing until it is fed and walked");
-		expect(card).not.toContain("allowance");
+		expect(card).not.toContain("into your bank");
 	});
 });

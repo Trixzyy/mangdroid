@@ -10,7 +10,7 @@ import {
 	runnableInDashboard,
 	serialiseReply,
 } from "@lib/bot/commandRunner.util";
-import { embed } from "@lib/discord/embeds.util";
+import { button, card, embed, row } from "@lib/discord";
 import { createMockClient } from "@tests/helpers/mocks";
 
 const OWNER = { id: "100000000000000001", username: "owner" };
@@ -88,13 +88,13 @@ describe("reading arguments", () => {
 		expect(() => optionsFrom({ who: "nonsense" }).getUser("who")).toThrow(UserFacingError);
 	});
 
-	it("resolves a user from the cache, and answers null for one Discord has not cached", () => {
+	it("resolves a user from the cache, and refuses one Discord has not cached", () => {
 		const client = createMockClient();
 		client.users.cache.set(OWNER.id, OWNER as never);
 		const options = new DashboardOptions(client, null, commandWith().options ?? [], null, { who: OWNER.id });
 
 		expect(options.getUser("who")).toBe(OWNER);
-		expect(optionsFrom({ who: "100000000000000099" }).getUser("who")).toBeNull();
+		expect(() => optionsFrom({ who: "100000000000000099" }).getUser("who")).toThrow(UserFacingError);
 	});
 
 	it("resolves a channel and a role out of the guild it was given", () => {
@@ -118,14 +118,13 @@ describe("reading arguments", () => {
 	});
 
 	/** Running without a server is legal for most of the allowlist, so a lookup then has nothing to find. */
-	it("answers null for a channel when there is no server", () => {
+	it("refuses a channel when there is no server", () => {
 		const declared = [{ name: "where", description: "A channel.", type: "channel" as const }];
 		const options = new DashboardOptions(createMockClient(), null, declared, null, {
 			where: "400000000000000001",
 		});
 
-		expect(options.getChannel("where")).toBeNull();
-		expect(() => options.getChannel("where", true)).toThrow(UserFacingError);
+		expect(() => options.getChannel("where")).toThrow(UserFacingError);
 	});
 
 	/** There is no upload over this endpoint, and a command needing one should say so rather than get nothing. */
@@ -210,10 +209,26 @@ describe("serialising what a command replied with", () => {
 		expect(serialiseReply({ embeds: [built] })).toEqual([
 			expect.objectContaining({
 				kind: "embed",
-				title: "Servers",
+				title: expect.stringMatching(/ Servers$/) as unknown,
 				description: "Two of them",
 				fields: [{ name: "First", value: "one", inline: true }],
 			}),
+		]);
+	});
+
+	/** The owner's page draws text, so a card arrived there as nothing but a line saying it could not be shown. */
+	it("keeps a card's title and writing, without icons or marks a browser cannot draw", () => {
+		const sent = card({
+			category: "info",
+			title: "Specs",
+			headline: ["<:md_clock_g:123456789012345678> **Up for** 3 days"],
+			hint: "Small print",
+			controls: [row(button({ id: "x", label: "Go" }))],
+		});
+
+		expect(serialiseReply(sent as never)).toEqual([
+			expect.objectContaining({ kind: "embed", description: "**Up for** 3 days\n\nSmall print" }),
+			{ kind: "dropped", what: "buttons" },
 		]);
 	});
 

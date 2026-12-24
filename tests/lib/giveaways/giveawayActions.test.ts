@@ -1,8 +1,8 @@
-import { type Guild, type User } from "discord.js";
-import { describeWithMongo } from "../../helpers/mongo";
+import { type Guild, PermissionFlagsBits, PermissionsBitField, type User } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { Giveaway } from "@database/models/giveaway.schema";
+import { requireSendable } from "@lib/discord/channelPick.util";
 import {
 	deleteGiveaway,
 	endGiveaway,
@@ -11,8 +11,10 @@ import {
 	rerollGiveaway,
 	startGiveaway,
 } from "@lib/giveaways/giveawayActions.util";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const manager = {
+	ready: true,
 	giveaways: [] as { messageId: string; guildId: string }[],
 	start: jest.fn(() => Promise.resolve()),
 	end: jest.fn((_messageId: string) => Promise.resolve()),
@@ -21,42 +23,79 @@ const manager = {
 };
 
 jest.mock("@lib/giveaways/giveaways.util", () => ({ giveaways: () => manager }));
-jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve(channel)) }));
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";
 const CHANNEL = "400000000000000001";
+/** Everything but Administrator, which would answer for any permission taken away. */
+const ORDINARY = PermissionsBitField.All & ~PermissionFlagsBits.Administrator;
+let allowed = ORDINARY;
 const MESSAGE = "500000000000000001";
+const channel = {
+	id: CHANNEL,
+	guild: { members: { me: {} } },
+	isThread: () => false,
+	permissionsFor: () => new PermissionsBitField(allowed),
+};
 
 const client = {
 	users: { cache: new Map([["100000000000000003", { tag: "winner#0001" }]]) },
 } as unknown as TestifyClient;
 const host = { id: "100000000000000002" } as User;
 
-function guildWith(channel: unknown): Guild {
-	return { id: GUILD, channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as unknown as Guild;
-}
+const guild = { id: GUILD } as Guild;
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	allowed = ORDINARY;
+	manager.ready = true;
+});
+
+afterEach(() => {
+	jest.useRealTimers();
 });
 
 describe("startGiveaway", () => {
 	const draft = { channelId: CHANNEL, prize: "Nitro", winnerCount: 2, durationMs: 60_000, hostedBy: host };
 
 	it("refuses a channel nothing can be posted in, before starting anything", async () => {
-		await expect(startGiveaway(client, guildWith({ isTextBased: () => false }), draft)).rejects.toThrow(
-			UserFacingError,
-		);
+		jest.mocked(requireSendable).mockRejectedValueOnce(new UserFacingError("I cannot post in that channel."));
+
+		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
 		expect(manager.start).not.toHaveBeenCalled();
+	});
+
+	it("refuses a channel the bot cannot react in, before a giveaway nobody can enter is posted", async () => {
+		allowed &= ~PermissionFlagsBits.AddReactions;
+
+		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
+		expect(manager.start).not.toHaveBeenCalled();
+	});
+
+	it("says giveaways are loading until the library has read them back after a restart", async () => {
+		manager.ready = false;
+
+		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(/still loading/);
+		await expect(endGiveaway(client, GUILD, MESSAGE)).rejects.toThrow(/still loading/);
+	});
+
+	/** `discord-giveaways` leaves its promise unsettled when Discord refuses a call part-way. */
+	it("answers whoever asked when the library never does", async () => {
+		jest.useFakeTimers();
+		manager.start.mockReturnValueOnce(new Promise(() => undefined));
+
+		const refused = expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
+		await jest.advanceTimersByTimeAsync(15_000);
+		await refused;
 	});
 
 	/** The prize is typed by whoever started it, and its win message pinged `@everyone` when the prize said so. */
 	it("lets the win message ping people and never a role or everyone", async () => {
-		await startGiveaway(client, guildWith({ isTextBased: () => true }), { ...draft, prize: "@everyone Nitro" });
+		await startGiveaway(client, guild, { ...draft, prize: "@everyone Nitro" });
 
 		expect(manager.start).toHaveBeenCalledWith(
-			expect.anything(),
+			channel,
 			expect.objectContaining({ allowedMentions: { parse: ["users"] } }),
 		);
 	});

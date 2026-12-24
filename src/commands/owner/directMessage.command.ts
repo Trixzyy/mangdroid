@@ -23,6 +23,7 @@ export default defineCommand({
 				embeds: [
 					embed({
 						category: "owner",
+						icon: "mail",
 						title: `A message from ${botName()}`,
 						description: content,
 						footer: `Sent by ${interaction.user.username}`,

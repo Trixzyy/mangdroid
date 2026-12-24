@@ -1,9 +1,21 @@
+import { Giveaway as LiveGiveaway, type GiveawayData } from "discord-giveaways";
 import { type TestifyClient } from "@core/client";
 import { logRing } from "@core/logRing";
 import { eraseUserData } from "@database/repositories/accountRepository";
 import { forgetInLogs } from "@database/repositories/logRepository";
 import { eraseAccount } from "@lib/account/accountActions.util";
+import { giveaways } from "@lib/giveaways/giveaways.util";
 import { activity } from "@lib/info/activity.util";
+
+// The real manager reads every giveaway from the database as it is made; this one starts empty and reads nothing.
+jest.mock("discord-giveaways", () => {
+	const actual = jest.requireActual<object>("discord-giveaways");
+	class GiveawaysManager {
+		giveaways: unknown[] = [];
+		constructor(readonly client: unknown) {}
+	}
+	return { ...actual, GiveawaysManager };
+});
 
 jest.mock("@database/repositories/accountRepository", () => ({
 	eraseUserData: jest.fn(() =>
@@ -18,10 +30,12 @@ jest.mock("@database/repositories/logRepository", () => ({ forgetInLogs: jest.fn
 
 const PERSON = "100000000000000001";
 
-function clientWith(fetchChannel: (id: string) => Promise<unknown>): TestifyClient {
+function clientWith(fetchChannel: (id: string) => Promise<unknown>, env: object = {}): TestifyClient {
 	return {
+		env,
+		shardlens: null,
 		channels: { fetch: jest.fn(fetchChannel) },
-		logger: { debug: jest.fn(), info: jest.fn() },
+		logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn() },
 		auditMedia: { forgetUser: jest.fn() },
 	} as unknown as TestifyClient;
 }
@@ -55,9 +69,33 @@ describe("eraseAccount", () => {
 			shardlens: { forgetUser },
 		} as unknown as TestifyClient;
 
-		await eraseAccount(client, PERSON);
-
+		expect(await eraseAccount(client, PERSON)).toBe("erased");
 		expect(forgetUser).toHaveBeenCalledWith(PERSON);
+	});
+
+	/**
+	 * `forgetUser` never throws, and a collector set up but not started this run still holds them, yet both were told
+	 * everything was gone.
+	 */
+	it("says the analytics were not reached when the erase fails or Shardlens did not start, and never names them", async () => {
+		const failing = {
+			...clientWith(() => Promise.resolve(null)),
+			shardlens: { forgetUser: jest.fn(() => Promise.resolve(undefined)) },
+		} as unknown as TestifyClient;
+		const notStarted = clientWith(() => Promise.resolve(null), { SHARDLENS_MONGODB: "true" });
+		const neverSetUp = clientWith(() => Promise.resolve(null));
+
+		expect(await eraseAccount(failing, PERSON)).toBe("failed");
+		expect(await eraseAccount(notStarted, PERSON)).toBe("failed");
+		expect(await eraseAccount(neverSetUp, PERSON)).toBe("off");
+
+		for (const client of [failing, notStarted]) {
+			expect(jest.mocked(client.logger.warn).mock.calls.map(([message]) => String(message))).toEqual([
+				expect.stringMatching(/^\[SHARDLENS\] .*\/privacy erase/),
+			]);
+			expect(JSON.stringify(jest.mocked(client.logger.warn).mock.calls)).not.toContain(PERSON);
+		}
+		expect(neverSetUp.logger.warn).not.toHaveBeenCalled();
 	});
 
 	/** Counts held in memory would write a fresh row about them on the next flush. */
@@ -84,5 +122,31 @@ describe("eraseAccount", () => {
 
 		expect(jest.mocked(forgetInLogs)).toHaveBeenCalledWith(PERSON);
 		expect(logRing.recent().lines.map((line) => line.message)).toEqual(["[READY] Online"]);
+	});
+
+	/** The giveaways manager writes each giveaway back whole from memory, which put an erased host and winner back. */
+	it("takes them out of the giveaways held in memory, so the next write cannot bring them back", async () => {
+		const client = clientWith(() => Promise.resolve(null));
+		const manager = giveaways(client);
+		const stored: GiveawayData = {
+			messageId: "500000000000000009",
+			channelId: "400000000000000009",
+			guildId: "900000000000000001",
+			startAt: 0,
+			endAt: 1,
+			ended: true,
+			winnerCount: 2,
+			prize: "Nitro",
+			messages: {} as GiveawayData["messages"],
+			hostedBy: `<@${PERSON}>`,
+			winnerIds: [PERSON, "100000000000000002"],
+		};
+		const live = new LiveGiveaway(manager, stored);
+		manager.giveaways.push(live);
+
+		await eraseAccount(client, PERSON);
+
+		expect(JSON.stringify(live.data)).not.toContain(PERSON);
+		expect(live.data.winnerIds).toEqual(["0", "100000000000000002"]);
 	});
 });

@@ -4,6 +4,7 @@ import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { openConversationOf } from "@database/repositories/modmailRepository";
 import { modalForm } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { closedNotice, closeModmail, MODMAIL_ID, requireModmailAccess, startConversation } from "@lib/modmail";
 import { MODMAIL_LIMITS, plainText } from "@testify/shared";
 
@@ -61,7 +62,7 @@ export default defineButton({
 					id: MODMAIL_ID,
 					action: "start",
 					args: [guildId, presser.id],
-					title: `Write to the staff of ${guild.name}`,
+					title: `Write to the staff of ${escapeMarkdown(guild.name)}`,
 					fields: [
 						{
 							id: MESSAGE_FIELD,
@@ -86,8 +87,8 @@ export default defineButton({
 			const { told } = await startConversation(client, guild, presser, parsed.data);
 			await interaction.editReply(
 				told
-					? `${icon("mail")} Sent to the staff of **${guild.name}**. Their replies will come to you in a direct message.`
-					: `${icon("mail")} Sent to the staff of **${guild.name}**, but I could not message you, so you will not see their replies. Allow direct messages from this server's members, then write to me.`,
+					? `${icon("mail")} Sent to the staff of **${escapeMarkdown(guild.name)}**. Their replies will come to you in a direct message.`
+					: `${icon("mail")} Sent to the staff of **${escapeMarkdown(guild.name)}**, but I could not message you, so you will not see their replies. Allow direct messages from this server's members, then write to me.`,
 			);
 			return;
 		}

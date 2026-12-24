@@ -30,6 +30,20 @@ function labelsOf(rows: ReturnType<typeof dmLogRow>): { label: string | undefine
 }
 
 describe("the DM log post", () => {
+	/** Ten signed links outgrow the field, and one cut in half opens nothing. */
+	it("lists as many whole links as the field holds, and counts the rest", () => {
+		const attachmentUrls = Array.from(
+			{ length: 10 },
+			(_, index) => `https://cdn.example/a/file${String(index)}.txt?hm=${"f".repeat(200)}`,
+		);
+		const posted = dmLogMessage(author, { content: "hi", sentAt: new Date(), attachmentUrls });
+		const field = (posted.embeds![0] as { toJSON(): { fields: { name: string; value: string }[] } }).toJSON()
+			.fields[2]!;
+
+		expect(field.name).toBe("Attachments (10)");
+		expect(field.value.split("\n").every((line) => /^\[file\d\.txt\]\(https:\S+f\)$/.test(line))).toBe(true);
+	});
+
 	it("lists attachments by their own names and shows the first picture", () => {
 		const posted = dmLogMessage(author, {
 			content: "",
@@ -42,7 +56,7 @@ describe("the DM log post", () => {
 			}
 		).toJSON();
 
-		expect(json.description).toBe("### 📬 Direct message received\n*No text content.*");
+		expect(json.description).toBe("## 📬 Direct message received\n*No text content.*");
 		expect(json.fields[2]).toMatchObject({ name: "Attachments (2)" });
 		expect(json.fields[2]!.value).toContain("[notes.txt]");
 		expect(json.fields[2]!.value).toContain("[cat photo.png]");
@@ -106,5 +120,14 @@ describe("the DM log's buttons", () => {
 				flags: MessageFlags.Ephemeral,
 			}),
 		);
+	});
+
+	/** A full-length reply was echoed whole after "Sent to", so the confirmation passed 2,000 and failed once it had sent. */
+	it("confirms a reply of the longest length the form allows within Discord's limit", async () => {
+		const submitted = pressed(OWNER, "a".repeat(2_000));
+		await run(submitted, "send");
+
+		const [confirmation] = submitted.reply.mock.calls[0] as unknown as [{ content: string }];
+		expect(confirmation.content.length).toBeLessThanOrEqual(2_000);
 	});
 });

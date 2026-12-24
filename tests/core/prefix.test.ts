@@ -1,5 +1,5 @@
 import { type Message } from "discord.js";
-import { defineCommand, subcommandsOf } from "@core/command";
+import { type CommandOption, defineCommand, subcommandsOf } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { loadEverything } from "@core/loader";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
@@ -32,7 +32,7 @@ function fakeMessage(parts: FakeMessageParts = {}): Message {
 			roles: { cache: new Map([["666666666666666666", { id: "666666666666666666", name: "Staff" }]]) },
 		},
 		guildId: "444444444444444444",
-		channel: { sendTyping: jest.fn() },
+		channel: { sendTyping: jest.fn(() => Promise.resolve()) },
 		client: { users: { cache: new Map([[BOB, bob]]) } },
 		mentions: { users: new Map((parts.mentions ?? []).map((user) => [user.id, user])) },
 		attachments: new Map((parts.attachments ?? []).map((file, index) => [String(index), file])),
@@ -63,7 +63,7 @@ function fakeMessage(parts: FakeMessageParts = {}): Message {
 describe("parseMessage", () => {
 	/** A phone capitalises the first letter, so `T?help` was ignored while `t?help` worked. */
 	it("accepts the prefix in any case", () => {
-		expect(parseMessage("T?ban bob", "t?", BOT)).toEqual({ name: "ban", args: ["bob"], prefix: "T?" });
+		expect(parseMessage("T?ban bob", "t?", BOT)).toMatchObject({ name: "ban", args: [{ value: "bob" }], prefix: "T?" });
 		expect(parseMessage("tb!ping", "TB!", BOT)).toEqual({ name: "ping", args: [], prefix: "tb!" });
 		expect(parseMessage("TB!ping", "tb!", BOT)).toEqual({ name: "ping", args: [], prefix: "TB!" });
 		expect(parseMessage("r?ping", "t?", BOT)).toBeNull();
@@ -73,6 +73,13 @@ describe("parseMessage", () => {
 		expect(parseMessage(`<@${BOT}> ping`, "t?", BOT)).toEqual({ name: "ping", args: [], prefix: null });
 		expect(parseMessage(`<@!${BOT}> ping`, "t?", BOT)).toEqual({ name: "ping", args: [], prefix: null });
 	});
+});
+
+it("keeps a phrase in the quotes a phone types in one piece", () => {
+	expect(parseMessage("t?poll “It’s lunch” „Pizza oder Pasta“", "t?", BOT)?.args.map((word) => word.value)).toEqual([
+		"It’s lunch",
+		"Pizza oder Pasta",
+	]);
 });
 
 describe("options from a message", () => {
@@ -85,6 +92,18 @@ describe("options from a message", () => {
 			{ name: "reason", description: "Why.", type: "string" },
 		],
 		run: jest.fn(),
+	});
+
+	it("leaves free text as it was written, and takes the quotes off one quoted phrase", () => {
+		const reasonFor = (typed: string) =>
+			new PrefixInteraction(
+				fakeMessage(),
+				ban,
+				parseMessage(`t?ban ${BOB} ${typed}`, "t?", BOT)!.args,
+			).options.getString("reason");
+
+		expect(reasonFor('said "go  away"\nthen left')).toBe('said "go  away"\nthen left');
+		expect(reasonFor('"being rude"')).toBe("being rude");
 	});
 
 	it("resolves a mentioned user", () => {
@@ -107,7 +126,7 @@ describe("options from a message", () => {
 		});
 		const input = new PrefixInteraction(message, ban, [stranger.id, "raiding"]);
 
-		expect(input.options.getUser("user")).toBeNull();
+		expect(() => input.options.getUser("user")).toThrow(UserFacingError);
 		await input.options.prepare();
 
 		expect(users.fetch).toHaveBeenCalledWith(stranger.id);
@@ -123,6 +142,44 @@ describe("options from a message", () => {
 		await new PrefixInteraction(message, ban, ["bob"]).options.prepare();
 
 		expect(users.fetch).not.toHaveBeenCalled();
+	});
+
+	describe("for a command with a default subcommand", () => {
+		const eco = defineCommand({
+			name: "economy",
+			description: "Economy.",
+			category: "economy",
+			prefixDefault: "stats",
+			subcommands: [
+				{
+					name: "stats",
+					description: "Stats.",
+					options: [{ name: "user", description: "Who.", type: "user" }],
+					formerly: ["account"],
+					run: jest.fn(),
+				},
+				{ name: "cooldowns", description: "Cooldowns.", aliases: ["cd"], run: jest.fn() },
+			],
+		});
+		const typed = (...args: string[]): PrefixInteraction => new PrefixInteraction(fakeMessage(), eco, args);
+
+		it("runs the default for nothing, a mention or an ID, reading the person as its option", () => {
+			expect(typed().options.getSubcommand()).toBe("stats");
+			for (const person of [`<@${BOB}>`, BOB]) {
+				expect(typed(person).options.getSubcommand()).toBe("stats");
+				expect(typed(person).options.getUser("user")?.id).toBe(BOB);
+			}
+		});
+
+		it("takes a subcommand's short form and its former name, and still reads what follows", () => {
+			expect(typed("cd").options.getSubcommand()).toBe("cooldowns");
+			expect(typed("Account", BOB).options.getSubcommand()).toBe("stats");
+			expect(typed("account", BOB).options.getUser("user")?.id).toBe(BOB);
+		});
+
+		it("refuses a word that names nothing instead of guessing the default", () => {
+			expect(() => typed("coldowns").options.getSubcommand()).toThrow("Pick one of: `stats`, `cooldowns`.");
+		});
 	});
 
 	/** A missing subcommand is reported by the command's error boundary, not by the lookup ahead of it. */
@@ -161,6 +218,103 @@ describe("options from a message", () => {
 		);
 	});
 
+	/** Discord takes no integer past 2^53, but `1e300` is a whole number to JavaScript. */
+	it("refuses a number past what Discord would take, where the option sets no maximum", () => {
+		const give = defineCommand({
+			name: "give",
+			description: "Gives.",
+			category: "economy",
+			options: [{ name: "amount", description: "How much.", type: "integer", required: true, min: 1 }],
+			run: jest.fn(),
+		});
+		const read = (typed: string) => () =>
+			new PrefixInteraction(fakeMessage(), give, [typed]).options.getInteger("amount");
+
+		expect(read("1e300")).toThrow(UserFacingError);
+		expect(read(String(Number.MAX_SAFE_INTEGER))()).toBe(Number.MAX_SAFE_INTEGER);
+	});
+
+	it("finds a role by mention, by ID or by name, and says so when there is none", () => {
+		const command = defineCommand({
+			name: "give",
+			description: "Gives a role.",
+			category: "moderation",
+			options: [{ name: "role", description: "Which.", type: "role" }],
+			run: jest.fn(),
+		});
+		const role = (word: string): string | null =>
+			new PrefixInteraction(fakeMessage(), command, [word]).options.getRole("role")?.id ?? null;
+
+		expect([role("<@&666666666666666666>"), role("666666666666666666"), role("staff")]).toEqual([
+			"666666666666666666",
+			"666666666666666666",
+			"666666666666666666",
+		]);
+		expect(() => role("Admins")).toThrow(UserFacingError);
+		expect(new PrefixInteraction(fakeMessage(), command, []).options.getRole("role")).toBeNull();
+	});
+
+	/** `t?play never gonna give you up` searched for "never", and `t?ban @bob being rude` failed on "rude". */
+	it("gives a text option every word the options after it cannot take", () => {
+		const client = createMockClient();
+		loadEverything(client);
+		const read = (name: string, args: string[], attachments: { url: string }[] = []) =>
+			new PrefixInteraction(fakeMessage({ mentions: [bob], attachments }), client.commands.get(name)!, args).options;
+
+		const cases: [string, () => unknown, unknown][] = [
+			[
+				"play",
+				() => read("play", ["never", "gonna", "give", "you", "up"]).getString("query"),
+				"never gonna give you up",
+			],
+			["lock reason", () => read("lock", ["raid", "in", "progress"]).getString("reason"), "raid in progress"],
+			["lock channel", () => read("lock", ["raid", "in", "progress"]).getChannel("channel"), null],
+			["lock both", () => read("lock", ["general", "raid"]).getChannel("channel")?.id, "555555555555555555"],
+			["lock typo", () => read("lock", ["#genral", "raid"]).getString("reason"), "raid"],
+			["play next", () => read("play", ["never", "gonna", "true"]).getBoolean("next"), true],
+			["play next query", () => read("play", ["never", "gonna", "true"]).getString("query"), "never gonna"],
+			["ban reason", () => read("ban", [`<@${BOB}>`, "being", "very", "rude"]).getString("reason"), "being very rude"],
+			["ban days", () => read("ban", [`<@${BOB}>`, "being", "rude", "3"]).getInteger("delete-days"), 3],
+			["ban one word", () => read("ban", [`<@${BOB}>`, "3"]).getString("reason"), "3"],
+			["say", () => read("say", ["hello", "everyone", "<#555555555555555555>"]).getString("message"), "hello everyone"],
+			["sticker name", () => read("add", ["sticker", "cool", "😎"], [{ url: "x" }]).getString("name"), "cool"],
+			["sticker tags", () => read("add", ["sticker", "cool", "😎"], [{ url: "x" }]).getString("tags"), "😎"],
+		];
+		const wrong = cases.flatMap(([label, get, wanted]) => {
+			let got: unknown;
+			try {
+				got = get();
+			} catch (error) {
+				got = error instanceof Error ? error.message : error;
+			}
+			return got === wanted ? [] : [`${label}: ${String(got)}`];
+		});
+
+		expect(wrong).toEqual([]);
+	});
+
+	it("reads a yes or a no in the words people type, and refuses anything else", () => {
+		const command = defineCommand({
+			name: "toggle",
+			description: "Toggles.",
+			category: "settings",
+			options: [{ name: "on", description: "On.", type: "boolean" }],
+			run: jest.fn(),
+		});
+		const read = (word?: string): boolean | null =>
+			new PrefixInteraction(fakeMessage(), command, word === undefined ? [] : [word]).options.getBoolean("on");
+
+		expect([read("Yes"), read("on"), read("1"), read("no"), read("off"), read()]).toEqual([
+			true,
+			true,
+			true,
+			false,
+			false,
+			null,
+		]);
+		expect(() => read("enable")).toThrow(UserFacingError);
+	});
+
 	it("resolves a channel from a mention", () => {
 		const command = defineCommand({
 			name: "say",
@@ -172,6 +326,27 @@ describe("options from a message", () => {
 
 		const input = new PrefixInteraction(fakeMessage(), command, ["<#555555555555555555>"]);
 		expect(input.options.getChannel("channel")?.id).toBe("555555555555555555");
+		expect(new PrefixInteraction(fakeMessage(), command, ["#general"]).options.getChannel("channel")?.id).toBe(
+			"555555555555555555",
+		);
+		expect(() => new PrefixInteraction(fakeMessage(), command, ["#random"]).options.getChannel("channel")).toThrow(
+			UserFacingError,
+		);
+	});
+
+	/** `t?clear 50 somebody` read a name it did not know as no name, and cleared fifty of everybody's messages. */
+	it("refuses a person it cannot find rather than reading them as left out", () => {
+		const command = defineCommand({
+			name: "clear",
+			description: "Clears messages.",
+			category: "moderation",
+			options: [{ name: "user", description: "Whose.", type: "user" }],
+			run: jest.fn(),
+		});
+		const user = (words: string[]) => new PrefixInteraction(fakeMessage(), command, words).options.getUser("user");
+
+		expect(() => user(["somebody"])).toThrow(UserFacingError);
+		expect(user([])).toBeNull();
 	});
 });
 
@@ -211,7 +386,7 @@ describe("replying to a message", () => {
 
 		await input.reply({ content: "Only for you.", flags: 64 });
 
-		expect(message.reply).toHaveBeenCalledWith({ content: "Only for you." });
+		expect(message.reply).toHaveBeenCalledWith({ content: "Only for you.", failIfNotExists: false });
 	});
 
 	/** Stripping every flag took the V2 one too, so Discord refused every panel run with the prefix. */
@@ -221,7 +396,7 @@ describe("replying to a message", () => {
 
 		await input.reply({ components: [], flags: 64 | 32_768 });
 
-		expect(message.reply).toHaveBeenCalledWith({ components: [], flags: 32_768 });
+		expect(message.reply).toHaveBeenCalledWith({ components: [], flags: 32_768, failIfNotExists: false });
 	});
 
 	/** A message cannot be private, so a private command run with the prefix cleans up after itself. */
@@ -231,6 +406,7 @@ describe("replying to a message", () => {
 		const message = {
 			...fakeMessage(),
 			client: { timers: { after } },
+			deletable: true,
 			delete: jest.fn(() => {
 				deleted.push("command");
 				return Promise.resolve();
@@ -288,6 +464,30 @@ describe("a value outside what the command declares", () => {
 		expect(new PrefixInteraction(fakeMessage(), lottery, ["enter", "3"]).options.getInteger("tickets")).toBe(3);
 	});
 
+	it("reads quoted spaces as an option left out", () => {
+		const ban = client.commands.get("ban")!;
+		const read = new PrefixInteraction(fakeMessage(), ban, [`<@${BOB}>`, "  "]).options;
+
+		expect(read.getString("reason")).toBeNull();
+		expect(() => read.getString("reason", true)).toThrow(/need to give me/);
+	});
+
+	/** A word an earlier option would take as typed, so the value under test lands on its own option. */
+	const filler = (option: CommandOption): string[] => {
+		if (option.choices?.length) return [String(option.choices[0]!.value)];
+		const words: Record<CommandOption["type"], string[]> = {
+			string: ["x"],
+			integer: [String(option.min ?? Math.min(1, option.max ?? 1))],
+			number: [String(option.min ?? Math.min(1, option.max ?? 1))],
+			boolean: ["true"],
+			user: [`<@${BOB}>`],
+			channel: ["<#555555555555555555>"],
+			role: ["<@&666666666666666666>"],
+			attachment: [],
+		};
+		return words[option.type];
+	};
+
 	/** Discord holds a slash command to its declaration; every bounded option of every command is held here too. */
 	it("refuses each bounded option just past its bound, and takes the bound itself", () => {
 		const leaks: string[] = [];
@@ -316,7 +516,7 @@ describe("a value outside what the command declares", () => {
 
 					for (const [value, allowed] of cases) {
 						checked++;
-						const args = [...lead, ...options.slice(0, index).map(() => "x"), value];
+						const args = [...lead, ...options.slice(0, index).flatMap(filler), value];
 						const { options: read } = new PrefixInteraction(fakeMessage(), command, args);
 						const get = () => (option.type === "string" ? read.getString(option.name) : read.getNumber(option.name));
 						let refused = false;
@@ -341,7 +541,7 @@ describe("a value outside what the command declares", () => {
 it("judges a prefix run's permissions in the channel it was typed in", () => {
 	const inChannel = { has: () => false };
 	const permissionsIn = jest.fn(() => inChannel);
-	const channel = { isDMBased: () => false, sendTyping: jest.fn() };
+	const channel = { isDMBased: () => false, sendTyping: jest.fn(() => Promise.resolve()) };
 	const message = { ...fakeMessage(), member: { id: ALICE, permissionsIn }, channel } as unknown as Message;
 	const command = defineCommand({ name: "clear", description: "Clears.", category: "moderation", run: jest.fn() });
 

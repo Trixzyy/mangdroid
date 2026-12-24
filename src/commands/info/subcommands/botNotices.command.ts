@@ -1,0 +1,18 @@
+import { defineCommand } from "@core/command";
+import { reply } from "@lib/discord";
+import { allNotices, noticeBoard, readNoticeFeed } from "@lib/notices";
+
+export default defineCommand({
+	name: "notices",
+	description: "Shows what the bot's owners want everybody to know, such as a feature being down.",
+	category: "info",
+	aliases: ["bot-notifications", "notifications"],
+	private: true,
+
+	async run(interaction, client) {
+		const { notices } = await readNoticeFeed(interaction.user.id, { markRead: true });
+		const ownerId = client.isOwner(interaction.user.id) ? interaction.user.id : null;
+
+		await reply(interaction, noticeBoard(ownerId === null ? notices : await allNotices(), ownerId));
+	},
+});

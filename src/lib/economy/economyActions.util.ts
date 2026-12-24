@@ -37,8 +37,8 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 	const streak = continues ? Math.min(account.dailyStreak + 1, ECONOMY.dailyStreakCap) : 1;
 	const pet = petEffects(account.pet, now, tuning.petStrength);
 	const base = dailyPay(streak, tuning.payRate);
-	const lucky = pet === null ? 0 : Math.floor(base * pet.luckyShare);
-	const reward = base + lucky + Math.floor(base * prestigeShare(account.prestige));
+	const extra = pet === null ? 0 : Math.floor(base * pet.generousShare);
+	const reward = base + extra + Math.floor(base * prestigeShare(account.prestige));
 
 	// The claim is taken before the money moves, so a second press that read the same day is the one refused.
 	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak))) {
@@ -53,8 +53,8 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 		streak,
 		message:
 			`You collected ${formatMesos(reward, { bold: true, icon: "animated" })} — day **${streak}** of your streak.` +
-			(lucky > 0 && pet !== null
-				? ` ${pet.species.emoji} Your lucky pet added ${formatMesos(lucky, { bold: true })}.`
+			(extra > 0 && pet !== null
+				? ` ${pet.species.emoji} Your generous pet added ${formatMesos(extra, { bold: true })}.`
 				: "") +
 			(note === "" ? "" : `\n\n${note}`),
 	};

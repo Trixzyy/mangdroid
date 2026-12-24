@@ -10,6 +10,7 @@ import { warningCounts } from "@database/repositories/moderationRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { type BulkResult, DIRECTORY_LIMITS, type DirectoryPage } from "@testify/shared";
 
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	findAccess: jest.fn(() => Promise.resolve(null)),
@@ -128,6 +129,7 @@ function app({ holds, extra = 0 }: Scene = {}): Hono<ApiBindings> {
 	const client = {
 		user: { id: BOT },
 		guilds: { cache: new Collection([[GUILD, guild]]) },
+		featuresOff: new Set(),
 		isOwner: () => false,
 		logger: { error: jest.fn(), debug: jest.fn() },
 	} as unknown as TestifyClient;

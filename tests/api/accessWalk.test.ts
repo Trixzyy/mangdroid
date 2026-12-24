@@ -8,7 +8,7 @@ import { createMockClient } from "@tests/helpers/mocks";
 
 /** Every route in the real app, asked by somebody it should refuse; a route added without its gate fails here. */
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 jest.mock("@database/repositories/blacklistRepository", () => ({
 	findBlacklistEntry: jest.fn((id: string) =>
 		Promise.resolve(id === "100000000000000006" ? { userId: id, reason: "spam", createdAt: new Date() } : null),
@@ -120,6 +120,7 @@ const ASKS_MORE = new Set([
 	"POST /temp-voice/lobby",
 	"GET /warnings",
 	"POST /warnings",
+	"PUT /warnings/punishments",
 	"PATCH /warnings/:userId/:warnId",
 	"DELETE /warnings/:userId/:warnId",
 	"DELETE /warnings/:userId",

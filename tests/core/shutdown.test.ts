@@ -5,6 +5,7 @@ import { createMockClient } from "@tests/helpers/mocks";
 /** `shutdown()` keeps a module-level flag, so every test needs a fresh module registry. */
 function loadShutdown(): {
 	shutdown: (client: TestifyClient, reason: string, code?: number) => Promise<void>;
+	SHUTDOWN_STEP_MS: number;
 	handleProcessSignals: (client: TestifyClient) => void;
 	disconnectDatabase: jest.Mock;
 	printReloading: jest.Mock;
@@ -14,6 +15,13 @@ function loadShutdown(): {
 	jest.isolateModules(() => {
 		jest.doMock("@database/connection", () => ({ disconnectDatabase: jest.fn(() => Promise.resolve()) }));
 		jest.doMock("@lib/bot/banner.util", () => ({ printReloading: jest.fn() }));
+		// The steps' own modules load voice, canvas and Mongoose, which cost most of a second per test to load again.
+		jest.doMock("@lib/music/musicSession.util", () => ({ destroyAllSessions: jest.fn() }));
+		jest.doMock("@lib/bot/commandLog.util", () => ({ flushCommandLog: jest.fn() }));
+		jest.doMock("@lib/bot/liveFeed.util", () => ({ closeLiveFeed: jest.fn() }));
+		jest.doMock("@lib/bot/logArchive.util", () => ({ logArchive: { close: jest.fn() } }));
+		jest.doMock("@lib/bot/performance.util", () => ({ stopEventLoopMonitor: jest.fn() }));
+		jest.doMock("@lib/info/insights.util", () => ({ flushActivity: jest.fn() }));
 
 		const shutdownModule = jest.requireActual<typeof shutdownModuleType>("@core/shutdown");
 		module = {
@@ -41,7 +49,9 @@ beforeEach(() => {
 	exitSpy = jest.spyOn(process, "exit").mockImplementation((() => undefined) as never);
 });
 
-afterEach(() => {
+afterEach(async () => {
+	// A signal starts a shutdown nobody awaits, so it has to reach `process.exit` while the spy still stands in for it.
+	await new Promise((resolve) => setImmediate(resolve));
 	exitSpy.mockRestore();
 });
 
@@ -67,7 +77,7 @@ describe("shutdown", () => {
 		expect(client.destroy).toHaveBeenCalled();
 	});
 
-	/** Shardlens sends every five seconds, so what it holds when the bot stops is lost unless it is told first. */
+	/** Shardlens sends every few seconds, so what it holds when the bot stops is lost unless it is told first. */
 	it("sends what Shardlens holds before the client goes", async () => {
 		const { shutdown } = loadShutdown();
 		const client = clientFor();
@@ -78,6 +88,23 @@ describe("shutdown", () => {
 		await shutdown(client, "SIGINT");
 
 		expect(order).toEqual(["shardlens", "destroy"]);
+	});
+
+	/**
+	 * The SDK's default two seconds, plus the second it can then spend spooling what it could not send, would run past
+	 * the step, so a database that stopped answering would be logged as a failed shutdown.
+	 */
+	it("gives Shardlens a flush short enough that its spool still fits in the step", async () => {
+		const { shutdown, SHUTDOWN_STEP_MS } = loadShutdown();
+		const client = clientFor();
+		const stop = jest.fn((_options?: { timeoutMs?: number }) => Promise.resolve());
+		client.shardlens = { shutdown: stop } as never;
+
+		await shutdown(client, "SIGINT");
+
+		const spooling = 1_100;
+		const timeoutMs = stop.mock.calls[0]?.[0]?.timeoutMs ?? Number.POSITIVE_INFINITY;
+		expect(timeoutMs + spooling).toBeLessThanOrEqual(SHUTDOWN_STEP_MS);
 	});
 
 	/** The collector inside the bot is where the SDK flushes to, so it has to outlast everything that sends. */
@@ -120,6 +147,54 @@ describe("shutdown", () => {
 		expect(exitSpy).toHaveBeenCalledWith(1);
 	});
 
+	/**
+	 * `server.close()` waits for every open request, so one slow client held the dashboard step until Docker's kill ten
+	 * seconds later, and the database was never closed nor the command log and audit trail written.
+	 */
+	it("carries on past a step that never finishes, and exits with an error", async () => {
+		// Mongoose warns when it loads under fake timers, so the module is loaded first.
+		const { shutdown, disconnectDatabase, SHUTDOWN_STEP_MS } = loadShutdown();
+		jest.useFakeTimers();
+		try {
+			const client = clientFor();
+			client.api = { close: jest.fn(() => new Promise<void>(() => undefined)) };
+
+			const stopped = shutdown(client, "SIGTERM");
+			await jest.advanceTimersByTimeAsync(SHUTDOWN_STEP_MS);
+			await stopped;
+
+			expect(disconnectDatabase).toHaveBeenCalled();
+			expect(client.destroy).toHaveBeenCalled();
+			expect(client.logger.error).toHaveBeenCalledWith(
+				expect.objectContaining({ step: "dashboard" }),
+				expect.any(String),
+			);
+			expect(exitSpy).toHaveBeenCalledWith(1);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	it("finishes inside Docker's ten seconds however many steps hang", async () => {
+		const { shutdown } = loadShutdown();
+		jest.useFakeTimers();
+		try {
+			const client = clientFor();
+			const hang = (): Promise<never> => new Promise(() => undefined);
+			client.api = { close: hang };
+			client.shardlens = { shutdown: hang } as never;
+			jest.mocked(client.destroy).mockImplementation(hang);
+			client.lensTarget = { ...client.lensTarget, inBot: { send: hang, close: hang } };
+
+			void shutdown(client, "SIGTERM");
+			await jest.advanceTimersByTimeAsync(9_000);
+
+			expect(exitSpy).toHaveBeenCalled();
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
 	/** Two signals in quick succession must not race two teardowns. */
 	it("ignores a second call", async () => {
 		const { shutdown, disconnectDatabase } = loadShutdown();
@@ -159,7 +234,6 @@ describe("handleProcessSignals", () => {
 		expect(printReloading).not.toHaveBeenCalled();
 	});
 
-	/** An uncaught exception is recorded and the process carries on. */
 	it("records an uncaught exception and keeps running", () => {
 		const { handleProcessSignals } = loadShutdown();
 		const client = clientFor();

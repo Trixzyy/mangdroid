@@ -15,7 +15,7 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, reply } from "@lib/discord";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import { cooldownOf, petEffects, planRobbery } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatDuration, formatMesos } from "@lib/format";
 
@@ -34,14 +34,15 @@ function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
 		author: { name: robber.username, iconURL: robber.displayAvatarURL() },
 		icon: told.icon,
 		title: told.title,
-		description: told.line,
+		description: groupsOf(
+			`**${told.result}**`,
+			told.line,
+			linesOf(
+				told.wallet !== null && iconFact("wallet", "Your wallet", formatMesos(told.wallet)),
+				iconFact("clock", "Next try", discordTime(nextTry, "R")),
+			),
+		),
 		thumbnail: target.displayAvatarURL(),
-		fields: [
-			{ name: "Target", value: `<@${target.id}> · **@${escapeMarkdown(target.username)}**`, inline: true },
-			{ name: "Result", value: told.result, inline: true },
-			...(told.wallet === null ? [] : [{ name: "Your wallet", value: formatMesos(told.wallet), inline: true }]),
-			{ name: "Next try", value: discordTime(nextTry, "R"), inline: true },
-		],
 	});
 }
 
@@ -75,9 +76,8 @@ export default defineCommand({
 		}
 
 		const victim = await findAccount(guild.id, target.id);
-		if (!victim) throw new UserFacingError(strings.economy.targetNoAccount(target.username));
-		if (victim.wallet < ECONOMY.robMinTargetWallet) {
-			throw new UserFacingError(`${target.username} does not have enough on them to be worth robbing.`);
+		if (victim === null || victim.wallet < ECONOMY.robMinTargetWallet) {
+			throw new UserFacingError(`${escapeMarkdown(target.username)} does not have enough on them to be worth robbing.`);
 		}
 
 		if (!(await claimCooldown(guild.id, interaction.user.id, "rob", account.lastRobbed, new Date(now)))) {
@@ -98,7 +98,7 @@ export default defineCommand({
 			await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 			await send({
 				icon: "lock",
-				title: `${target.displayName}'s padlock held`,
+				title: `${escapeMarkdown(target.displayName)}'s padlock held`,
 				line: `You went for ${name}'s wallet, but their padlock held. It broke in the process, so next time it will not.`,
 				result: "Nothing taken, nothing lost",
 				colour: theme.colours.warning,
@@ -109,20 +109,21 @@ export default defineCommand({
 
 		const plan = planRobbery({ robber: account.wallet, target: victim.wallet });
 		const line = (amount: number): string =>
-			plan.line.replaceAll("{target}", name).replaceAll("{amount}", formatMesos(amount));
+			plan.line.replaceAll("{amount}", formatMesos(amount)).replaceAll("{target}", () => name);
 
 		if (plan.rule.success) {
 			const guard = petEffects(victim.pet, now, tuning.petStrength);
 			const stopped = guard === null ? 0 : Math.floor(plan.amount * guard.guardShare);
 			const amount = plan.amount - stopped;
 			const taken = amount <= 0 || (await debitWallet(guild.id, target.id, amount));
-			if (!taken) throw new UserFacingError(`${target.username} emptied their wallet before you got there.`);
+			if (!taken)
+				throw new UserFacingError(`${escapeMarkdown(target.username)} emptied their wallet before you got there.`);
 
 			const after = await adjustWallet(guild.id, interaction.user.id, amount);
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
 			await send({
 				icon: "moneybag",
-				title: `You robbed ${target.displayName}`,
+				title: `You robbed ${escapeMarkdown(target.displayName)}`,
 				line:
 					line(amount) +
 					(stopped > 0 && guard !== null
@@ -143,14 +144,14 @@ export default defineCommand({
 
 		await send({
 			icon: "alarm",
-			title: `Your robbery of ${target.displayName} failed`,
+			title: `Your robbery of ${escapeMarkdown(target.displayName)} failed`,
 			line:
 				lost > 0 || plan.amount === 0
 					? line(lost)
 					: `${line(0)}\n-# Your wallet was already empty, so it cost you nothing.`,
 			result:
 				lost > 0
-					? `−${formatMesos(lost)}${plan.rule.toTarget === true ? ` to ${target.displayName}` : ""}`
+					? `−${formatMesos(lost)}${plan.rule.toTarget === true ? ` to ${escapeMarkdown(target.displayName)}` : ""}`
 					: "Nothing lost",
 			colour: lost > 0 ? theme.colours.error : theme.colours.warning,
 			wallet: paid?.wallet ?? null,

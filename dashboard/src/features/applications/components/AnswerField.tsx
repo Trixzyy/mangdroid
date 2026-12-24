@@ -18,19 +18,29 @@ export function AnswerField({
 	answer,
 	problem,
 	imageUrl,
+	zone,
+	onZone,
 	onChange,
 }: {
 	question: ApplicantQuestion;
 	answer: Answer | undefined;
 	problem: AnswerProblem | undefined;
 	imageUrl: (imageId: string) => string;
+	/** The zone an availability answer is written in. */
+	zone: string;
+	onZone: (zone: string) => void;
 	onChange: (answer: Answer) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const id = `answer-${question.id}`;
 	const hintId = `${id}-hint`;
 	const errorId = `${id}-error`;
-	const described = [question.description === "" ? null : hintId, problem === undefined ? null : errorId]
+	const countId = `${id}-count`;
+	const described = [
+		question.description === "" ? null : hintId,
+		problem === undefined ? null : errorId,
+		WRITTEN_TYPES.includes(question.type) ? countId : null,
+	]
 		.filter((part) => part !== null)
 		.join(" ");
 	const aria = {
@@ -113,7 +123,7 @@ export function AnswerField({
 						{...aria}
 					/>
 				)}
-				<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
+				<span id={countId} className="text-muted-foreground text-xs tabular-nums">
 					{min > 0
 						? t("applications.counterMin", { length: text.length, max, min })
 						: t("common.partOf", { part: text.length, whole: max })}
@@ -129,6 +139,7 @@ export function AnswerField({
 				{description}
 				<label className={cn(CHECK_ROW, "px-0")}>
 					<input
+						id={id}
 						type="checkbox"
 						checked={answer?.checked === true}
 						onChange={(event) => {
@@ -145,11 +156,14 @@ export function AnswerField({
 
 	if (question.type === "availability") {
 		return (
-			<fieldset className="flex flex-col gap-2" {...aria}>
+			<fieldset id={id} tabIndex={-1} className="flex flex-col gap-2 outline-none" {...aria}>
 				<legend className="mb-2 text-sm font-medium wrap-anywhere">{heading}</legend>
 				{description}
 				<AvailabilityEditor
 					id={id}
+					label={question.title}
+					zone={zone}
+					onZone={onZone}
 					week={answer?.availability ?? EMPTY_WEEK}
 					onChange={(availability) => {
 						onChange({ availability });
@@ -163,7 +177,7 @@ export function AnswerField({
 	const many = question.type === "multiple" || (question.type === "knowledge" && question.allowMany);
 	const chosen = answer?.choices ?? [];
 	return (
-		<fieldset className="flex flex-col gap-2" {...aria}>
+		<fieldset id={id} tabIndex={-1} className="flex flex-col gap-2 outline-none" {...aria}>
 			<legend className="mb-2 text-sm font-medium wrap-anywhere">{heading}</legend>
 			{description}
 			{many && <p className="text-muted-foreground text-xs">{t("applications.pickMany")}</p>}

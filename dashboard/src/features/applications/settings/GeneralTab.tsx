@@ -91,7 +91,8 @@ export function GeneralTab({
 	const { t } = useTranslation();
 	const publish = usePublishPanel(guildId);
 	const choosable = roles.filter((role) => role.id !== guildId && !role.managed);
-	const canEnable = settings.reviewChannelId !== null && settings.applyUrl !== null;
+	const hasForm = settings.questions.length > 0;
+	const canEnable = hasForm && settings.reviewChannelId !== null && settings.applyUrl !== null;
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -108,7 +109,13 @@ export function GeneralTab({
 			<SettingRows>
 				<Toggle
 					label={t("applications.enabled")}
-					hint={canEnable ? t("applications.enabledHint") : t("applications.enabledHintNoChannel")}
+					hint={
+						canEnable
+							? t("applications.enabledHint")
+							: hasForm
+								? t("applications.enabledHintNoChannel")
+								: t("applications.enabledHintNoForm")
+					}
 					checked={settings.enabled}
 					disabled={saving || (!settings.enabled && !canEnable)}
 					onChange={(enabled) => {

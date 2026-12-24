@@ -1,4 +1,4 @@
-import { Collection } from "discord.js";
+import { Collection, DiscordAPIError } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -224,14 +224,30 @@ describe("the bot's own profile", () => {
 
 	it("passes a refusal from Discord back rather than swallowing it", async () => {
 		const client = clientFor();
+		const tooFast = "You are changing your username too fast.";
 		(client.user as unknown as { setUsername: jest.Mock }).setUsername = jest.fn(() =>
-			Promise.reject(new Error("You are changing your username too fast.")),
+			Promise.reject(new DiscordAPIError({ message: tooFast, code: 50035 }, 50035, 400, "PATCH", "u", {})),
 		);
 
 		const response = await send("/identity", { method: "PATCH", body: { username: "Nope" }, client });
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("too fast");
+	});
+
+	/** Only Discord's refusal is meant for the page; a failure of our own carried a path and a host into it. */
+	it("keeps the words of any other failure out of the answer", async () => {
+		const client = clientFor();
+		(client.user as unknown as { setUsername: jest.Mock }).setUsername = jest.fn(() =>
+			Promise.reject(new Error("connect ECONNREFUSED 10.0.0.5:443 at /srv/testify/dist/index.js")),
+		);
+
+		const response = await send("/identity", { method: "PATCH", body: { username: "Nope" }, client });
+		const text = await response.text();
+
+		expect(response.status).toBe(500);
+		expect(text).not.toContain("ECONNREFUSED");
+		expect(text).not.toContain("/srv/testify");
 	});
 });
 
@@ -302,32 +318,28 @@ describe("leaving a server", () => {
 		expect(leave).not.toHaveBeenCalled();
 	});
 
-	/** The name is unreadable once the guild is gone, so the record has to be written while it still is. */
-	it("writes the audit record before it leaves", async () => {
-		const order: string[] = [];
-		jest.mocked(recordAudit).mockImplementation(() => {
-			order.push("audit");
-			return Promise.resolve();
-		});
-		const { client } = clientThatCanLeave(
-			jest.fn(() => {
-				order.push("leave");
-				return Promise.resolve({});
-			}),
-		);
+	it("records which server it left", async () => {
+		const { client } = clientThatCanLeave();
 
 		await send(`/guilds/${GUILD}/leave`, { method: "POST", body: { confirm: "Test Server" }, client });
 
-		expect(order).toEqual(["audit", "leave"]);
+		expect(recordAudit).toHaveBeenCalledWith(
+			expect.objectContaining({
+				summary: "Left Test Server",
+				before: expect.objectContaining({ guildId: GUILD, name: "Test Server" }) as unknown,
+			}),
+		);
 	});
 
-	it("explains itself when Discord refuses", async () => {
+	/** The trail once said "Left Test Server" for a server the bot was still in. */
+	it("explains itself, and records nothing, when Discord refuses", async () => {
 		const { client } = clientThatCanLeave(jest.fn(() => Promise.reject(new Error("500 internal"))));
 
 		const response = await send(`/guilds/${GUILD}/leave`, { method: "POST", body: { confirm: "Test Server" }, client });
 
 		expect(response.status).toBe(400);
 		expect(client.logger.error).toHaveBeenCalled();
+		expect(recordAudit).not.toHaveBeenCalled();
 	});
 });
 

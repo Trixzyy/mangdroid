@@ -11,7 +11,7 @@
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
 
 <p align="center">
-<strong>91 commands and 150 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
+<strong>93 commands and over 160 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
 and games — plus a web dashboard. Every command works as <code>/ban</code> <strong>and</strong> as
 <code>t?ban</code>, because underneath it is one command, not two copies. Self-hosted, MIT-licensed, and one
 <code>docker compose</code> command from running.
@@ -115,7 +115,7 @@ Everything the old bot did is still here, apart from the integrations that neede
 - **Bounties** — pool mesos on a rich member and raid their bank as a crew, unless they hold a Vault Lock
 - **Shop, inventory and server roles for sale**
 - **Per-server rates** for pay, pace, passive income, gathering, pets, quests, the starting wallet, robbing, bounties, XP and its cooldown
-- **Every number written down** in [the economy guide](docs/economy.md), generated from the code
+- **Every number written down** in [the economy guide](docs/economy.md), a small wiki generated from the code
 - **Lottery and treasure drops** run by the server
 - **Leaderboards** by total, wallet or bank, for one server or every server
 
@@ -340,8 +340,8 @@ will not let you skip them. Prefer doing it by hand? Copy `.env.development.exam
 | `CHANNEL_DM_LOG`             |    —     | Where DMs to the bot are logged, with a button to reply as the bot                                    |
 | `CHANNEL_SLASH_COMMAND_LOG`  |    —     | Where every slash command is logged: which one, by whom, where, and whether it worked                 |
 | `CHANNEL_PREFIX_COMMAND_LOG` |    —     | The same for every prefix command                                                                     |
-| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/bug-report` lands                                                                             |
-| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/suggest` lands                                                                                |
+| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/feedback bug` lands                                                                           |
+| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/feedback idea` lands                                                                          |
 | `CHANNEL_EVAL_LOG`           |    —     | Every `/eval` run with its code, and anyone else trying an owner command. Else the error channel      |
 | `SUPPORT_AI_API_KEY`         |    —     | Lets `/ask` use Claude to pick the right help article. Without it, search alone answers               |
 | `SHARDLENS_MONGODB`          |    —     | `true` runs [Shardlens](docs/analytics.md) analytics inside the bot, kept in its own MongoDB          |
@@ -454,16 +454,9 @@ t?ban @someone spamming
 ```
 
 The default prefix is `t?`, it matches in any case (so a phone's `T?help` works), and prefix commands are **on by
-default**. Server admins can change either:
+default**. Server admins open `/prefix` to change it or to turn prefix commands off.
 
-| Command                | What it does                               |
-| ---------------------- | ------------------------------------------ |
-| `/prefix show`         | Show the current prefix                    |
-| `/prefix set <prefix>` | Change it                                  |
-| `/prefix enable`       | Turn prefix commands on                    |
-| `/prefix disable`      | Turn them off, leaving slash commands only |
-
-There are **107 prefix aliases** — `t?bal`, `t?lb`, `t?np`, `t?gamble` and the rest — listed beside each command
+There are **126 prefix aliases** — `t?bal`, `t?lb`, `t?np`, `t?8ball` and the rest — listed beside each command
 in [`docs/commands.md`](docs/commands.md).
 
 A command that answers privately on a slash command cannot do that in a channel, since an ordinary message
@@ -605,7 +598,7 @@ release it is running. It is **on by default** and needs nothing set. After `npm
 | `SITE_ENABLED`      | `false` to turn it off. With the dashboard off too, the bot then listens on no port at all                                               |
 | `SITE_GITHUB_TOKEN` | Optional. Lifts GitHub's limit of 60 requests an hour per address, which a shared host can use up, and shows views, clones and referrers |
 
-Nothing on it is written twice. The docs are this README, `AGENTS.md` and `docs/`, bundled when the page is built,
+Nothing on it is written twice. The docs are this README and `docs/`, bundled when the page is built,
 so they describe the version you run. The source browser and the repository's numbers come from GitHub, asked only
 when somebody opens the page and kept for an hour, so nothing runs on a timer and a busy page stays well inside the
 60 requests an hour GitHub allows without a token. Traffic needs a token with **Administration: read** on the
@@ -728,7 +721,7 @@ dashboard is in [`docs/dashboard/guide.md`](docs/dashboard/guide.md).
 | `npm run format`            | Formats everything with Prettier                                      |
 | `npm run commit`            | Guided commit message in the project's format                         |
 | `npm run docs:commands`     | Regenerates `docs/commands.md` from the real commands                 |
-| `npm run docs:economy`      | Regenerates `docs/economy.md` from the economy's numbers              |
+| `npm run docs:economy`      | Regenerates the economy guide from the economy's numbers              |
 | `npm run docs:images`       | Redraws the card images in this README from the bot's renderers       |
 | `npm run music:setup`       | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there       |
 | `npm run secret`            | Generates a dashboard session secret (`-- --write` puts it in `.env`) |
@@ -777,14 +770,14 @@ If Discord is showing commands that no longer exist, run `npm run commands:clear
 
 Check **Message Content Intent** is enabled in the Developer Portal. Without it Discord sends the bot empty
 message content, so it cannot see any prefix at all — the bot warns about this on start-up if it notices.
-Then check `/prefix show`, and that prefix commands have not been switched off with `/prefix disable`.
+Then open `/prefix`, which shows the prefix here and whether prefix commands are switched off.
 
 </details>
 
 <details>
 <summary><strong>Can I use only slash commands?</strong></summary>
 
-Yes — run `/prefix disable` in each server. Nothing else changes.
+Yes — press the switch in `/prefix` in each server. Nothing else changes.
 
 </details>
 
@@ -900,7 +893,8 @@ dashboard's screens, and where each thing lives.
 | 🤝 [`docs/contributing.md`](docs/contributing.md)       | Branches, commits and what CI checks                     |
 | 🔒 [`docs/security.md`](docs/security.md)               | Reporting a vulnerability, and how data is handled       |
 | 🖥️ [`docs/dashboard/guide.md`](docs/dashboard/guide.md) | Working on the web dashboard                             |
-| 🧭 [`AGENTS.md`](AGENTS.md)                             | The conventions every change here follows                |
+| 🧭 [`AGENTS.md`](AGENTS.md)                             | The rules every change here follows                      |
+| 📐 [`docs/conventions/`](docs/conventions/README.md)    | The detail behind them, one file per topic               |
 | 💡 [`docs/articles/`](docs/articles/README.md)          | How parts of it are built and why, with the code         |
 
 ## 🤝 Contributing

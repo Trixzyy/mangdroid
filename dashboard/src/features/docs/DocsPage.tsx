@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ExternalLink, Languages } from "lucide-react";
+import { ArrowRight, ChevronDown, ExternalLink, Languages } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useParams } from "react-router";
@@ -22,11 +22,12 @@ import {
 	PAGES_BY_SECTION,
 } from "@/features/docs/docs.pages";
 import { sectionsOf } from "@/features/docs/markdown.utils";
-import { type MarkdownSource, prepareDoc } from "@/features/docs/markdownDoc.utils";
+import { type MarkdownSource, prepareDoc, type PreparedDoc } from "@/features/docs/markdownDoc.utils";
 import { SiteError } from "@/features/site/components/SiteError";
 import { TrailBack } from "@/features/site/components/TrailBack";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
+import { useHashTarget } from "@/hooks/useHashTarget";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { cn } from "@/lib/cn";
 import { keys } from "@/lib/queries";
@@ -51,7 +52,7 @@ export function DocsPage(): React.JSX.Element {
 					{slug === undefined && articleId === undefined ? (
 						<DocsIndex />
 					) : page === undefined ? (
-						<SiteError title={t("docs.missingTitle")} body={t("docs.missingBody")} />
+						<SiteError as="h1" title={t("docs.missingTitle")} body={t("docs.missingBody")} />
 					) : (
 						<DocView page={page} articleId={articleId} />
 					)}
@@ -92,9 +93,14 @@ function DocsNav({ current }: { current: string | undefined }): React.JSX.Elemen
 	return (
 		<nav aria-label={t("docs.nav")} className="lg:sticky lg:top-6 lg:self-start">
 			{/* A phone gets the list folded away, or the page would open on two screens of links. */}
-			<details className="border-border rounded-card border lg:hidden">
-				<summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">
+			<details className="group border-border rounded-card border lg:hidden">
+				<summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-4 text-sm font-medium marker:content-none">
 					{t("docs.contents")}
+					<ChevronDown
+						size={16}
+						aria-hidden="true"
+						className="text-muted-foreground shrink-0 transition-transform duration-200 ease-out group-open:rotate-180"
+					/>
 				</summary>
 				<div className="flex flex-col gap-4 px-4 pb-4">{groups}</div>
 			</details>
@@ -118,7 +124,7 @@ function DocsIndex(): React.JSX.Element {
 					<h2 id={`docs-${group}`} className={CARD_HEADING}>
 						{t(GROUP_LABELS[group])}
 					</h2>
-					<ul className="grid items-start gap-3 sm:grid-cols-2 [&>li]:min-w-0">
+					<ul className="grid gap-3 sm:grid-cols-2 [&>li]:min-w-0">
 						{DOC_PAGES.filter((page) => page.group === group).map((page) => (
 							<li key={page.slug}>
 								<Link
@@ -129,12 +135,12 @@ function DocsIndex(): React.JSX.Element {
 										"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
 									)}
 								>
-									<span className="flex items-center gap-2 font-medium">
+									<span className="font-medium">
 										{t(page.titleKey)}
 										<ArrowRight
 											size={14}
 											aria-hidden="true"
-											className="text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
+											className="text-muted-foreground ml-2 inline transition-transform duration-150 group-hover:translate-x-0.5"
 										/>
 									</span>
 									<span className="text-muted-foreground text-sm">{t(page.summaryKey)}</span>
@@ -178,7 +184,8 @@ async function sourcesOf(page: MarkdownPage): Promise<MarkdownSource[]> {
 		page.sources.map(async (source) => {
 			const markdown = await LOADERS[source.file]();
 			const sections = source.sections;
-			if (sections === undefined) return { file: source.file, markdown, dropTitle: true };
+			// A file shown alone takes the page's title; beside others, its own title says where it starts.
+			if (sections === undefined) return { file: source.file, markdown, dropTitle: page.sources.length === 1 };
 
 			const found = sectionsOf(markdown, sections).filter((section): section is string => section !== null);
 			return { file: source.file, markdown: found.join("\n\n"), dropTitle: sections.length === 1 };
@@ -207,6 +214,8 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 		[sources.data, featuresOff],
 	);
 
+	useHashTarget(doc !== null);
+
 	if (sources.isError) {
 		return (
 			<SiteError
@@ -229,11 +238,22 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 		);
 	}
 
+	const contents = doc.headings.filter((heading) => heading.level <= 3);
 	const files = [...new Set(page.sources.map((source) => source.file))];
 
 	return (
 		<div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_12rem]">
 			<div className="flex min-w-0 flex-col gap-6">
+				{contents.length > 2 && (
+					<details className="border-border rounded-card border xl:hidden">
+						<summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">
+							{t("docs.onThisPage")}
+						</summary>
+						<nav aria-label={t("docs.onThisPage")} className="px-4 pb-4">
+							<Contents headings={contents} roomy />
+						</nav>
+					</details>
+				)}
 				<Markdown doc={doc} context={{ repository, pagesByFile: PAGES_BY_FILE, pagesBySection: PAGES_BY_SECTION }} />
 				<Card padding="compact" className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 					{t("docs.from")}
@@ -259,25 +279,39 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 				</Card>
 			</div>
 
-			{doc.headings.length > 2 && (
+			{contents.length > 2 && (
 				<nav
 					aria-label={t("docs.onThisPage")}
 					className="hidden xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-2 xl:self-start"
 				>
 					<SectionHeading as="h2">{t("docs.onThisPage")}</SectionHeading>
-					<ul className="flex flex-col gap-1 text-sm">
-						{doc.headings
-							.filter((heading) => heading.level <= 3)
-							.map((heading) => (
-								<li key={heading.id} className={heading.level === 3 ? "pl-3" : undefined}>
-									<a href={`#${heading.id}`} className="text-muted-foreground hover:text-foreground line-clamp-2">
-										{heading.text}
-									</a>
-								</li>
-							))}
-					</ul>
+					<Contents headings={contents} />
 				</nav>
 			)}
 		</div>
+	);
+}
+
+function Contents({
+	headings,
+	roomy = false,
+}: {
+	headings: PreparedDoc["headings"];
+	/** Rows tall enough to tap, for the folded list a phone gets. */
+	roomy?: boolean;
+}): React.JSX.Element {
+	return (
+		<ul className={cn("flex flex-col text-sm", roomy ? "gap-0" : "gap-1")}>
+			{headings.map((heading) => (
+				<li key={heading.id} className={heading.level === 3 ? "pl-3" : undefined}>
+					<a
+						href={`#${heading.id}`}
+						className={cn("text-muted-foreground hover:text-foreground", roomy ? INLINE_TARGET : "line-clamp-2")}
+					>
+						{heading.text}
+					</a>
+				</li>
+			))}
+		</ul>
 	);
 }

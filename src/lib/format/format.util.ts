@@ -129,17 +129,39 @@ export function blockquote(text: string): string {
 		.join("\n");
 }
 
-export function truncate(text: string, max: number): string {
+/** Cut by code point, so a cut never leaves half an emoji behind; half of one in an audit reason throws. */
+export function clip(text: string, max: number): string {
 	if (text.length <= max) return text;
-	return `${text.slice(0, Math.max(0, max - 1))}…`;
+	const cut = text.slice(0, max);
+	return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
 }
 
+export function truncate(text: string, max: number): string {
+	if (text.length <= max) return text;
+	return `${clip(text, Math.max(0, max - 1))}…`;
+}
+
+/**
+ * discord.js leaves headings and lists alone by default, and a name can be either. Its own link escape marks only the
+ * first of two links on a line, so every bracket is escaped here instead: no link can start at an escaped one.
+ */
 export function escapeMarkdown(text: string): string {
-	return djsEscapeMarkdown(text);
+	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true }).replaceAll("[", "\\[");
+}
+
+/** Fenced so that a backtick in the text does not end the code early. */
+export function inlineCode(text: string): string {
+	if (!text.includes("`")) return `\`${text}\``;
+	const fence = /(?<!`)`(?!`)/.test(text) ? "``" : "`";
+	return `${fence} ${text} ${fence}`;
 }
 
 export function capitalise(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function yesNo(on: boolean): string {
+	return on ? "Yes" : "No";
 }
 
 export function titleCase(text: string): string {
@@ -150,8 +172,22 @@ export function titleCase(text: string): string {
 		.join(" ");
 }
 
+/** The few whose code name is not what Discord's own settings call them. */
+const PERMISSION_NAMES: Partial<Record<string, string>> = {
+	ManageGuild: "manage server",
+	ViewGuildInsights: "view server insights",
+	ManageGuildExpressions: "manage emojis and stickers",
+	CreateGuildExpressions: "create emojis and stickers",
+	SendTTSMessages: "send text-to-speech messages",
+	Stream: "share their screen",
+	UseVAD: "use voice activity",
+	ModerateMembers: "time out members",
+};
+
 /** "MANAGE_ROLES" / "ManageRoles" → "manage roles", for permission listings. */
 export function humanisePermission(flag: string): string {
+	const named = PERMISSION_NAMES[flag];
+	if (named !== undefined) return named;
 	return flag
 		.replace(/_/g, " ")
 		.replace(/([a-z])([A-Z])/g, "$1 $2")

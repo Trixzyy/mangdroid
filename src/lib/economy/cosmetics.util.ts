@@ -1,0 +1,229 @@
+import { type ColorResolvable } from "discord.js";
+import { type IconName } from "@config/icons";
+import { type EconomyAccount } from "@database/models/economy.schema";
+import { CATCH_SETS, setDone } from "@lib/economy/collection.util";
+
+/** Titles and profile styles: something to spend on, or to earn, that never changes what anything pays. */
+
+type CosmeticSlot = "title" | "style";
+type Owner = Pick<EconomyAccount, "cosmetics" | "catchLog" | "prestige">;
+
+interface CosmeticBase {
+	id: string;
+	name: string;
+	description: string;
+	icon: IconName;
+	/** What it costs; absent for one that can only be earned. */
+	price?: number;
+	/** How it is earned, for one that is not for sale. */
+	how?: string;
+	/** Whether the account shows it was earned; one granted at the time is in `cosmetics` instead. */
+	earned?: (account: Owner) => boolean;
+}
+
+interface Title extends CosmeticBase {
+	slot: "title";
+}
+
+interface Style extends CosmeticBase {
+	slot: "style";
+	colour: ColorResolvable;
+}
+
+export type Cosmetic = Title | Style;
+
+/** Granted with a share of the weekly goal. */
+export const GOAL_TITLE = "team_player";
+/** Granted for digging up Mango's Stash. */
+export const STASH_TITLE = "stash_finder";
+
+const finished =
+	(setId: string) =>
+	(account: Owner): boolean => {
+		const set = CATCH_SETS.find((entry) => entry.id === setId);
+		return set !== undefined && setDone(set, account.catchLog);
+	};
+
+const prestiged =
+	(level: number) =>
+	(account: Owner): boolean =>
+		(account.prestige ?? 0) >= level;
+
+const TITLES: readonly Omit<Title, "slot">[] = [
+	{
+		id: "fruit_picker",
+		name: "Fruit Picker",
+		description: "For somebody who has just arrived and already smells of mango.",
+		icon: "mango",
+		price: 2_500,
+	},
+	{
+		id: "snack_expert",
+		name: "Snack Expert",
+		description: "You know what is in every cupboard.",
+		icon: "cake",
+		price: 7_500,
+	},
+	{
+		id: "professional_napper",
+		name: "Professional Napper",
+		description: "Fully qualified. Do not disturb.",
+		icon: "pause",
+		price: 15_000,
+	},
+	{
+		id: "certified_fluffball",
+		name: "Certified Fluffball",
+		description: "It comes with paperwork and everything.",
+		icon: "verified",
+		price: 40_000,
+	},
+	{
+		id: "big_spender",
+		name: "Big Spender",
+		description: "You bought a title that says you buy things.",
+		icon: "moneybag",
+		price: 150_000,
+	},
+	{
+		id: "mango_royalty",
+		name: "Mango Royalty",
+		description: "Mango bows when you walk in. Then he checks your pockets.",
+		icon: "crown",
+		price: 750_000,
+	},
+	{
+		id: GOAL_TITLE,
+		name: "Team Player",
+		description: "You helped the server reach a weekly goal.",
+		icon: "flag",
+		how: "claim a share of a weekly goal",
+	},
+	{
+		id: STASH_TITLE,
+		name: "Stash Finder",
+		description: "You dug up what Mango thought was safe.",
+		icon: "search",
+		how: "find something Mango hid",
+	},
+	{
+		id: "fish_whisperer",
+		name: "Fish Whisperer",
+		description: "Every fish there is has met you.",
+		icon: "star",
+		how: "finish the Fish collection",
+		earned: finished("fish"),
+	},
+	{
+		id: "trail_legend",
+		name: "Trail Legend",
+		description: "Nothing in the woods is new to you.",
+		icon: "target",
+		how: "finish the Game collection",
+		earned: finished("game"),
+	},
+	{
+		id: "bin_inspector",
+		name: "Bin Inspector",
+		description: "Somebody had to, and you did it thoroughly.",
+		icon: "trash",
+		how: "finish the Junk drawer collection",
+		earned: finished("junk"),
+	},
+	{
+		id: "started_over",
+		name: "Started Over",
+		description: "You gave it all up once, on purpose.",
+		icon: "refresh",
+		how: "reach prestige 1",
+		earned: prestiged(1),
+	},
+	{
+		id: "ten_times_round",
+		name: "Ten Times Round",
+		description: "There is no higher prestige than yours.",
+		icon: "trophy",
+		how: "reach prestige 10",
+		earned: prestiged(10),
+	},
+];
+
+const STYLES: readonly Omit<Style, "slot">[] = [
+	{
+		id: "leaf",
+		name: "Leaf",
+		description: "Fresh green, like the top of the tree.",
+		icon: "image",
+		price: 5_000,
+		colour: "#4caf50",
+	},
+	{
+		id: "lagoon",
+		name: "Lagoon",
+		description: "The blue of somewhere warm.",
+		icon: "image",
+		price: 10_000,
+		colour: "#18a7c9",
+	},
+	{
+		id: "berry",
+		name: "Berry",
+		description: "Pink, and proud of it.",
+		icon: "image",
+		price: 20_000,
+		colour: "#e0508c",
+	},
+	{
+		id: "dusk",
+		name: "Dusk",
+		description: "Purple, for people who are up late.",
+		icon: "image",
+		price: 35_000,
+		colour: "#7a5cd6",
+	},
+	{
+		id: "ember",
+		name: "Ember",
+		description: "The red of a fire that is nearly out.",
+		icon: "image",
+		price: 75_000,
+		colour: "#d1432b",
+	},
+	{
+		id: "gilded",
+		name: "Gilded",
+		description: "Gold. You can tell what it cost.",
+		icon: "image",
+		price: 500_000,
+		colour: "#d9a520",
+	},
+];
+
+export const COSMETICS: readonly Cosmetic[] = [
+	...TITLES.map((entry) => ({ ...entry, slot: "title" as const })),
+	...STYLES.map((entry) => ({ ...entry, slot: "style" as const })),
+];
+
+export function findCosmetic(id: string | null | undefined, slot?: CosmeticSlot): Cosmetic | undefined {
+	return COSMETICS.find((entry) => entry.id === id && (slot === undefined || entry.slot === slot));
+}
+
+export function ownsCosmetic(account: Owner, cosmetic: Cosmetic): boolean {
+	return (account.cosmetics ?? []).includes(cosmetic.id) || cosmetic.earned?.(account) === true;
+}
+
+export interface WornLook {
+	title?: string;
+	icon?: IconName;
+	colour?: ColorResolvable;
+}
+
+/** What somebody chose to wear, as it shows on their profile and stats; nothing for what they no longer have. */
+export function wornLook(account: Owner & Pick<EconomyAccount, "title" | "style">): WornLook {
+	const title = findCosmetic(account.title, "title");
+	const style = findCosmetic(account.style, "style");
+	return {
+		...(title !== undefined && ownsCosmetic(account, title) ? { title: title.name, icon: title.icon } : {}),
+		...(style?.slot === "style" && ownsCosmetic(account, style) ? { colour: style.colour } : {}),
+	};
+}

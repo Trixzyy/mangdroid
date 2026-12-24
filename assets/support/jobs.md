@@ -17,4 +17,6 @@ Every {fact:economy.jobShiftsPerLevel} shifts raise your job level by one, up to
 
 Without a job, `/work` finds you odd jobs paying {fact:economy.workMin} to {fact:economy.workMax}.
 
-> **Tip:** `/economy-info account` shows your current job.
+> **Tip:** `/economy stats` shows your current job.
+
+The pay of every job and a worked example are in the [economy guide](/docs/economy-earning#jobs).

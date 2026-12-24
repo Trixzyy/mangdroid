@@ -1,7 +1,7 @@
 import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { deposit, requireAccount, withdraw } from "@database/repositories/economyRepository";
+import { deposit, lookAtAccount, withdraw } from "@database/repositories/economyRepository";
 import { modalForm } from "@lib/discord";
 import {
 	balancePanel,
@@ -82,7 +82,7 @@ export default defineButton({
 		}
 
 		if (origin === "balance") {
-			const account = await requireAccount(guildId, userId);
+			const account = await lookAtAccount(guildId, userId);
 			await interaction.update(
 				balancePanel(
 					{

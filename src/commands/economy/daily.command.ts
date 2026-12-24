@@ -1,6 +1,6 @@
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { requireAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
 import { balancePanel, claimDaily, dailyReadyIn } from "@lib/economy";
 
@@ -16,7 +16,7 @@ export default defineCommand({
 		const result = await claimDaily(guild.id, interaction.user.id);
 		if (!result.claimed) throw new UserFacingError(result.message);
 
-		const account = await requireAccount(guild.id, interaction.user.id);
+		const account = await lookAtAccount(guild.id, interaction.user.id);
 		await reply(
 			interaction,
 			balancePanel(

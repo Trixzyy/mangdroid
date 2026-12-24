@@ -89,6 +89,10 @@ export function createMockChannel(overrides: Overrides<TextChannel> = {}): TextC
 			id: CHANNEL_ID,
 			name: "general",
 			nsfw: false,
+			guild: { id: GUILD_ID, members: { me: { id: BOT_ID, isCommunicationDisabled: () => false } } },
+			permissionsFor: jest.fn(() => new PermissionsBitField(PermissionsBitField.All)),
+			isDMBased: jest.fn(() => false),
+			isThread: jest.fn(() => false),
 			isTextBased: jest.fn(() => true),
 			isSendable: jest.fn(() => true),
 			send: jest.fn(() => Promise.resolve({ id: "sent" })),
@@ -284,6 +288,7 @@ export function createMockMessage(setup: MockMessageSetup = {}): Message & { sen
 		channel: createMockChannel(),
 		client: createMockClient(),
 		mentions: { users: mockCollection(mentions.map((user) => [user.id, user])) },
+		messageSnapshots: new Collection(),
 		attachments: mockCollection(attachments.map((file, index) => [String(index), file])),
 		reply: jest.fn((payload: Record<string, unknown>) => {
 			sent.push(payload);

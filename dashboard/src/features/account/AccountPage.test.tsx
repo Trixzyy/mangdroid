@@ -8,12 +8,12 @@ import { accountHistory, accountProfile, accountReminders } from "@/test/fixture
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
-function erasing(): { bodies: unknown[] } {
+function erasing(analyticsLeft = false): { bodies: unknown[] } {
 	const sent = { bodies: [] as unknown[] };
 	server.use(
 		http.post("/api/auth/erase", async ({ request }) => {
 			sent.bodies.push(await request.json());
-			return new HttpResponse(null, { status: 204 });
+			return HttpResponse.json({ analyticsLeft });
 		}),
 	);
 	return sent;
@@ -56,6 +56,16 @@ describe("the account page", () => {
 			hobbies: null,
 			birthday: "1999-04-02",
 		});
+	});
+
+	it("says HTML is not allowed before saving, rather than asking to try again", async () => {
+		const user = userEvent.setup();
+		renderWithProviders(<AccountPage />, { path: "*", route: "/account" });
+
+		await user.type(await screen.findByLabelText("About you"), " <b>loudly</b>");
+
+		expect(screen.getByText(/HTML is not allowed here/)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
 	});
 
 	it("deletes the profile only once the undo window has passed", async () => {
@@ -269,6 +279,22 @@ describe("the account page", () => {
 			expect(pathname()).toBe("/");
 		});
 		expect(sent.bodies).toEqual([{ confirm: "someone" }]);
+	});
+
+	/** They are signed out on the way, so the home page is the one place left to say the analytics were out of reach. */
+	it("carries word to the home page when the usage analytics could not be reached", async () => {
+		erasing(true);
+		const user = userEvent.setup();
+		const { pathname, state } = renderWithProviders(<AccountPage />, { path: "*", route: "/account?tab=data" });
+
+		await user.click(await screen.findByRole("button", { name: "Delete my data" }));
+		await user.type(await screen.findByLabelText(/type your username, someone/i), "someone");
+		await user.click(screen.getByRole("button", { name: "Delete everything" }));
+
+		await waitFor(() => {
+			expect(pathname()).toBe("/");
+		});
+		expect(state()).toEqual({ erased: true, analyticsLeft: true });
 	});
 
 	it("says so when the delete fails, and stays where it is", async () => {

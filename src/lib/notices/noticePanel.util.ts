@@ -7,7 +7,7 @@ import { button, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, inlineCode } from "@lib/format/format.util";
 import { NOTICE_PANEL_ID } from "@lib/notices/notices.constants";
 import { settingsScreen, type ScreenAction } from "@lib/settings/settingsScreen.util";
 import { isScheduled, type Notice, NOTICE_LIMITS, NOTICE_TONES, type NoticeTone } from "@testify/shared";
@@ -40,7 +40,7 @@ function noticeText(notice: Notice, now: Date): string {
 	const ends = notice.endsAt === null ? "" : ` · comes down ${stamp(notice.endsAt)}`;
 
 	return [
-		`### ${icon(look.icon)} ${escapeMarkdown(notice.title)}`,
+		`## ${icon(look.icon)} ${escapeMarkdown(notice.title)}`,
 		notice.body,
 		`-# ${look.label} · ${when}${ends}`,
 	].join("\n");
@@ -184,6 +184,6 @@ export function noticeHint(unread: number, command: string): EmbedBuilder {
 
 	return embed({
 		category: "info",
-		description: `${icon("megaphone")} There ${what} from the people who run ${botName()}. Run \`${command}\` to read ${unread === 1 ? "it" : "them"}.`,
+		description: `${icon("megaphone")} There ${what} from the people who run ${botName()}. Run ${inlineCode(command)} to read ${unread === 1 ? "it" : "them"}.`,
 	});
 }

@@ -54,12 +54,13 @@ export function AutomodPage(): React.JSX.Element {
 	const [limit, setLimit] = useState(5);
 
 	if (rules.isPending) return <Skeleton className="h-96 w-full" />;
-	if (rules.isError) return <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />;
+	if (rules.isLoadingError) return <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />;
 
 	const { rules: all, canManage } = rules.data;
 	const keyOf = (ruleId: string): string => `automod:${guildId}:${ruleId}`;
 	const list = all.filter((rule) => !undo.isHidden(keyOf(rule.id)));
 	const blocked = problemText(automodBlocked({ preset, word, limit }), t);
+	const markup = preset === "keyword" ? markupWarning(word) : null;
 	const busy = add.isPending || toggle.isPending || remove.isPending;
 
 	function draftFor(): AutomodCreate {
@@ -176,7 +177,7 @@ export function AutomodPage(): React.JSX.Element {
 
 					<RowActions>
 						<Button
-							disabled={blocked !== null || busy}
+							disabled={blocked !== null || markup !== null || busy}
 							onClick={() => {
 								add.mutate(draftFor());
 								setWord("");

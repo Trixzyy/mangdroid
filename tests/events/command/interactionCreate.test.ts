@@ -1,4 +1,4 @@
-import { Collection, DiscordAPIError, type Interaction } from "discord.js";
+import { Collection, DiscordAPIError, type Interaction, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { type Command } from "@core/command";
 import { type ContextMenu } from "@core/contextMenu";
@@ -10,6 +10,17 @@ jest.mock("@core/checks", () => ({
 	...jest.requireActual<object>("@core/checks"),
 	checkContextMenu: () => checkContextMenu(),
 }));
+
+let mockAway = false;
+jest.mock("@database/connection", () => ({
+	databaseBack: () => Promise.resolve(!mockAway),
+	databaseConnected: () => false,
+	databaseLost: () => mockAway,
+}));
+
+afterEach(() => {
+	mockAway = false;
+});
 
 /** How the autocomplete branch reports a failure, which is the one place a routine refusal looked like a bug. */
 
@@ -27,6 +38,8 @@ function typing(): Interaction {
 		isAutocomplete: () => true,
 		commandName: "play",
 		createdTimestamp: Date.now() - 2_500,
+		member: null,
+		options: { getSubcommand: () => null },
 	} as unknown as Interaction;
 }
 
@@ -76,6 +89,20 @@ it("still reports anything else as a failure, with its stack", async () => {
 	);
 });
 
+/** A server can show `/warn` to everybody in its own settings, and its suggestions then read out any member's warnings. */
+it("suggests nothing to somebody who may not run the command", async () => {
+	const autocomplete = jest.fn(() => Promise.resolve());
+	const client = clientWith(autocomplete);
+	Object.assign(client.commands.get("play")!, { permissions: [PermissionFlagsBits.ModerateMembers] });
+	Object.assign(client, { featuresOff: new Set() });
+	const respond = jest.fn(() => Promise.resolve());
+
+	await interactionCreate.run(client, { ...typing(), member: { permissions: "0" }, respond } as never);
+
+	expect(respond).toHaveBeenCalledWith([]);
+	expect(autocomplete).not.toHaveBeenCalled();
+});
+
 it("says nothing at all when the autocomplete answers", async () => {
 	await interactionCreate.run(
 		clientWith(() => Promise.resolve()),
@@ -119,6 +146,26 @@ describe("a right-click action", () => {
 		await interactionCreate.run(client(), interaction as unknown as Interaction);
 
 		expect(run).toHaveBeenCalledWith(expect.objectContaining({ commandName: "Warn" }), expect.anything());
+	});
+
+	/** The driver looks for a database for ten seconds, and Discord closes the click after three. */
+	it("is told at once that the database is away, and never starts", async () => {
+		mockAway = true;
+		const interaction = rightClick();
+
+		await interactionCreate.run(client(), interaction as unknown as Interaction);
+
+		expect(JSON.stringify(interaction.reply.mock.calls)).toContain("I cannot reach my database");
+		expect(run).not.toHaveBeenCalled();
+	});
+
+	it("still answers when its own checks cannot be read", async () => {
+		checkContextMenu.mockRejectedValueOnce(Object.assign(new Error("gone"), { name: "MongoNetworkError" }));
+		const interaction = rightClick();
+
+		await interactionCreate.run(client(), interaction as unknown as Interaction);
+
+		expect(JSON.stringify(interaction.reply.mock.calls)).toContain("I cannot reach my database");
 	});
 
 	/** The refusal goes to the person who clicked, and the action never starts. */

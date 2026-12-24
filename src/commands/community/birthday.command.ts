@@ -80,6 +80,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "community",
+							icon: "cake",
 							title: "Birthday removed",
 							description: "This server no longer knows your birthday.",
 						}),

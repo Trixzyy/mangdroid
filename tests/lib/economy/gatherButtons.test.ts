@@ -1,24 +1,23 @@
 import { MessageFlags } from "discord.js";
 import gather from "@buttons/gather";
 import inventory from "@buttons/inventory";
-import { getOrCreateAccount, requireAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord/discord.types";
-import { finishScout, sellBag, sellStack, useTool } from "@lib/economy/gatherActions.util";
+import { finishScout, sellBag, sellStack, useItem } from "@lib/economy/gatherActions.util";
 import { textOf } from "@tests/helpers/containers";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, gatherRate: 100 })),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
-	getOrCreateAccount: jest.fn(),
-	requireAccount: jest.fn(),
+	lookAtAccount: jest.fn(),
 }));
 jest.mock("@lib/economy/gatherActions.util", () => ({
 	...jest.requireActual<object>("@lib/economy/gatherActions.util"),
 	finishScout: jest.fn(),
 	sellBag: jest.fn(),
 	sellStack: jest.fn(),
-	useTool: jest.fn(),
+	useItem: jest.fn(),
 }));
 
 const OWNER = "100000000000000001";
@@ -39,8 +38,7 @@ const sent = (interaction: ReturnType<typeof pressed>): ContainerMessage =>
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	jest.mocked(getOrCreateAccount).mockResolvedValue(ACCOUNT as never);
-	jest.mocked(requireAccount).mockResolvedValue(ACCOUNT as never);
+	jest.mocked(lookAtAccount).mockResolvedValue(ACCOUNT as never);
 });
 
 describe("the bag's buttons", () => {
@@ -91,6 +89,46 @@ describe("a scouting choice", () => {
 		expect(textOf(sent(interaction))).toContain("found **50** mesos");
 	});
 
+	/** The answer is private, so finding the plantation also says one line in the channel, which pings nobody. */
+	it("tells the channel when somebody finds the plantation, and nobody about an ordinary trip", async () => {
+		const send = jest.fn(() => Promise.resolve());
+		const channel = { isSendable: () => true, isDMBased: () => true, send };
+		const place = { id: "plantation", name: "Mango's Plantation", emoji: "🥭", risk: "secret" as const };
+		const go = async () => {
+			const interaction = {
+				...pressed(),
+				channel,
+				user: { id: OWNER, username: "kermit", displayName: "Ker*mit @everyone" },
+			};
+			await gather.run(interaction as never, { client, action: "go", args: ["x", "1800000000000", OWNER] });
+			return interaction;
+		};
+
+		jest.mocked(finishScout).mockResolvedValue({ place, coins: 0, visit: { kind: "robbed", amount: 4321 } });
+		const interaction = await go();
+		expect(textOf(sent(interaction))).toContain("Mango's Plantation");
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(send).toHaveBeenCalledWith({
+			content: expect.stringContaining("Ker\\*mit"),
+			allowedMentions: { parse: [] },
+		});
+		expect(JSON.stringify(send.mock.calls)).not.toContain("4,321");
+
+		jest.mocked(finishScout).mockResolvedValue({ place: { ...place, risk: "safe" }, coins: 5 });
+		await go();
+		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	it("flips between the bag and the collection", async () => {
+		const open = pressed();
+		await gather.run(open as never, { client, action: "log", args: [OWNER] });
+		expect(textOf(sent(open))).toContain("Your collection");
+
+		const back = pressed();
+		await gather.run(back as never, { client, action: "bag", args: [OWNER] });
+		expect(textOf(sent(back))).toContain("Your bag");
+	});
+
 	it("refuses a trip with no time on it", async () => {
 		await expect(
 			gather.run(pressed() as never, { client, action: "go", args: ["park", "soon", OWNER] }),
@@ -100,12 +138,12 @@ describe("a scouting choice", () => {
 
 describe("the inventory's tool button", () => {
 	it("casts with the rod and shows the catch on the inventory", async () => {
-		jest.mocked(useTool).mockResolvedValue("🐟 You caught **Sardine**");
+		jest.mocked(useItem).mockResolvedValue({ note: "🐟 You caught **Sardine**" });
 		const interaction = pressed();
 
 		await inventory.run(interaction as never, { client, action: "use", args: ["fishing_rod", "0", OWNER] });
 
-		expect(useTool).toHaveBeenCalledWith("900000000000000001", OWNER, "fishing_rod", expect.any(Function));
+		expect(useItem).toHaveBeenCalledWith("900000000000000001", OWNER, "fishing_rod", expect.any(Function));
 		expect(textOf(sent(interaction))).toContain("Sardine");
 	});
 });

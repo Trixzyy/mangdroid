@@ -1,8 +1,9 @@
+import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { disableAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
-import { requireSendable } from "@lib/discord";
+import { pickedChannelId, requireSendable } from "@lib/discord";
 import {
 	AUDIT_EVENTS,
 	AUDIT_PANEL_ID,
@@ -30,6 +31,10 @@ export default defineButton({
 		if (interaction.guild === null) return;
 		if (!interaction.isMessageComponent()) return;
 
+		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
+			throw new UserFacingError("You need the Manage Server permission to change audit logging.");
+		}
+
 		const guild = interaction.guild;
 		const userId = interaction.user.id;
 		const saved = await currentState(guild.id);
@@ -50,11 +55,8 @@ export default defineButton({
 
 		switch (context.action) {
 			case "channel": {
-				if (!interaction.isChannelSelectMenu()) return;
-
-				const [channelId] = interaction.values;
-				if (channelId === undefined) return;
-				await requireSendable(guild, channelId, readerLanguage(interaction));
+				const channelId = await pickedChannelId(interaction, guild, [PermissionFlagsBits.EmbedLinks]);
+				if (channelId === null) return;
 
 				const fresh = saved.channelId === null && saved.enabled.length === 0 && draft.events.length === 0;
 				await showEditor({ channelId, events: fresh ? [...AUDIT_EVENTS] : draft.events });
@@ -85,7 +87,7 @@ export default defineButton({
 
 			case "save": {
 				if (draft.channelId === null) throw new UserFacingError("Choose a log channel first.");
-				await requireSendable(guild, draft.channelId, readerLanguage(interaction));
+				await requireSendable(guild, draft.channelId, readerLanguage(interaction), [PermissionFlagsBits.EmbedLinks]);
 
 				const enabled = collapseEnabled(draft.events);
 				await setAuditLogConfig(guild.id, draft.channelId, enabled);

@@ -211,6 +211,26 @@ export function recordsSettings<Definition extends object>(
 	return wrapRuns(actions, definition);
 }
 
+/** Records a staff change to people's money or levels made with a command; a lost record never undoes the change. */
+export async function recordStaffChange(
+	guild: Guild,
+	user: User,
+	change: { action: string; summary: string },
+): Promise<void> {
+	await recordAudit({
+		actorId: user.id,
+		actorTag: user.username,
+		guildId: guild.id,
+		...change,
+		source: "command",
+	}).catch((error: unknown) => {
+		(guild.client as TestifyClient).logger.error(
+			{ err: toError(error), guildId: guild.id },
+			"[SETTINGS] A change made in Discord could not be recorded. The change itself went through.",
+		);
+	});
+}
+
 async function recordAfter(
 	guild: Guild,
 	user: User,

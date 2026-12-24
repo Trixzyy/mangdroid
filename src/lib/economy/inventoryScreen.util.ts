@@ -7,7 +7,9 @@ import { container, containerMessage, divider, sectionWithButton, text } from "@
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { INVENTORY_PANEL_ID } from "@lib/economy/economy.constants";
 import { findTool, usesLeft } from "@lib/economy/gathering.util";
-import { findShopItem } from "@lib/economy/shop.util";
+import { findLuckItem } from "@lib/economy/luck.util";
+import { findItem } from "@lib/economy/shop.util";
+import { startHint } from "@lib/economy/starting.util";
 import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 
 /** What you own, with the thing you would do to each item beside it. */
@@ -38,7 +40,7 @@ export function heldItems(account: EconomyAccount): InventoryEntry[] {
 }
 
 export function inventoryScreen(
-	account: EconomyAccount,
+	account: EconomyAccount & { opened?: boolean },
 	username: string,
 	ownerId: string,
 	page = 0,
@@ -55,26 +57,30 @@ export function inventoryScreen(
 		text(
 			`## ${icon("box")} ${escapeMarkdown(username)}'s inventory\n` +
 				(items.length === 0
-					? "Nothing here yet — buy something from the shop."
-					: `${formatNumber(items.length)} kind${items.length === 1 ? "" : "s"} of item · Wallet **${formatNumber(account.wallet)}**`),
+					? "Nothing here yet. The shop sells tools, padlocks and more."
+					: `${formatNumber(items.length)} kind${items.length === 1 ? "" : "s"} of item · Wallet **${formatNumber(account.wallet)}**`) +
+				(own && account.opened === false ? `\n-# ${startHint()}` : ""),
 		),
-		divider(),
 	];
 
-	if (note !== undefined) parts.push(text(`${icon("check")} ${note}`), divider());
+	if (note !== undefined) parts.push(divider(), text(`${icon("check")} ${note}`));
+	if (shown.length > 0) parts.push(divider());
 
 	for (const item of shown) {
-		const definition = findShopItem(item.itemId);
+		const definition = findItem(item.itemId);
 		const tool = findTool(item.itemId);
 		const left = usesLeft(item);
-		const usable = tool !== undefined;
+		const lucky = findLuckItem(item.itemId) !== undefined;
+		const usable = tool !== undefined || lucky;
 
 		parts.push(
 			sectionWithButton(
 				`**${item.emoji} ${item.name}** ×${formatNumber(item.quantity)}\n` +
 					`${definition?.description ?? "​"}` +
 					(left === undefined
-						? "\n-# Cannot be used directly"
+						? usable
+							? ""
+							: "\n-# Cannot be used directly"
 						: `\n-# ${formatNumber(left)} use${left === 1 ? "" : "s"} left on the one in hand`),
 				button({
 					id: customId(INVENTORY_PANEL_ID, "use", item.itemId, current, ownerId),

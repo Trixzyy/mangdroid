@@ -6,6 +6,7 @@ import {
 	formatDuration,
 	formatDurationLong,
 	humanisePermission,
+	inlineCode,
 	ordinal,
 	progressBar,
 	truncate,
@@ -61,6 +62,12 @@ describe("text", () => {
 		expect(truncate("abc", 10)).toBe("abc");
 	});
 
+	/** Half an emoji in an audit reason threw, so locking a channel with a long reason failed. */
+	it("never cuts an emoji in half", () => {
+		expect(truncate("😀😀😀", 4)).toBe("😀…");
+		expect(truncate("😀😀😀", 5)).toBe("😀😀…");
+	});
+
 	it("quotes every line of somebody's text", () => {
 		expect(blockquote("# heading\n- item")).toBe("> # heading\n> - item");
 	});
@@ -68,6 +75,23 @@ describe("text", () => {
 	it("stops user text from formatting the embed around it, and leaves plain text alone", () => {
 		expect(escapeMarkdown("**bold**")).not.toBe("**bold**");
 		expect(escapeMarkdown("hello")).toBe("hello");
+	});
+
+	/** A server named `[Verify here](https://…)` drew a link in the owners' log channel, and a `# name` a heading. */
+	it("stops a name drawing a link, a heading or a list", () => {
+		expect(escapeMarkdown("[Verify](https://evil.example)")).toBe("\\[Verify](https://evil.example)");
+		expect(escapeMarkdown("# Big")).not.toMatch(/^# /);
+		expect(escapeMarkdown("- item")).not.toMatch(/^- /);
+		expect(escapeMarkdown("1. item")).not.toMatch(/^1\. /);
+	});
+
+	/** discord.js escaped only the first of two links, so a name holding a harmless one carried a live second. */
+	it("stops every link in a name, not only the first", () => {
+		const unescapedBracket = /(?:^|[^\\])(?:\\\\)*\[/;
+
+		expect(escapeMarkdown("[a](b) [Verify](https://evil.example)")).not.toMatch(unescapedBracket);
+		expect(escapeMarkdown("x [a](b) and [c](https://e.x)")).not.toMatch(unescapedBracket);
+		expect(escapeMarkdown("\\[c](https://e.x)")).not.toMatch(unescapedBracket);
 	});
 });
 
@@ -116,11 +140,23 @@ describe("humanisePermission", () => {
 	it("splits a camel-case or snake-case flag into words", () => {
 		const rows = [
 			["BanMembers", "ban members"],
-			["ManageGuild", "manage guild"],
+			["ManageGuild", "manage server"],
 			["MANAGE_ROLES", "manage roles"],
 			["Administrator", "administrator"],
 		] as const;
 
 		expect(wrong(rows, humanisePermission)).toEqual([]);
+	});
+});
+
+describe("inlineCode", () => {
+	it("shows a backtick inside the code", () => {
+		const rows = [
+			["t?help", "`t?help`"],
+			["`help", "`` `help ``"],
+			["``help", "` ``help `"],
+		] as const;
+
+		expect(wrong(rows, inlineCode)).toEqual([]);
 	});
 });

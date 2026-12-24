@@ -3,10 +3,12 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, mentionOf, truncate } from "@lib/format";
+import { blockquote, discordTime, escapeMarkdown, mentionOf, truncate } from "@lib/format";
 import {
 	assertModeratable,
 	issueWarning,
+	memberField,
+	recordFields,
 	readWarnLadder,
 	warnLadderPanel,
 	warnedEmbed,
@@ -100,13 +102,14 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
-							title: `Warnings for ${target.username} (${counting === record.warnings.length ? total : `${total}, ${String(counting)} still counting`})`,
+							icon: "warning",
+							title: `Warnings for ${escapeMarkdown(target.username)} (${counting === record.warnings.length ? total : `${total}, ${String(counting)} still counting`})`,
 							description: record.warnings
 								.slice(-15)
 								.map(
 									(warning) =>
-										`\`${warning.warnId}\` — ${truncate(warning.reason, 80)}\n` +
-										`> by ${mentionOf(warning.executorId)} ${discordTime(warning.timestamp, "R")} · ${warningActionText(warning)}` +
+										`**${truncate(warning.reason, 80)}**\n` +
+										`-# ${discordTime(warning.timestamp, "R")} by ${mentionOf(warning.executorId)} · ${warningActionText(warning)} · \`${warning.warnId}\`` +
 										(expired(warning) ? " · no longer counts" : ""),
 								)
 								.join("\n\n"),
@@ -136,28 +139,40 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
-							title: `Warning ${warning.warnId}`,
+							icon: "warning",
+							title: `Warning for ${escapeMarkdown(target.username)}`,
 							fields: [
-								{ name: "User", value: `${target}`, inline: true },
-								{ name: "Moderator", value: mentionOf(warning.executorId), inline: true },
-								{ name: "Issued", value: discordTime(warning.timestamp, "F"), inline: true },
-								{ name: "Action", value: warningActionText(warning), inline: true },
-								...(warningExpired(warning.timestamp, expireAfterDays)
-									? [{ name: "Counts", value: `No, it is older than ${String(expireAfterDays)} days`, inline: true }]
-									: []),
-								{ name: "Reason", value: warning.reason },
-								{
-									name: `Edits (${warning.edits.length})`,
-									value:
-										warning.edits
-											.map(
-												(edit) =>
-													`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>\n` +
-													`> "${truncate(edit.oldReason, 60)}" → "${truncate(edit.newReason, 60)}"`,
-											)
-											.join("\n") || "None",
-								},
+								memberField(target.id, target.username),
+								...recordFields(
+									[
+										{ name: "Moderator", value: mentionOf(warning.executorId) },
+										{ name: "Given", value: discordTime(warning.timestamp, "f") },
+									],
+									warning.reason,
+									[
+										{ name: "Punishment", value: warningActionText(warning) },
+										...(warningExpired(warning.timestamp, expireAfterDays)
+											? [{ name: "Still counts", value: `No, it is over ${String(expireAfterDays)} days old` }]
+											: []),
+									],
+								),
+								...(warning.edits.length === 0
+									? []
+									: [
+											{
+												name: `Edited (${String(warning.edits.length)})`,
+												value: warning.edits
+													.toReversed()
+													.map(
+														(edit) =>
+															`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>. Before, it said:\n` +
+															blockquote(truncate(edit.oldReason, 100)),
+													)
+													.join("\n"),
+											},
+										]),
 							],
+							footer: `Warning ${warning.warnId}`,
 						}),
 					],
 				});

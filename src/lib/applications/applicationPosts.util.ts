@@ -3,7 +3,7 @@ import { icon } from "@core/emoji";
 import { linkButton, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, discordTime } from "@lib/format/format.util";
+import { escapeMarkdown, blockquote, discordTime } from "@lib/format/format.util";
 import { type ApplicationConfig, type ApplicationStatus } from "@testify/shared";
 
 /** What the bot posts about applications: the panel members open, staff's notice of one, and what the applicant is told. */
@@ -43,7 +43,9 @@ const statusLines = (): Partial<Record<ApplicationStatus, string>> => ({
 export function reviewNotice(application: ReviewNotice, url: string | null): Silent<ContainerMessage> {
 	const sent = application.submittedAt === null ? "" : ` · ${discordTime(application.submittedAt, "f")}`;
 	const parts: ContainerPart[] = [
-		text(`## ${icon("pencil")} New moderator application\n<@${application.userId}> (${application.username}) applied.`),
+		text(
+			`## ${icon("pencil")} New moderator application\n<@${application.userId}> (${escapeMarkdown(application.username)}) applied.`,
+		),
 		text(`-# Reference \`${application.reference}\` · ${application.userId}${sent}`),
 		divider(),
 		text(statusLines()[application.status] ?? ""),
@@ -66,10 +68,10 @@ export function applicantMessage(
 	url: string | null,
 ): string {
 	const opening: Record<ApplicantNotice, string> = {
-		submitted: `${icon("pencil")} Your application to **${guildName}** was sent. Staff will look at it soon.`,
-		interview: `${icon("chat")} Staff at **${guildName}** would like to interview you about your application.`,
-		accepted: `${icon("check")} Your application to **${guildName}** was accepted.`,
-		rejected: `Your application to **${guildName}** was not accepted this time.`,
+		submitted: `${icon("pencil")} Your application to **${escapeMarkdown(guildName)}** was sent. Staff will look at it soon.`,
+		interview: `${icon("chat")} Staff at **${escapeMarkdown(guildName)}** would like to interview you about your application.`,
+		accepted: `${icon("check")} Your application to **${escapeMarkdown(guildName)}** was accepted.`,
+		rejected: `Your application to **${escapeMarkdown(guildName)}** was not accepted this time.`,
 	};
 	const lines = [opening[kind]];
 	if (message !== "") lines.push(blockquote(message));

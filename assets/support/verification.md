@@ -15,7 +15,7 @@ Verification makes new members prove they are a person before they get a role.
 3. They get the verified role straight away.
 
 ### Setting it up
-- **In Discord:** `/verify setup` opens the panel, `/verify edit` changes it and `/verify disable` turns it off.
+- **In Discord:** `/verify setup` opens the panel, where you change it later too, and `/verify disable` turns it off.
 - **On the dashboard:** open your server's **Settings** and find **Verification**.
 
 Choose the panel channel and the verified role. For it to keep people out, stop @everyone seeing your other channels, and let the verified role see them.

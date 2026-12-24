@@ -1,7 +1,9 @@
 import { DiscordAPIError, HTTPError } from "discord.js";
 import { EnvError } from "@config/env";
+import { SetupError } from "@core/errors";
 import { painter, visibleWidth } from "@core/terminal";
 import { explainStartupFailure, FATAL_CLOSE_CODES, startupFailureLines } from "@lib/bot/startupFailure.util";
+import { FAKE } from "@tests/helpers/support";
 
 const plain = painter(false);
 
@@ -10,9 +12,12 @@ function apiError(code: number, status: number): DiscordAPIError {
 }
 
 describe("explainStartupFailure", () => {
-	const missing = new EnvError({ name: ".env", path: "/bot/.env", exists: false }, [
+	const noFile = { name: ".env", path: "/bot/.env", exists: false } as const;
+	const missing = new EnvError(noFile, [
 		{ key: "DISCORD_TOKEN", missing: true, message: "is not set" },
-		{ key: "DISCORD_CLIENT_ID", missing: false, message: "should be a Discord ID (17-20 digits)" },
+		{ key: "DISCORD_CLIENT_ID", missing: true, message: "is not set" },
+		{ key: "DISCORD_OWNER_IDS", missing: true, message: "is not set" },
+		{ key: "MONGODB_URI", missing: true, message: "is not set" },
 	]);
 
 	/** The old report printed zod's "expected string, received undefined", twice, with a stack. */
@@ -23,8 +28,19 @@ describe("explainStartupFailure", () => {
 		expect(failure.stack).toBeUndefined();
 		expect(text).toContain("There is no .env file yet");
 		expect(text).toMatch(/DISCORD_TOKEN\s+is not set\n\s+↳ Developer Portal/);
-		expect(text).toContain("should be a Discord ID");
 		expect(text).toContain("npm run setup");
+	});
+
+	/** In Docker the variables arrive without a file, and one wrong value was reported as having no settings at all. */
+	it("does not ask for a file when the host sets the variables itself", () => {
+		const wrong = new EnvError(noFile, [
+			{ key: "DISCORD_CLIENT_ID", missing: false, message: "should be a Discord ID (17-20 digits)" },
+		]);
+		const text = explainStartupFailure(wrong, plain).lines.join("\n");
+
+		expect(text).toMatch(/DISCORD_CLIENT_ID\s+should be a Discord ID/);
+		expect(text).toContain("your host's variables");
+		expect(text).not.toMatch(/no .env file|npm run setup/);
 	});
 
 	it("points a development bot at its own file and setup command", () => {
@@ -35,7 +51,9 @@ describe("explainStartupFailure", () => {
 
 	it("reads Discord's refusals as the setting that caused them", () => {
 		expect(explainStartupFailure(apiError(0, 401), plain).title).toMatch(/token/i);
-		expect(explainStartupFailure(apiError(10002, 404), plain).lines.join(" ")).toContain("DISCORD_CLIENT_ID");
+		for (const wrongApplication of [apiError(10002, 404), apiError(20012, 403)]) {
+			expect(explainStartupFailure(wrongApplication, plain).lines.join(" ")).toContain("DISCORD_CLIENT_ID");
+		}
 		expect(explainStartupFailure(apiError(50001, 403), plain).lines.join(" ")).toContain("DISCORD_DEV_GUILD_ID");
 	});
 
@@ -57,7 +75,10 @@ describe("explainStartupFailure", () => {
 	});
 
 	it("keeps the stack for anything it does not recognise, because that is a bug", () => {
-		expect(explainStartupFailure(new TypeError("boom"), plain).stack).toContain("TypeError: boom");
+		const failure = explainStartupFailure(new TypeError("boom\ntwice"), plain);
+
+		expect(failure.stack).toContain("TypeError: boom");
+		expect(failure.lines.slice(0, 2)).toEqual(["boom", "twice"]);
 	});
 });
 
@@ -69,13 +90,34 @@ describe("every explanation", () => {
 		new DiscordAPIError(new ArrayBuffer(0) as never, undefined as never, 403, "PUT", "/x", {}),
 		new HTTPError(503, "Service Unavailable", "PUT", "/x", {}),
 		Object.assign(new Error("connect"), { code: "UND_ERR_CONNECT_TIMEOUT" }),
+		new EnvError({ name: ".env", path: "/bot/.env", exists: true }, [
+			{
+				key: "DISABLED_FEATURES",
+				missing: false,
+				message: `names musik. ${"The features are: music, economy, ".repeat(8)}`,
+			},
+		]),
 	];
 
 	it("fits an 80-column terminal once boxed", () => {
 		for (const error of known) {
 			for (const line of startupFailureLines(explainStartupFailure(error, plain), plain)) {
-				expect(visibleWidth(line)).toBeLessThan(80);
+				expect(visibleWidth(line)).toBeLessThanOrEqual(80);
 			}
+		}
+	});
+	/** Whatever start-up prints stays in a host's logs, and a driver's message or a stack can quote a secret. */
+	it("prints no secret a message or a stack quotes", () => {
+		const failures = [
+			new SetupError(`Could not connect to MongoDB: Invalid URL: ${FAKE.mongoUri}`),
+			new TypeError(`Bot ${FAKE.discordToken} was refused`),
+		];
+
+		for (const error of failures) {
+			const printed = startupFailureLines(explainStartupFailure(error, plain), plain).join("\n");
+			expect(printed).toContain("[redacted]");
+			expect(printed).not.toContain(FAKE.databasePassword);
+			expect(printed).not.toContain(FAKE.discordToken);
 		}
 	});
 });

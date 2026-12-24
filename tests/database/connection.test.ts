@@ -1,6 +1,12 @@
 import { getServers } from "node:dns";
 import mongoose from "mongoose";
-import { connectDatabase, disconnectDatabase, explainConnectionFailure, pingDatabase } from "@database/connection";
+import {
+	connectDatabase,
+	databaseAddress,
+	disconnectDatabase,
+	explainConnectionFailure,
+	pingDatabase,
+} from "@database/connection";
 
 const SECRET = "sup3rs3cr3tw0rd";
 const URI = `mongodb+srv://user:${SECRET}@cluster0.example.mongodb.net/testify`;
@@ -59,6 +65,15 @@ describe("explainConnectionFailure", () => {
 		expect(explanation).toContain("Network Access");
 	});
 
+	it("names the address nothing answers at, and what localhost means in Docker", () => {
+		const uri = `mongodb://user:${SECRET}@localhost:27017/testify`;
+		const explanation = explainConnectionFailure(driverError("connect ECONNREFUSED 127.0.0.1:27017"), uri);
+
+		expect(explanation).toContain("Nothing is answering at localhost:27017");
+		expect(explanation).toContain("In Docker");
+		expect(explanation).not.toContain(SECRET);
+	});
+
 	it("falls back to the driver's own message for anything else", () => {
 		expect(explainConnectionFailure(driverError("something odd happened"), URI)).toContain("something odd happened");
 	});
@@ -70,6 +85,28 @@ describe("explainConnectionFailure", () => {
 			driverError("Server selection timed out"),
 		]) {
 			expect(explainConnectionFailure(error, URI)).not.toContain(SECRET);
+		}
+	});
+});
+
+/** A password somebody forgot to percent-encode, with each character that once cut the address short. */
+const UNESCAPED = ["mongodb+srv://bot:Pa/ss", "mongodb://bot:Pa?ss", "mongodb://bot:Pa@ss"].map(
+	(login) => `${login}${SECRET}@cluster0.example.mongodb.net/testify`,
+);
+
+describe("databaseAddress", () => {
+	it("reads the first host and the database", () => {
+		expect(databaseAddress(URI)).toEqual({ host: "cluster0.example.mongodb.net", database: "testify" });
+		expect(databaseAddress("mongodb://a:27017,b:27017/x?replicaSet=rs")).toEqual({ host: "a:27017", database: "x" });
+		expect(databaseAddress("nonsense")).toBeNull();
+	});
+
+	/** The driver refuses such a string, but the wipe script prints its host before it does. */
+	it("never shows any part of a password that was not percent-encoded", () => {
+		for (const uri of UNESCAPED) {
+			const shown = JSON.stringify(databaseAddress(uri));
+			expect(shown).not.toMatch(/Pa|ss|bot/);
+			expect(shown).not.toContain(SECRET);
 		}
 	});
 });
@@ -136,5 +173,34 @@ describe("what the connection reports about itself", () => {
 
 		expect(logger.warn).toHaveBeenCalledTimes(1);
 		expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/Lost the connection/));
+	});
+
+	it("names the host it is retrying without any part of the login", async () => {
+		const logger = { warn: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() };
+		jest.spyOn(mongoose, "connect").mockRejectedValue(new Error("connect ECONNREFUSED"));
+
+		for (const uri of UNESCAPED) {
+			await expect(connectDatabase({ uri, logger: logger as never, retries: 2, retryDelayMs: 0 })).rejects.toThrow();
+		}
+
+		const warned = JSON.stringify(logger.warn.mock.calls);
+		expect(warned).toContain("cluster0.example.mongodb.net");
+		expect(warned).not.toMatch(/Pa|bot:/);
+		expect(warned).not.toContain(SECRET);
+	});
+
+	/** A typo in the connection string was tried five times over twenty seconds, asking whether MongoDB was running. */
+	it("does not retry a string MongoDB cannot read or a login it refused", async () => {
+		const logger = { warn: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() };
+		const connect = jest.spyOn(mongoose, "connect");
+		const malformed = Object.assign(new Error("Password contains unescaped characters"), { name: "MongoParseError" });
+
+		connect.mockRejectedValueOnce(malformed);
+		await expect(connectDatabase({ uri: URI, logger: logger as never })).rejects.toThrow(/percent-encoded/);
+		connect.mockRejectedValueOnce(new Error("bad auth : Authentication failed."));
+		await expect(connectDatabase({ uri: URI, logger: logger as never })).rejects.toThrow(/username or password/);
+
+		expect(connect).toHaveBeenCalledTimes(2);
+		expect(logger.warn).not.toHaveBeenCalled();
 	});
 });

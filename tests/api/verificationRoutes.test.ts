@@ -15,6 +15,7 @@ jest.mock("@database/repositories/verificationRepository", () => ({
 	saveVerifyConfig: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/settings/verifyActions.util", () => ({
 	publishVerifyPanel: jest.fn(() => Promise.resolve("500000000000000001")),
 	roleTooHigh: jest.fn(() => false),
@@ -96,14 +97,22 @@ describe("GET /verification", () => {
 
 		expect(body.roleMissing).toBe(true);
 	});
+
+	it("is not on while only one of the two is chosen", async () => {
+		configured({ roleId: undefined });
+
+		expect(await (await send("GET")).json()).toMatchObject({ enabled: false, channelId: CHANNEL, roleId: null });
+	});
 });
 
 describe("PATCH /verification", () => {
-	it("refuses a change that would leave it half configured", async () => {
-		const response = await send("PATCH", { channelId: CHANNEL });
+	/** The form saves one menu at a time, so refusing the first pick would leave no way to make the second. */
+	it("keeps a channel chosen before the role, and posts nothing until both are", async () => {
+		expect((await send("PATCH", { channelId: CHANNEL })).status).toBe(200);
+		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ channelId: CHANNEL }));
 
-		expect(response.status).toBe(400);
-		expect(saved).not.toHaveBeenCalled();
+		expect((await send("PATCH", { publish: true })).status).toBe(400);
+		expect(published).not.toHaveBeenCalled();
 	});
 
 	/** Choosing a channel does not post the panel; publishing does. */

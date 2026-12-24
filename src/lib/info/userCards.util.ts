@@ -1,13 +1,31 @@
-import { type APIEmbedField, type EmbedBuilder, type GuildMember, type User } from "discord.js";
+import {
+	type ActionRowBuilder,
+	ButtonStyle,
+	Collection,
+	type EmbedBuilder,
+	type GuildMember,
+	type MessageActionRowComponentBuilder,
+	type Role,
+	type User,
+} from "discord.js";
+import { customId } from "@core/button";
+import { icon } from "@core/emoji";
+import { groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
+import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
-/** Discord caps a field at 1,024 characters, which twenty role mentions stay well inside. */
 const ROLES_SHOWN = 20;
 
 export function avatarEmbed(user: User): EmbedBuilder {
 	const url = user.displayAvatarURL({ size: 1024 });
-	return embed({ category: "info", title: `${user.username}'s avatar`, url, image: url });
+	return embed({
+		category: "info",
+		icon: "image",
+		title: `${escapeMarkdown(user.username)}'s avatar`,
+		url,
+		image: url,
+	});
 }
 
 export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
@@ -17,63 +35,74 @@ export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
 	if (url === null || url === undefined) {
 		return embed({
 			category: "info",
-			title: `${user.username}'s banner`,
+			icon: "image",
+			title: `${escapeMarkdown(user.username)}'s banner`,
 			description: "This user does not have a banner.",
 		});
 	}
 
-	return embed({ category: "info", title: `${user.username}'s banner`, url, image: url });
+	return embed({
+		category: "info",
+		icon: "image",
+		title: `${escapeMarkdown(user.username)}'s banner`,
+		url,
+		image: url,
+	});
 }
 
-/** The day, and how long ago under it, so a date reads at a glance and exactly. */
+/** How long ago, with the day beside it. */
 function when(at: Date): string {
-	return `${discordTime(at, "D")}\n-# ${discordTime(at, "R")}`;
+	return `${discordTime(at, "R")} · ${discordTime(at, "D")}`;
 }
 
 export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuilder {
-	const fields: APIEmbedField[] = [
-		{ name: "Username", value: user.username, inline: true },
-		{ name: "ID", value: `\`${user.id}\``, inline: true },
-		{ name: "Bot", value: user.bot ? "Yes" : "No", inline: true },
-		{ name: "Account created", value: when(user.createdAt), inline: true },
-	];
+	// The @everyone role shares the server's id, and every member holds it.
+	const roles = (member?.roles.cache.filter((role) => role.id !== member.guild.id) ?? new Collection<string, Role>())
+		.sort((a, b) => b.position - a.position)
+		.map((role) => role.toString());
+	const hidden = roles.length - ROLES_SHOWN;
 
-	if (member) {
-		// The @everyone role shares the server's id, and every member holds it.
-		const roles = member.roles.cache
-			.filter((role) => role.id !== member.guild.id)
-			.sort((a, b) => b.position - a.position)
-			.map((role) => role.toString());
-		const highest = member.roles.highest;
-
-		fields.push(
-			{ name: "Joined server", value: member.joinedAt ? when(member.joinedAt) : "Unknown", inline: true },
-			{ name: "Nickname", value: member.nickname ?? "None", inline: true },
-			{
-				name: "Highest role",
-				value: highest.id === member.guild.id ? "None" : highest.toString(),
-				inline: true,
-			},
-			{
-				name: `Roles (${String(roles.length)})`,
-				value:
-					roles.length === 0
-						? "None"
-						: `${roles.slice(0, ROLES_SHOWN).join(" ")}${roles.length > ROLES_SHOWN ? ` and ${String(roles.length - ROLES_SHOWN)} more` : ""}`,
-			},
-			{
-				name: "Boosting since",
-				value: member.premiumSince ? when(member.premiumSince) : "Not boosting",
-				inline: true,
-			},
-		);
-	}
+	const description = groupsOf(
+		linesOf(
+			`${user.toString()} · ${escapeMarkdown(user.username)}${user.bot ? " · **Bot**" : ""}`,
+			// A nickname is whatever its member typed, a link included, and this card is the bot vouching for it.
+			iconFact("pencil", "Nickname", member?.nickname ? escapeMarkdown(member.nickname) : null),
+		),
+		linesOf(
+			iconFact("community", "Joined", member?.joinedAt ? when(member.joinedAt) : null),
+			iconFact("clock", "Account made", when(user.createdAt)),
+			iconFact("star", "Boosting since", member?.premiumSince ? when(member.premiumSince) : null),
+		),
+		roles.length > 0 &&
+			`### ${icon("tag")} Roles (${String(roles.length)})\n${roles.slice(0, ROLES_SHOWN).join(" ")}${hidden > 0 ? ` and ${String(hidden)} more` : ""}`,
+	);
 
 	return embed({
 		category: "info",
-		title: user.displayName,
-		fields,
+		icon: "community",
+		title: escapeMarkdown(user.displayName),
+		description,
 		thumbnail: user.displayAvatarURL({ size: 512 }),
 		footer: `User ID: ${user.id}`,
 	});
+}
+
+const VIEWS = { info: "User info", avatar: "Avatar", banner: "Banner" } as const;
+
+/** The three views of one person, with the one on show lit and out of reach. */
+export function userInfoControls(
+	shown: keyof typeof VIEWS,
+	targetId: string,
+	ownerId: string,
+): ActionRowBuilder<MessageActionRowComponentBuilder> {
+	return row(
+		...(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((view) =>
+			button({
+				id: customId("userinfo", view, targetId, ownerId),
+				label: VIEWS[view],
+				style: view === shown ? ButtonStyle.Primary : ButtonStyle.Secondary,
+				disabled: view === shown,
+			}),
+		),
+	);
 }

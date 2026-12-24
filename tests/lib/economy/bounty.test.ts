@@ -118,7 +118,7 @@ describe("what bounties show", () => {
 			`bounty:start:${GUILD}:${TARGET}:${LEADER}`,
 			`bounty:calloff:${GUILD}:${TARGET}:${LEADER}`,
 		]);
-		expect(message.embeds[0]?.data.description).toContain(`<@${TARGET}>`);
+		expect(JSON.stringify(message)).toContain(`<@${TARGET}>, a **Vault Lock** stops this`);
 	});
 
 	it("answers every way a join can go", () => {

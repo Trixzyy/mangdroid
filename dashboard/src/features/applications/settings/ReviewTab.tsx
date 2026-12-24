@@ -3,21 +3,29 @@ import {
 	type ApplicationSettings,
 	type ApplicationSettingsPatch,
 	BUILT_IN_CRITERIA,
+	type CoverHours,
 	type Criterion,
 	DEFAULT_RUBRIC,
+	EMPTY_WEEK,
+	isWholePeriod,
+	overlaps,
 	REVIEW_ACTIONS,
 	STAFF_LEVELS,
 	type VotingRules,
+	WEEKDAYS,
 } from "@testify/shared";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Field, FIELD, SELECT, SettingRows, Toggle } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { ACTION_LABEL, criterionName, freshId } from "@/features/applications/applications.utils";
+import { AvailabilityEditor } from "@/features/applications/components/AvailabilityEditor";
 import { NumberSetting } from "@/features/applications/components/NumberSetting";
 import { LEVEL_LABELS } from "@/features/staff/staff.utils";
 import { useDraft } from "@/hooks/useDraft";
 import { cn } from "@/lib/cn";
+import { readerTimeZone } from "@/lib/datetime";
 import { sanitiseInput } from "@/lib/sanitise";
 
 function CriterionRow({
@@ -70,6 +78,56 @@ function CriterionRow({
 	);
 }
 
+/** Held as a draft until saved, since a week takes several taps to mark. */
+function CoverHoursRows({
+	cover,
+	saving,
+	write,
+}: {
+	cover: CoverHours | null;
+	saving: boolean;
+	write: (patch: ApplicationSettingsPatch) => void;
+}): React.JSX.Element {
+	const { t } = useTranslation();
+	const [draft, setDraft] = useDraft<CoverHours>(cover ?? { week: EMPTY_WEEK, timezone: readerTimeZone() });
+	const marked = WEEKDAYS.some((day) => draft.week[day].length > 0);
+	const before = cover ?? { week: EMPTY_WEEK, timezone: draft.timezone };
+	const whole = !overlaps(draft.week) && WEEKDAYS.every((day) => draft.week[day].every(isWholePeriod));
+	const dirty = JSON.stringify(draft) !== JSON.stringify(before);
+
+	return (
+		<SettingRows
+			title={t("applications.cover")}
+			description={t("applications.coverBody")}
+			action={
+				<Button
+					disabled={!dirty || saving || !whole}
+					onClick={() => {
+						write({ cover: marked ? draft : null });
+					}}
+				>
+					{t("common.save")}
+				</Button>
+			}
+		>
+			<LeaveGuard when={dirty} />
+			<AvailabilityEditor
+				id="app-cover"
+				label={t("applications.cover")}
+				week={draft.week}
+				onChange={(week) => {
+					setDraft((held) => ({ ...held, week }));
+				}}
+				empty={t("applications.coverNone")}
+				zone={draft.timezone}
+				onZone={(timezone) => {
+					setDraft((held) => ({ ...held, timezone }));
+				}}
+			/>
+		</SettingRows>
+	);
+}
+
 export function ReviewTab({
 	settings,
 	saving,
@@ -114,6 +172,8 @@ export function ReviewTab({
 				))}
 				<p className="text-muted-foreground text-sm">{t("applications.levelsManagers")}</p>
 			</SettingRows>
+
+			<CoverHoursRows cover={settings.cover} saving={saving} write={write} />
 
 			<SettingRows title={t("applications.voting")} description={t("applications.votingBody")}>
 				<NumberSetting

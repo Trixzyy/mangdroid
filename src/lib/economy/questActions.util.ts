@@ -6,12 +6,15 @@ import {
 	claimQuestBonus,
 	claimQuestReward,
 	getOrCreateAccount,
+	lookAtAccount,
 	grantAchievement,
 	prestigeAccount,
 	recordDeed,
 	startQuestDay,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { countsForGoal } from "@lib/economy/goal.util";
+import { countTrip } from "@lib/economy/goalActions.util";
 import {
 	type Achievement,
 	type Deed,
@@ -31,6 +34,8 @@ export interface ProgressNews {
 	finished: Quest[];
 	achievements: Achievement[];
 	questRate: number;
+	/** The size of the server's weekly goal, when this was the trip that reached it. */
+	goalReached?: number;
 }
 
 const NOTHING: ProgressNews = { finished: [], achievements: [], questRate: 100 };
@@ -68,10 +73,12 @@ export async function recordProgress(
 	);
 	if (!account) return NOTHING;
 	const { questRate } = await getTuning(guildId);
+	const goalReached = countsForGoal(deed) ? await countTrip(guildId, userId, now) : null;
 	return {
 		finished: justFinished(account, day, deed, amount),
 		achievements: await award(account, questRate, now),
 		questRate,
+		...(goalReached === null ? {} : { goalReached }),
 	};
 }
 
@@ -99,7 +106,15 @@ export async function openQuests(
 	now = Date.now(),
 ): Promise<{ account: EconomyAccount; granted: Achievement[] }> {
 	const day = questDay(now);
-	let account = await getOrCreateAccount(guildId, userId);
+	const look = await lookAtAccount(guildId, userId);
+	if (!look.opened) {
+		// Picked the same way as they will be stored, so the first task counts towards what is shown here.
+		const ids = pickQuests(seedOf(guildId, userId, day), look);
+		const today = look.quests?.day === day ? look.quests : { day, ids, progress: {}, claimed: [], bonus: false };
+		return { account: { ...look, quests: today }, granted: [] };
+	}
+
+	let account: EconomyAccount = look;
 	if (account.quests?.day !== day) {
 		await startQuestDay(guildId, userId, day, pickQuests(seedOf(guildId, userId, day), account));
 		account = await getOrCreateAccount(guildId, userId);

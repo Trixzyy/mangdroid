@@ -1,4 +1,4 @@
-import { type Guild } from "discord.js";
+import { type Guild, PermissionsBitField } from "discord.js";
 import {
 	countOpenTickets,
 	getTicketSetup,
@@ -12,7 +12,7 @@ import {
 	publishTicketPanel,
 	transcriptDelivery,
 	transcriptSettingsOf,
-	transcriptSettingsText,
+	transcriptSettingsFields,
 } from "@lib/tickets/ticketActions.util";
 import { TRANSCRIPT_DEFAULTS } from "@testify/shared";
 
@@ -42,6 +42,10 @@ function guildWith(sendable = true, existing: unknown = null): Guild {
 		channels: {
 			fetch: jest.fn().mockResolvedValue({
 				isSendable: () => sendable,
+				isTextBased: () => true,
+				isThread: () => false,
+				guild: { members: { me: {} } },
+				permissionsFor: () => new PermissionsBitField(PermissionsBitField.All),
 				send,
 				messages: { fetch: jest.fn().mockResolvedValue(existing) },
 			}),
@@ -157,6 +161,17 @@ describe("applyTickets", () => {
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ buttonLabel: "Get help", channelId: PANEL }));
 	});
 
+	/** Editing the wording of a system somebody had turned off opened tickets again through the panel still in Discord. */
+	it("leaves tickets off while their wording is edited, and turns them on once the panel is posted", async () => {
+		configured({ enabled: false });
+
+		await applyTickets(guildWith(), { description: "New words" }, EVERYONE, true);
+		expect(saved).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabled: false }));
+
+		await applyTickets(guildWith(), { publish: true }, EVERYONE, true);
+		expect(saved).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabled: true }));
+	});
+
 	/** Choosing a channel does not post the panel. */
 	it("does not post the panel just because a channel was chosen", async () => {
 		await applyTickets(guildWith(), complete, EVERYONE, true);
@@ -214,8 +229,8 @@ describe("transcript settings", () => {
 
 	it("says who can read a hosted one, and when the dashboard being off makes it a file", () => {
 		const settings = { ...transcriptSettingsOf(null, true), membersCanView: true };
-		expect(transcriptSettingsText(settings, true)).toMatch(/staff, the opener, people added/);
-		expect(transcriptSettingsText(settings, false)).toMatch(/dashboard is off/);
+		expect(JSON.stringify(transcriptSettingsFields(settings, true))).toMatch(/Staff, the opener, people added/);
+		expect(JSON.stringify(transcriptSettingsFields(settings, false))).toMatch(/dashboard is off/);
 	});
 
 	it("saves only the transcript fields, keeping what the change did not mention, and refuses before setup", async () => {

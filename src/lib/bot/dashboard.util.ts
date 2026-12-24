@@ -7,6 +7,13 @@ export function siteUrl(env: Env): string | null {
 	return env.DASHBOARD_BASE_URL ?? `http://${env.DASHBOARD_BIND}:${String(env.DASHBOARD_PORT)}`;
 }
 
+/** The website as a member opens it from Discord; null when it is off or only this machine can reach it. */
+export function publicSite(env: Env): string | null {
+	const url = env.DASHBOARD_BASE_URL;
+	if (url === undefined || siteUrl(env) === null) return null;
+	return isLoopback(new URL(url).hostname.toLowerCase()) ? null : url;
+}
+
 /** The start-up report's line for the website: where it opens, and whether the dashboard is in it. */
 export function websiteLine(env: Env): string {
 	const url = siteUrl(env) ?? "";

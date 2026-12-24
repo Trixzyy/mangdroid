@@ -8,7 +8,7 @@ import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermi
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
-import { roleNameOf } from "@/features/levelling/levelling.utils";
+import { roleNameOf, stillExists } from "@/features/levelling/levelling.utils";
 import { useUpdateRewards } from "@/features/levelling/useLevelling";
 
 export function RewardsTab({
@@ -22,6 +22,7 @@ export function RewardsTab({
 	const [level, setLevel] = useState(5);
 	const [roleId, setRoleId] = useState("");
 
+	const kept = rewards.filter((reward) => stillExists(reward.roleId, roles));
 	const assignable = roles.filter((role) => role.assignableByBot);
 	const full = rewards.length >= LEVEL_LIMITS.maxRewards;
 	const taken = rewards.some((reward) => reward.level === level);
@@ -44,13 +45,13 @@ export function RewardsTab({
 								<span className="bg-muted rounded-chip px-2 py-0.5 text-xs font-medium tabular-nums">
 									{t("levelling.levelN", { level: reward.level })}
 								</span>
-								<span className="min-w-0 flex-1 truncate">{roleNameOf(roles, reward.roleId, t)}</span>
+								<span className="min-w-0 flex-1 wrap-anywhere">{roleNameOf(roles, reward.roleId, t)}</span>
 								{!blocked && (
 									<Button
 										variant="ghost"
 										aria-label={t("levelling.removeReward", { level: reward.level })}
 										onClick={() => {
-											update.mutate(rewards.filter((candidate) => candidate.level !== reward.level));
+											update.mutate(kept.filter((candidate) => candidate.level !== reward.level));
 										}}
 									>
 										<Trash2 size={16} aria-hidden="true" />
@@ -100,7 +101,7 @@ export function RewardsTab({
 						<Button
 							disabled={roleId === "" || full || taken}
 							onClick={() => {
-								update.mutate([...rewards, { level, roleId }]);
+								update.mutate([...kept, { level, roleId }]);
 								setRoleId("");
 							}}
 						>

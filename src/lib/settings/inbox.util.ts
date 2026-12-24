@@ -2,6 +2,7 @@ import { type Guild, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { listIdeas } from "@database/repositories/ideaRepository";
 import { listOpenTickets } from "@database/repositories/ticketRepository";
+import { waitingFor } from "@lib/applications/applicationReview.util";
 import { canPostInChannel } from "@lib/discord/channels.util";
 import { placesOf } from "@lib/settings/featureStatus.util";
 import { nameOf } from "@lib/tickets/openTickets.util";
@@ -49,12 +50,14 @@ export function channelProblems(guild: Guild, features: FeaturePlaces[]): InboxC
 export async function readInbox(
 	client: TestifyClient,
 	guild: Guild,
+	readerId: string,
 	off: ReadonlySet<BotFeature> = NONE_OFF,
 ): Promise<GuildInbox> {
-	const [features, open, ideas] = await Promise.all([
+	const [features, open, ideas, applications] = await Promise.all([
 		placesOf(guild, off),
 		off.has("tickets") ? [] : listOpenTickets(guild.id),
 		off.has("ideas") ? { total: 0, items: [] } : listIdeas(guild.id, "open", { skip: 0, limit: INBOX_LIMITS.shown }),
+		off.has("applications") ? { total: 0, items: [] } : waitingFor(client, guild, readerId, INBOX_LIMITS.shown),
 	]);
 	const waiting = open.filter((ticket) => ticket.claimedById === null);
 
@@ -82,6 +85,7 @@ export async function readInbox(
 				createdAt: idea.createdAt.toISOString(),
 			})),
 		},
+		applications,
 		permissions: missingPermissions(guild),
 		channels: channelProblems(guild, features),
 	};

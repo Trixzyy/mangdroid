@@ -2,7 +2,7 @@ import { createApi } from "@api/server";
 import { type Env } from "@config/env";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 
 /** Every route is either deliberately public or refuses an anonymous caller. */
 

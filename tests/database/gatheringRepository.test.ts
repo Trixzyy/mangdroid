@@ -3,13 +3,19 @@ import { Economy } from "@database/models/economy.schema";
 import {
 	addInventoryItem,
 	addToBag,
+	adjustWallet,
 	claimScout,
+	drinkLuck,
 	findAccount,
 	getOrCreateAccount,
+	logCatch,
 	offerScout,
 	takeBait,
 	addBait,
+	takeCatches,
 	takeStack,
+	takeWalletShare,
+	useLuck,
 	wearTool,
 } from "@database/repositories/economyRepository";
 
@@ -95,11 +101,67 @@ describeWithMongo("gathering's writes", () => {
 	/** Pressing two places, or one place twice, must pay one trip. */
 	it("lets only the first press on a scouting trip claim it", async () => {
 		const at = new Date(1_800_000_000_000);
-		await offerScout(GUILD, ALICE, at);
+		await offerScout(GUILD, ALICE, at, ["park", "attic", "mine"]);
 
-		const claims = await Promise.all([claimScout(GUILD, ALICE, at), claimScout(GUILD, ALICE, at)]);
+		const claims = await Promise.all([claimScout(GUILD, ALICE, at, "park"), claimScout(GUILD, ALICE, at, "mine")]);
 
 		expect(claims.filter(Boolean)).toHaveLength(1);
-		expect(await claimScout(GUILD, ALICE, new Date(at.getTime() + 1))).toBe(false);
+		expect(await claimScout(GUILD, ALICE, new Date(at.getTime() + 1), "park")).toBe(false);
+	});
+
+	/** A custom ID can be forged, so only a place the trip offered may be claimed for it. */
+	it("refuses a place the trip did not offer, and leaves the trip for one it did", async () => {
+		const at = new Date(1_800_000_000_000);
+		await offerScout(GUILD, ALICE, at, ["park", "attic", "mine"]);
+
+		expect(await claimScout(GUILD, ALICE, at, "plantation")).toBe(false);
+		expect(await claimScout(GUILD, ALICE, at, "attic")).toBe(true);
+	});
+
+	it("takes a share of the wallet up to the cap, and nothing from an empty one", async () => {
+		await adjustWallet(GUILD, ALICE, 10_000 - ((await findAccount(GUILD, ALICE))?.wallet ?? 0));
+		expect(await takeWalletShare(GUILD, ALICE, 0.15, 5000)).toBe(1500);
+		await adjustWallet(GUILD, ALICE, 91_500);
+		expect(await takeWalletShare(GUILD, ALICE, 0.15, 5000)).toBe(5000);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(95_000);
+
+		await adjustWallet(GUILD, ALICE, -95_000);
+		expect(await takeWalletShare(GUILD, ALICE, 0.15, 5000)).toBe(0);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(0);
+	});
+
+	it("takes catches only while there are that many", async () => {
+		await addToBag(GUILD, ALICE, "tuna", 50);
+		await addToBag(GUILD, ALICE, "tuna", 50);
+		expect(await takeCatches(GUILD, ALICE, "tuna", 3)).toBe(false);
+		expect(await takeCatches(GUILD, ALICE, "tuna", 2)).toBe(true);
+		expect((await findAccount(GUILD, ALICE))?.bag).toEqual([]);
+	});
+
+	it("keeps the count and the biggest of each catch, and answers the log as it was", async () => {
+		expect(await logCatch(GUILD, ALICE, "tuna", 1, 120)).toBeUndefined();
+		expect(await logCatch(GUILD, ALICE, "tuna", 2, 90)).toEqual({ tuna: { count: 1, best: 120 } });
+		expect((await findAccount(GUILD, ALICE))?.catchLog).toEqual({ tuna: { count: 3, best: 120 } });
+	});
+
+	it("drinks one item once, adds more of the same, and refuses another while it works", async () => {
+		const smoothie = { itemId: "mango_smoothie", luck: 20, uses: 10 };
+		const mango = { itemId: "golden_mango", luck: 40, uses: 25 };
+		await addInventoryItem(GUILD, ALICE, { itemId: "mango_smoothie", name: "S", emoji: "🥤", quantity: 1 });
+		await addInventoryItem(GUILD, ALICE, { itemId: "golden_mango", name: "G", emoji: "🥭", quantity: 1 });
+
+		const drunk = await Promise.all([drinkLuck(GUILD, ALICE, smoothie, 100), drinkLuck(GUILD, ALICE, smoothie, 100)]);
+		expect(drunk.filter(Boolean)).toHaveLength(1);
+		expect((await findAccount(GUILD, ALICE))?.luckBoost).toEqual({ itemId: "mango_smoothie", luck: 20, left: 10 });
+		expect(await drinkLuck(GUILD, ALICE, mango, 100)).toBe(false);
+
+		await addInventoryItem(GUILD, ALICE, { itemId: "mango_smoothie", name: "S", emoji: "🥤", quantity: 1 });
+		expect(await drinkLuck(GUILD, ALICE, smoothie, 15)).toBe(false);
+		expect(await drinkLuck(GUILD, ALICE, smoothie, 20)).toBe(true);
+
+		for (let left = 19; left >= 0; left -= 1) expect((await useLuck(GUILD, ALICE))?.left).toBe(left);
+		expect(await useLuck(GUILD, ALICE)).toBeNull();
+		expect(await drinkLuck(GUILD, ALICE, mango, 100)).toBe(true);
+		expect((await findAccount(GUILD, ALICE))?.inventory).toEqual([]);
 	});
 });

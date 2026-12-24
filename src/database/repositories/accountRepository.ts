@@ -21,6 +21,7 @@ import { DashboardAccess } from "@database/models/dashboardAccess.schema";
 import { DashboardAudits } from "@database/models/dashboardAudit.schema";
 import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
+import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { Giveaway } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
 import { Heist } from "@database/models/heist.schema";
@@ -92,7 +93,8 @@ export const ERASURE = {
 	dashboardsession: { userId: "delete" },
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
-	heists: { leaderId: "anonymise", "crew.userId": "remove" },
+	economyclosures: { userId: "delete" },
+	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
 		targetId: "delete",
@@ -204,6 +206,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		DashboardSessions.deleteMany({ userId }).exec(),
 		DmLog.deleteMany({ authorId: userId }).exec(),
 		Economy.deleteMany({ userId }).exec(),
+		EconomyClosureEntry.deleteMany({ userId }).exec(),
 		Idea.deleteMany({ authorId: userId }).exec(),
 		InviteJoin.deleteMany({ memberId: userId }).exec(),
 		MemberDays.deleteMany({ userId }).exec(),
@@ -253,8 +256,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } }).exec(),
 		Lottery.updateMany(
 			{ "history.winners.userId": userId },
-			{ $set: { "history.$[].winners.$[winner].userId": gone, "history.$[].winners.$[winner].userTag": name } },
-			{ arrayFilters: [{ "winner.userId": userId }] },
+			{ $set: { "history.$[draw].winners.$[winner].userId": gone, "history.$[draw].winners.$[winner].userTag": name } },
+			{ arrayFilters: [{ "draw.winners.userId": userId }, { "winner.userId": userId }] },
 		).exec(),
 		Lottery.updateMany({ createdBy: userId }, { $set: { createdBy: gone } }).exec(),
 		Lottery.updateMany({ lastModifiedBy: userId }, { $set: { lastModifiedBy: gone } }).exec(),
@@ -268,8 +271,13 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		).exec(),
 		Warnings.updateMany(
 			{ "warnings.edits.editedById": userId },
-			{ $set: { "warnings.$[].edits.$[edit].editedById": gone, "warnings.$[].edits.$[edit].editedByTag": name } },
-			{ arrayFilters: [{ "edit.editedById": userId }] },
+			{
+				$set: {
+					"warnings.$[warning].edits.$[edit].editedById": gone,
+					"warnings.$[warning].edits.$[edit].editedByTag": name,
+				},
+			},
+			{ arrayFilters: [{ "warning.edits.editedById": userId }, { "edit.editedById": userId }] },
 		).exec(),
 		ModCaseEntry.updateMany({ moderatorId: userId }, { $set: { moderatorId: gone, moderatorName: name } }).exec(),
 		Softban.updateMany({ moderatorId: userId }, { $set: { moderatorId: gone } }).exec(),
@@ -286,6 +294,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Giveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
 		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
 		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
+		Heist.updateMany({ "gear.userId": userId }, { $set: { gear: null } }).exec(),
 		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),
 		Bounty.updateMany({ "posters.userId": userId }, { $pull: { posters: { userId } } }).exec(),
 		Bounty.updateMany({ "raid.leaderId": userId }, { $set: { "raid.leaderId": gone } }).exec(),

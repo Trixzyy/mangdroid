@@ -11,6 +11,7 @@ import { FlagIcon } from "@/components/brand/FlagIcon";
 import { Warning } from "@/components/form";
 import { Avatar, Tooltip } from "@/components/primitives";
 import { navigationFor, type NavAudience } from "@/config/navigation";
+import { useReviewableServers } from "@/features/applications/useApplications";
 import { useSignOut } from "@/features/auth/useSignOut";
 import { shortcutLabel } from "@/features/search/quickSearch.utils";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
@@ -51,6 +52,7 @@ export function Sidebar({
 	const { t, i18n } = useTranslation();
 	const active: Locale = isLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en";
 	const featuresOff = useFeaturesOff();
+	const reviews = useReviewableServers().data;
 	const signOut = useSignOut();
 	const label = (extra = ""): string => cn(expanded ? "" : "sr-only lg:not-sr-only", extra);
 
@@ -75,7 +77,7 @@ export function Sidebar({
 
 			{onSearch !== undefined && <SearchRow onSearch={onSearch} expanded={expanded} label={label} />}
 
-			{navigationFor({ guild, isOwner, mayGrant, featuresOff }).map((group, index) => {
+			{navigationFor({ guild, isOwner, mayGrant, featuresOff, reviews }).map((group, index) => {
 				const heading = group.headingKey === undefined ? group.heading : t(group.headingKey);
 
 				return (

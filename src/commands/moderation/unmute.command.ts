@@ -44,7 +44,7 @@ export default defineCommand({
 					target,
 					moderator: interaction.user,
 					reason,
-					extra: [{ name: "Notified", value: dmOutcomeText(dm), inline: true }],
+					extra: [{ name: "Told by DM", value: dmOutcomeText(dm) }],
 				}),
 			],
 		});

@@ -19,7 +19,7 @@ import { dashboardUrl } from "@lib/bot/dashboard.util";
 import { projectLinkButtons } from "@lib/bot/projectLinks.util";
 import { linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
-import { escapeMarkdown } from "@lib/format/format.util";
+import { escapeMarkdown, inlineCode } from "@lib/format/format.util";
 
 /** Discord writes the audit entry a moment after the join reaches the bot, so a first read can come back without it. */
 const AUDIT_RETRY_MS = 3_000;
@@ -95,9 +95,9 @@ export function inviterGreeting(facts: GreetingFacts): MessageCreateOptions {
 	const lines = [
 		"Here's how to get going:",
 		"",
-		`**See what it can do** — \`/help\`, or \`${facts.prefix}help\` in any channel.`,
+		`**See what it can do** — \`/help\`, or ${inlineCode(`${facts.prefix}help`)} in any channel.`,
 		setUp,
-		`**Change the prefix** — \`/prefix\`, if \`${facts.prefix}\` clashes with another bot.`,
+		`**Change the prefix** — \`/prefix\`, if ${inlineCode(facts.prefix)} clashes with another bot.`,
 		"",
 		`-# You're getting this because you added ${facts.bot} to ${server}.`,
 	];
@@ -110,6 +110,7 @@ export function inviterGreeting(facts: GreetingFacts): MessageCreateOptions {
 		embeds: [
 			embed({
 				category: "info",
+				icon: "mango",
 				title: `Thanks for adding ${facts.bot} to ${facts.server}`,
 				description: lines.join("\n"),
 			}),

@@ -29,22 +29,29 @@ function withBuffer(settings: WelcomeSettings | null): WelcomeSettings | null {
 	return settings;
 }
 
-export async function getWelcome(guildId: string): Promise<WelcomeSettings | null> {
-	const settings = await Welcome.findOne({ guildId }).lean<WelcomeSettings>().exec();
+/** The greeting new members get, so null while it is off; `evenIfOff` reads the words kept for turning it on again. */
+export async function getWelcome(guildId: string, { evenIfOff = false } = {}): Promise<WelcomeSettings | null> {
+	const settings = await Welcome.findOne(evenIfOff ? { guildId } : { guildId, enabled: { $ne: false } })
+		.lean<WelcomeSettings>()
+		.exec();
 	return withBuffer(settings);
 }
 
-/** Partial update, so the panel can change one setting without resending the rest. */
+/** Partial update, so the panel can change one setting without resending the rest; it turns the greeting on unless told not to. */
 export async function saveWelcome(
 	guildId: string,
-	patch: Partial<Pick<WelcomeSettings, "channelId" | "message" | "style" | "background">>,
+	patch: Partial<Pick<WelcomeSettings, "enabled" | "channelId" | "message" | "style" | "background">>,
 ): Promise<WelcomeSettings> {
-	const saved = (await Welcome.findOneAndUpdate({ guildId }, { $set: patch }, UPSERT).exec()) as WelcomeSettings;
+	const saved = (await Welcome.findOneAndUpdate(
+		{ guildId },
+		{ $set: { enabled: true, ...patch } },
+		UPSERT,
+	).exec()) as WelcomeSettings;
 	return withBuffer(saved)!;
 }
 
-export async function disableWelcome(guildId: string): Promise<boolean> {
-	return (await Welcome.deleteOne({ guildId }).exec()).deletedCount > 0;
+export async function disableWelcome(guildId: string): Promise<void> {
+	await Welcome.updateOne({ guildId }, { $set: { enabled: false } }).exec();
 }
 
 export async function purgeWelcome(guildId: string): Promise<void> {

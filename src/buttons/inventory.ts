@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
-import { requireAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import {
+	announceGoal,
 	BALANCE_PANEL_ID,
 	balancePanel,
 	balancesOf,
@@ -9,7 +10,7 @@ import {
 	INVENTORY_PANEL_ID,
 	inventoryScreen,
 	shopScreen,
-	useTool,
+	useItem,
 } from "@lib/economy";
 
 export default defineButton({
@@ -27,29 +28,30 @@ export default defineButton({
 		switch (context.action) {
 			case "use": {
 				const [itemId = "", rawPage = "0"] = context.args;
-				const note = await useTool(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
-				const updated = await requireAccount(guildId, userId);
+				const { note, news } = await useItem(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
+				const updated = await lookAtAccount(guildId, userId);
 
 				await interaction.update(inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note));
+				await announceGoal(context.client, interaction.channel, news?.goalReached);
 				return;
 			}
 
 			case "page": {
 				const [rawPage = "0"] = context.args;
-				const account = await requireAccount(guildId, userId);
+				const account = await lookAtAccount(guildId, userId);
 
 				await interaction.update(inventoryScreen(account, username, userId, Number.parseInt(rawPage, 10) || 0));
 				return;
 			}
 
 			case "shop": {
-				const account = await requireAccount(guildId, userId);
+				const account = await lookAtAccount(guildId, userId);
 				await interaction.update(shopScreen({ section: "items" }, balancesOf(account), userId));
 				return;
 			}
 
 			case "bal": {
-				const account = await requireAccount(guildId, userId);
+				const account = await lookAtAccount(guildId, userId);
 				await interaction.update(
 					balancePanel(
 						{
@@ -58,6 +60,7 @@ export default defineButton({
 							username,
 							avatarUrl: interaction.user.displayAvatarURL(),
 							own: true,
+							opened: account.opened,
 							dailyReady: await dailyReadyIn(guildId, account.lastDaily),
 						},
 						userId,

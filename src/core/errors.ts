@@ -11,7 +11,10 @@ import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, chosenSubcommand, dispatch, givenOptions } from "@core/command";
+import { databaseDown, reportDatabaseDown } from "@core/databaseDown";
 import { readerLanguage, say } from "@core/language";
+import { scrubSecrets } from "@core/logRing";
+import { reportStorageFull } from "@core/storageFull";
 import { withGuildTheme } from "@core/theme";
 import { triageRow } from "@lib/bot/errorTriage.util";
 import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
@@ -38,6 +41,11 @@ export class ServiceError extends Error {
 	) {
 		super(`${service} is not responding`);
 		this.name = "ServiceError";
+	}
+
+	/** No answer, a limit or a 5xx is the service's to put right; any other answer means the bot's request is wrong. */
+	get theirs(): boolean {
+		return this.status === null || this.status === 429 || this.status >= 500;
 	}
 }
 
@@ -135,6 +143,17 @@ export async function runCommand(
 	}
 }
 
+/** For a failure before the command itself, such as a check that could not be read, which still deserves an answer. */
+export async function answerFailure(
+	interaction: Answerable,
+	error: unknown,
+	client: TestifyClient,
+	label: string,
+	command?: Command,
+): Promise<void> {
+	await reportFailure(interaction, error, client, label, command === undefined ? null : `\`/${label}\``, command);
+}
+
 export async function runButton(
 	interaction: ComponentInteraction | ContextMenuCommandInteraction,
 	handler: () => Promise<void>,
@@ -158,14 +177,27 @@ async function reportFailure(
 ): Promise<string | null> {
 	if (error instanceof UserFacingError || error instanceof SetupError) {
 		if (error instanceof SetupError)
-			client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
+			client.logger.warn({ err: error, command: label }, "[SETUP] A command needs a setting this bot does not have.");
 		await tell(interaction, failureEmbed(error.message));
 		return null;
 	}
 
 	if (error instanceof ServiceError) {
-		client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
+		const context = { err: error, command: label, status: error.status };
+		if (error.theirs) client.logger.warn(context, "[SERVICE] An outside service did not answer, so a command failed.");
+		else client.logger.error(context, "[SERVICE_ERROR] An outside service refused a request, or its answer changed.");
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
+		return null;
+	}
+
+	if (databaseDown(error)) {
+		reportDatabaseDown(client.logger, label, error);
+		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "databaseDown")));
+		return null;
+	}
+
+	if (reportStorageFull(client.logger, label, error)) {
+		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "storageFull")));
 		return null;
 	}
 
@@ -248,7 +280,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 
 	fields.push({
 		name: "Stack",
-		value: `\`\`\`\n${(error.stack ?? error.message).slice(0, 1_000)}\n\`\`\``,
+		value: `\`\`\`\n${scrubSecrets(error.stack ?? error.message).slice(0, 1_000)}\n\`\`\``,
 		inline: false,
 	});
 
@@ -257,7 +289,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 		author: logAuthor(user),
 		icon: "cross",
 		title: `${title}`,
-		description: `**${error.name}:** ${error.message.slice(0, 500)}`,
+		description: `**${error.name}:** ${scrubSecrets(error.message).slice(0, 500)}`,
 		fields,
 		thumbnail: user.avatarUrl,
 		footer: `Reference ${report.reference}`,

@@ -54,7 +54,7 @@ jest.mock("@database/repositories/dashboardSessionRepository", () => ({
 	updateTokens: jest.fn(() => Promise.resolve()),
 }));
 
-jest.mock("@lib/account", () => ({ eraseAccount: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/account", () => ({ eraseAccount: jest.fn(() => Promise.resolve("erased")) }));
 
 const OWNER = "100000000000000001";
 
@@ -220,7 +220,7 @@ describe("GET /auth/callback", () => {
 
 		const response = await instance.request("/auth/callback?code=abc&state=not-the-one", { headers: { cookie } });
 
-		expect(response.headers.get("location")).toBe("/sign-in?error=state");
+		expect(response.headers.get("location")).toBe("/sign-in?error=state&returnTo=%2Fguilds");
 		expect(exchanged).not.toHaveBeenCalled();
 	});
 
@@ -241,8 +241,38 @@ describe("GET /auth/callback", () => {
 		expect(response.headers.get("location")).toBe("/sign-in?denied=1");
 	});
 
+	it("sends somebody already signed in to their servers when an old sign-in comes back", async () => {
+		const instance = app(envFor(), { _id: "still-good", userId: OWNER });
+		const response = await instance.request("/auth/callback?code=abc&state=whatever");
+
+		expect(response.headers.get("location")).toBe("/guilds");
+	});
+
 	it("refuses a callback missing its code", async () => {
 		expect((await callback("?state=abc")).status).toBe(400);
+	});
+
+	/** Any site can send a browser to a failing callback, and doing so signed the person out of the dashboard. */
+	it("leaves the session this browser holds alone when a callback fails", async () => {
+		const cookie = "__Host-dash_session=kept; __Host-dash_csrf=kept";
+		const denied = await callback("?error=access_denied", cookie);
+		const forged = await callback("?code=abc&state=whatever", cookie);
+
+		for (const response of [denied, forged]) {
+			expect(response.headers.get("set-cookie")).toContain("__Host-dash_oauth=;");
+			expect(response.headers.get("set-cookie")).not.toContain("dash_session");
+			expect(response.headers.get("set-cookie")).not.toContain("dash_csrf");
+		}
+	});
+
+	it("ends the session this browser held when it signs in again", async () => {
+		const instance = app(envFor(), { _id: "the-old-one", userId: OWNER });
+		const { state, cookie } = await beginLogin(instance);
+
+		const response = await instance.request(`/auth/callback?code=abc&state=${state}`, { headers: { cookie } });
+
+		expect(response.headers.get("set-cookie")).toContain("__Host-dash_session=new-session-id");
+		expect(sessionDeleted).toHaveBeenCalledWith("the-old-one");
 	});
 });
 
@@ -311,9 +341,19 @@ describe("POST /auth/erase", () => {
 	it("erases their data, signs them out everywhere and clears the cookies", async () => {
 		const response = await erase("  SOMEONE ");
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ analyticsLeft: false });
 		expect(jest.mocked(eraseAccount)).toHaveBeenCalledWith(expect.anything(), "100000000000000002");
 		expect(allSessionsDeleted).toHaveBeenCalledWith("100000000000000002");
+		expect(response.headers.get("set-cookie")).toMatch(/Max-Age=0/);
+	});
+
+	/** They are signed out at once, so this answer is the only place left to tell them the analytics were out of reach. */
+	it("says when the usage analytics could not be reached, and still signs them out", async () => {
+		jest.mocked(eraseAccount).mockResolvedValueOnce("failed");
+		const response = await erase("someone");
+
+		expect(await response.json()).toEqual({ analyticsLeft: true });
 		expect(response.headers.get("set-cookie")).toMatch(/Max-Age=0/);
 	});
 });
@@ -422,6 +462,16 @@ describe("GET /auth/me", () => {
 
 		expect(response.status).toBe(200);
 		expect(((await response.json()) as { guilds: { id: string }[] }).guilds.map((g) => g.id)).toEqual([guild.id]);
+	});
+
+	/** Any failed refresh was read as Discord ending the sign-in, so an outage told people their session had expired. */
+	it("keeps somebody signed in when their token falls due while Discord is down", async () => {
+		const userId = "100000000000000014";
+		guildLists.set(userId, [guild], Date.now() - 60_000);
+		jest.mocked(refreshTokens).mockRejectedValueOnce(new UpstreamProblem(503, "Discord did not answer."));
+		const due = { ...signedIn(userId), tokenExpiresAt: new Date(Date.now() + 60_000) };
+
+		expect((await app(envFor(), due).request("/auth/me")).status).toBe(200);
 	});
 
 	it("still says Discord failed when there is no earlier list to fall back on", async () => {

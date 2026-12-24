@@ -2,8 +2,8 @@
 id: gathering
 title: Fishing, hunting and scouting
 topic: community
-keywords: gather, fish, fishing, hunt, hunting, scout, scouting, rod, rifle, carbon rod, bag, sell, catch, bait, loot, rarity
-questions: How do I fish? | How do I hunt? | How do I sell what I caught? | What does scouting do? | Why did my rod break?
+keywords: gather, fish, fishing, hunt, hunting, scout, scouting, rod, rifle, carbon rod, bag, sell, catch, bait, loot, rarity, luck, lucky, smoothie, golden mango, collection, catch log, record fish
+questions: How do I fish? | How do I hunt? | How do I sell what I caught? | What does scouting do? | Why did my rod break? | What does luck do? | How do I see my collection?
 commands: gather, shop, inventory
 related: earning-money, shop
 ---
@@ -25,7 +25,17 @@ Every catch is junk, common, uncommon, rare, epic or legendary, and rarer ones s
 - `/gather sell` sells everything at once.
 - The bag holds {fact:gather.bagStacks} kinds of catch. If it is full, a new catch sells on the spot.
 
+### Luck
+Luck makes uncommon and better catches likelier when you fish or hunt. It does nothing for work, the daily, robbing, bounties or the lottery, and it never counts for more than {fact:luck.cap}.
+- A **Mango Smoothie** from `/shop` costs {fact:luck.smoothiePrice} and adds {fact:luck.smoothie} luck to your next {fact:luck.smoothieUses} casts or hunts. Press **Use** in `/inventory`.
+- Finished sets in your collection add up to {fact:luck.collection} luck for good.
+
+### Your collection
+`/gather collection` shows which of the {fact:gather.catches} catches you have found, your record size of each and what is missing.
+
 ### Scouting
-`/gather scout` needs no tool, and you wait {fact:cooldown.scout} between trips. Pick one of three places: a safe one pays a little every time, a wild one pays more or nothing. Sometimes you find a Padlock, or {fact:gather.baitPerFind} bait. Bait keeps junk off your next casts.
+`/gather scout` needs no tool, and you wait {fact:cooldown.scout} between trips. Pick one of the places it offers: a safe one pays a little every time, a wild one pays more or nothing. Once in a very long while there is one more place on the list. Go and see. Sometimes you find a Padlock, or {fact:gather.baitPerFind} bait. Bait keeps junk off your next casts.
 
 > **Tip:** A server's managers can raise or lower what gathering pays with `/economy settings`.
+
+The odds of every catch, and how much luck changes them, are in the [economy guide](/docs/economy-gathering#fishing).

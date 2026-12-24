@@ -25,6 +25,25 @@ function capture(): unknown[] {
 }
 
 describe("the economy settings page", () => {
+	it("turns the limit on a new account's transfers off with 0, and refuses more than the most", async () => {
+		const sent = capture();
+		renderPage();
+
+		const limit = await screen.findByLabelText(/New accounts can send a day/);
+		await userEvent.clear(limit);
+		await userEvent.type(limit, "10000001");
+		await userEvent.tab();
+		expect(limit).toBeInvalid();
+		expect(sent).toHaveLength(0);
+
+		await userEvent.clear(limit);
+		await userEvent.type(limit, "0");
+		await userEvent.tab();
+		await waitFor(() => {
+			expect(sent).toEqual([{ newAccountSend: 0 }]);
+		});
+	});
+
 	/** Selling a role hands it out, so only roles the bot can give and that do not moderate are offered. */
 	it("offers only roles that may be sold, and puts one on sale at the price typed", async () => {
 		const sent: { roleId: string; body: unknown }[] = [];

@@ -1,21 +1,20 @@
 import { PermissionFlagsBits } from "discord.js";
-import { strings } from "@config/strings";
 import { defineCommand, inGuild, textChannelOption } from "@core/command";
-import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { type LotteryFrequency } from "@database/models/lottery.schema";
-import { adjustWallet, debitWallet, requireAccount } from "@database/repositories/economyRepository";
 import {
-	addEntry,
 	deleteLottery,
+	freezeLottery,
 	getLottery,
 	intervalFor,
 	saveLottery,
 } from "@database/repositories/lotteryRepository";
-import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
-import { capitalise, discordTime, formatMesos, formatNumber } from "@lib/format";
+import { reply, requirePostable, successEmbed } from "@lib/discord";
+import { buyTickets, lotteryCard, lotteryRefusal, NO_LOTTERY, readLottery } from "@lib/economy";
+import { discordTime } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
+import { LOTTERY_LIMITS } from "@testify/shared";
 
 const FREQUENCIES: LotteryFrequency[] = ["hourly", "daily", "weekly"];
 
@@ -26,6 +25,7 @@ export default recordsSettings(
 		description: "Runs and enters the server lottery.",
 		category: "economy",
 		guildOnly: true,
+		prefixDefault: "info",
 		subcommands: [
 			{
 				name: "info",
@@ -33,41 +33,9 @@ export default recordsSettings(
 				async run(interaction) {
 					const guild = inGuild(interaction);
 					const lottery = await getLottery(guild.id);
-					if (!lottery) throw new UserFacingError("No lottery is set up in this server.");
+					if (!lottery) throw new UserFacingError(NO_LOTTERY);
 
-					const tickets = lottery.entries.reduce((total, entry) => total + entry.tickets, 0);
-					const mine = lottery.entries.find((entry) => entry.userId === interaction.user.id)?.tickets ?? 0;
-
-					await reply(interaction, {
-						embeds: [
-							embed({
-								category: "economy",
-								title: "\u{1f39f}\ufe0f Server lottery",
-								fields: [
-									{
-										name: "Prize pool",
-										value: formatMesos(lottery.prizePool, { bold: true, icon: true }),
-										inline: true,
-									},
-									{ name: "Entry fee", value: formatMesos(lottery.entryFee), inline: true },
-									{ name: "Winners per draw", value: formatNumber(lottery.maxWinners), inline: true },
-									{ name: "Tickets sold", value: formatNumber(tickets), inline: true },
-									{ name: "Your tickets", value: formatNumber(mine), inline: true },
-									{ name: "Draws", value: capitalise(lottery.frequency), inline: true },
-									{ name: "Next draw", value: discordTime(lottery.nextDrawTime, "R"), inline: true },
-									{
-										name: "Status",
-										value: lottery.isFrozen
-											? `${icon("pause")} Frozen`
-											: lottery.isActive
-												? `${icon("on")} Running`
-												: `${icon("off")} Stopped`,
-										inline: true,
-									},
-								],
-							}),
-						],
-					});
+					await reply(interaction, lotteryCard(lottery, interaction.user.id));
 				},
 			},
 			{
@@ -77,35 +45,8 @@ export default recordsSettings(
 				options: [{ name: "tickets", description: "How many tickets to buy.", type: "integer", min: 1, max: 100 }],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					const lottery = await getLottery(guild.id);
-					if (!lottery) throw new UserFacingError("No lottery is set up in this server.");
-					if (!lottery.isActive) throw new UserFacingError("The lottery is not running right now.");
-					if (lottery.isFrozen) throw new UserFacingError("The lottery is frozen and not accepting entries.");
-
-					const tickets = interaction.options.getInteger("tickets") ?? 1;
-					const cost = lottery.entryFee * tickets;
-
-					const account = await requireAccount(guild.id, interaction.user.id);
-					const paid = await debitWallet(guild.id, interaction.user.id, cost);
-					if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
-
-					const updated = await addEntry(
-						guild.id,
-						{ userId: interaction.user.id, userTag: interaction.user.username, tickets },
-						cost,
-					);
-					if (!updated) {
-						await adjustWallet(guild.id, interaction.user.id, cost);
-						throw new UserFacingError("The lottery closed before your entry landed. You have been refunded.");
-					}
-
-					await reply(interaction, {
-						embeds: [
-							successEmbed(
-								`You bought **${formatNumber(tickets)}** ${tickets === 1 ? "ticket" : "tickets"} for ${formatMesos(cost, { bold: true })}. The prize pool is now ${formatMesos(updated.prizePool, { bold: true })}.`,
-							),
-						],
-					});
+					const bought = await buyTickets(guild.id, interaction.user, interaction.options.getInteger("tickets") ?? 1);
+					await reply(interaction, { embeds: [successEmbed(bought)] });
 				},
 			},
 			{
@@ -114,7 +55,14 @@ export default recordsSettings(
 				permissions: [PermissionFlagsBits.ManageGuild],
 				description: "Create or reconfigure the lottery.",
 				options: [
-					{ name: "entry-fee", description: "Cost of one ticket.", type: "integer", required: true, min: 1 },
+					{
+						name: "entry-fee",
+						description: "Cost of one ticket.",
+						type: "integer",
+						required: true,
+						min: LOTTERY_LIMITS.minEntryFee,
+						max: LOTTERY_LIMITS.maxEntryFee,
+					},
 					{ name: "channel", description: "Where draws are announced.", type: "channel", required: true },
 					{
 						name: "frequency",
@@ -122,8 +70,20 @@ export default recordsSettings(
 						type: "string",
 						choices: FREQUENCIES.map((frequency) => ({ name: frequency, value: frequency })),
 					},
-					{ name: "winners", description: "How many winners per draw.", type: "integer", min: 1, max: 10 },
-					{ name: "base-pool", description: "Prize money seeded into every round.", type: "integer", min: 0 },
+					{
+						name: "winners",
+						description: "How many winners per draw.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minWinners,
+						max: LOTTERY_LIMITS.maxWinners,
+					},
+					{
+						name: "base-pool",
+						description: "Prize money seeded into every round.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minBasePool,
+						max: LOTTERY_LIMITS.maxBasePool,
+					},
 				],
 				async run(interaction) {
 					const guild = inGuild(interaction);
@@ -136,6 +96,9 @@ export default recordsSettings(
 					const typed = interaction.options.getString("frequency");
 					const frequency = FREQUENCIES.find((one) => one === typed) ?? "weekly";
 					const basePrizePool = interaction.options.getInteger("base-pool") ?? 0;
+					const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true;
+					const refusal = lotteryRefusal(await readLottery(guild.id), { basePrizePool, frequency }, isAdmin);
+					if (refusal !== null) throw new UserFacingError(refusal);
 
 					await saveLottery(guild.id, {
 						isActive: true,
@@ -144,7 +107,6 @@ export default recordsSettings(
 						maxWinners: interaction.options.getInteger("winners") ?? 1,
 						frequency,
 						basePrizePool,
-						prizePool: basePrizePool,
 						nextDrawTime: new Date(Date.now() + intervalFor(frequency)),
 						announcementChannelId: channel.id,
 						lastModifiedBy: interaction.user.id,
@@ -167,11 +129,8 @@ export default recordsSettings(
 				options: [{ name: "frozen", description: "Whether the lottery is frozen.", type: "boolean", required: true }],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					const lottery = await getLottery(guild.id);
-					if (!lottery) throw new UserFacingError("No lottery is set up in this server.");
-
 					const frozen = interaction.options.getBoolean("frozen", true);
-					await saveLottery(guild.id, { isFrozen: frozen, lastModifiedBy: interaction.user.id });
+					if (!(await freezeLottery(guild.id, frozen, interaction.user.id))) throw new UserFacingError(NO_LOTTERY);
 
 					await reply(interaction, {
 						embeds: [successEmbed(frozen ? "The lottery is frozen." : "The lottery is running again.")],
@@ -186,7 +145,7 @@ export default recordsSettings(
 				async run(interaction) {
 					const guild = inGuild(interaction);
 					const removed = await deleteLottery(guild.id);
-					if (!removed) throw new UserFacingError("No lottery is set up in this server.");
+					if (!removed) throw new UserFacingError(NO_LOTTERY);
 
 					await reply(interaction, { embeds: [successEmbed("The lottery has been deleted.")] });
 				},

@@ -1,26 +1,39 @@
 import { LEVELLING } from "@config/constants";
 import { LevelConfig, type LevelSettings, UserLevel, type UserLevelRecord } from "@database/models/levelling.schema";
+import { ReadCache } from "@database/readCache.util";
+
+/** Read on every message, so the answer is cached and replaced on every write. */
+const settingsCache = new ReadCache<LevelSettings | null>();
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
 
 export async function getLevelSettings(guildId: string): Promise<LevelSettings | null> {
-	return LevelConfig.findOne({ guildId }).lean<LevelSettings>().exec();
+	return settingsCache.read(guildId, async () => LevelConfig.findOne({ guildId }).lean<LevelSettings>().exec());
 }
 
 export async function saveLevelSettings(
 	guildId: string,
 	settings: Partial<Omit<LevelSettings, "guildId" | "createdAt" | "updatedAt">>,
 ): Promise<LevelSettings> {
-	return LevelConfig.findOneAndUpdate(
-		{ guildId },
-		{ $set: settings, $setOnInsert: { guildId } },
-		{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
-	).exec() as Promise<LevelSettings>;
+	try {
+		return (await LevelConfig.findOneAndUpdate(
+			{ guildId },
+			{ $set: settings, $setOnInsert: { guildId } },
+			{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
+		).exec()) as LevelSettings;
+	} finally {
+		settingsCache.forget(guildId);
+	}
 }
 
 export async function deleteLevelSettings(guildId: string): Promise<boolean> {
 	const result = await LevelConfig.deleteOne({ guildId }).exec();
+	settingsCache.forget(guildId);
 	return result.deletedCount > 0;
+}
+
+export function clearLevelSettingsCache(): void {
+	settingsCache.clear();
 }
 
 export async function getUserLevel(guildId: string, userId: string): Promise<UserLevelRecord | null> {
@@ -99,8 +112,12 @@ export async function awardVoiceXp(guildId: string, userId: string, amount: numb
 	return { record, levelledUp: level > previousLevel, previousLevel };
 }
 
+/** The curve inverted, then nudged past any rounding, since `/give xp` can add a great deal at a time. */
 export function levelFromXp(xp: number): number {
-	let level = 0;
+	if (!Number.isFinite(xp) || xp < LEVELLING.xpForLevel(1)) return 0;
+
+	let level = Math.floor(Math.sqrt(xp / LEVELLING.xpForLevel(1)));
+	while (level > 0 && LEVELLING.xpForLevel(level) > xp) level -= 1;
 	while (LEVELLING.xpForLevel(level + 1) <= xp) level += 1;
 	return level;
 }

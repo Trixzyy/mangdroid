@@ -1,4 +1,8 @@
 import { AntiLink, type AntiLinkSettings } from "@database/models/antiLink.schema";
+import { ReadCache } from "@database/readCache.util";
+
+/** Asked on every message, and still answered from memory while the database is away. */
+const cache = new ReadCache<AntiLinkSettings | null>();
 
 const UPSERT = {
 	upsert: true as const,
@@ -8,21 +12,26 @@ const UPSERT = {
 };
 
 export async function getAntiLink(guildId: string): Promise<AntiLinkSettings | null> {
-	return AntiLink.findOne({ guildId }).lean<AntiLinkSettings>().exec();
+	return cache.read(guildId, () => AntiLink.findOne({ guildId }).lean<AntiLinkSettings>().exec());
 }
 
 export async function setAntiLink(guildId: string, bypassPermission: string): Promise<AntiLinkSettings> {
-	return AntiLink.findOneAndUpdate(
+	const saved = (await AntiLink.findOneAndUpdate(
 		{ guildId },
 		{ $set: { bypassPermission } },
 		UPSERT,
-	).exec() as Promise<AntiLinkSettings>;
+	).exec()) as AntiLinkSettings;
+	cache.set(guildId, saved);
+	return saved;
 }
 
 export async function disableAntiLink(guildId: string): Promise<boolean> {
-	return (await AntiLink.deleteOne({ guildId }).exec()).deletedCount > 0;
+	const { deletedCount } = await AntiLink.deleteOne({ guildId }).exec();
+	cache.forget(guildId);
+	return deletedCount > 0;
 }
 
 export async function purgeAntiLink(guildId: string): Promise<void> {
 	await AntiLink.deleteMany({ guildId }).exec();
+	cache.forget(guildId);
 }

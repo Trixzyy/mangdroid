@@ -290,6 +290,7 @@ export const runtimeInfo: RuntimeInfo = {
 	cachedUsers: 4200,
 	cachedChannels: 120,
 	cardFonts: { emoji: "system", cjk: "bundled" },
+	backups: null,
 	dashboardAddress: { configured: "https://dash.example.com", problems: [], elsewhere: [] },
 };
 

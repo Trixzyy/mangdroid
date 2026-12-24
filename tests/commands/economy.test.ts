@@ -1,10 +1,13 @@
 import beg from "@commands/economy/beg.command";
+import heist from "@commands/economy/heist.command";
 import lottery from "@commands/economy/lottery.command";
 import pet from "@commands/economy/pet.command";
 import rob from "@commands/economy/rob.command";
 import work from "@commands/economy/work.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { Lottery } from "@database/models/lottery.schema";
+import { beginHeist } from "@lib/economy/heistActions.util";
 import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
@@ -12,8 +15,18 @@ jest.mock("@database/repositories/tuningRepository", () => ({
 }));
 jest.mock("@database/repositories/lotteryRepository", () => ({
 	...jest.requireActual<object>("@database/repositories/lotteryRepository"),
-	getLottery: jest.fn(() => Promise.resolve({ isActive: true, isFrozen: false, entryFee: 100, entries: [] })),
+	getLottery: jest.fn(() =>
+		Promise.resolve({ isActive: true, isFrozen: false, entryFee: 100, entries: [], nextDrawTime: new Date() }),
+	),
 	addEntry: jest.fn(() => Promise.resolve(null)),
+}));
+jest.mock("@lib/economy/heistActions.util", () => ({
+	...jest.requireActual<object>("@lib/economy/heistActions.util"),
+	beginHeist: jest.fn(),
+}));
+jest.mock("@database/repositories/heistRepository", () => ({
+	refundHeist: jest.fn(() => Promise.resolve([])),
+	setHeistMessage: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
 	getOrCreateAccount: jest.fn(() =>
@@ -26,7 +39,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 			lastRobbed: null,
 		}),
 	),
-	requireAccount: jest.fn(() =>
+	lookAtAccount: jest.fn(() =>
 		Promise.resolve({
 			wallet: 1_000,
 			pet: { petId: "hamster", name: "Hammy", emoji: "🐹", happiness: 50, hunger: 50, lastFed: null, lastWalked: null },
@@ -96,4 +109,47 @@ it("gives the lottery fee back when the lottery closes before the entry lands", 
 
 	expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
 	expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
+});
+
+/** Setting a running lottery up again put its pot back to the base, so every fee its entrants had paid vanished. */
+it("leaves a running lottery's pot alone when it is set up again, and starts a new one at its base", async () => {
+	const update = jest
+		.spyOn(Lottery, "findOneAndUpdate")
+		.mockReturnValue({ exec: () => Promise.resolve(null) } as unknown as ReturnType<typeof Lottery.findOneAndUpdate>);
+	const channel = {
+		id: "400000000000000004",
+		isTextBased: () => true,
+		isSendable: () => true,
+		isThread: () => false,
+		guild: { members: { me: {} } },
+		permissionsFor: () => ({ missing: () => [] }),
+		toString: () => "<#400000000000000004>",
+	};
+	const interaction = createMockInteraction({
+		subcommand: "setup",
+		options: { channel: channel as never, "entry-fee": 10, "base-pool": 500 },
+		overrides: { guild: { channels: { cache: new Map([[channel.id, channel]]) } } as never },
+	});
+
+	await lottery.subcommands?.find((sub) => sub.name === "setup")?.run?.(interaction, createMockClient());
+
+	const changes = update.mock.calls[0]?.[1] as { $set: object; $setOnInsert: object } | undefined;
+	expect(changes?.$set).not.toHaveProperty("prizePool");
+	expect(changes?.$setOnInsert).toEqual(expect.objectContaining({ prizePool: 500 }));
+	update.mockRestore();
+});
+
+/** Its stake stayed held, and the server's one place taken, by a heist nobody could see or join. */
+it("gives the stake back when a new heist's message could not be posted", async () => {
+	jest.mocked(beginHeist).mockResolvedValue({
+		guildId: "400000000000000004",
+		crew: [{ userId: "100000000000000001", joinedAt: new Date() }],
+		stake: 500,
+		startsAt: new Date(),
+	} as never);
+	const interaction = createMockInteraction({ options: {} });
+	jest.mocked(interaction.reply).mockRejectedValue(new Error("Unknown interaction"));
+
+	await expect(heist.run?.(interaction, createMockClient())).rejects.toThrow("Unknown interaction");
+	expect(jest.requireMock("@database/repositories/heistRepository").refundHeist).toHaveBeenCalledTimes(1);
 });

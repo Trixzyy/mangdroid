@@ -159,7 +159,11 @@ export function ControlTab(): React.JSX.Element {
 						/>
 						<Button
 							variant="secondary"
-							disabled={draft.trim() === currentName || draft.trim().length < BOT_IDENTITY_LIMITS.minUsername}
+							disabled={
+								identity.isPending ||
+								draft.trim() === currentName ||
+								draft.trim().length < BOT_IDENTITY_LIMITS.minUsername
+							}
 							onClick={() => {
 								identity.mutate({ username: sanitiseInput(draft) });
 							}}

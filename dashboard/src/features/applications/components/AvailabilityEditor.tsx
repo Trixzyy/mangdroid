@@ -1,97 +1,116 @@
-import { APPLICATION_LIMITS, type TimePeriod, WEEKDAYS, type WeeklyAvailability } from "@testify/shared";
-import { Plus, Trash2 } from "lucide-react";
+import { EMPTY_WEEK, WEEKDAYS, type Weekday, type WeeklyAvailability } from "@testify/shared";
+import { Clock, Copy, Eraser, Grid3x3 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FIELD } from "@/components/form";
 import { Button } from "@/components/primitives";
-import {
-	changedPeriod,
-	nextPeriod,
-	WEEKDAY_LABEL,
-	withoutPeriod,
-	withPeriod,
-} from "@/features/applications/applications.utils";
-import { cn } from "@/lib/cn";
+import { WEEKDAY_LABEL } from "@/features/applications/applications.utils";
+import { copiedToEveryDay, hoursText, onlyBlocks, withBlocks } from "@/features/applications/availability.utils";
+import { AvailabilityGrid } from "@/features/applications/components/AvailabilityGrid";
+import { ExactTimes } from "@/features/applications/components/ExactTimes";
+import { ZoneLine } from "@/features/applications/components/ZoneLine";
 
-/** A week of times an applicant is usually around, written in their own zone. */
+const WORKDAYS = WEEKDAYS.slice(0, 5);
+const WEEKEND = WEEKDAYS.slice(5);
+
+/** A week somebody is usually around: tapped in parts of the day, or set to the minute by whoever asks to. */
 export function AvailabilityEditor({
 	id,
+	label,
 	week,
 	onChange,
+	zone,
+	onZone,
+	empty,
 }: {
 	id: string;
+	label: string;
 	week: WeeklyAvailability;
 	onChange: (week: WeeklyAvailability) => void;
+	zone: string;
+	onZone: (zone: string) => void;
+	/** Said while nothing is marked; the applicant's own words when left out. */
+	empty?: string;
 }): React.JSX.Element {
 	const { t } = useTranslation();
+	const [exact, setExact] = useState(() => !onlyBlocks(week));
+	const [touched, setTouched] = useState<Weekday | null>(null);
+	const hours = hoursText(week, t);
+	const copyable =
+		touched !== null && week[touched].length > 0 ? touched : (WEEKDAYS.find((day) => week[day].length > 0) ?? null);
 
 	return (
-		<ul className="flex flex-col gap-3">
-			{WEEKDAYS.map((day) => {
-				const periods = week[day];
-				const dayName = t(WEEKDAY_LABEL[day]);
-				const setPeriod = (index: number, period: TimePeriod): void => {
-					onChange(changedPeriod(week, day, index, period));
-				};
-				return (
-					<li key={day} className="flex flex-col gap-2 sm:flex-row sm:items-start">
-						<span className="w-28 shrink-0 pt-2 text-sm font-medium">{dayName}</span>
-						<div className="flex min-w-0 grow flex-col gap-2">
-							{periods.length === 0 && (
-								<span className="text-muted-foreground pt-2 text-sm">{t("applications.dayFree")}</span>
-							)}
-							{periods.map((period, index) => (
-								<div key={`${day}-${String(index)}`} className="flex flex-wrap items-center gap-2">
-									<label htmlFor={`${id}-${day}-${String(index)}-start`} className="sr-only">
-										{t("applications.periodStart", { day: dayName, number: index + 1 })}
-									</label>
-									<input
-										id={`${id}-${day}-${String(index)}-start`}
-										type="time"
-										value={period.start}
-										onChange={(event) => {
-											setPeriod(index, { ...period, start: event.target.value });
-										}}
-										className={cn(FIELD, "w-32 tabular-nums")}
-									/>
-									<span aria-hidden="true">–</span>
-									<label htmlFor={`${id}-${day}-${String(index)}-end`} className="sr-only">
-										{t("applications.periodEnd", { day: dayName, number: index + 1 })}
-									</label>
-									<input
-										id={`${id}-${day}-${String(index)}-end`}
-										type="time"
-										value={period.end}
-										onChange={(event) => {
-											setPeriod(index, { ...period, end: event.target.value });
-										}}
-										className={cn(FIELD, "w-32 tabular-nums")}
-									/>
-									<Button
-										variant="ghost"
-										aria-label={t("applications.removePeriod", { day: dayName, number: index + 1 })}
-										onClick={() => {
-											onChange(withoutPeriod(week, day, index));
-										}}
-									>
-										<Trash2 size={15} aria-hidden="true" />
-									</Button>
-								</div>
-							))}
-						</div>
+		<div className="flex flex-col gap-3">
+			<ZoneLine zone={zone} onChange={onZone} />
+
+			<div className="flex flex-wrap gap-2">
+				<Button
+					variant="secondary"
+					onClick={() => {
+						onChange(withBlocks(week, WORKDAYS, ["evening"]));
+					}}
+				>
+					{t("applications.quickEvenings")}
+				</Button>
+				<Button
+					variant="secondary"
+					onClick={() => {
+						onChange(withBlocks(week, WEEKEND, ["morning", "afternoon", "evening"]));
+					}}
+				>
+					{t("applications.quickWeekends")}
+				</Button>
+				{copyable !== null && (
+					<>
 						<Button
-							variant="ghost"
-							className="self-start"
-							disabled={periods.length >= APPLICATION_LIMITS.periodsPerDay}
+							variant="secondary"
 							onClick={() => {
-								onChange(withPeriod(week, day, nextPeriod(periods)));
+								onChange(copiedToEveryDay(week, copyable));
 							}}
 						>
-							<Plus size={15} aria-hidden="true" />
-							{t("applications.addPeriod", { day: dayName })}
+							<Copy size={15} aria-hidden="true" />
+							{t("applications.quickCopy", { day: t(WEEKDAY_LABEL[copyable]) })}
 						</Button>
-					</li>
-				);
-			})}
-		</ul>
+						<Button
+							variant="ghost"
+							onClick={() => {
+								onChange(EMPTY_WEEK);
+							}}
+						>
+							<Eraser size={15} aria-hidden="true" />
+							{t("applications.quickClear")}
+						</Button>
+					</>
+				)}
+			</div>
+
+			{exact ? (
+				<ExactTimes id={id} week={week} onChange={onChange} />
+			) : (
+				<AvailabilityGrid
+					label={label}
+					week={week}
+					onChange={(next, day) => {
+						setTouched(day);
+						onChange(next);
+					}}
+				/>
+			)}
+
+			<p className="text-sm font-medium" aria-live="polite">
+				{hours ?? empty ?? t("applications.hoursNone")}
+			</p>
+
+			<div>
+				<Button
+					variant="ghost"
+					onClick={() => {
+						setExact(!exact);
+					}}
+				>
+					{exact ? <Grid3x3 size={15} aria-hidden="true" /> : <Clock size={15} aria-hidden="true" />}
+					{exact ? t("applications.useGrid") : t("applications.useExact")}
+				</Button>
+			</div>
+		</div>
 	);
 }

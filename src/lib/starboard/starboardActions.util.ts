@@ -4,6 +4,7 @@ import {
 	type Message,
 	type MessageReaction,
 	type PartialMessageReaction,
+	PermissionFlagsBits,
 	ReactionType,
 	RESTJSONErrorCodes,
 } from "discord.js";
@@ -25,10 +26,13 @@ import {
 	type StoredStarPost,
 } from "@database/repositories/starboardRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
-import { canPostIn } from "@lib/discord/channels.util";
+import { ageRestricted, canPostIn } from "@lib/discord/channels.util";
+import { shownIn } from "@lib/discord/forwards.util";
 import { VOTER_PAGE } from "@lib/starboard/starboard.constants";
 import { starboardPost, starLine, starsFrom, type StarredMessage } from "@lib/starboard/starboardPanel.util";
 import { STARBOARD_EMOJI, STARBOARD_LIMITS, type StarboardPatch, type StarboardSettings } from "@testify/shared";
+
+export const BOARD_NEEDS = [PermissionFlagsBits.EmbedLinks] as const;
 
 export async function readStarboardSettings(guild: Guild): Promise<StarboardSettings> {
 	const [stored, posts] = await Promise.all([getStarboardSettings(guild.id), countStarPosts(guild.id)]);
@@ -39,7 +43,7 @@ export async function readStarboardSettings(guild: Guild): Promise<StarboardSett
 		channelId,
 		threshold: stored?.threshold ?? STARBOARD_LIMITS.defaultThreshold,
 		selfStar: stored?.selfStar ?? false,
-		canSend: channelId !== null && canPostIn(guild, channelId),
+		canSend: channelId !== null && canPostIn(guild, channelId, BOARD_NEEDS),
 		posts,
 	};
 }
@@ -56,8 +60,8 @@ export async function applyStarboardSettings(
 	if (patch.enabled === true && channelId === null) {
 		throw new UserFacingError("Pick a channel for the starboard before turning it on.");
 	}
-	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId)) {
-		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
+	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId, BOARD_NEEDS)) {
+		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages and embed links in.");
 	}
 
 	await saveStarboardSettings(
@@ -85,10 +89,11 @@ export function parseThreshold(input: string): number {
 }
 
 function starred(message: Message<true>): StarredMessage {
+	const { content, attachments, embeds } = shownIn(message);
 	const image =
-		message.attachments.find((attachment) => attachment.contentType?.startsWith("image/") === true)?.url ??
-		message.embeds.find((entry) => entry.image !== null || entry.thumbnail !== null)?.image?.url ??
-		message.embeds.find((entry) => entry.thumbnail !== null)?.thumbnail?.url ??
+		attachments.find((attachment) => attachment.contentType?.startsWith("image/") === true)?.url ??
+		embeds.find((entry) => entry.image !== null || entry.thumbnail !== null)?.image?.url ??
+		embeds.find((entry) => entry.thumbnail !== null)?.thumbnail?.url ??
 		null;
 
 	return {
@@ -98,7 +103,7 @@ function starred(message: Message<true>): StarredMessage {
 		messageId: message.id,
 		authorName: message.member?.displayName ?? message.author.username,
 		authorAvatar: message.author.displayAvatarURL({ size: 128 }),
-		content: message.content,
+		content,
 		imageUrl: image,
 	};
 }
@@ -134,7 +139,7 @@ function lacksAccess(error: unknown): boolean {
 const STALE_CLAIM_MS = MINUTE_MS;
 
 /** Moves the count on a repost; one a moderator has deleted is remembered, so it is never posted again. */
-async function updateRepost(guild: Guild, post: StoredStarPost, stars: number): Promise<void> {
+async function updateRepost(client: TestifyClient, guild: Guild, post: StoredStarPost, stars: number): Promise<void> {
 	const updated = await recordStars(guild.id, post.messageId, stars);
 	const boardChannelId = updated?.boardChannelId ?? null;
 	const boardMessageId = updated?.boardMessageId ?? null;
@@ -148,7 +153,13 @@ async function updateRepost(guild: Guild, post: StoredStarPost, stars: number): 
 		.catch(async (error: unknown) => {
 			if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage) {
 				await markStarPostRemoved(guild.id, post.messageId);
+				return;
 			}
+			if (!lacksAccess(error)) throw error;
+			client.logger.warn(
+				{ guildId: guild.id, boardId: board.id, messageId: post.messageId },
+				"[STARBOARD] I cannot update a repost's stars. Give me View Channel and Send Messages in the board's channel.",
+			);
 		});
 }
 
@@ -189,9 +200,7 @@ export async function handleStarChange(
 
 	// Nothing from an age-restricted channel reaches a board that is not one.
 	const board = await guild.channels.fetch(settings.channelId).catch(() => null);
-	const sourceNsfw = "nsfw" in message.channel && message.channel.nsfw;
-	const boardNsfw = board !== null && "nsfw" in board && board.nsfw;
-	if (sourceNsfw && !boardNsfw)
+	if (ageRestricted(message.channel) && !ageRestricted(board))
 		return trace("A star in an age-restricted channel does not reach a board that is not one.");
 
 	let existing = await findStarPost(guild.id, message.id);
@@ -210,7 +219,7 @@ export async function handleStarChange(
 	const { stars, ownStar } = await countStars(reaction, message.author.id, settings.selfStar);
 
 	if (existing !== null) {
-		await updateRepost(guild, existing, stars);
+		await updateRepost(client, guild, existing, stars);
 		return;
 	}
 	if (stars < settings.threshold) {
@@ -229,7 +238,7 @@ export async function handleStarChange(
 		stars,
 	});
 	if (!created) {
-		await updateRepost(guild, post, stars);
+		await updateRepost(client, guild, post, stars);
 		return;
 	}
 
@@ -288,8 +297,7 @@ export async function addToStarboard(message: Message<true>): Promise<{ channelI
 	if (board?.isSendable() !== true) {
 		throw new UserFacingError("The board's channel is gone. Pick another with `/starboard`.");
 	}
-	const sourceNsfw = "nsfw" in message.channel && message.channel.nsfw;
-	if (sourceNsfw && !("nsfw" in board && board.nsfw)) {
+	if (ageRestricted(message.channel) && !ageRestricted(board)) {
 		throw new UserFacingError("A message from an age-restricted channel cannot go on a board that is not one.");
 	}
 

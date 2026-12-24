@@ -1,13 +1,11 @@
-import { DAY_MS, ECONOMY, HOUR_MS } from "@config/constants";
+import { DAY_MS, HOUR_MS } from "@config/constants";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { petEffects } from "@lib/economy/petEffects.util";
 import { petLook, petMeters, petStatus } from "@lib/economy/pets.util";
-import { earnsPassively } from "@lib/economy/rewards.util";
 import { findBusiness, findHouse } from "@lib/economy/shop.util";
-import { discordTime, formatMesos } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
-/** What an account earns each hour and from what, shared by the hourly payout and `/economy-info account`. */
+/** What an account earns each hour and from what, shared by the hourly payout and `/economy stats`. */
 
 export interface IncomeSource {
 	kind: "house" | "business" | "pet";
@@ -82,37 +80,4 @@ export function payoutHour(now: number = Date.now()): number {
 export function nextPayoutAt(paidHour: number | undefined, now: number = Date.now()): Date | null {
 	const hour = payoutHour(now);
 	return paidHour !== undefined && paidHour >= hour ? new Date((hour + 1) * HOUR_MS) : null;
-}
-
-/** Per hour, per day, by source, and when it next lands in the bank, which needs an economy command in the last day. */
-export function incomeText(
-	account: Earning & { incomeHour?: number; lastActive?: Date | null },
-	now: number = Date.now(),
-	passiveRate = 100,
-	petStrength = 100,
-): string {
-	const income = incomeOf(account, now, passiveRate, petStrength);
-	if (income.sources.length === 0) {
-		return "None yet. A house, a business or a pet from the shop pays into the bank every hour.";
-	}
-
-	const lines = income.sources.map((source) =>
-		source.pausedBecause === undefined
-			? `${source.emoji} ${source.name} · ${formatMesos(source.perHour, { bold: true })}/hour`
-			: `${source.emoji} ${source.name} · no allowance while ${source.pausedBecause}. Feed and walk it to start again.`,
-	);
-	lines.push(
-		`${formatMesos(income.perHour, { bold: true })} an hour · ${formatMesos(income.perDay, { bold: true })} a day, into the bank`,
-	);
-	if (!earnsPassively(account.lastActive, now)) {
-		lines.push("Paused: income lands for a day after your last economy command, so it starts again as you play.");
-		return lines.join("\n");
-	}
-	const next = nextPayoutAt(account.incomeHour, now);
-	const until = (account.lastActive?.getTime() ?? now) + ECONOMY.passiveWindowMs;
-	lines.push(
-		next === null ? "Next payout: due now" : `Next payout: ${discordTime(next, "R")}`,
-		`Keeps paying until ${discordTime(until, "R")} unless you play again before then.`,
-	);
-	return lines.join("\n");
 }

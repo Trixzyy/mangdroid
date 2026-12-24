@@ -1,13 +1,18 @@
 import { ButtonStyle } from "discord.js";
-import { QUESTS } from "@config/constants";
+import { GOAL, QUESTS } from "@config/constants";
 import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
+import { iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { findCosmetic, GOAL_TITLE } from "@lib/economy/cosmetics.util";
 import { QUEST_TABS, QUESTS_PANEL_ID } from "@lib/economy/economy.constants";
+import { claimable, type GoalWeek, weekEndsAt } from "@lib/economy/goal.util";
+import { type GoalStatus } from "@lib/economy/goalActions.util";
+import { smallLink } from "@lib/economy/guide.util";
 import {
 	ACHIEVEMENTS,
 	netWorthOf,
@@ -19,7 +24,7 @@ import {
 	questStates,
 	statOf,
 } from "@lib/economy/quests.util";
-import { discordTime, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
+import { discordTime, formatMesos, formatNumber, mesosText, progressBar } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 export type QuestTab = (typeof QUEST_TABS)[number];
@@ -51,10 +56,17 @@ export interface QuestView {
 	note?: string;
 	/** The prestige tab asks again before anything is given up. */
 	confirming?: boolean;
+	/** The server's weekly goal, read for its tab alone. */
+	goal?: GoalStatus;
 }
 
-const TAB_LABELS: Record<QuestTab, string> = { today: "Today", badges: "Achievements", prestige: "Prestige" };
-const TAB_ICON: Record<QuestTab, IconName> = { today: "clipboard", badges: "trophy", prestige: "star" };
+const TAB_LABELS: Record<QuestTab, string> = {
+	today: "Today",
+	goal: "Server goal",
+	badges: "Achievements",
+	prestige: "Prestige",
+};
+const TAB_ICON: Record<QuestTab, IconName> = { today: "clipboard", goal: "flag", badges: "trophy", prestige: "star" };
 
 function tabRow(current: QuestTab, ownerId: string): ContainerPart {
 	return row(
@@ -93,8 +105,54 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 		view.account.quests?.bonus === true
 			? `${icon("check")} The bonus of ${bonus} is paid.`
 			: `Claim all of them for a bonus of **${bonus}**.`;
-	parts.push(text(`${bonusLine}\n-# New quests ${discordTime(nextQuestDay(view.now), "R")}`));
+	parts.push(text(`${bonusLine}\n-# New quests ${discordTime(nextQuestDay(view.now), "R")}${smallLink("quests")}`));
 	return parts;
+}
+
+/** Trips of a week as a claim: its reward and the button for it. */
+function claimPart(goal: GoalWeek, label: string, reward: string, ownerId: string): ContainerPart {
+	return sectionWithButton(
+		`${icon(goal.paid ? "check" : "gift")} **${label}**\n${reward}`,
+		button({
+			id: customId(QUESTS_PANEL_ID, "share", goal.week, ownerId),
+			label: goal.paid ? "Claimed" : "Claim",
+			style: ButtonStyle.Success,
+			disabled: !claimable(goal),
+		}),
+	);
+}
+
+const GOAL_BAR = 14;
+
+function goalParts({ goal, questRate }: QuestView, ownerId: string): ContainerPart[] {
+	if (goal === undefined) return [];
+	const { current, last } = goal;
+	const reached = current.trips >= current.target;
+	const reward = `${formatMesos(atRate(GOAL.reward, questRate))} and the title **${findCosmetic(GOAL_TITLE)?.name ?? ""}**`;
+	const head = [
+		`## ${icon("flag")} This week's server goal`,
+		`**${formatNumber(current.trips)} of ${formatNumber(current.target)} trips**${reached ? ", so it is reached!" : ""}`,
+		progressBar(current.trips, current.target, GOAL_BAR),
+		"",
+		iconFact(
+			"target",
+			"Your trips",
+			current.mine >= GOAL.minTrips
+				? `${formatNumber(current.mine)}, enough for a share`
+				: `${formatNumber(current.mine)} of the ${String(GOAL.minTrips)} you need`,
+		),
+		iconFact("clock", "Ends", discordTime(weekEndsAt(current.week), "R")),
+	].join("\n");
+	return [
+		text(head),
+		divider(),
+		claimPart(current, "Your share", reward, ownerId),
+		...(last !== null && claimable(last) ? [claimPart(last, "Last week's share", reward, ownerId)] : []),
+		text(
+			"-# Everybody's fishing, hunting and scouting counts, one for each trip. A share can be claimed until the end of the week after." +
+				smallLink("quests"),
+		),
+	];
 }
 
 function badgeParts(view: QuestView): ContainerPart[] {
@@ -130,7 +188,8 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 		`${heading}\n${now}\n\n` +
 		`**Next:** ${String(next)}% for a net worth of ${formatMesos(cost, { bold: true })}. You have ${formatMesos(worth, { bold: true })}.\n` +
 		"**You give up** your wallet, your bank and your house and businesses.\n" +
-		"**You keep** your pet, your items and tools, your bag, your job level and your achievements.";
+		"**You keep** your pet, your items and tools, your bag, your job level and your achievements." +
+		smallLink("prestige");
 
 	if (view.confirming === true) {
 		return [
@@ -166,9 +225,11 @@ export function questScreen(view: QuestView, ownerId: string): ContainerMessage 
 	const body =
 		view.tab === "today"
 			? todayParts(view, ownerId)
-			: view.tab === "badges"
-				? badgeParts(view)
-				: prestigeParts(view, ownerId);
+			: view.tab === "goal"
+				? goalParts(view, ownerId)
+				: view.tab === "badges"
+					? badgeParts(view)
+					: prestigeParts(view, ownerId);
 	const parts: ContainerPart[] = [
 		...(view.note !== undefined ? [text(view.note), divider()] : []),
 		...body,

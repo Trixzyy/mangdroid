@@ -18,17 +18,24 @@ import {
 	requestInterview,
 	saveAssessment,
 	setRoleOutcome,
+	waitingOrder,
 	type StoredApplication,
 } from "@database/repositories/applicationRepository";
 import { getUserLevel } from "@database/repositories/levelRepository";
 import { type Reviewer, reviewerOf } from "@lib/applications/applicationAccess.util";
 import { applicantMessage, reviewNotice } from "@lib/applications/applicationPosts.util";
-import { applyUrl, normaliseApplications, reviewUrl } from "@lib/applications/applicationSettings.util";
+import {
+	applyUrl,
+	normaliseApplications,
+	reviewUrl,
+	takesApplications,
+} from "@lib/applications/applicationSettings.util";
 import {
 	type ApplicationConfig,
 	type ApplicationDetail,
 	type ApplicationSummary,
 	type DecisionBody,
+	type GuildInbox,
 	isOverride,
 	type Rating,
 	RATINGS,
@@ -174,7 +181,7 @@ export async function readReviewableServers(
 			id: guild.id,
 			name: guild.name,
 			iconUrl: guild.iconURL({ size: 64 }),
-			waiting: await countWaiting(guild.id),
+			waiting: await countWaiting(guild.id, userId),
 		});
 	}
 	return servers;
@@ -218,8 +225,10 @@ export async function readReviewInbox(
 	const stats: ReviewStats = {
 		received: Object.values(by).reduce((sum, count) => sum + count, 0),
 		waiting,
-		awaitingVotes: waiting - stored.voted,
-		awaitingDecision: stored.voted,
+		needYou: reviewer.access.can.vote
+			? stored.waiting.filter(({ votes }) => votes.every((vote) => vote.reviewerId !== userId)).length
+			: 0,
+		ready: stored.waiting.filter(({ votes }) => tallyVotes(votes, config.voting).quorum).length,
 		accepted: by.accepted ?? 0,
 		rejected: by.rejected ?? 0,
 		averageHours: stored.decided.count === 0 ? null : stored.decided.hours / stored.decided.count,
@@ -252,6 +261,43 @@ const ratingsOf = (ratings: Record<string, string>): Record<string, Rating> =>
 		),
 	);
 
+/** Read by when it was sent rather than by place, so one just decided still leads on to those left waiting. */
+export function besideOf(
+	waiting: readonly { id: string; submittedAt: Date }[],
+	{ id, submittedAt }: Pick<StoredApplication, "id" | "submittedAt">,
+): { previous: string | null; next: string | null } {
+	const at = submittedAt?.getTime() ?? 0;
+	const others = waiting.filter((application) => application.id !== id);
+	return {
+		previous: others.findLast((application) => application.submittedAt.getTime() > at)?.id ?? null,
+		next: others.find((application) => application.submittedAt.getTime() <= at)?.id ?? null,
+	};
+}
+
+/** What waits on this reader in one server, for its inbox; nothing for somebody who may not read applications there. */
+export async function waitingFor(
+	client: TestifyClient,
+	guild: Guild,
+	userId: string,
+	limit: number,
+): Promise<GuildInbox["applications"]> {
+	const none = { total: 0, items: [] };
+	if (!takesApplications(client)) return none;
+	const reviewer = await reviewerOf(client, guild, userId, await configOf(guild.id));
+	if (reviewer === null) return none;
+
+	const { items, total } = await listApplications(guild.id, "waiting", { skip: 0, limit }, userId);
+	return {
+		total,
+		items: items.map((application) => ({
+			id: application.id,
+			reference: application.reference,
+			username: application.username,
+			submittedAt: (application.submittedAt ?? application.createdAt).toISOString(),
+		})),
+	};
+}
+
 export async function readDetail(
 	client: TestifyClient,
 	guild: Guild,
@@ -264,6 +310,7 @@ export async function readDetail(
 	const level = member === null ? null : ((await getUserLevel(guild.id, application.userId))?.level ?? 0);
 	const decided = ["accepted", "rejected", "expired", "withdrawn"] as const;
 	const decision = decided.find((status) => status === application.status);
+	const beside = besideOf(await waitingOrder(guild.id, userId), application);
 
 	return {
 		...summaryOf(application, config, userId),
@@ -286,7 +333,11 @@ export async function readDetail(
 			vote: vote.vote,
 			comment: vote.comment,
 			at: vote.at.toISOString(),
-			history: vote.history.map((past) => ({ vote: past.vote, at: past.at.toISOString() })),
+			history: vote.history.map((past) => ({
+				vote: past.vote,
+				comment: past.comment ?? "",
+				at: past.at.toISOString(),
+			})),
 		})),
 		assessments: application.assessments.map((assessment) => ({
 			reviewerId: assessment.reviewerId,
@@ -325,7 +376,10 @@ export async function readDetail(
 					},
 		role: { state: application.roleState, problem: application.roleProblem },
 		rubric: config.rubric,
+		cover: config.cover,
 		voting: config.voting,
+		interviews: config.interviews,
+		...beside,
 		you: reviewer.access,
 		yourId: userId,
 	};

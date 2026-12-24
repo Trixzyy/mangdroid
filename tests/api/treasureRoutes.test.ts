@@ -1,11 +1,11 @@
-import { Collection } from "discord.js";
+import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { treasure } from "@api/routes/treasure";
 import { type TestifyClient } from "@core/client";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
-import { TREASURE_DEFAULTS, type TreasureSettings } from "@testify/shared";
+import { TREASURE_LIMITS, TREASURE_DEFAULTS, type TreasureSettings } from "@testify/shared";
 
 jest.mock("@database/repositories/treasureRepository", () => ({
 	getTreasureConfig: jest.fn(() => Promise.resolve(null)),
@@ -36,8 +36,12 @@ function configured(overrides: Record<string, unknown> = {}): void {
 	});
 }
 
-function app(): Hono<ApiBindings> {
-	const guild = { id: GUILD, name: "Test Server", members: { me: {} } };
+const MANAGER = "100000000000000002";
+const manager = { id: MANAGER, permissions: new PermissionsBitField(PermissionFlagsBits.ManageGuild) };
+
+function app(userId = OWNER): Hono<ApiBindings> {
+	const members = { me: {}, cache: new Collection([[MANAGER, manager]]), fetch: () => Promise.resolve(manager) };
+	const guild = { id: GUILD, name: "Test Server", members };
 	const client = {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
 		isOwner: (id: string) => id === OWNER,
@@ -45,7 +49,7 @@ function app(): Hono<ApiBindings> {
 	} as unknown as TestifyClient;
 
 	const instance = new Hono<ApiBindings>();
-	withSession(instance, client, { userId: OWNER, username: "someone" });
+	withSession(instance, client, { userId, username: "someone" });
 	instance.route("/guilds/:guildId/treasure", treasure);
 	answerLikeTheApp(instance);
 
@@ -112,5 +116,25 @@ describe("POST /treasure/reset", () => {
 
 		expect(body.enabled).toBe(true);
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ isEnabled: true }));
+	});
+});
+
+/** Money nobody paid in, so a manager may set only as much as a server would not notice. */
+describe("a drop above the open limit", () => {
+	it.each([
+		[MANAGER, 0, 200],
+		[MANAGER, 1, 403],
+		[OWNER, 1, 200],
+	])("answers %s asking for %i over with %i", async (userId, over, status) => {
+		configured();
+
+		const response = await app(userId).request(`/guilds/${GUILD}/treasure`, {
+			method: "PATCH",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ maxAmount: TREASURE_LIMITS.openAmount + over }),
+		});
+
+		expect(response.status).toBe(status);
+		expect(saved).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
 	});
 });

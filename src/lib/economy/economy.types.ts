@@ -7,6 +7,8 @@ export interface HeistView {
 	leaderId: string;
 	stake: number;
 	crew: string[];
+	/** Who bought gear for the crew, if anybody has. */
+	gearBy?: string;
 	startsAt: number;
 }
 
@@ -41,6 +43,8 @@ export interface ShopState {
 	page?: number;
 	/** Opened from the balance panel, which the catalogue then offers a way back to. */
 	from?: "balance";
+	/** What the button said it costs, or sells for, so a price that has changed since is shown and not charged. */
+	price?: number;
 }
 
 /** A role on the shop's Roles tab, as one member sees it. */
@@ -54,6 +58,8 @@ export interface RoleForSale {
 
 export interface Balances {
 	wallet: number;
+	/** False for somebody with no account here yet, who is shown where to start. */
+	opened?: boolean;
 	ownsHouse: boolean;
 	/** Which house, so it can offer to sell that one specifically. */
 	houseId?: string;
@@ -66,6 +72,8 @@ export interface Balances {
 	sellBack?: Record<string, SellBack>;
 	/** How many of each item they hold, for items that can only be held a few at a time. */
 	held?: Record<string, number>;
+	/** Titles and styles they own, and the ones they are wearing. */
+	cosmetics?: { owned: readonly string[]; worn: readonly string[] };
 }
 
 /** Moving money into the bank, or out of it. */

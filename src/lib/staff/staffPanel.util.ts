@@ -4,6 +4,7 @@ import { icon } from "@core/emoji";
 import { channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
+import { escapeMarkdown } from "@lib/format/format.util";
 import {
 	type ScreenAction,
 	type ScreenRow,
@@ -80,7 +81,7 @@ function suspendedRows(staff: StaffOverview): ScreenRow[] {
 	return [
 		{
 			label: `${icon("cross")} Suspended`,
-			value: staff.suspended.map((entry) => `<@${entry.userId}> (${entry.username})`).join(", "),
+			value: staff.suspended.map((entry) => `<@${entry.userId}> (${escapeMarkdown(entry.username)})`).join(", "),
 		},
 	];
 }

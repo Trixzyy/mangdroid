@@ -24,6 +24,7 @@ import {
 	type ApplicationSettings,
 	type ApplicationSettingsPatch,
 	BUILT_IN_CRITERIA,
+	coverHoursSchema,
 	type Criterion,
 	DEFAULT_APPLICATION_CONFIG,
 	DEFAULT_REVIEW_LEVELS,
@@ -100,6 +101,7 @@ export function questionsOf(stored: unknown): ApplicationQuestion[] {
 export function normaliseApplications(stored: StoredApplicationConfig | null): ApplicationConfig {
 	const d = DEFAULT_APPLICATION_CONFIG;
 	const eligibility = eligibilitySchema.safeParse(stored?.eligibility);
+	const cover = coverHoursSchema.nullable().safeParse(stored?.cover ?? null);
 	return {
 		enabled: stored?.enabled ?? d.enabled,
 		closed: stored?.closed ?? d.closed,
@@ -122,6 +124,7 @@ export function normaliseApplications(stored: StoredApplicationConfig | null): A
 		voting: votingOf(stored?.voting),
 		levels: levelsOf(stored?.levels),
 		rubric: rubricOf(stored?.rubric),
+		cover: cover.success ? cover.data : null,
 		questions: questionsOf(stored?.questions),
 		version: stored?.version ?? 0,
 	};
@@ -212,6 +215,9 @@ export async function applyApplicationSettings(
 
 	if (patch.enabled === true && !takesApplications(client)) {
 		throw new UserFacingError("Applications are written on the web dashboard, and this bot does not run one.");
+	}
+	if (patch.enabled === true && current.questions.length === 0) {
+		throw new UserFacingError("Write at least one question before turning applications on.");
 	}
 	if (next.enabled && next.reviewChannelId === null) {
 		throw new UserFacingError("Pick a channel where staff are told about new applications before turning them on.");

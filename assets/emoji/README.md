@@ -40,7 +40,7 @@ glyph shade that does not read on both.
 ### Where each goes
 
 - **One tile per line.** A heading or a status line may start with a tile; anything else on that line is a glyph.
-- **Embed titles show no custom emoji**, so `embed({ icon, title })` writes the title as a `###` heading with the tile
+- **Embed titles show no custom emoji**, so `embed({ icon, title })` writes the title as a `##` heading with the tile
   at the top of the description instead. A container does the same with `## ${icon(…)} Title`.
 - **Mesos are words by default.** `formatMesos(n)` is `200,000 mesos`; `{ icon: true }` adds the coloured glyph for a
   headline figure (a wallet in a header, a payout, a balance total) and `{ icon: "animated" }` the animated one for a

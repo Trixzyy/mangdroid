@@ -63,6 +63,13 @@ function asUrl(value: string): URL | null {
 	}
 }
 
+/** The address of one video, whichever playlist it was shared from. */
+function namesVideo(url: URL): boolean {
+	const short = /(^|\.)youtu\.be$/i.test(withoutRootDot(url.hostname)) && url.pathname !== "/";
+
+	return short || url.searchParams.has("v") || /^\/(?:shorts|live|embed)\/./.test(url.pathname);
+}
+
 /** Whether an address names a whole playlist rather than one track. */
 export function isPlaylistUrl(url: string): boolean {
 	const parsed = asUrl(url);
@@ -71,7 +78,7 @@ export function isPlaylistUrl(url: string): boolean {
 	const source = sourceOfHost(parsed.hostname);
 
 	if (source === "youtube") {
-		return parsed.pathname === "/playlist" || (parsed.searchParams.has("list") && !parsed.searchParams.has("v"));
+		return parsed.pathname === "/playlist" || (parsed.searchParams.has("list") && !namesVideo(parsed));
 	}
 	if (source === "soundcloud") return parsed.pathname.includes("/sets/");
 	if (source === "spotify") return /\/(playlist|album)\//.test(parsed.pathname);

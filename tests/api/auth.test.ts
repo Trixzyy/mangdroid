@@ -3,6 +3,7 @@ import {
 	callbackUrl,
 	canManage,
 	fetchGuilds,
+	fetchUser,
 	MAX_RETRY_WAIT_MS,
 	startLogin,
 	statesMatch,
@@ -137,12 +138,23 @@ describe("asking Discord on somebody's behalf", () => {
 		fetched.mockResolvedValueOnce(answer(503));
 
 		await expect(fetchGuilds("token")).rejects.toMatchObject({ status: 502, upstreamStatus: 503 });
+
+		fetched.mockRejectedValueOnce(new TypeError("fetch failed"));
+		await expect(fetchGuilds("token")).rejects.toMatchObject({ status: 502, upstreamStatus: 0 });
 	});
 
 	it("still treats a refused token as signed out rather than as an outage", async () => {
 		fetched.mockResolvedValueOnce(answer(401));
 
 		await expect(fetchGuilds("token")).rejects.toMatchObject({ status: 401, code: "unauthenticated" });
+	});
+
+	/** Every dashboard change, case and ban message names its person by this, and anybody can pick any display name. */
+	it("names somebody by their unique username, never the display name they chose", async () => {
+		const someone = { id: "100000000000000002", username: "kate", global_name: "kkermit", avatar: null };
+		fetched.mockResolvedValueOnce(new Response(JSON.stringify(someone), { status: 200 }));
+
+		await expect(fetchUser("token")).resolves.toMatchObject({ id: someone.id, username: "kate" });
 	});
 });
 

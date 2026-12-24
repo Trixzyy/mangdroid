@@ -45,7 +45,7 @@ export function AntiNukePage(): React.JSX.Element {
 
 	usePageTitle(t("antiNuke.title"), overview.data?.name);
 
-	if (antiNuke.isError) return <ErrorState error={antiNuke.error} onRetry={() => void antiNuke.refetch()} />;
+	if (antiNuke.isLoadingError) return <ErrorState error={antiNuke.error} onRetry={() => void antiNuke.refetch()} />;
 	if (antiNuke.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = antiNuke.data;

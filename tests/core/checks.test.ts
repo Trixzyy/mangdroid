@@ -1,5 +1,5 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
-import economy from "@commands/economy/create.command";
+import economy from "@commands/economy/economy.command";
 import lottery from "@commands/economy/lottery.command";
 import {
 	checkCommand,
@@ -10,10 +10,19 @@ import {
 	refusalText,
 	runChecks,
 } from "@core/checks";
-import { defineCommand } from "@core/command";
+import { type Command, defineCommand, dispatch } from "@core/command";
 import { PrefixInteraction } from "@core/prefix";
 import { refusalEmbed } from "@lib/discord/embeds.util";
-import { createMockClient, createMockInteraction, createMockMessage, OWNER_ID, USER_ID } from "@tests/helpers/mocks";
+import {
+	createMockChannel,
+	createMockClient,
+	createMockGuild,
+	createMockInteraction,
+	createMockMember,
+	createMockMessage,
+	OWNER_ID,
+	USER_ID,
+} from "@tests/helpers/mocks";
 
 const findBlacklistEntry = jest.fn<Promise<{ reason: string; createdAt?: Date } | null>, []>(() =>
 	Promise.resolve(null),
@@ -57,6 +66,13 @@ jest.mock("@database/repositories/musicSettingsRepository", () => ({
 	purgeMusicSettings: jest.fn(),
 }));
 
+const antiLink = jest.fn<Promise<{ bypassPermission: string } | null>, []>(() => Promise.resolve(null));
+
+jest.mock("@database/repositories/antiLinkRepository", () => ({
+	getAntiLink: () => antiLink(),
+	purgeAntiLink: jest.fn(),
+}));
+
 const plain = defineCommand({ name: "ping", description: "Pings.", category: "info", run: jest.fn() });
 
 const music = defineCommand({
@@ -86,7 +102,14 @@ beforeEach(() => {
 	offGlobally.mockResolvedValue([]);
 	offInGuild.mockResolvedValue([]);
 	musicSettings.mockResolvedValue(null);
+	antiLink.mockResolvedValue(null);
 });
+
+/** A server where the bot itself holds no permissions at all. */
+function withPowerlessBot(): ReturnType<typeof createMockInteraction> {
+	const me = createMockMember({ permissions: new PermissionsBitField(0n) });
+	return createMockInteraction({ overrides: { guild: createMockGuild({ members: { me } as never }) } });
+}
 
 describe("runChecks", () => {
 	it("lets an ordinary command through", async () => {
@@ -186,6 +209,35 @@ describe("runChecks", () => {
 		expect(await runChecks(createMockInteraction(), command, createMockClient())).toContain("age-restricted");
 	});
 
+	it("lets an age-restricted command run in an age-restricted channel", async () => {
+		const command = { ...plain, nsfw: true };
+		const interaction = createMockInteraction({ overrides: { channel: createMockChannel({ nsfw: true }) } });
+
+		expect(await runChecks(interaction, command, createMockClient())).toBeNull();
+	});
+
+	/** A thread has no age restriction of its own, so one in an age-restricted channel refused every such command. */
+	it("judges a thread by the channel it is in", async () => {
+		const command = { ...plain, nsfw: true };
+		const inThread = (nsfw: boolean) =>
+			createMockInteraction({
+				overrides: {
+					channel: createMockChannel({ isThread: () => true, parent: createMockChannel({ nsfw }) } as never),
+				},
+			});
+
+		expect(await runChecks(inThread(true), command, createMockClient())).toBeNull();
+		expect(await runChecks(inThread(false), command, createMockClient())).toContain("age-restricted");
+	});
+
+	/** Asked before the command starts, so a half-done action never reaches Discord for it to refuse. */
+	it("names what the bot is missing, and lets the command run once the bot has it", async () => {
+		const command = { ...plain, botPermissions: [PermissionFlagsBits.ManageRoles] };
+
+		expect(await runChecks(withPowerlessBot(), command, createMockClient())).toMatch(/I need.*manage roles/);
+		expect(await runChecks(createMockInteraction(), command, createMockClient())).toBeNull();
+	});
+
 	it("names the permissions the user is missing", async () => {
 		const command = { ...plain, permissions: [PermissionFlagsBits.BanMembers] };
 		const interaction = createMockInteraction({
@@ -211,7 +263,7 @@ describe("runChecks", () => {
 
 		expect(await runChecks(asStaff("300000000000000003"), ban, createMockClient())).toBeNull();
 		expect(await runChecks(asStaff("300000000000000001"), ban, createMockClient())).toContain("ban members");
-		expect(await runChecks(asStaff("300000000000000003"), announce, createMockClient())).toContain("manage guild");
+		expect(await runChecks(asStaff("300000000000000003"), announce, createMockClient())).toContain("manage server");
 
 		const switchedOff = createMockClient({ featuresOff: new Set(["anti-nuke"]) } as never);
 		expect(await runChecks(asStaff("300000000000000003"), ban, switchedOff)).toContain("ban members");
@@ -228,6 +280,35 @@ describe("runChecks", () => {
 		});
 
 		expect(await runChecks(interaction, command, createMockClient())).toContain("ban members");
+	});
+
+	it("takes a channel's override for the channel, never for the whole server", async () => {
+		const overridden = (flag: bigint) =>
+			createMockInteraction({
+				overrides: { member: { permissions: "0" } as never, memberPermissions: new PermissionsBitField(flag) },
+			});
+		const roles = { ...plain, permissions: [PermissionFlagsBits.ManageRoles] };
+		const messages = { ...plain, permissions: [PermissionFlagsBits.ManageMessages] };
+
+		expect(await runChecks(overridden(PermissionFlagsBits.ManageRoles), roles, createMockClient())).toContain(
+			"manage roles",
+		);
+		expect(await runChecks(overridden(PermissionFlagsBits.ManageMessages), messages, createMockClient())).toBeNull();
+	});
+
+	it("has no command post a link for a member who may not post one", async () => {
+		antiLink.mockResolvedValue({ bypassPermission: "ManageMessages" });
+		const text = { name: "note", description: "Anything.", type: "string" as const };
+		const asked = (note: string, permissions = 0n) =>
+			createMockInteraction({ options: { note }, overrides: memberWith(permissions) });
+		const refusal = (interaction: ReturnType<typeof asked>, command: Command) =>
+			runChecks(interaction, command, createMockClient());
+		const link = "see https://example.com";
+
+		expect(await refusal(asked(link), { ...plain, options: [text] })).toContain("Links are not allowed");
+		expect(await refusal(asked("see you at six"), { ...plain, options: [text] })).toBeNull();
+		expect(await refusal(asked(link), { ...plain, options: [{ ...text, takesLinks: true }] })).toBeNull();
+		expect(await refusal(asked(link, PermissionFlagsBits.ManageMessages), { ...plain, options: [text] })).toBeNull();
 	});
 
 	it("applies a cooldown, then lets it expire", async () => {
@@ -475,6 +556,19 @@ describe("a prefix run that names no subcommand the command has", () => {
 		expect(await runChecks(typed(role, ["add", `<@${USER_ID}>`]), role, client)).toBeNull();
 	});
 
+	/** `t?welcome` was refused, so the panel its own `run` opens was out of reach on the prefix. */
+	it("runs a command's own run when nothing follows its name", async () => {
+		const panel = jest.fn();
+		const welcome = defineCommand({ ...role, name: "welcome", run: panel });
+		const client = createMockClient();
+
+		const bare = typed(welcome, []);
+		expect(await runChecks(bare, welcome, client)).toBeNull();
+		await dispatch(bare, welcome, client);
+		expect(panel).toHaveBeenCalledTimes(1);
+		expect(await runChecks(typed(welcome, ["nonsense"]), welcome, client)).toContain("`add` or `remove`");
+	});
+
 	/** The music gate reads the subcommand before the permissions do, and threw there first. */
 	it("is refused by the command the music gate looks at too", async () => {
 		expect(await runChecks(typed(music, ["nonsense"]), music, createMockClient())).toBe(
@@ -488,7 +582,7 @@ describe("a subcommand that needs its own permissions", () => {
 	it("refuses somebody who cannot manage the server", async () => {
 		const interaction = createMockInteraction({ subcommand: "system", overrides: memberWith(0n) });
 
-		expect(await runChecks(interaction, music, createMockClient())).toContain("manage guild");
+		expect(await runChecks(interaction, music, createMockClient())).toContain("manage server");
 	});
 
 	it("leaves the command's other subcommands open", async () => {
@@ -503,7 +597,7 @@ describe("the lottery", () => {
 	it.each(["setup", "freeze", "delete"])("refuses %s to somebody who cannot manage the server", async (name) => {
 		const interaction = createMockInteraction({ subcommand: name, overrides: memberWith(0n) });
 
-		expect(await runChecks(interaction, lottery, createMockClient())).toContain("manage guild");
+		expect(await runChecks(interaction, lottery, createMockClient())).toContain("manage server");
 	});
 
 	it.each(["info", "enter"])("leaves %s open to every member", async (name) => {
@@ -603,10 +697,10 @@ describe("checkContextMenu", () => {
 		const moderator = PermissionFlagsBits.ModerateMembers;
 
 		await expect(checkContextMenu(client, pressing(0n, moderator), warn)).resolves.toMatch(
-			/You need.*moderate members/,
+			/You need.*time out members/,
 		);
 		await expect(checkContextMenu(client, pressing(moderator, 0n), timeout)).resolves.toMatch(
-			/I need.*moderate members/,
+			/I need.*time out members/,
 		);
 		await expect(checkContextMenu(client, pressing(moderator, moderator), timeout)).resolves.toBeNull();
 	});

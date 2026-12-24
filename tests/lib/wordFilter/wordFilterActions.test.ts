@@ -1,4 +1,4 @@
-import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { getWordFilter, saveWordFilter } from "@database/repositories/wordFilterRepository";
 import { timeoutMember } from "@lib/moderation/sanctions.util";
 import { issueWarning } from "@lib/moderation/warnActions.util";
@@ -171,6 +171,14 @@ describe("filterMessage", () => {
 		expect(await filterMessage(message, createMockClient())).toBe(false);
 		expect(jest.mocked(timeoutMember).mock.calls[0]?.[3]).toBe(3_600_000);
 		expect(JSON.stringify(jest.mocked(alertChannel.send).mock.calls[0])).toContain("Could not delete");
+	});
+
+	it("reads the words of a forwarded message as it reads typed ones", async () => {
+		const { message } = written("");
+		Object.assign(message, { messageSnapshots: new Collection([["9", { content: SLUR }]]) });
+
+		expect(await filterMessage(message, createMockClient())).toBe(true);
+		expect(message.delete).toHaveBeenCalled();
 	});
 
 	it("leaves alone clean text, an exempt role, a manager and a bot", async () => {

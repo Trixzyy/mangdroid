@@ -4,7 +4,7 @@ import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { confirmRow, errorEmbed, modalForm, type RenderedScreen, warningEmbed } from "@lib/discord";
-import { normaliseTreasure } from "@lib/economy";
+import { normaliseTreasure, treasureRefusal } from "@lib/economy";
 import { formatDuration, formatMesos, formatNumber } from "@lib/format";
 import { parseRange, parseWholeNumber, settingsPanel, statusValue, recordsSettings } from "@lib/settings";
 import { TREASURE_DEFAULTS, TREASURE_LIMITS, type TreasureSettings } from "@testify/shared";
@@ -30,7 +30,7 @@ export function treasurePanel(settings: Settings, configured: boolean): Rendered
 		title: "Treasure drops — settings",
 		description: configured
 			? "Random money drops in chat. Press a setting to change it."
-			: "Not set up yet. These are the defaults — press **Toggle** to switch drops on.",
+			: "Not set up yet. These are the defaults — press **Turn on** to start drops.",
 		fields: [
 			{ name: "Status", value: statusValue(settings.enabled) },
 			{ name: "Messages between drops", value: `${settings.minMessages}–${settings.maxMessages}` },
@@ -186,6 +186,10 @@ export default recordsSettings(
 			} else {
 				return;
 			}
+
+			const isAdmin = interaction.memberPermissions.has(PermissionFlagsBits.Administrator);
+			const refusal = treasureRefusal(current, next, isAdmin);
+			if (refusal !== null) problems.push(refusal);
 
 			if (problems.length > 0) {
 				await interaction.reply({ embeds: [errorEmbed(problems.join("\n"))], flags: MessageFlags.Ephemeral });

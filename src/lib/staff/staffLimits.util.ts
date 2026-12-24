@@ -15,12 +15,14 @@ import {
 	suspendStaff,
 } from "@database/repositories/staffRequestRepository";
 import { DashboardInteraction, optionsFor, serialiseReply } from "@lib/bot/commandRunner.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { staffActionFor, readStaffSettings } from "@lib/staff/staffAccess.util";
 import { staffRequestPost, suspensionPost } from "@lib/staff/staffRequestPost.util";
 import {
 	isLimitedAction,
 	type LimitedAction,
 	levelReaches,
+	type StaffAction,
 	STAFF_ACTION_PERMISSION,
 	STAFF_LIMITS,
 	staffLevelOf,
@@ -131,6 +133,35 @@ function summaryOf(input: CommandInput, command: Command, subcommand: string | n
 	return [head, ...given].join("\n").slice(0, 1_500);
 }
 
+export type StaffTurn = { kind: "ok" } | { kind: "suspended" } | { kind: "full"; left: number };
+
+/** Counts an action, `times` over for one taken on several people at once; past the limit none of it is counted. */
+export async function takeStaffTurn(options: {
+	guild: Guild;
+	member: GuildMember;
+	action: StaffAction;
+	times?: number;
+	now?: number;
+}): Promise<StaffTurn> {
+	const { guild, member, action, times = 1, now = Date.now() } = options;
+	if (guild.ownerId === member.id) return { kind: "ok" };
+
+	const settings = await readStaffSettings(guild.id);
+	if (!settings.enabled) return { kind: "ok" };
+	if ((await findSuspension(guild.id, member.id)) !== null) return { kind: "suspended" };
+	if (!isLimitedAction(action)) return { kind: "ok" };
+
+	const limit = limitFor(settings, action, isAdmin(member, settings));
+	if (limit === 0) return { kind: "ok" };
+
+	const key = `${guild.id}:${member.id}:${action}`;
+	const left = Math.max(0, limit - counter.count(key, now));
+	if (times > left) return { kind: "full", left };
+
+	for (let taken = 0; taken < times; taken += 1) counter.record(key, now);
+	return { kind: "ok" };
+}
+
 export type LimitVerdict =
 	{ kind: "ok" } | { kind: "suspended" } | { kind: "wait" } | { kind: "asked"; channelId: string };
 
@@ -147,23 +178,14 @@ export async function judgeStaffAction(options: {
 }): Promise<LimitVerdict> {
 	const { client, input, command, subcommand, guild, member } = options;
 	const action = staffActionFor(command.name, subcommand);
-	if (action === null || guild.ownerId === member.id) return { kind: "ok" };
-
-	const settings = await readStaffSettings(guild.id);
-	if (!settings.enabled) return { kind: "ok" };
-	if ((await findSuspension(guild.id, member.id)) !== null) return { kind: "suspended" };
-	if (!isLimitedAction(action)) return { kind: "ok" };
-
-	const limit = limitFor(settings, action, isAdmin(member, settings));
-	if (limit === 0) return { kind: "ok" };
+	if (action === null) return { kind: "ok" };
 
 	const now = options.now ?? Date.now();
-	const key = `${guild.id}:${member.id}:${action}`;
-	if (counter.count(key, now) < limit) {
-		counter.record(key, now);
-		return { kind: "ok" };
-	}
+	const turn = await takeStaffTurn({ guild, member, action, now });
+	if (turn.kind !== "full") return turn;
+	if (!isLimitedAction(action)) return { kind: "wait" };
 
+	const settings = await readStaffSettings(guild.id);
 	const channelId = settings.requestChannelId;
 	const channel = channelId === null ? undefined : guild.channels.cache.get(channelId);
 	if (input === null || !channel?.isSendable()) return { kind: "wait" };
@@ -263,7 +285,7 @@ export async function countStrike(client: TestifyClient, guild: Guild, request: 
 	const owner = await guild.fetchOwner().catch(() => null);
 	await owner
 		?.send(
-			`${icon("cross")} In **${guild.name}**, ${request.requesterName} can no longer use the moderation commands. ${reason}`,
+			`${icon("cross")} In **${escapeMarkdown(guild.name)}**, ${escapeMarkdown(request.requesterName)} can no longer use the moderation commands. ${reason}`,
 		)
 		.catch(() => null);
 	return true;

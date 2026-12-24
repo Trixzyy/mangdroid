@@ -1,4 +1,5 @@
 import {
+	type APIEmbedField,
 	DiscordAPIError,
 	type EmbedBuilder,
 	type Guild,
@@ -11,7 +12,7 @@ import { strings } from "@config/strings";
 import { asMember, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDurationLong, truncate } from "@lib/format/format.util";
+import { blockquote, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import { type DmOutcome, type MemberBlock } from "@testify/shared";
 
 /** Discord refuses the whole action when its audit log reason passes 512 characters. */
@@ -63,7 +64,6 @@ export function assertModeratable(ctx: CommandInput, target: GuildMember): void 
 	if (problem !== null) throw new UserFacingError(problem);
 }
 
-/** Best-effort DM to the target. */
 /** What the moderator reads about the member's direct message, on the case and on the command's answer. */
 export function dmOutcomeText(dm: DmOutcome): string {
 	switch (dm) {
@@ -90,6 +90,36 @@ export async function sendNotice(user: Pick<User, "send">, builder: EmbedBuilder
 	}
 }
 
+/** Something worth saying about an action, such as how long it lasts. */
+interface Detail {
+	name: string;
+	value: string;
+}
+
+/** Longer than this and a value wraps to pieces in a column, so it takes the whole width. */
+const COLUMN_FITS = 40;
+
+/** The one order a staff record keeps: a row of short facts, the reason quoted, then what came of it. A fact too long for the row moves below the reason. */
+export function recordFields(row: readonly Detail[], reason: string, outcome: readonly Detail[] = []): APIEmbedField[] {
+	const fits = ({ value }: Detail): boolean => value.length <= COLUMN_FITS;
+	const below = [...row.filter((detail) => !fits(detail)), ...outcome];
+	return [
+		...row.filter(fits).map((detail) => ({ ...detail, inline: true })),
+		{ name: "Reason", value: blockquote(reason) },
+		...below.map((detail) => ({ ...detail, inline: fits(detail) })),
+	];
+}
+
+/** Who a staff record is about, on a line of its own above the rest; their ID goes in the footer. */
+export function memberField(id: string, username: string): APIEmbedField {
+	return { name: "Member", value: `<@${id}> · ${escapeMarkdown(username)}` };
+}
+
+/** Somebody as a mention with the name beneath it, which still reads once they have left. */
+export function personText(id: string, username: string): string {
+	return `<@${id}>\n${escapeMarkdown(username)}`;
+}
+
 export function actionEmbed(options: {
 	action: string;
 	icon: IconName;
@@ -97,20 +127,24 @@ export function actionEmbed(options: {
 	target: User;
 	moderator: User;
 	reason: string;
-	extra?: { name: string; value: string; inline?: boolean }[];
+	extra?: Detail[];
 }): EmbedBuilder {
 	return embed({
 		category: "moderation",
 		icon: options.icon,
 		title: options.action,
 		fields: [
-			{ name: "User", value: `${options.target} (\`${options.target.id}\`)`, inline: true },
-			{ name: "Moderator", value: `${options.moderator}`, inline: true },
-			{ name: "Reason", value: options.reason },
-			...(options.extra ?? []),
+			memberField(options.target.id, options.target.username),
+			...recordFields(
+				[
+					{ name: "Moderator", value: personText(options.moderator.id, options.moderator.username) },
+					...(options.extra ?? []),
+				],
+				options.reason,
+			),
 		],
 		thumbnail: options.target.displayAvatarURL(),
-		footer: options.guild.name,
+		footer: `Member ID ${options.target.id}`,
 	});
 }
 
@@ -131,8 +165,8 @@ export function timedOutEmbed(options: {
 		moderator: options.moderator,
 		reason: options.reason,
 		extra: [
-			{ name: "Duration", value: formatDurationLong(options.durationMs), inline: true },
-			{ name: "Notified", value: dmOutcomeText(options.dm), inline: true },
+			{ name: "For", value: formatDurationLong(options.durationMs) },
+			{ name: "Told by DM", value: dmOutcomeText(options.dm) },
 		],
 	});
 }
@@ -144,19 +178,21 @@ export function dmEmbed(
 		guild: Guild;
 		moderator: Pick<User, "username">;
 		reason: string;
-		extra?: { name: string; value: string; inline?: boolean }[];
+		extra?: Detail[];
 	},
 ): EmbedBuilder {
 	return embed({
 		category: "moderation",
 		icon: options.icon,
 		title: "headline" in options ? options.headline : `You were ${options.action}`,
-		fields: [
-			{ name: "Server", value: options.guild.name, inline: true },
-			{ name: "Moderator", value: options.moderator.username, inline: true },
-			{ name: "Reason", value: options.reason },
-			...(options.extra ?? []),
-		],
+		fields: recordFields(
+			[
+				{ name: "Server", value: escapeMarkdown(options.guild.name) },
+				{ name: "Moderator", value: escapeMarkdown(options.moderator.username) },
+			],
+			options.reason,
+			options.extra,
+		),
 		footer: options.guild.name,
 	});
 }

@@ -1,4 +1,4 @@
-import { ButtonStyle, type Guild } from "discord.js";
+import { type APIEmbedField, ButtonStyle, type Guild, PermissionFlagsBits } from "discord.js";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { icon } from "@core/emoji";
@@ -10,8 +10,10 @@ import {
 	saveTicketSetup,
 	saveTranscriptSettings,
 } from "@database/repositories/ticketRepository";
+import { requireSendable } from "@lib/discord/channelPick.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { capitalise, yesNo } from "@lib/format/format.util";
 import { problemText } from "@lib/format/problemText.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
@@ -66,7 +68,7 @@ export function normaliseTicketSetup(
 	canHost = false,
 ): TicketSettings {
 	return {
-		enabled: setup !== null,
+		enabled: setup !== null && setup.enabled !== false,
 		panelChannelId: chosen(setup?.channelId),
 		categoryId: chosen(setup?.categoryId),
 		transcriptChannelId: chosen(setup?.transcriptChannelId),
@@ -81,7 +83,7 @@ export function normaliseTicketSetup(
 }
 
 export async function readTickets(guild: Guild): Promise<TicketSettings> {
-	const [setup, open] = await Promise.all([getTicketSetup(guild.id), countOpenTickets(guild.id)]);
+	const [setup, open] = await Promise.all([getTicketSetup(guild.id, { evenIfOff: true }), countOpenTickets(guild.id)]);
 
 	return normaliseTicketSetup(setup, open, canHostTranscripts(guild));
 }
@@ -94,10 +96,7 @@ export async function publishTicketPanel(
 ): Promise<string> {
 	if (settings.panelChannelId === null) throw new UserFacingError("Choose a channel first.");
 
-	const channel = await guild.channels.fetch(settings.panelChannelId).catch(() => null);
-	if (channel?.isSendable() !== true) {
-		throw new UserFacingError("I cannot post in that channel any more. Pick another one.");
-	}
+	const channel = await requireSendable(guild, settings.panelChannelId, "en", [PermissionFlagsBits.EmbedLinks]);
 
 	const payload = {
 		embeds: [embed({ category: "tickets", title: "Need a hand?", description: settings.description })],
@@ -167,8 +166,11 @@ export async function applyTickets(
 
 	// A panel posted in the old channel is not the panel in the new one, so its id cannot carry over.
 	const moved = patch.panelChannelId !== undefined && patch.panelChannelId !== current.panelChannelId;
-	const existing = moved ? null : ((await getTicketSetup(guild.id))?.messageId ?? null);
+	const stored = await getTicketSetup(guild.id, { evenIfOff: true });
+	const existing = moved ? null : (stored?.messageId ?? null);
 	const messageId = patch.publish === true ? await publishTicketPanel(guild, next, existing) : existing;
+	// Tickets somebody turned off stay off while their wording is edited, until the panel is posted again.
+	const enabled = patch.publish === true || stored === null || current.enabled;
 
 	await saveTicketSetup(guild.id, {
 		channelId: next.panelChannelId ?? "",
@@ -181,9 +183,10 @@ export async function applyTickets(
 		buttonEmoji: icon("ticket"),
 		messageId,
 		...storedTranscriptSettings(next.transcripts),
+		enabled,
 	});
 
-	return { settings: { ...next, enabled: true, posted: messageId !== null } };
+	return { settings: { ...next, enabled, posted: messageId !== null } };
 }
 
 /** The record's own field names for the transcript settings. */
@@ -216,8 +219,8 @@ export async function applyTranscriptSettings(
 	return next;
 }
 
-/** The settings as sentences, saying plainly when the dashboard being off makes every transcript a file. */
-export function transcriptSettingsText(settings: TranscriptSettings, canHost: boolean): string {
+/** The settings, each under its own label, saying plainly when the dashboard being off makes every transcript a file. */
+export function transcriptSettingsFields(settings: TranscriptSettings, canHost: boolean): APIEmbedField[] {
 	const how: Record<TranscriptSettings["mode"], string> = {
 		hosted: "A link to a page behind Discord sign-in.",
 		file: "An HTML file in the transcripts channel.",
@@ -232,13 +235,13 @@ export function transcriptSettingsText(settings: TranscriptSettings, canHost: bo
 		.join(", ");
 
 	return [
-		`**Kept as:** ${how[settings.mode]}`,
-		canHost ? null : "The dashboard is off, so every transcript is a file for now.",
-		`**Kept for:** ${String(settings.keepDays)} days`,
-		`**Images copied:** ${settings.copyImages ? "yes" : "no"}`,
-		`**Who can read a hosted one:** ${readers}`,
-		`**Link sent to the opener:** ${settings.dmOpener ? "yes" : "no"}`,
-	]
-		.filter((line) => line !== null)
-		.join("\n");
+		{
+			name: "Transcripts are kept as",
+			value: how[settings.mode] + (canHost ? "" : "\n-# The dashboard is off, so every transcript is a file for now."),
+		},
+		{ name: "Kept for", value: `${String(settings.keepDays)} days`, inline: true },
+		{ name: "Images copied", value: yesNo(settings.copyImages), inline: true },
+		{ name: "Opener gets link", value: yesNo(settings.dmOpener), inline: true },
+		{ name: "Who can read a linked one", value: capitalise(readers) },
+	];
 }

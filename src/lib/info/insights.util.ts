@@ -2,6 +2,7 @@ import { ChannelType, type Guild, type GuildMember, GuildVerificationLevel } fro
 import { DAY_MS } from "@config/constants";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { reportStorageFull } from "@core/storageFull";
 import { type ServerDay } from "@database/models/insights.schema";
 import {
 	dayKey,
@@ -10,6 +11,7 @@ import {
 	recordMove,
 	saveActivity,
 	since,
+	UnsavedActivity,
 } from "@database/repositories/insightsRepository";
 import { readerSees } from "@lib/discord/channels.util";
 import { activity } from "@lib/info/activity.util";
@@ -33,7 +35,8 @@ export async function flushActivity(logger: Pick<Logger, "debug" | "warn">): Pro
 	try {
 		await saveActivity(batch);
 	} catch (error) {
-		activity.restore(batch);
+		activity.restore(error instanceof UnsavedActivity ? error.unsaved : batch);
+		if (reportStorageFull(logger, "INSIGHTS", error)) return;
 		logger.warn({ err: toError(error) }, "[INSIGHTS] Could not save activity counts. They will be retried.");
 	}
 }

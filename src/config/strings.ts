@@ -5,23 +5,25 @@ export const strings = {
 	},
 
 	economy: {
-		noAccount: "You do not have an economy account yet. Create one with `/economy create`.",
-		targetNoAccount: (tag: string): string => `${tag} does not have an economy account yet.`,
 		insufficientWallet: (needed: number): string => `You need **${needed.toLocaleString()}** more in your wallet.`,
 		insufficientBank: (needed: number): string => `You need **${needed.toLocaleString()}** more in your bank.`,
 		amountPositive: "The amount has to be a positive whole number.",
 		selfTarget: "You cannot target yourself with this command.",
 		botTarget: "Bots do not have economy accounts.",
+		notHere: "You can only send mesos to somebody in this server.",
 	},
 
 	ticket: {
 		created: "Your ticket has been created.",
 		alreadyExists: "You already have a ticket open. Close the current one before opening another.",
+		alreadyClosing: "This ticket is already closing.",
+		cannotCreate: "I need the Manage Channels permission to open a ticket. Ask an admin to give it to me.",
+		staffRoleGone: "The role that handles tickets has been deleted. Ask an admin to pick another with `/ticket setup`.",
 		noPermissions: "You do not have permission to do this.",
 		error: "Something went wrong, try again later.",
-		welcomeTitle: "Welcome, and thanks for opening a ticket. Please describe your problem in detail.",
+		welcomeTitle: "Your ticket is open",
 		welcomeDescription:
-			"A member of the moderation team will take care of your request shortly.\nThank you for waiting patiently.",
+			"Thanks for getting in touch. Describe the problem in as much detail as you can.\n\nA member of the team will be with you shortly.",
 		closeLabel: "Close",
 		lockLabel: "Lock",
 		unlockLabel: "Unlock",
@@ -35,9 +37,9 @@ export const strings = {
 		alreadyUnlocked: "This ticket is already unlocked.",
 		claimed: "Ticket was successfully claimed by",
 		alreadyClaimed: "Ticket is already claimed by",
-		transcriptMember: "Member:",
-		transcriptClaimed: "Claimed:",
-		transcriptModerator: "Moderator:",
+		transcriptMember: "Opened by",
+		transcriptClaimed: "Claimed by",
+		transcriptModerator: "Closed by",
 	},
 
 	moderation: {

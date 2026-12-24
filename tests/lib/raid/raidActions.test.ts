@@ -177,6 +177,13 @@ describe("holdNewAccount", () => {
 		expect(bot.timeout).not.toHaveBeenCalled();
 	});
 
+	it("never shortens a timeout that is already longer", async () => {
+		const young = { ...memberOf(guildWith()), communicationDisabledUntilTimestamp: NOW + 28 * DAY_MS };
+
+		expect(await holdNewAccount(young as unknown as GuildMember, ON, NOW)).toBeNull();
+		expect(young.timeout).not.toHaveBeenCalled();
+	});
+
 	it("says why a young account could not be held", async () => {
 		const unable = memberOf(guildWith({ permissions: [] }));
 		const outranks = memberOf(guildWith(), { moderatable: false });
@@ -196,6 +203,16 @@ describe("holdNewAccount", () => {
 			reason: "refused",
 		});
 		expect(refused.send).not.toHaveBeenCalled();
+	});
+
+	/** Every account that joins is sent this, so a server named with a link would hand the link to each one. */
+	it("names the server in its note as text, never as a link", async () => {
+		const guild = { ...guildWith(), name: "[a](b) [Verify your account](https://phish.example)" };
+		const young = memberOf(guild);
+
+		await holdNewAccount(young as unknown as GuildMember, ON, NOW);
+
+		expect(young.send).toHaveBeenCalledWith(expect.stringContaining("\\[Verify your account]"));
 	});
 });
 
@@ -240,7 +257,7 @@ describe("guardJoin", () => {
 		}
 
 		const titles = guild.send.mock.calls.map(
-			(call) => /"description":"### ([^\\]+)\\n/.exec(JSON.stringify(call[0]))?.[1],
+			(call) => /"description":"## ([^\\]+)\\n/.exec(JSON.stringify(call[0]))?.[1],
 		);
 		expect(titles).toEqual(["🛡️ Held back a new account", "🛡️ Held back a new account", "🚨 Joins are spiking"]);
 	});

@@ -2,6 +2,9 @@ import { type Canvas, createCanvas, type Image, loadImage, type SKRSContext2D } 
 import { AttachmentBuilder } from "discord.js";
 import { imageSize } from "image-size";
 import { clusters, drawText } from "@lib/canvas/text.util";
+import { MAX_ALT_TEXT } from "@lib/discord/containers.util";
+import { truncate } from "@lib/format/format.util";
+import { getPublicHttps } from "@lib/infra/publicFetch.util";
 
 export { createCanvas };
 export type { Canvas, SKRSContext2D };
@@ -53,12 +56,15 @@ export async function readUpTo(response: Response, limit: number): Promise<Buffe
 	}
 }
 
-/** An https picture's bytes, or null; a redirect is refused, so an address cannot lead the bot somewhere else. */
+/**
+ * An https picture's bytes, or null. Only a public address is ever connected to and a redirect is refused, so an
+ * address somebody typed cannot lead the bot into its own network.
+ */
 export async function fetchPicture(url: string, timeoutMs = PICTURE_TIMEOUT_MS): Promise<Buffer | null> {
 	if (!/^https:\/\//i.test(url)) return null;
 
 	try {
-		const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "error" });
+		const response = await getPublicHttps(url, timeoutMs);
 		if (!response.ok || Number(response.headers.get("content-length") ?? 0) > MAX_PICTURE_BYTES) return null;
 
 		const bytes = await readUpTo(response, MAX_PICTURE_BYTES);
@@ -68,8 +74,12 @@ export async function fetchPicture(url: string, timeoutMs = PICTURE_TIMEOUT_MS):
 	}
 }
 
-export function toAttachment(canvas: Canvas, name: string): AttachmentBuilder {
-	return new AttachmentBuilder(canvas.toBuffer("image/png"), { name });
+/** The description is what a screen reader says instead of the picture. */
+export function toAttachment(canvas: Canvas, name: string, description?: string): AttachmentBuilder {
+	return new AttachmentBuilder(canvas.toBuffer("image/png"), {
+		name,
+		...(description === undefined ? {} : { description: truncate(description, MAX_ALT_TEXT) }),
+	});
 }
 
 export function roundedRect(

@@ -25,7 +25,7 @@ export function BotStatsPage(): React.JSX.Element {
 
 	usePageTitle(t("botStats.title"), overview.data?.name);
 
-	if (stats.isError) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
+	if (stats.isLoadingError) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
 	if (stats.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = stats.data;

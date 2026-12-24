@@ -2,6 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { asMember, type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import {
 	applyMusicSettings,
 	clearUpcoming,
@@ -173,7 +174,7 @@ export default recordsSettings(
 					if (track === undefined) throw new UserFacingError("There is no track at that position.");
 
 					session.queue = removeAt(session.queue, at);
-					await showPanel(interaction, session, `Removed **${track.title}**.`);
+					await showPanel(interaction, session, `Removed **${escapeMarkdown(track.title)}**.`);
 				},
 			},
 			{
@@ -263,7 +264,7 @@ export default recordsSettings(
 				private: true,
 				description: "Shows where music comes from, and which players the host has installed.",
 				async run(interaction, client) {
-					const lines = statusLines(musicBinaries(client));
+					const lines = statusLines(musicBinaries(client), client.isOwner(interaction.user.id));
 					await reply(interaction, { content: [...lines, sourcesLine(await readMusicSources())].join("\n") });
 				},
 			},

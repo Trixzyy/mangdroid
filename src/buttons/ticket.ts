@@ -1,7 +1,9 @@
 import { ChannelType, MessageFlags } from "discord.js";
 import { strings } from "@config/strings";
 import { defineButton } from "@core/button";
+import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
+import { readerLanguage } from "@core/language";
 import { getTicketByChannel, getTicketSetup } from "@database/repositories/ticketRepository";
 import { embed, successEmbed } from "@lib/discord";
 import {
@@ -12,7 +14,10 @@ import {
 	lockTicket,
 	openTicket,
 	peopleOutcomeText,
+	requireTranscriptPostable,
+	TICKET_COMMAND,
 	TICKET_ID,
+	ticketClosing,
 	ticketPeoplePanel,
 } from "@lib/tickets";
 
@@ -23,18 +28,24 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (!guild) throw new UserFacingError(strings.generic.guildOnly);
 
-		const setup = await getTicketSetup(guild.id);
+		const setup = await getTicketSetup(guild.id, { evenIfOff: context.action !== "open" });
 		if (!setup) throw new UserFacingError("The ticket system is not configured in this server.");
 
 		// The panel button is pressed outside any ticket, so it runs before the checks every other action needs.
 		if (context.action === "open") {
 			if (!interaction.isButton()) return;
 
+			// Anybody may press it, so it passes what every open control does: the pause, the blacklist and `/ticket`'s switch.
+			const refused = await checkOpenControl(
+				context.client,
+				{ userId: interaction.user.id, guildId: guild.id, locale: interaction.locale },
+				TICKET_COMMAND,
+			);
+			if (refused !== null) throw new UserFacingError(refusalText(refused));
+
+			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 			const channel = await openTicket(guild, setup, interaction.user);
-			await interaction.reply({
-				embeds: [successEmbed(`${strings.ticket.created} ${channel.toString()}`)],
-				flags: MessageFlags.Ephemeral,
-			});
+			await interaction.editReply({ embeds: [successEmbed(`${strings.ticket.created} ${channel.toString()}`)] });
 			return;
 		}
 
@@ -96,10 +107,13 @@ export default defineButton({
 			}
 
 			case "close":
+				if (ticketClosing(channel.id)) throw new UserFacingError(strings.ticket.alreadyClosing);
+				await requireTranscriptPostable(context.client, setup, readerLanguage(interaction));
 				await interaction.reply({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "lock",
 							title: strings.ticket.closingTitle,
 							description: strings.ticket.closingDescription,
 						}),

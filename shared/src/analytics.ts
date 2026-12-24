@@ -173,6 +173,19 @@ export interface RuntimeInfo {
 	cachedChannels: number;
 	cardFonts: { emoji: CardFontSource; cjk: CardFontSource };
 	dashboardAddress: DashboardAddress;
+	/** Null on a hosted database that `npm run db:backup` has never backed up, where the host may be doing it. */
+	backups: BackupStatus | null;
+}
+
+export interface BackupStatus {
+	/** `never` is a database on the owner's own machine with no backup yet. */
+	state: "good" | "failed" | "late" | "never";
+	lastGoodAt: string | null;
+	/** Whether the last good one was put into an empty database and counted. */
+	tested: boolean;
+	/** Whether the last good one also went somewhere other than this machine. */
+	copiedAway: boolean;
+	problem: string | null;
 }
 
 export type ShardlensState = "off" | "waiting" | "sending";

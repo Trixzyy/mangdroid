@@ -41,6 +41,8 @@ export const ECONOMY = {
 	heistMinPlayers: 2,
 	heistMaxPlayers: 5,
 	heistJoinWindowMs: 60 * SECOND_MS,
+	/** A heist or raid still on record this long after its start was cut short, and its stakes go back. */
+	leftBehindMs: 10 * MINUTE_MS,
 	heistBaseChance: 0.3,
 	heistChancePerMember: 0.07,
 	heistChanceCap: 0.65,
@@ -54,6 +56,8 @@ export const ECONOMY = {
 	fullSellBackMs: 30 * DAY_MS,
 	bankUpgradeRefund: 10_000,
 	transferMin: 1,
+	/** An account this young may send only so much a day, so a second account is a poor way to feed a first one. */
+	newAccountMs: 7 * DAY_MS,
 } as const;
 
 /** What a pet does for its owner, all scaled by how well it is looked after and the server's pet strength. */
@@ -78,7 +82,7 @@ export const PETS = {
 	/** Epic and up: how much shorter the gathering cooldowns are. */
 	swiftShare: 0.1,
 	/** Legendary: how much more the daily pays. */
-	luckyShare: 0.25,
+	generousShare: 0.25,
 	/** Percentage points each crew member's pet adds to a heist, by rarity. */
 	heistBonus: { Common: 0.005, Uncommon: 0.01, Rare: 0.015, Epic: 0.02, Legendary: 0.03 },
 	/** A heist's chance with pets never passes this, so even a perfect crew can lose. */
@@ -114,6 +118,47 @@ export const BOUNTIES = {
 	maxVaultLocks: 2,
 } as const;
 
+/** Gear a crew can buy for a heist, once, before it starts. */
+export const HEIST_GEAR = {
+	/** Added to the crew's chance, still inside `PETS.heistChanceCap`. */
+	bonus: 0.03,
+	/** Its price as a share of every stake put together. */
+	potShare: 0.05,
+} as const;
+
+/** The very rare fourth place a scouting trip can turn up, and the pot its owner keeps. */
+export const PLANTATION = {
+	name: "Mango's Plantation",
+	owner: "Mango",
+	/** The share of scouting trips that offer it. */
+	chance: 0.01,
+	/** What a visit turns into; the rest of the time it is a haul. */
+	robbedShare: 0.2,
+	stashShare: 0.08,
+	haulMin: 2500,
+	haulMax: 6000,
+	/** Mango takes this share of the wallet, never more than `takeCap`, and never the bank. */
+	takeShare: 0.15,
+	takeCap: 5000,
+	/** Below this wallet he takes catches from the bag instead, so banking everything is no way round him. */
+	poorWallet: 1000,
+	/** A lucky visitor finds this share of the stash, never more than `findCap`. */
+	findShare: 0.25,
+	findCap: 25_000,
+	/** With less than this in the stash, finding it pays an ordinary haul, which is then the better prize. */
+	stashFloor: 10_000,
+} as const;
+
+/** Luck makes uncommon and better catches likelier: their weight is multiplied by `1 + luck / 100`. */
+export const LUCK = {
+	/** However many things add luck, it never counts for more than this. */
+	cap: 50,
+	smoothie: { luck: 20, uses: 10, price: 250 },
+	goldenMango: { luck: 40, uses: 25 },
+	/** The most uses of one drink that can be waiting at once. */
+	maxUses: 100,
+} as const;
+
 export const QUESTS = {
 	perDay: 3,
 	/** Paid once all of the day's quests are claimed. */
@@ -125,6 +170,18 @@ export const QUESTS = {
 	prestigeStep: 500_000,
 	/** Feeding or walking counts towards quests only when the meter had dropped below this, so it cannot be spammed. */
 	careBelow: 90,
+} as const;
+
+/** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */
+export const GOAL = {
+	/** The smallest goal, which a handful of regulars can reach. */
+	minTarget: 100,
+	/** Each week asks for this much of the trips made the week before. */
+	growth: 1.1,
+	/** Trips of their own somebody needs that week to claim a share. */
+	minTrips: 10,
+	/** Paid to each of them, at the server's quest rate. */
+	reward: 1_000,
 } as const;
 
 export const LEVELLING = {
@@ -171,9 +228,12 @@ export const INTERACTION = {
 export const LIMITS = {
 	/** Discord hard limits. */
 	customIdLength: 100,
+	messageContent: 2_000,
 	embedDescription: 4_096,
 	embedFieldValue: 1_024,
 	embedTitle: 256,
+	/** Title, description, fields, author and footer together. */
+	embedTotal: 6_000,
 	bulkDeleteMax: 100,
 	bulkDeleteMin: 1,
 	externalApiTimeoutMs: 10 * SECOND_MS,

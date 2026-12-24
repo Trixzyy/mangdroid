@@ -1,7 +1,8 @@
-import { type Client, DiscordAPIError, Events, HTTPError } from "discord.js";
+import { type Client, DiscordAPIError, Events, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { EnvError, type EnvFile } from "@config/env";
 import { InstanceError } from "@config/instance";
 import { SetupError } from "@core/errors";
+import { scrubSecrets } from "@core/logRing";
 import { badge, box, colourEnabled, type Paint, painter, type Tone } from "@core/terminal";
 
 /** What a person sees when the bot cannot start: a titled box saying what to change, never a stack for set-up. */
@@ -21,9 +22,16 @@ const WHERE: Record<string, string> = {
 	DISCORD_OWNER_IDS: "Developer Mode on, then right-click yourself → Copy User ID",
 	MONGODB_URI: "mongodb://localhost:27017/testify, or an Atlas string",
 	DISCORD_CLIENT_SECRET: "Developer Portal → your app → OAuth2 → Client Secret",
-	DASHBOARD_BASE_URL: "where the dashboard opens, e.g. http://localhost:5174",
+	DASHBOARD_BASE_URL: "where a browser opens the dashboard, e.g. http://localhost:3000",
 	DASHBOARD_SESSION_SECRET: "npm run secret -- --write puts one in for you",
 };
+
+const REQUIRED = ["DISCORD_TOKEN", "DISCORD_CLIENT_ID", "DISCORD_OWNER_IDS", "MONGODB_URI"];
+
+const FIX_ON_HOST = [
+	"Change them where they are set, such as your host's variables or the",
+	".env beside docker-compose.yml, then start the bot again.",
+];
 
 const TOKEN_REJECTED: StartupFailure = {
 	title: "Discord rejected the bot token",
@@ -56,13 +64,15 @@ export const FATAL_CLOSE_CODES: Record<number, StartupFailure> = {
 function envFailure(error: EnvError, paint: Paint): StartupFailure {
 	const file = error.file;
 	const width = Math.max(...error.problems.map((problem) => problem.key.length));
+	const count = error.problems.length === 1 ? "one change" : "a few changes";
+	// Docker, Railway and the like set the variables themselves, so a missing file there is no news.
+	const setByHost =
+		!file.exists && !REQUIRED.every((key) => error.problems.some((problem) => problem.key === key && problem.missing));
 	const lines: string[] = [];
 
-	if (!file.exists) {
-		lines.push(`There is no ${paint.bold(file.name)} file yet, so nothing is configured.`, "");
-	} else {
-		lines.push(`${paint.bold(file.name)} needs ${error.problems.length === 1 ? "one change" : "a few changes"}:`, "");
-	}
+	if (setByHost) lines.push(`The settings this bot was given need ${count}:`, "");
+	else if (file.exists) lines.push(`${paint.bold(file.name)} needs ${count}:`, "");
+	else lines.push(`There is no ${paint.bold(file.name)} file yet, so nothing is configured.`, "");
 
 	for (const problem of error.problems) {
 		lines.push(`  ${paint.yellow("•")} ${paint.bold(problem.key.padEnd(width))}  ${problem.message}`);
@@ -70,7 +80,7 @@ function envFailure(error: EnvError, paint: Paint): StartupFailure {
 		if (problem.missing && where !== undefined) lines.push(`    ${paint.dim(`↳ ${where}`)}`);
 	}
 
-	lines.push("", ...fixEnv(file, paint));
+	lines.push("", ...(setByHost ? FIX_ON_HOST : fixEnv(file, paint)));
 	return { title: "The bot is not configured yet", tone: "warning", lines };
 }
 
@@ -108,9 +118,12 @@ function instanceFailure(error: InstanceError, paint: Paint): StartupFailure {
 function discordFailure(error: DiscordAPIError): StartupFailure | null {
 	if (error.status === 401) return TOKEN_REJECTED;
 
-	if (error.code === 10002) {
+	if (
+		error.code === RESTJSONErrorCodes.UnknownApplication ||
+		error.code === RESTJSONErrorCodes.NotAuthorizedToPerformThisActionOnThisApplication
+	) {
 		return {
-			title: "That application does not exist",
+			title: "The application ID is not this bot's",
 			tone: "error",
 			lines: [
 				"DISCORD_CLIENT_ID does not match the application",
@@ -226,7 +239,11 @@ export function explainStartupFailure(error: unknown, paint: Paint = painter()):
 	return {
 		title: "Something went wrong while starting",
 		tone: "error",
-		lines: [problem.message, "", "This looks like a bug rather than a set-up problem. The stack is below."],
+		lines: [
+			...problem.message.split("\n"),
+			"",
+			"This looks like a bug rather than a set-up problem. The stack is below.",
+		],
 		...(problem.stack === undefined ? {} : { stack: problem.stack }),
 	};
 }
@@ -238,8 +255,14 @@ export function startupFailureLines(failure: StartupFailure, paint: Paint = pain
 		"",
 		`  ${badge(label, failure.tone, paint)} ${paint.bold(failure.title)}`,
 		"",
-		...box("", failure.lines, failure.tone, paint).map((line) => `  ${line}`),
-		...(failure.stack === undefined ? [] : ["", paint.dim(failure.stack)]),
+		// A driver's message can quote the connection string, and a host keeps whatever start-up printed.
+		...box(
+			"",
+			failure.lines.map((line) => scrubSecrets(line)),
+			failure.tone,
+			paint,
+		).map((line) => `  ${line}`),
+		...(failure.stack === undefined ? [] : ["", paint.dim(scrubSecrets(failure.stack))]),
 		"",
 	];
 }

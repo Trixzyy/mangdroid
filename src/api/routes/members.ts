@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
 import { badRequest, featureOff, forbidden, notFound } from "@api/errors";
-import { holdsPermission, requirePermission } from "@api/middleware/reach";
+import { holdsPermission, requireBotPermission, requirePermission, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
@@ -184,6 +184,7 @@ members.post("/:userId/kick", requirePermission(PermissionFlagsBits.KickMembers)
 	const body = await parseBody(context, kickBody);
 	if (!confirmsName(body.confirm, current.username, current.userId)) throw badRequest(CONFIRM_REFUSED);
 
+	await takeStaffTurn(context, "kick");
 	const { notified } = await kickMember(guildOf(context), member, actorOf(context), body.reason);
 	await auditChange(context, {
 		action: "member.kick",
@@ -195,47 +196,61 @@ members.post("/:userId/kick", requirePermission(PermissionFlagsBits.KickMembers)
 });
 
 /** Unlike a kick, this reaches somebody who has already left, so the hierarchy check only applies to a member. */
-members.post("/:userId/ban", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
-	const { guild, userId, member, moderator } = await scene(context);
-	const body = await parseBody(context, banBody);
-	const client = context.get("client");
+members.post(
+	"/:userId/ban",
+	requirePermission(PermissionFlagsBits.BanMembers),
+	requireBotPermission(PermissionFlagsBits.BanMembers),
+	async (context) => {
+		const { guild, userId, member, moderator } = await scene(context);
+		const body = await parseBody(context, banBody);
+		const client = context.get("client");
 
-	if (member !== null) {
-		const problem = moderator === null ? blockText("notMember") : moderationProblem(moderator, member, client.user?.id);
-		if (problem !== null) throw forbidden("cannot_moderate", problem);
-	}
+		if (member !== null) {
+			const problem =
+				moderator === null ? blockText("notMember") : moderationProblem(moderator, member, client.user?.id);
+			if (problem !== null) throw forbidden("cannot_moderate", problem);
+		}
 
-	const user = member?.user ?? (await client.users.fetch(userId).catch(() => null));
-	if (user === null) throw notFound("user_not_found", "Discord does not know that account.");
-	if (!confirmsName(body.confirm, user.username, user.id)) throw badRequest(CONFIRM_REFUSED);
+		const user = member?.user ?? (await client.users.fetch(userId).catch(() => null));
+		if (user === null) throw notFound("user_not_found", "Discord does not know that account.");
+		if (!confirmsName(body.confirm, user.username, user.id)) throw badRequest(CONFIRM_REFUSED);
 
-	const { notified } = await banUser(guild, user, member, actorOf(context), body.reason, body.deleteDays);
-	await auditChange(context, {
-		action: "member.ban",
-		summary: `Banned ${user.username}`,
-		after: { reason: body.reason, deleteDays: body.deleteDays, notified },
-	});
+		await takeStaffTurn(context, "ban");
+		const { notified } = await banUser(guild, user, member, actorOf(context), body.reason, body.deleteDays);
+		await auditChange(context, {
+			action: "member.ban",
+			summary: `Banned ${user.username}`,
+			after: { reason: body.reason, deleteDays: body.deleteDays, notified },
+		});
 
-	return context.json(await detail(context));
-});
+		return context.json(await detail(context));
+	},
+);
 
 /** Skips the hierarchy check: a softbanned user is not a member and has no roles to compare. */
-members.delete("/:userId/softban", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
-	const guild = guildOf(context);
-	const { userId } = parseParams(context, memberParams);
-	if (!(await revokeSoftban(guild, userId, actorOf(context)))) {
-		throw notFound("softban_not_found", "There is no active softban for them.");
-	}
-	await auditChange(context, { action: "member.softban.revoke", summary: "Lifted a softban early" });
+members.delete(
+	"/:userId/softban",
+	requirePermission(PermissionFlagsBits.BanMembers),
+	requireBotPermission(PermissionFlagsBits.BanMembers),
+	async (context) => {
+		const guild = guildOf(context);
+		const { userId } = parseParams(context, memberParams);
+		await takeStaffTurn(context, "unban");
+		if (!(await revokeSoftban(guild, userId, actorOf(context)))) {
+			throw notFound("softban_not_found", "There is no active softban for them.");
+		}
+		await auditChange(context, { action: "member.softban.revoke", summary: "Lifted a softban early" });
 
-	return context.json(await detail(context));
-});
+		return context.json(await detail(context));
+	},
+);
 
 members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
 	const { current, member } = await actOn(context);
 	const body = await parseBody(context, timeoutBody);
 	if (!confirmsName(body.confirm, current.username, current.userId)) throw badRequest(CONFIRM_REFUSED);
 
+	await takeStaffTurn(context, "timeout");
 	const { notified } = await timeoutMember(
 		guildOf(context),
 		member,
@@ -255,31 +270,38 @@ members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateM
 members.delete("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
 	const { current, member } = await actOn(context);
 
+	await takeStaffTurn(context, "timeout");
 	await removeTimeout(guildOf(context), member, actorOf(context), "Lifted from the dashboard");
 	await auditChange(context, { action: "member.timeout.lift", summary: `Lifted ${current.username}'s timeout` });
 
 	return context.json(await detail(context, true));
 });
 
-// `/nickname` asks for Manage Nicknames; the hierarchy check on top is what Discord itself would ask of the person.
-members.patch("/:userId/nickname", requirePermission(PermissionFlagsBits.ManageNicknames), async (context) => {
-	const { current, member } = await actOn(context);
-	const { nickname } = await parseBody(context, nicknameBody);
+// `/nickname` asks Manage Nicknames of the person and the bot; the hierarchy check is what Discord would ask too.
+members.patch(
+	"/:userId/nickname",
+	requirePermission(PermissionFlagsBits.ManageNicknames),
+	requireBotPermission(PermissionFlagsBits.ManageNicknames),
+	async (context) => {
+		const { current, member } = await actOn(context);
+		const { nickname } = await parseBody(context, nicknameBody);
 
-	if (nickname !== null && containsProfanity(nickname)) throw badRequest("That nickname is not allowed here.");
-	if (!member.manageable)
-		throw forbidden("cannot_moderate", "Their highest role is at or above mine, so I cannot rename them.");
+		if (nickname !== null && containsProfanity(nickname)) throw badRequest("That nickname is not allowed here.");
+		if (!member.manageable)
+			throw forbidden("cannot_moderate", "Their highest role is at or above mine, so I cannot rename them.");
 
-	await member.setNickname(nickname, `Changed by ${actorOf(context).name}`);
-	await auditChange(context, {
-		action: "member.nickname",
-		summary: nickname === null ? `Cleared ${current.username}'s nickname` : `Renamed ${current.username}`,
-		before: { nickname: current.nickname },
-		after: { nickname },
-	});
+		await takeStaffTurn(context, "nickname");
+		await member.setNickname(nickname, `Changed by ${actorOf(context).name}`);
+		await auditChange(context, {
+			action: "member.nickname",
+			summary: nickname === null ? `Cleared ${current.username}'s nickname` : `Renamed ${current.username}`,
+			before: { nickname: current.nickname },
+			after: { nickname },
+		});
 
-	return context.json(await detail(context, true));
-});
+		return context.json(await detail(context, true));
+	},
+);
 
 const manageRoles = requirePermission(PermissionFlagsBits.ManageRoles);
 
@@ -294,6 +316,7 @@ members.put("/:userId/roles", manageRoles, async (context) => {
 	const { guild, member } = await scene(context);
 	if (member === null) throw notFound("member_not_found", "They are no longer in this server.");
 	const { roleIds } = await parseBody(context, memberRolesBody);
+	await takeStaffTurn(context, "roles");
 	const reader = readerOf(context);
 
 	const {

@@ -65,7 +65,7 @@ export function WordFilterPage(): React.JSX.Element {
 
 	usePageTitle(t("wordFilter.title"), overview.data?.name);
 
-	if (filter.isError) return <ErrorState error={filter.error} onRetry={() => void filter.refetch()} />;
+	if (filter.isLoadingError) return <ErrorState error={filter.error} onRetry={() => void filter.refetch()} />;
 	if (filter.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = filter.data;

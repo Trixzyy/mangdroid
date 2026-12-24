@@ -11,7 +11,7 @@ export function XpTuningRows({ guildId }: { guildId: string }): React.JSX.Elemen
 	const tuning = useTuning(guildId);
 	const save = useSaveTuning(guildId);
 
-	if (tuning.isError) return <Warning>{t("economy.couldNotRead")}</Warning>;
+	if (tuning.isLoadingError) return <Warning>{t("economy.couldNotRead")}</Warning>;
 	if (tuning.data === undefined) return null;
 
 	return (

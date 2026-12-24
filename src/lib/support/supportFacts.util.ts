@@ -7,6 +7,9 @@ import {
 	ECONOMY_COOLDOWNS,
 	HOUR_MS,
 	LEVELLING,
+	GOAL,
+	HEIST_GEAR,
+	LUCK,
 	MINUTE_MS,
 	PETS,
 	QUESTS,
@@ -14,7 +17,8 @@ import {
 } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
-import { BAG_STACKS, BAIT_PER_FIND, findTool } from "@lib/economy/gathering.util";
+import { CATCH_SETS } from "@lib/economy/collection.util";
+import { BAG_STACKS, BAIT_PER_FIND, CATCHES, findTool } from "@lib/economy/gathering.util";
 import { ALL_PETS } from "@lib/economy/pets.util";
 import { ACHIEVEMENTS } from "@lib/economy/quests.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
@@ -23,6 +27,7 @@ import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
 import { SCHEDULE_TIMING } from "@lib/scheduledMessages/scheduledMessages.constants";
 import { MAKE_PAUSE_MS } from "@lib/tempVoice/tempVoice.constants";
 import {
+	DEFAULT_TUNING,
 	AUTO_RESPONDER_LIMITS,
 	BIRTHDAY_LIMITS,
 	DIRECTORY_LIMITS,
@@ -68,6 +73,8 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"economy.jobLevelCap": formatNumber(ECONOMY.jobLevelCap),
 	"economy.heistChanceMin": `${String(Math.round((ECONOMY.heistBaseChance + ECONOMY.heistMinPlayers * ECONOMY.heistChancePerMember) * 100))}%`,
 	"economy.heistChanceMax": `${String(Math.round(ECONOMY.heistChanceCap * 100))}%`,
+	"heist.gearPoints": String(Math.round(HEIST_GEAR.bonus * 100)),
+	"heist.gearShare": `${String(Math.round(HEIST_GEAR.potShare * 100))}%`,
 	"economy.heistPayMin": `${String(ECONOMY.heistPayMin)}×`,
 	"economy.heistPayMax": `${String(ECONOMY.heistPayMax)}×`,
 	"economy.sellBack": `${String(Math.round(ECONOMY.sellBackShare * 100))}%`,
@@ -82,7 +89,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"pets.finder": `${String(Math.round(PETS.finderChance * 100))}%`,
 	"pets.guard": `${String(Math.round(PETS.guardShare * 100))}%`,
 	"pets.swift": `${String(Math.round(PETS.swiftShare * 100))}%`,
-	"pets.lucky": `${String(Math.round(PETS.luckyShare * 100))}%`,
+	"pets.generous": `${String(Math.round(PETS.generousShare * 100))}%`,
 	"pets.allowanceMax": formatNumber(Math.max(...ALL_PETS.map((pet) => pet.allowance))),
 	"pets.decay": String(PETS.decayPerHour),
 	"pets.careFull": `${String(PETS.careFull)}%`,
@@ -114,6 +121,14 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"gather.carbonUses": formatNumber(findTool("carbon_rod")?.uses ?? 0),
 	"gather.rifleUses": formatNumber(findTool("hunting_rifle")?.uses ?? 0),
 	"gather.bagStacks": formatNumber(BAG_STACKS),
+	"goal.minTrips": formatNumber(GOAL.minTrips),
+	"goal.reward": formatNumber(GOAL.reward),
+	"luck.cap": formatNumber(LUCK.cap),
+	"luck.smoothie": formatNumber(LUCK.smoothie.luck),
+	"luck.smoothieUses": formatNumber(LUCK.smoothie.uses),
+	"luck.smoothiePrice": formatNumber(LUCK.smoothie.price),
+	"luck.collection": formatNumber(CATCH_SETS.reduce((sum, set) => sum + set.luck, 0)),
+	"gather.catches": formatNumber(CATCHES.length),
 	"gather.baitPerFind": formatNumber(BAIT_PER_FIND),
 	"economy.robChance": `${String(Math.round(ECONOMY.robSuccessChance * 100))}%`,
 	"economy.robFine": `${String(Math.round(ECONOMY.robFinePercent * 100))}%`,
@@ -159,6 +174,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"giveaway.maxDuration": formatDurationLong(GIVEAWAY_LIMITS.maxDurationMs),
 
 	"lottery.maxWinners": formatNumber(LOTTERY_LIMITS.maxWinners),
+	"lottery.openPot": formatNumber(LOTTERY_LIMITS.openBasePool),
 
 	"reminder.min": formatDurationLong(REMINDER_LIMITS.minMs),
 	"reminder.max": formatDurationLong(REMINDER_LIMITS.maxMs),
@@ -180,6 +196,8 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"treasure.maxAmount": formatNumber(TREASURE_DEFAULTS.maxAmount),
 	"treasure.cooldown": formatDurationLong(TREASURE_DEFAULTS.cooldownMs),
 	"treasure.maxAmountLimit": formatNumber(TREASURE_LIMITS.maxAmount),
+	"treasure.openAmount": formatNumber(TREASURE_LIMITS.openAmount),
+	"economy.newAccountDailySend": formatNumber(DEFAULT_TUNING.newAccountSend),
 
 	"ticket.closeDelay": formatDurationLong(TICKET.closeDelayMs),
 

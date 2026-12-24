@@ -1,4 +1,5 @@
-import { type Guild, type MessageCreateOptions, type User } from "discord.js";
+import { DiscordAPIError, type Guild, type MessageCreateOptions, RESTJSONErrorCodes, type User } from "discord.js";
+import { LIMITS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import {
@@ -13,13 +14,14 @@ import {
 } from "@database/repositories/birthdayRepository";
 import { daysUntil } from "@lib/birthdays/birthdays.util";
 import { canPostIn } from "@lib/discord/channels.util";
+import { truncate } from "@lib/format/format.util";
+import { fillPost } from "@lib/welcome/welcome.util";
 import {
 	BIRTHDAY_LIMITS,
 	type BirthdayOverview,
 	type BirthdayPatch,
 	type BirthdaySettings,
 	DEFAULT_BIRTHDAY_MESSAGE,
-	fillTemplate,
 	isBirthday,
 	type UpcomingBirthday,
 } from "@testify/shared";
@@ -119,15 +121,20 @@ export function birthdayPost(
 	settings: Pick<StoredBirthdaySettings, "message">,
 ): MessageCreateOptions {
 	return {
-		content: fillTemplate(settings.message, {
-			mention: `<@${member.id}>`,
-			username: member.username,
-			serverName: guild.name,
-			memberCount: guild.memberCount,
-		}),
+		content: truncate(
+			fillPost(settings.message, {
+				mention: `<@${member.id}>`,
+				username: member.username,
+				serverName: guild.name,
+				memberCount: guild.memberCount,
+			}),
+			LIMITS.messageContent,
+		),
 		allowedMentions: { users: [member.id] },
 	};
 }
+
+const NOT_HERE = new Set<number>([RESTJSONErrorCodes.UnknownMember, RESTJSONErrorCodes.UnknownUser]);
 
 /** `gone` when the member has left, `unreachable` when the channel will not take it. */
 export async function postBirthday(
@@ -138,7 +145,11 @@ export async function postBirthday(
 	const guild = client.guilds.cache.get(birthday.guildId);
 	if (guild === undefined || settings.channelId === null) return "unreachable";
 
-	const member = await guild.members.fetch(birthday.userId).catch(() => null);
+	// Only Discord saying they are not here means gone; anything else may pass, and "gone" deletes their birthday.
+	const member = await guild.members.fetch(birthday.userId).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && NOT_HERE.has(Number(error.code))) return null;
+		throw error;
+	});
 	if (member === null) return "gone";
 
 	const channel = await guild.channels.fetch(settings.channelId).catch(() => null);

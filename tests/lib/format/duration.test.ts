@@ -11,15 +11,20 @@ describe("parseDuration", () => {
 			["1d", 86_400_000],
 			["1w", 604_800_000],
 			["30", 30_000],
+			["in 1 hour, 5 minutes and 30s", 3_930_000],
 		];
 
 		expect(rows.filter(([input, expected]) => parseDuration(input) !== expected).map(([input]) => input)).toEqual([]);
 	});
 
 	it("returns null for something it cannot read", () => {
-		for (const input of ["", "soon", "m10", "10x"]) {
+		for (const input of ["", "soon", "m10", "10x", "1h30", "-5m", "10m general", "5s #news"]) {
 			expect(parseDuration(input)).toBeNull();
 		}
+	});
+
+	it("refuses a length past any date", () => {
+		for (const input of ["99999999999999d", "9".repeat(30)]) expect(parseDuration(input)).toBeNull();
 	});
 
 	/** Reading time grows with the square of the length, so a pasted wall of digits took eleven seconds. */

@@ -2,6 +2,9 @@ import { getServers } from "node:dns";
 import mongoose from "mongoose";
 import { SetupError, toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { databaseConnected, link } from "@database/connectionState.util";
+
+export { databaseBack, databaseConnected, databaseLost } from "@database/connectionState.util";
 
 /** The only place a Mongo connection is opened. */
 
@@ -12,14 +15,10 @@ interface ConnectOptions {
 	retryDelayMs?: number;
 }
 
-let everConnected = false;
-/** Set by `disconnectDatabase`, so the disconnect it asks for is not reported as a lost connection. */
-let closing = false;
-
 /** Turns the driver's failure into something you can act on. */
 export function explainConnectionFailure(error: unknown, uri: string): string {
-	const { code, message } = error as { code?: string; message?: string };
-	const text = message ?? String(error);
+	const { code } = error as { code?: string };
+	const text = messageOf(error);
 
 	if (code === "ECONNREFUSED" && text.includes("querySrv")) {
 		const servers = getServers();
@@ -59,7 +58,19 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 		].join("\n");
 	}
 
-	if (text.includes("Authentication failed") || text.includes("bad auth")) {
+	if (isMalformed(error)) {
+		return [
+			"MONGODB_URI is not a connection string MongoDB can read.",
+			"",
+			"It looks like mongodb://localhost:27017/testify, or the string Atlas gives",
+			"you. If the password contains any of @ : / ? # [ ] % then each of them has",
+			"to be percent-encoded, as %40 for @ and %2F for /.",
+			"",
+			`MongoDB said: ${text}`,
+		].join("\n");
+	}
+
+	if (isRefusedLogin(error)) {
 		return [
 			"The database rejected your username or password.",
 			"",
@@ -77,16 +88,55 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 		].join("\n");
 	}
 
+	if (text.includes("ECONNREFUSED")) {
+		return [
+			`Nothing is answering at ${hostOf(uri)}.`,
+			"",
+			"Start MongoDB there, or check the address and port in MONGODB_URI.",
+			"",
+			"In Docker, localhost is the bot's own container. Leave MONGODB_URI blank",
+			"to use the database docker-compose.yml starts beside it.",
+		].join("\n");
+	}
+
 	return `Could not connect to MongoDB: ${text}`;
+}
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+function isMalformed(error: unknown): boolean {
+	// By name, because the driver and the package it reads the string with each have a MongoParseError of their own.
+	return (
+		(error instanceof Error && error.name === "MongoParseError") || messageOf(error).includes("Unable to parse host")
+	);
+}
+
+function isRefusedLogin(error: unknown): boolean {
+	return /Authentication failed|bad auth/.test(messageOf(error));
+}
+
+/**
+ * The first host and the database, never the login: everything up to the last `@` goes, because a password somebody
+ * forgot to percent-encode can hold a `/`, `?` or `@` of its own, and cutting at the first one printed part of it.
+ */
+export function databaseAddress(uri: string): { host: string; database: string } | null {
+	const scheme = /^mongodb(?:\+srv)?:\/\//.exec(uri);
+	if (scheme === null) return null;
+
+	const afterLogin = uri.slice(scheme[0].length).split("@").at(-1) ?? "";
+	const match = /^([^/?]+)(?:\/([^?]*))?/.exec(afterLogin);
+	if (match === null) return null;
+
+	return { host: (match[1] ?? "").split(",")[0] ?? "", database: match[2] ?? "" };
 }
 
 /** The host alone, since a connection string can carry a password and this is printed. */
 function hostOf(uri: string): string {
-	return /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?,]+)/.exec(uri)?.[1] ?? "the configured address";
+	return databaseAddress(uri)?.host ?? "the configured address";
 }
 
 function srvHostOf(uri: string): string {
-	const host = /^mongodb\+srv:\/\/(?:[^@]*@)?([^/?]+)/.exec(uri)?.[1];
+	const host = uri.startsWith("mongodb+srv://") ? databaseAddress(uri)?.host : undefined;
 	return host === undefined ? "your-cluster-host" : `_mongodb._tcp.${host}`;
 }
 
@@ -95,11 +145,11 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	const retryDelayMs = options.retryDelayMs ?? 2_000;
 
 	mongoose.set("strictQuery", true);
-	closing = false;
+	link.closing = false;
 
 	mongoose.connection.on("disconnected", () => {
 		// Only worth saying after a connection has been lost, and not when shutting down closed it.
-		if (everConnected && !closing)
+		if (link.everConnected && !link.closing)
 			options.logger.warn("[DATABASE] Lost the connection to MongoDB. Mongoose is reconnecting on its own.");
 	});
 	mongoose.connection.on("reconnected", () => {
@@ -107,18 +157,19 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	});
 	mongoose.connection.on("error", (error: unknown) => {
 		// The retry loop below reports a failure to connect, so this would only say the same thing twice.
-		if (everConnected && !closing)
+		if (link.everConnected && !link.closing)
 			options.logger.error({ err: toError(error) }, "[DATABASE_ERROR] The MongoDB connection reported an error.");
 	});
 
 	for (let attempt = 1; attempt <= retries; attempt += 1) {
 		try {
 			await mongoose.connect(options.uri, { serverSelectionTimeoutMS: 10_000 });
-			everConnected = true;
+			link.everConnected = true;
 			options.logger.debug({ database: mongoose.connection.name }, "[DATABASE] Connected to MongoDB.");
 			return mongoose;
 		} catch (error) {
-			if (attempt === retries) throw new SetupError(explainConnectionFailure(error, options.uri));
+			const hopeless = isMalformed(error) || isRefusedLogin(error);
+			if (hopeless || attempt === retries) throw new SetupError(explainConnectionFailure(error, options.uri));
 
 			const delay = retryDelayMs * attempt;
 			options.logger.warn(
@@ -130,10 +181,6 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	}
 
 	throw new Error("unreachable");
-}
-
-export function databaseConnected(): boolean {
-	return mongoose.connection.readyState === mongoose.ConnectionStates.connected;
 }
 
 /** Round-trip time of one `ping`, or null when there is no connection or it did not answer in time. */
@@ -158,7 +205,7 @@ export async function pingDatabase(timeoutMs = 2_000): Promise<number | null> {
 }
 
 export async function disconnectDatabase(): Promise<void> {
-	closing = true;
+	link.closing = true;
 	if (mongoose.connection.readyState === mongoose.ConnectionStates.disconnected) return;
 	await mongoose.disconnect();
 }

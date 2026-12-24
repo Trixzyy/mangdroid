@@ -1,9 +1,17 @@
-import { ChannelType, PermissionFlagsBits } from "discord.js";
+import { ChannelType, embedLength, PermissionFlagsBits } from "discord.js";
 import { LIMITS } from "@config/constants";
 import { type CommandInput, type CommandOption, defineCommand, inTextChannel } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
-import { COLOUR_CHOICES, embed, reply, requirePostable, resolveColour, successEmbed } from "@lib/discord";
+import {
+	COLOUR_CHOICES,
+	embed,
+	reply,
+	requireBotCan,
+	requirePostable,
+	resolveColour,
+	successEmbed,
+} from "@lib/discord";
 
 const FIELD_OPTIONS: CommandOption[] = [1, 2, 3].flatMap((index) => [
 	{
@@ -85,6 +93,14 @@ export default defineCommand({
 					...(footer === null ? {} : { footer }),
 				});
 
+				// Every part fits its own cap and still the whole can pass Discord's, which refuses the post outright.
+				const length = embedLength(built.toJSON());
+				if (length > LIMITS.embedTotal) {
+					throw new UserFacingError(
+						`That embed is ${String(length)} characters, and Discord takes ${String(LIMITS.embedTotal)} at most. Shorten the description or a field.`,
+					);
+				}
+
 				await channel.send({ embeds: [built] });
 				await reply(interaction, { embeds: [successEmbed(`Embed posted in ${channel.toString()}.`)] });
 			},
@@ -105,18 +121,25 @@ export default defineCommand({
 				if (!("threads" in channel)) throw new UserFacingError("Threads cannot be created in this channel.");
 
 				const isPrivate = interaction.options.getBoolean("private") ?? false;
-				const name = interaction.options.getString("name") ?? `Thread by ${interaction.user.username}`;
+				const typed = interaction.options.getString("name")?.trim() ?? "";
+				const name = typed === "" ? `Thread by ${interaction.user.username}` : typed;
 				const reason = `Created by ${interaction.user.username}`;
+				const isAnnouncement = channel.type === ChannelType.GuildAnnouncement;
+				if (isPrivate && isAnnouncement) {
+					throw new UserFacingError("An announcement channel cannot hold a private thread. Try another channel.");
+				}
 
-				// Announcement channels only take announcement threads.
-				const thread =
-					channel.type === ChannelType.GuildAnnouncement
-						? await channel.threads.create({ name, reason })
-						: await channel.threads.create({
-								name,
-								reason,
-								type: isPrivate ? ChannelType.PrivateThread : ChannelType.PublicThread,
-							});
+				requireBotCan(channel, readerLanguage(interaction), [
+					isPrivate ? PermissionFlagsBits.CreatePrivateThreads : PermissionFlagsBits.CreatePublicThreads,
+				]);
+				const thread = isAnnouncement
+					? await channel.threads.create({ name, reason })
+					: await channel.threads.create({
+							name,
+							reason,
+							type: isPrivate ? ChannelType.PrivateThread : ChannelType.PublicThread,
+						});
+				if (isPrivate) await thread.members.add(interaction.user.id);
 
 				await reply(interaction, {
 					embeds: [successEmbed(`Thread created: ${thread}.`)],

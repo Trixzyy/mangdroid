@@ -1,8 +1,8 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
-import { embed, reply } from "@lib/discord";
-import { formatNumber, mentionOf } from "@lib/format";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
+import { escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
 import { INVITE_COMMAND, inviteSettingsPanel, readInviteSettings, standingLines } from "@lib/invites";
 import { INVITE_LIMITS } from "@testify/shared";
 
@@ -26,24 +26,22 @@ export default defineCommand({
 
 				const inviterId = joined?.inviterId ?? null;
 				const joinedWith =
-					joined?.vanity === true
-						? "The server's own link"
-						: inviterId === null
-							? "Not known"
-							: `${mentionOf(inviterId)}'s invite`;
+					joined?.vanity === true ? "the server's own link" : inviterId !== null && `${mentionOf(inviterId)}'s invite`;
 
 				await reply(interaction, {
 					embeds: [
 						embed({
 							category: "community",
 							icon: "mail",
-							title: `${target.username}'s invites`,
-							description: `Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.`,
-							fields: [
-								{ name: "Still here", value: formatNumber(standing.joins - standing.left), inline: true },
-								{ name: "Left since", value: formatNumber(standing.left), inline: true },
-								{ name: "They joined with", value: joinedWith, inline: true },
-							],
+							title: `${escapeMarkdown(target.username)}'s invites`,
+							description: groupsOf(
+								`Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.`,
+								linesOf(
+									iconFact("community", "Still here", formatNumber(standing.joins - standing.left)),
+									iconFact("reply", "Left since", formatNumber(standing.left)),
+									iconFact("mail", "They joined with", joinedWith || "Not known"),
+								),
+							),
 						}),
 					],
 					allowedMentions: { parse: [] },

@@ -1,6 +1,6 @@
-import { createTranscript } from "discord-html-transcripts";
-import { type Guild, type TextChannel, type User } from "discord.js";
+import { Collection, type Guild, PermissionsBitField, type TextChannel, type User } from "discord.js";
 import { strings } from "@config/strings";
+import { UserFacingError } from "@core/errors";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
 	claimTicket,
@@ -9,11 +9,19 @@ import {
 	findOpenTicket,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { claimTicketFor, closeTicket, lockTicket, openTicket, readersOf } from "@lib/tickets/ticketFlow.util";
+import {
+	claimTicketFor,
+	closeTicket,
+	lockTicket,
+	openTicket,
+	readersOf,
+	requireTranscriptPostable,
+} from "@lib/tickets/ticketFlow.util";
 import { hostTranscript } from "@lib/tickets/transcript.util";
+import { drawFile } from "@lib/tickets/transcriptDraw.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("discord-html-transcripts", () => ({ createTranscript: jest.fn(() => Promise.resolve("transcript")) }));
+jest.mock("@lib/tickets/transcriptDraw.util", () => ({ drawFile: jest.fn(() => Promise.resolve("transcript")) }));
 jest.mock("@lib/tickets/transcript.util", () => ({ hostTranscript: jest.fn(() => Promise.resolve("TOKEN")) }));
 jest.mock("@database/repositories/ticketRepository", () => ({
 	claimTicket: jest.fn(() => Promise.resolve(true)),
@@ -27,6 +35,7 @@ const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
 const HANDLER_ROLE = "300000000000000003";
 const CHANNEL = "400000000000000009";
+const BOT = "100000000000000009";
 
 const setup: TicketSetupRecord = {
 	guildId: GUILD,
@@ -69,6 +78,7 @@ const moderator = {
 function ticketChannel() {
 	return {
 		id: CHANNEL,
+		viewable: true,
 		send: jest.fn(() => Promise.resolve({})),
 		delete: jest.fn(() => Promise.resolve()),
 		permissionOverwrites: { edit: jest.fn(() => Promise.resolve()), delete: jest.fn(() => Promise.resolve()) },
@@ -84,7 +94,13 @@ beforeEach(() => {
 describe("openTicket", () => {
 	function guildMaking(channel: ReturnType<typeof ticketChannel>) {
 		const create = jest.fn(() => Promise.resolve(channel));
-		return { guild: { id: GUILD, channels: { create } } as unknown as Guild, create };
+		const guild = {
+			id: GUILD,
+			client: { user: { id: BOT } },
+			roles: { cache: new Collection([[HANDLER_ROLE, {}]]) },
+			channels: { create, cache: new Collection([[CHANNEL, channel]]) },
+		} as unknown as Guild;
+		return { guild, create };
 	}
 
 	/** One open ticket per person, or a single member could fill the category. */
@@ -93,6 +109,42 @@ describe("openTicket", () => {
 		const { guild, create } = guildMaking(ticketChannel());
 
 		await expect(openTicket(guild, setup, owner)).rejects.toThrow(strings.ticket.alreadyExists);
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	it("opens another when the last ticket's channel has been deleted", async () => {
+		jest.mocked(findOpenTicket).mockResolvedValue(ticket({ channelId: "400000000000000099" }));
+		const { guild, create } = guildMaking(ticketChannel());
+
+		await openTicket(guild, setup, owner);
+
+		expect(deleteTicket).toHaveBeenCalledWith("400000000000000099");
+		expect(create).toHaveBeenCalledTimes(1);
+	});
+
+	it("opens another when the last one was made without letting the bot in", async () => {
+		jest.mocked(findOpenTicket).mockResolvedValue(ticket());
+		const { guild, create } = guildMaking({ ...ticketChannel(), viewable: false });
+
+		await openTicket(guild, setup, owner);
+
+		expect(create).toHaveBeenCalledTimes(1);
+	});
+
+	it("lets itself into the channel as well as the owner", async () => {
+		const { guild, create } = guildMaking(ticketChannel());
+
+		await openTicket(guild, setup, owner);
+
+		const [options] = create.mock.calls[0] as unknown as [{ permissionOverwrites: { id: string }[] }];
+		expect(options.permissionOverwrites.map(({ id }) => id)).toEqual([GUILD, BOT, OWNER, HANDLER_ROLE]);
+	});
+
+	it("says what is wrong when the staff role has been deleted", async () => {
+		const { guild, create } = guildMaking(ticketChannel());
+		guild.roles.cache.clear();
+
+		await expect(openTicket(guild, setup, owner)).rejects.toThrow(strings.ticket.staffRoleGone);
 		expect(create).not.toHaveBeenCalled();
 	});
 
@@ -177,8 +229,19 @@ describe("closeTicket", () => {
 			moderator,
 		);
 
-		expect(createTranscript).not.toHaveBeenCalled();
+		expect(drawFile).not.toHaveBeenCalled();
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
+	});
+
+	it("files a ticket once however many people press Close", async () => {
+		const send = jest.fn(() => Promise.resolve());
+		const client = clientWith({ isTextBased: () => true, isSendable: () => true, send });
+		const close = () => closeTicket(client, setup, ticket(), ticketChannel() as unknown as TextChannel, moderator);
+
+		const results = await Promise.allSettled([close(), close()]);
+
+		expect(results.map((result) => result.status)).toEqual(["fulfilled", "rejected"]);
+		expect(send).toHaveBeenCalledTimes(1);
 	});
 
 	/** The transcript renderer is loaded when a ticket first closes rather than at start-up, so closing has to reach it. */
@@ -193,8 +256,26 @@ describe("closeTicket", () => {
 			moderator,
 		);
 
-		expect(createTranscript).toHaveBeenCalled();
+		expect(drawFile).toHaveBeenCalled();
 		expect(send).toHaveBeenCalledWith(expect.objectContaining({ files: ["transcript"] }));
+		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
+	});
+
+	/** A message the renderer could not read threw out of closing, so whoever wrote it kept the ticket open for ever. */
+	it("still closes, and says there is no transcript, when it could not be made", async () => {
+		jest.mocked(drawFile).mockRejectedValueOnce(new Error("Maximum call stack size exceeded"));
+		const send = jest.fn((_payload: unknown) => Promise.resolve());
+
+		await closeTicket(
+			clientWith({ isTextBased: () => true, isSendable: () => true, send }),
+			setup,
+			ticket(),
+			ticketChannel() as unknown as TextChannel,
+			moderator,
+		);
+
+		expect(send).toHaveBeenCalledWith(expect.objectContaining({ files: [] }));
+		expect(JSON.stringify(send.mock.calls[0]?.[0])).toContain("could not be made");
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
 	});
 
@@ -239,7 +320,7 @@ describe("closeTicket", () => {
 					record: expect.objectContaining({ ownerName: "sam", memberIds: ["100000000000000005"] }),
 				}),
 			);
-			expect(createTranscript).not.toHaveBeenCalled();
+			expect(drawFile).not.toHaveBeenCalled();
 			const payload = (send.mock.calls[0] as unknown[])[0];
 			expect(buttonUrl(payload)).toBe(`${BASE}/t/TOKEN`);
 			expect(payload).toMatchObject({ files: [] });
@@ -282,5 +363,32 @@ describe("readersOf", () => {
 		expect(readersOf({ openerCanView: true, membersCanView: true })).toBe(
 			"Staff, the person who opened it and people added to it",
 		);
+	});
+});
+
+describe("requireTranscriptPostable", () => {
+	const silent = {
+		isTextBased: () => true,
+		isDMBased: () => false,
+		isThread: () => false,
+		guild: { members: { me: {} } },
+		permissionsFor: () => new PermissionsBitField(),
+	};
+	const check = (destination: unknown, dashboard: boolean) =>
+		requireTranscriptPostable(
+			createMockClient({
+				channels: { fetch: jest.fn(() => Promise.resolve(destination)) },
+				env: { DASHBOARD_ENABLED: dashboard },
+			} as never),
+			setup,
+		);
+
+	it("keeps a ticket open while its transcript file has nowhere to go", async () => {
+		await expect(check(silent, false)).rejects.toThrow(UserFacingError);
+	});
+
+	it("lets it close when the channel is gone, or when the transcript is a hosted page", async () => {
+		await expect(check(null, false)).resolves.toBeUndefined();
+		await expect(check(silent, true)).resolves.toBeUndefined();
 	});
 });

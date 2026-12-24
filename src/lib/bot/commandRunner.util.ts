@@ -1,4 +1,5 @@
 import {
+	ComponentType,
 	type APIEmbed,
 	type Guild,
 	type GuildBasedChannel,
@@ -29,7 +30,6 @@ import { type CommandRunRequest, type RunOutput } from "@testify/shared";
 export const ALLOWED_IN_DASHBOARD: readonly string[] = [
 	"bot",
 	"guild-list",
-	"member-count",
 	"permissions",
 	"role-info",
 	"server-info",
@@ -41,6 +41,18 @@ export const NEVER_IN_DASHBOARD: readonly string[] = ["eval", "dm", "flush-logs"
 
 export function runnableInDashboard(name: string): boolean {
 	return ALLOWED_IN_DASHBOARD.includes(name) && !NEVER_IN_DASHBOARD.includes(name);
+}
+
+/** The parts of a listed command the runner has, for one whose other parts change something or draw a panel. */
+const ALLOWED_PARTS: Partial<Record<string, readonly string[]>> = { bot: ["info", "status", "specs"] };
+
+/** A command as the runner sees it, without the parts it may not run; null for one it may not run at all. */
+export function dashboardVersionOf(command: Command): Command | null {
+	if (!runnableInDashboard(command.name)) return null;
+
+	const allowed = ALLOWED_PARTS[command.name];
+	if (allowed === undefined || command.subcommands === undefined) return command;
+	return { ...command, subcommands: command.subcommands.filter((part) => allowed.includes(part.name)) };
 }
 
 /** The options a command declares for the subcommand being run, or its top-level ones. */
@@ -121,7 +133,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		if (id === null) return this.require(name, null, required);
 
 		// The cache only: a REST lookup inside an option getter would make one form field a network round trip.
-		return this.require(name, this.client.users.cache.get(id) ?? null, required);
+		return this.found(name, this.client.users.cache.get(id));
 	}
 
 	getChannel(name: string, required: true): GuildBasedChannel;
@@ -130,7 +142,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		const id = this.id(name);
 		if (id === null) return this.require(name, null, required);
 
-		return this.require(name, this.guild?.channels.cache.get(id) ?? null, required);
+		return this.found(name, this.guild?.channels.cache.get(id));
 	}
 
 	getRole(name: string, required: true): Role;
@@ -139,7 +151,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		const id = this.id(name);
 		if (id === null) return this.require(name, null, required);
 
-		return this.require(name, this.guild?.roles.cache.get(id) ?? null, required);
+		return this.found(name, this.guild?.roles.cache.get(id));
 	}
 
 	/** There is no upload here, and a command that needs one says so rather than receiving something empty. */
@@ -256,27 +268,74 @@ export function serialiseReply(reply: InteractionReplyOptions | InteractionEditR
 		const embed = asEmbed(raw);
 		if (embed === null) continue;
 
+		const body = readable(embed.description ?? "");
 		outputs.push({
 			kind: "embed",
-			title: embed.title ?? null,
-			description: embed.description ?? null,
+			title: embed.title ?? body.title,
+			description: body.text === "" ? null : body.text,
 			colour: embed.color ?? null,
 			fields: (embed.fields ?? []).map((field) => ({
 				name: field.name,
-				value: field.value,
+				value: withoutMarks(field.value),
 				inline: field.inline === true,
 			})),
 			footer: embed.footer?.text ?? null,
 		});
 	}
 
-	if ((payload.components ?? []).length > 0) {
-		outputs.push({ kind: "dropped", what: isV2(payload.flags) ? "panel" : "buttons" });
-	}
+	const parts = (payload.components ?? []).map(asPart);
+	if (isV2(payload.flags)) outputs.push(...panelOutputs(parts));
+	else if (parts.length > 0) outputs.push({ kind: "dropped", what: "buttons" });
 
 	if ((payload.files ?? []).length > 0) outputs.push({ kind: "dropped", what: "attachment" });
 
 	return outputs;
+}
+
+interface Part {
+	type?: number;
+	content?: string;
+	accent_color?: number | null;
+	components?: Part[];
+}
+
+function asPart(value: unknown): Part {
+	const candidate = value as Part & { toJSON?: () => Part };
+	return typeof candidate.toJSON === "function" ? candidate.toJSON() : candidate;
+}
+
+/** A card's writing, which reads the same in a browser; only its controls are left behind. */
+function panelOutputs(parts: readonly Part[]): RunOutput[] {
+	const written: string[] = [];
+	const kinds = new Set<number | undefined>();
+	const walk = (part: Part): void => {
+		kinds.add(part.type);
+		if (typeof part.content === "string") written.push(part.content);
+		part.components?.forEach(walk);
+	};
+	parts.forEach(walk);
+	if (written.length === 0) return [{ kind: "dropped", what: "panel" }];
+
+	const { title, text } = readable(written.join("\n\n"));
+	const colour = parts.find((part) => typeof part.accent_color === "number")?.accent_color ?? null;
+	return [
+		{ kind: "embed", title, description: text === "" ? null : text, colour, fields: [], footer: null },
+		...(kinds.has(ComponentType.ActionRow) ? [{ kind: "dropped", what: "buttons" } as const] : []),
+	];
+}
+
+/** Text without the marks only Discord draws. */
+function withoutMarks(markdown: string): string {
+	return markdown.replaceAll(/<a?:\w+:\d+> ?/g, "").replaceAll(/^(?:-#|###|>) /gm, "");
+}
+
+/** The heading the bot writes into its text, and the rest. */
+function readable(markdown: string): { title: string | null; text: string } {
+	const plain = withoutMarks(markdown);
+	const heading = /^## (.+)\n*/.exec(plain);
+	return heading === null
+		? { title: null, text: plain }
+		: { title: heading[1] ?? null, text: plain.slice(heading[0].length) };
 }
 
 function isV2(flags: number | readonly number[] | undefined): boolean {

@@ -4,15 +4,191 @@ What changed in each release of mangdroid. The newest release is first.
 
 ## Unreleased
 
+### Economy
+
+- **`/economy stats` shows your economy life at a glance**: what you are worth, your job, streak, pet, what you own and what
+  it earns, with nothing shown for what you do not have. One button flips to your cooldowns and back. `/economy stats
+user:` shows somebody else.
+- **`/economy cooldowns` lists what you can do now first**, then the rest by how soon it is ready.
+- **`/economy server`** has the server's totals. `/economy-info` is gone: everything about your account is under `/economy`,
+  and its old names still work after the prefix.
+- **Quick to type.** `eco` is your stats and `cd` your cooldowns, after the prefix. `pet`, `quests`, `lottery` and `bounty`
+  on their own show their main screen instead of asking for a second word.
+- **Nobody is told they have no account.** Balance, the shop, the inventory and the bank show zeros and where to start, and
+  the first thing that pays you opens your account. `/economy create` and `/economy status` are gone.
+
+- **Mango's Plantation.** Once in a very long while, `/gather scout` offers a fourth place. What happens there depends on
+  Mango, who may send you home rich or with lighter pockets. What he takes goes into **Mango's Stash**, whose size is on
+  `/economy server`, and somebody will find it.
+- **Luck.** A Mango Smoothie from the shop makes better catches likelier for your next 10 casts or hunts. Luck changes
+  fishing and hunting and nothing else.
+- **A collection to fill.** `/gather collection` keeps every catch you have found and your biggest of each. Finishing a set
+  gives a little luck for good. It starts with your next catch.
+- **A goal for the whole server, every week.** Everybody's fishing, hunting and scouting counts towards one number, on
+  `/quests goal`. Reach it together and everybody who made 10 trips can claim 1,000 mesos and a title.
+- **Titles and styles.** Six titles and six colours to buy in `/shop`, and seven titles that can only be earned. They show on
+  your profile and `/economy stats`, and change nothing you earn.
+- **Heist gear.** Anybody in a crew can press **Buy gear** for up to 3 more points of success. It costs 5% of all the stakes
+  together, never more, and nothing at all when the crew is already at the best odds there are.
+- **The shop never charges a price you were not shown.** If a price changed while the shop was open, you see the new one
+  first. Selling works the same way, and a job says which items it still needs by their names.
+- **Sturdier lotteries and heists.** One server's broken lottery channel no longer holds up everybody else's draw, pausing a
+  lottery cannot bring a deleted one back, and a heist whose message could not be posted gives the stake back.
+- **A new account sends at most 100,000 mesos a day for its first week**, which `/economy settings` and the dashboard can change or
+  turn off, and `/transfer` only pays people in the server, so a
+  second account is no way to feed a first one.
+- **Big prizes ask for Administrator.** A lottery's starting pot above 50,000 or treasure drops above 5,000 need it, as
+  `/give` does. What is already set stays.
+- **The legendary pet perk called Lucky is now Generous**, since it makes your daily bigger and has nothing to do with luck.
+  What it pays is the same.
+
+- **The economy guide is a small wiki now.** Four pages on the website say how everything works today: where to start, one topic
+  at a time in plain words, the questions people ask, and the exact odds with a worked example for anybody who wants them.
+  There is a part for server owners too. Every number is read from the bot, and screens such as the shop, a heist and your
+  pet link straight to their own topic.
+
+### Replies
+
+- **Every answer looks like mangdroid.** They all take after `/balance`: the bot's own icon before the title, the one thing
+  you asked for under it, room to breathe, then a row for each fact led by its icon. Titles are the same size everywhere,
+  and a title without an icon of its own shows its command group's.
+- **Staff records read the same way each time.** Warnings, cases, kicks, bans and timeouts show who, by whom, the reason
+  quoted and what came of it, always in that order, with the ID in small print at the bottom. A member's own warning
+  message shows the warning ID beside how many they have.
+- **`/server-info`, `/role-info` and `/permissions` are easier to look things up in.** Server information keeps everything it
+  had, in groups. Permissions are sorted into running the server, moderating, voice and chatting, each with what is allowed
+  and what is not, and named as in Discord's own settings.
+- **`/lottery info` has buttons that buy one ticket or ten** at the price they show, and **`/pet view` has Feed and Walk
+  buttons**. A lottery with a very large number of tickets draws at once.
+- **Pictures speak.** Rank cards, welcome cards, leaderboards and the joke pictures carry a description for people who use
+  a screen reader, and a very long word wraps onto the next line of a picture instead of being cut off.
+
+### Commands
+
+- **`/help` starts with something to do.** A few commands to try come first for somebody new, with `/ask` at the top.
+- **Fewer commands that repeat each other.** `/user-info` has the avatar and banner, `/server-info` says how many joined lately,
+  and `/feedback bug` and `/feedback idea` replace `/bug-report` and `/suggest`. `/bot-stats-channel` is now
+  `/bot stats-channel`, and `/bot-notifications` is `/bot notices`. The old names still work after the prefix.
+- **`/member-count` no longer draws a chart**, so nothing about a server is sent to an outside chart service.
+- **`/how drunk` and `/how high` are gone**, and so is `/verify edit`: `/verify setup` opens the same panel.
+
 ### Moderation
 
 - **Moderator applications.** A server writes its own questions, or picks them from a suggested bank, and says who
   may apply. Members apply on the website with saved drafts, their weekly availability in their own time zone and
   picture answers. Staff review by staff level: each scores a rubric, votes and leaves notes the applicant never
   sees, and an admin makes the final decision, which can hand out a role.
+- **Applying takes a few taps on a phone.** Tap the parts of the week you are around, or use "Weekday evenings",
+  "Weekends" and "Copy to every day"; exact times are still there. The page says how long the form is, guesses your time
+  zone, takes you to an answer that needs another look, and always says whether your draft is saved.
+- **Reviewing applications is one short page.** The answers are on one side and one **Your review** card on the other: vote,
+  comment and ratings under a single button, with everything that happened in one list below. Colleagues' votes and
+  comments appear by themselves, and if somebody else decides first the page says so and keeps what you were writing.
+- **Applications are where the work is.** They count in the server's inbox, the menu shows them only to people who review,
+  with how many wait, and a server's Applications page opens on the list. Mark the hours your team needs cover, and
+  each application says how much of them that person covers.
+- **Building the form is quicker.** Start with a ready-made set, drag questions into order (or use the arrow keys), and see a
+  preview that is exactly what an applicant gets. The page warns when a form is getting long, and a server that is new
+  to applications is walked through setting them up. They can only be turned on once there is a question to answer.
+
+- **Staff limits and suspensions count on the dashboard too.** Where staff levels are on, somebody who is suspended, or has
+  used up their ten minutes of bans, kicks, timeouts or role changes, is told so there as well.
+- **Handing out money or XP is written down.** `/give` and `/reset` show in the dashboard's Changes, with who ran them.
+
+### Hosting
+
+- **The database can live on your own machine.** `npm run db:local` sets MongoDB up beside the bot with logins of its own,
+  `npm run db:move` practises the move with the bot still running and then makes it, and puts everything back if any
+  step fails. [The guide](docs/database.md) has every step.
+- **Nightly backups that are tried.** `npm run db:backup -- --install` makes one a night, restores it into an empty database to
+  prove it works, and copies it to a second place. The owners get a message when one fails, the bot notices when they stop,
+  and the owner console shows the last one. `npm run db:restore` puts one back, or beside the live data to look at.
+- **Open it from your own computer** with MongoDB Compass over Tailscale: `npm run db:compass` prints the address, with a
+  login that can only look unless you ask for the other.
 
 ### Fixes
 
+- **Typed commands keep what you wrote.** A reason, a song title or a message is read to its end with its quotes and line breaks,
+  `t?lock raid in progress` knows it is a reason, and a length such as `1h30`, a yes-or-no it cannot read or a channel that
+  is not there is refused rather than guessed at. Where the bot cannot answer, nothing runs and it tells you why in private.
+- **The dashboard is easier on a phone and a keyboard.** Long names wrap instead of pushing the page sideways, tab strips and
+  docs tables scroll, the menu keeps your place, and charts and switches no longer rely on colour alone.
+- **A backup or a copy shows what it would change before it changes it**, and a helper is given access by name.
+- **The help desk finds the right article** for deleting your data, kicking and what the bot costs, and never waits more
+  than ten seconds.
+- **The website loads faster** on a slow connection, because the bot packs its pages before sending them.
+- A link in a ticket's transcript can only open a web page or an email.
+- **A heist or raid cut short always gives the money back.** If the database went away as one played, it blocked the next
+  until the bot restarted. Now it is put right within twenty minutes.
+- **Music behaves itself.** The bot leaves two minutes after the last person does, and comes back after its channel is deleted.
+  Skip and Stop work on a song that is still opening, a song that breaks carries on where it stopped, and a loop of
+  broken songs ends. `/play` no longer pulls the player out of somebody else's channel, says why a video was refused, and
+  takes at most a hundred songs from one playlist. Losing the DJ role stops the player's buttons too.
+- **A database outage is no longer a mystery.** While the database is away every command, button and form says so at once
+  instead of leaving "the application did not respond", the website and its status page still open, and the word and link
+  filters go on working. The bot picks up again on its own when the database is back. A database that is full says that too.
+- **Setting the bot up says what is wrong in plain words.** A token or address pasted with a space around it is accepted, one
+  with quotes around it is explained, and the setup questions write nothing until the last answer.
+- **Delete my data tells the truth when the usage analytics are out of reach**: it says what is left and how to delete it later,
+  instead of saying everything is gone.
+- Shardlens is updated to 1.4 and writes less to the database, with `SHARDLENS_RAW_RETENTION_DAYS` to keep single events for
+  fewer days.
+- **"Ready to decide" counts right.** It counted an application as ready after a single vote; now it waits for as many as the
+  server asks for. An interview vote is only offered where the server holds interviews, and changing a vote keeps what you
+  first said.
+- **Applying to be a moderator no longer loses answers.** Times that run past midnight are accepted, the page keeps your
+  place and your typing while it saves, and it says when a draft could not be saved and why. "Add a time" never offers
+  a time that is already taken.
+- **Closing an economy account asks first** and says what goes. It waits until the account is a day old and nothing is
+  cooling down, and an account opened again starts empty, with the achievements it was already paid for.
+- **Money moves in one step.** A shop purchase or sale can no longer take the money without the goods, or the other way
+  round, when the bot restarts in between. A lottery prize is paid once, and changing a running lottery keeps its pot.
+- **A temporary ban and a permanent ban no longer affect each other**, and a temporary ban still ends when the bot
+  restarts at that moment.
+- **The link filter covers more of what members can post**, edited messages included.
+- A typed command says when it cannot find the person, channel or role it was given, and does nothing.
+- A command, button or suggestion asks for the same permission wherever it is used, and asks again on every press. A
+  command that posts in a channel asks that you can post there yourself.
+- Closing a ticket works even when its transcript cannot be drawn, and a very long transcript no longer slows the bot.
+- Delete my data finishes when one of the records is unusual.
+- **The dashboard keeps what you typed.** A refused save, a page that could not be read again or a sign-in that ran out no
+  longer empties the form, and leaving with unsaved changes asks first. Two people saving at once both keep their change.
+- When Discord is the one that is down, the dashboard says so instead of asking you to sign in again.
+- **The audit log writes every kind of event it offers**: changed channels, roles, members, emojis and server settings,
+  threads, invites and people joining or leaving voice. Before, ticking those did nothing.
+- **`/lock` no longer locks the bot out**, so a typed `/unlock` or `/clear` still gets an answer in that channel.
+- A moderation action says what really happened: when somebody else got there first, when the bot may not lift a ban, and
+  when there was no warning to remove. A ban given by a warning tells the member where to appeal.
+- A young account that leaves and rejoins keeps the longer timeout a moderator gave it.
+- Picking from a one-role menu always swaps the old role out, and an old open menu no longer removes a newer role.
+- `/add` asks for Create Expressions, as Discord does, and says when the server has no room or the file is too big.
+- Verification can be set up one choice at a time on the website, and a second code lasts its own fifteen minutes.
+- **Turning tickets off keeps their set-up**, and tickets already open can still be closed. Editing the wording of tickets
+  that are off no longer turns them on.
+- A ticket whose channel was deleted by hand no longer stops its owner opening another, and pressing Close twice files one
+  transcript.
+- **Forwarded messages keep their words and files** in transcripts, mod mail, the starboard and the audit log.
+- **The word and link filters cover more of what members can post.**
+- A mod mail conversation stays open when Discord cannot reach its thread for a moment.
+- `/create thread` adds whoever made a private thread to it.
+- **Names show as they are written.** A name with stars, underscores, brackets or dollar signs in it no longer turns bold,
+  becomes a link or loses a letter, in every message the bot posts.
+- **The bot says when it cannot post in a channel you choose**, naming the permission it is missing, on the website and in
+  Discord. Panels warn when the channel they already use has stopped working.
+- **Turning welcome messages off keeps their wording and picture** for when they are turned on again.
+- Sending yourself a test greeting no longer puts the wording you are still trying out live, and an announcement's
+  preview and test look exactly like the real post.
+- Several people writing at once leave one sticky message, count in order in the counting channel, and cannot slip past
+  the wait between ideas. Pressing Post twice posts one role menu.
+- An invite is credited with everybody who joins together, and never with somebody else's member.
+- Join-to-create still opens a channel when its category is full, and voice counters stay right after a restart.
+- A role list, level reward or ignored channel can be saved again after something in it was deleted in Discord.
+- Giveaways answer when Discord refuses them, and say they are still loading just after a restart.
+- A panel can no longer grow past what Discord accepts, which used to show as "Something went wrong".
+- An emoji made of several, such as a family or a flag, stays whole when it is typed on the website.
+- **Security.** Sign-in, slow connections, downloads and what the bot writes in its logs are all stricter.
+- Heist buttons only ever act on the heist in the server they are pressed in.
+- A number too large for Discord is refused in typed commands too.
 - A member on a heist cooldown can join somebody else's heist again.
 - `/ping` and `/bot uptime` are now one `/bot status`.
 

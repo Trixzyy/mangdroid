@@ -25,6 +25,20 @@ describe("sanitiseText", () => {
 		expect(sanitiseText("a\u200bb\ufeffc")).toBe("abc");
 	});
 
+	/** U+061C is a bidi mark like U+200F, and the rest are format characters that draw nothing where they sit. */
+	it("strips the Arabic letter mark and the other invisible format characters", () => {
+		const hidden = ["­", "؜", "᠎", "⁪", "⁯", "￹", "￻"];
+
+		expect(hidden.map((character) => sanitiseText(`a${character}b`))).toEqual(hidden.map(() => "ab"));
+		expect(prefixPatch.safeParse({ prefix: "؜" }).success).toBe(false);
+	});
+
+	/** Stripped as invisible, they turned one emoji into two and misspelled Persian. */
+	it.each(["👩‍💻", "🏳️‍🌈", "👨🏽‍🚒", "👨‍👩‍👧‍👦", "می‌خواهم"])("keeps the joiners %s is spelled with", (text) => {
+		expect(sanitiseText(text)).toBe(text);
+		expect(sanitiseText(`a\u200d${text}\u200d`)).toBe(`a${text}`);
+	});
+
 	/** Two ways of writing é compare unequal, so a name saved one way is not found by a search for the other. */
 	it("normalises to a single Unicode form", () => {
 		expect(sanitiseText("e\u0301")).toBe(sanitiseText("\u00e9"));

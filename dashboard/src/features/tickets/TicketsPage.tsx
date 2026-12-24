@@ -65,11 +65,14 @@ export function TicketsPage(): React.JSX.Element {
 		setDraft(saved);
 	}
 
-	if (tickets.isError) return <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />;
+	if (tickets.isLoadingError) return <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />;
 	if (settings === undefined || draft === null) return <Skeleton className="h-96 w-full" />;
 
 	const problems = draftProblems(draft, t);
-	const blocked = problems.length > 0;
+	const markup = markupWarning(draft.description);
+	const labelMarkup = markupWarning(draft.buttonLabel);
+	const incomplete = problems.length > 0;
+	const blocked = incomplete || markup !== null || labelMarkup !== null;
 	const dirty = isDirty(draft, settings);
 	const busy = save.isPending || disable.isPending;
 	const roleProblem = staffRoleWarning(roles.data ?? [], draft.staffRoleId, t);
@@ -105,7 +108,7 @@ export function TicketsPage(): React.JSX.Element {
 				{ticketSummary(settings, channelLabel(postableChannels(channels.data ?? []), settings.panelChannelId, t), t)}
 			</Summary>
 
-			{settings.enabled && <OpenTicketsCard guildId={guildId} />}
+			{(settings.enabled || settings.openTickets > 0) && <OpenTicketsCard guildId={guildId} />}
 
 			<SettingRows title={t("tickets.whereTitle")} description={t("tickets.whereBody")}>
 				<ChannelPicker
@@ -178,6 +181,7 @@ export function TicketsPage(): React.JSX.Element {
 						}}
 						className={cn(FIELD, "resize-y")}
 					/>
+					{markup !== null && <Warning>{markup}</Warning>}
 				</Field>
 
 				<Field label={t("tickets.buttonLabel")} htmlFor="ticket-button">
@@ -190,6 +194,7 @@ export function TicketsPage(): React.JSX.Element {
 						}}
 						className={cn(FIELD, "max-w-64")}
 					/>
+					{labelMarkup !== null && <Warning>{labelMarkup}</Warning>}
 				</Field>
 
 				<FieldGroup label={t("common.preview")}>
@@ -200,8 +205,7 @@ export function TicketsPage(): React.JSX.Element {
 					</PostPreview>
 				</FieldGroup>
 
-				{markupWarning(draft.description) !== null && <Warning>{markupWarning(draft.description)}</Warning>}
-				{blocked && <Warning>{problems.join(t("common.sentenceSeparator"))}</Warning>}
+				{incomplete && <Warning>{problems.join(t("common.sentenceSeparator"))}</Warning>}
 				<Refusal error={save.error} />
 
 				<RowActions>
@@ -221,13 +225,14 @@ export function TicketsPage(): React.JSX.Element {
 							patch(true);
 						}}
 					>
-						<Send size={16} aria-hidden="true" /> {settings.posted ? t("tickets.updatePanel") : t("tickets.postPanel")}
+						<Send size={16} aria-hidden="true" />{" "}
+						{t(settings.enabled && settings.posted ? "tickets.updatePanel" : "tickets.postPanel")}
 					</Button>
 				</RowActions>
 			</SettingRows>
 
 			{settings.enabled && <TranscriptSettingsCard guildId={guildId} settings={settings} />}
-			{settings.enabled && <TranscriptsCard guildId={guildId} />}
+			{settings.panelChannelId !== null && <TranscriptsCard guildId={guildId} />}
 
 			{settings.enabled && (
 				<SettingRows title={t("tickets.turnOff")} description={t("tickets.turnOffBody")}>

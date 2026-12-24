@@ -1,4 +1,4 @@
-import { type Guild, PermissionFlagsBits } from "discord.js";
+import { DiscordAPIError, type Guild, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { type ApiBindings } from "@api/context";
@@ -82,8 +82,9 @@ control.patch("/identity", async (context) => {
 		if (patch.username !== undefined) await client.user.setUsername(patch.username);
 		if (patch.avatar !== undefined) await client.user.setAvatar(patch.avatar);
 	} catch (error) {
-		// Discord rate-limits username changes hard, and the reason is the useful part of the answer.
-		throw badRequest(error instanceof Error ? error.message : "Discord refused that change.");
+		// Discord rate-limits username changes hard, and its reason is the useful part; anything else is a bug.
+		if (error instanceof DiscordAPIError) throw badRequest(error.message);
+		throw error;
 	}
 
 	// The cached profile is an hour old by design, and this is exactly the moment it is wrong.
@@ -187,7 +188,7 @@ control.get("/guilds/:guildId", async (context) => {
 	return context.json(body);
 });
 
-/** The server compares the typed name itself, and the audit record is written before the name leaves the cache. */
+/** The server compares the typed name itself, and what the audit record says is read before the bot is gone. */
 control.post("/guilds/:guildId/leave", async (context) => {
 	const client = context.get("client");
 	const { guildId } = parseParams(context, guildIdParam);
@@ -197,11 +198,7 @@ control.post("/guilds/:guildId/leave", async (context) => {
 	if (guild === undefined) throw notInGuild();
 	if (confirm !== guild.name) throw badRequest("That is not the server's name, so nothing was changed.");
 
-	await auditChange(context, {
-		action: "bot.leaveGuild",
-		summary: `Left ${guild.name}`,
-		before: { guildId: guild.id, name: guild.name, memberCount: guild.memberCount },
-	});
+	const before = { guildId: guild.id, name: guild.name, memberCount: guild.memberCount };
 
 	try {
 		await guild.leave();
@@ -210,7 +207,9 @@ control.post("/guilds/:guildId/leave", async (context) => {
 		throw badRequest("Discord refused to remove the bot from that server. Try again in a moment.");
 	}
 
-	return context.json({ left: guild.id });
+	await auditChange(context, { action: "bot.leaveGuild", summary: `Left ${before.name}`, before });
+
+	return context.json({ left: before.guildId });
 });
 
 const WATCHED = [

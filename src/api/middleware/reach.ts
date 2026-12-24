@@ -1,10 +1,14 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { type ApiBindings, readerOf } from "@api/context";
+import { type ApiBindings, guildOf, readerOf } from "@api/context";
 import { badRequest, forbidden, notInGuild } from "@api/errors";
+import { botName } from "@core/brand";
+import { say } from "@core/language";
 import { humanisePermission } from "@lib/format";
 import { grantProblem } from "@lib/roles";
+import { takeStaffTurn as countStaffTurn } from "@lib/staff";
+import { STAFF_LIMITS, type StaffAction } from "@testify/shared";
 
 /** Nothing on the web may reach further than its person could in Discord itself, whatever a request says. */
 
@@ -30,6 +34,44 @@ export function requirePermission(...flags: bigint[]): ReturnType<typeof createM
 	});
 }
 
+/**
+ * The permission the matching command declares for the bot itself, asked before the route acts; without it Discord
+ * refuses the call halfway through, after the person on the other end may already have been told.
+ */
+export function requireBotPermission(...flags: bigint[]): ReturnType<typeof createMiddleware<ApiBindings>> {
+	return createMiddleware<ApiBindings>(async (context, next) => {
+		const me = context.get("guild")?.members.me ?? null;
+		if (me?.permissions.has(flags) !== true) {
+			const names = new PermissionsBitField(flags).toArray().map(humanisePermission).join(" and ");
+			throw forbidden(
+				"bot_missing_permission",
+				`${botName()} needs the ${names} permission in this server to do that.`,
+			);
+		}
+		await next();
+	});
+}
+
+/**
+ * The suspension and the ten-minute limits the staff commands keep, asked right before the route acts so a refused form
+ * costs nobody a turn. Past the limit the web only refuses: a request for approval is a command run again, which a form
+ * is not.
+ */
+export async function takeStaffTurn(context: Context<ApiBindings>, action: StaffAction, times = 1): Promise<void> {
+	const member = readerOf(context);
+	if (member === undefined || context.get("client").featuresOff.has("anti-nuke")) return;
+
+	const turn = await countStaffTurn({ guild: guildOf(context), member, action, times });
+	if (turn.kind === "suspended") throw forbidden("staff_suspended", say("en", "staffSuspended"));
+	if (turn.kind !== "full") return;
+	throw forbidden(
+		"staff_limit",
+		turn.left === 0
+			? say("en", "staffLimitWait")
+			: `That is more than you may do in ${String(STAFF_LIMITS.windowMinutes)} minutes. You have ${String(turn.left)} left.`,
+	);
+}
+
 interface Named {
 	channels: string[];
 	targets: string[];
@@ -38,6 +80,9 @@ interface Named {
 
 /** Deeper than any form the page sends, and shallow enough that a hostile body cannot exhaust the stack. */
 const MAX_DEPTH = 16;
+
+/** Voice channels the bot renames or moves people through and never posts in; every other voice chat takes posts. */
+const NEVER_POSTED = new Set(["memberChannelId", "botChannelId", "lobbyChannelId"]);
 
 /** Snowflakes under a key naming a channel or a role, at any depth; a singular channel key is somewhere the bot posts. */
 function collect(value: unknown, key: string, found: Named, depth = 0): Named {
@@ -50,7 +95,7 @@ function collect(value: unknown, key: string, found: Named, depth = 0): Named {
 	} else if (typeof value === "string" && SNOWFLAKE.test(value)) {
 		if (/channel|category/i.test(key)) {
 			found.channels.push(value);
-			if (!key.endsWith("Ids")) found.targets.push(value);
+			if (!key.endsWith("Ids") && !NEVER_POSTED.has(key)) found.targets.push(value);
 		} else if (/role/i.test(key)) {
 			found.roles.push(value);
 		}
@@ -95,8 +140,7 @@ export const requireReach = createMiddleware<ApiBindings>(async (context, next) 
 				"You cannot see that channel yourself, so you cannot point the bot at it.",
 			);
 		}
-		// A voice channel's chat is text-based too, but the counters there are locked by design and never posted in.
-		const postsHere = named.targets.includes(id) && channel.isTextBased() && !channel.isVoiceBased();
+		const postsHere = named.targets.includes(id) && channel.isTextBased();
 		if (allowed !== undefined && postsHere && !allowed.has(PermissionFlagsBits.SendMessages)) {
 			throw forbidden(
 				"channel_out_of_reach",

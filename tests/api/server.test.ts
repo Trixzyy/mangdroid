@@ -1,4 +1,6 @@
-import { UpstreamProblem } from "@api/errors";
+import { type Server } from "node:http";
+import { serve } from "@hono/node-server";
+import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
@@ -6,7 +8,11 @@ import { databaseConnected } from "@database/connection";
 import { type ApiErrorBody, type HealthResponse, RESTORABLE, type Restorable } from "@testify/shared";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@hono/node-server", () => {
+	const actual = jest.requireActual<{ serve: typeof serve }>("@hono/node-server");
+	return { ...actual, serve: jest.fn(actual.serve) };
+});
+jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 
 const connected = jest.mocked(databaseConnected);
 
@@ -85,6 +91,29 @@ describe("the error boundary", () => {
 			expect.objectContaining({ service: "Discord", status: 429 }),
 			expect.any(String),
 		);
+	});
+
+	/** The browser itself is on these addresses, and Discord failing a sign-in left it on a page of raw JSON. */
+	it("sends a sign-in that fails back to the page with the button on it", async () => {
+		for (const path of ["/api/auth/login", "/api/auth/callback?code=abc&state=def"]) {
+			const response = await apiFor(readyClient()).request(path);
+
+			expect(response.status).toBe(302);
+			expect(response.headers.get("location")).toBe("/sign-in?error=failed");
+		}
+	});
+
+	/** A page opened while the bot was connecting wrote an error with a stack, once for every visitor. */
+	it("logs no error for a refusal the route chose, whatever its status", async () => {
+		const client = readyClient();
+		const errors = jest.spyOn(client.logger, "error");
+		const app = apiFor(client);
+		app.get("/api/busy", () => {
+			throw new ApiProblem(503, "source_busy", "Try this one again later.");
+		});
+
+		expect((await app.request("/api/busy")).status).toBe(503);
+		expect(errors).not.toHaveBeenCalled();
 	});
 
 	it("answers an unknown path with the same error shape", async () => {
@@ -268,6 +297,44 @@ describe("startApi", () => {
 				expect.objectContaining({ open: "http://localhost:5174" }),
 				expect.stringContaining("[WEBSITE]"),
 			);
+		} finally {
+			await running.close();
+		}
+	});
+
+	/** Node allows a request five minutes, and a handful of slow ones would hold every connection the Pi has. */
+	it("closes a connection that is slow to send its request", async () => {
+		const running = listen(readyClient());
+
+		try {
+			await running.ready;
+			const server = jest.mocked(serve).mock.results.at(-1)?.value as Server;
+			expect(server.headersTimeout).toBeLessThanOrEqual(20_000);
+			expect(server.requestTimeout).toBeLessThanOrEqual(120_000);
+		} finally {
+			await running.close();
+		}
+	});
+
+	/** Behind a proxy every visitor has the proxy's address, so one busy visitor would use up everybody's allowance. */
+	it.each([
+		["says so when it is served over HTTPS without trusting the proxy", false, 1],
+		["says nothing once the proxy is trusted", true, 0],
+	])("%s", async (_name, trusted, times) => {
+		const client = readyClient();
+		const warned = jest.spyOn(client.logger, "warn");
+		const running = startApi(client, {
+			NODE_ENV: "production",
+			DASHBOARD_PORT: 0,
+			DASHBOARD_BIND: "127.0.0.1",
+			DASHBOARD_BASE_URL: "https://bot.example.com",
+			DASHBOARD_TRUST_PROXY: trusted,
+		} as Env);
+
+		try {
+			await running.ready;
+			const said = warned.mock.calls.filter((call) => JSON.stringify(call).includes("DASHBOARD_TRUST_PROXY"));
+			expect(said).toHaveLength(times);
 		} finally {
 			await running.close();
 		}

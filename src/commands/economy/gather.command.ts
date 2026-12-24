@@ -1,13 +1,16 @@
 import { randomInt } from "node:crypto";
+import { type TestifyClient } from "@core/client";
 import { defineCommand, inGuild } from "@core/command";
 import { type CommandInput } from "@core/command";
-import { getOrCreateAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import {
 	ACTIVITY_EMOJI,
 	type Activity,
+	announceGoal,
 	bagScreen,
+	collectionScreen,
 	gather,
 	gatherText,
 	scoutScreen,
@@ -18,12 +21,9 @@ import { discordTime, formatMesos, formatNumber } from "@lib/format";
 
 const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
-const TITLES: Record<Activity, string> = {
-	fish: `${ACTIVITY_EMOJI.fish} Fishing`,
-	hunt: `${ACTIVITY_EMOJI.hunt} Hunting`,
-};
+const TITLES: Record<Activity, string> = { fish: "Fishing", hunt: "Hunting" };
 
-async function goGathering(interaction: CommandInput, activity: Activity): Promise<void> {
+async function goGathering(interaction: CommandInput, client: TestifyClient, activity: Activity): Promise<void> {
 	const guild = inGuild(interaction);
 	const result = await gather(guild.id, interaction.user.id, activity, roll);
 	const { gatherRate } = await getTuning(guild.id);
@@ -32,11 +32,13 @@ async function goGathering(interaction: CommandInput, activity: Activity): Promi
 		embeds: [
 			embed({
 				category: "economy",
+				emoji: ACTIVITY_EMOJI[activity],
 				title: TITLES[activity],
 				description: `${gatherText(result, gatherRate)}\n\nNext: ${discordTime(result.readyAt, "R")}`,
 			}),
 		],
 	});
+	await announceGoal(client, interaction.channel, result.news?.goalReached);
 }
 
 export default defineCommand({
@@ -50,21 +52,21 @@ export default defineCommand({
 			name: "fish",
 			description: "Casts a line. Needs a rod.",
 			aliases: ["fish", "cast"],
-			async run(interaction) {
-				await goGathering(interaction, "fish");
+			async run(interaction, client) {
+				await goGathering(interaction, client, "fish");
 			},
 		},
 		{
 			name: "hunt",
 			description: "Goes hunting. Needs a rifle.",
 			aliases: ["hunt"],
-			async run(interaction) {
-				await goGathering(interaction, "hunt");
+			async run(interaction, client) {
+				await goGathering(interaction, client, "hunt");
 			},
 		},
 		{
 			name: "scout",
-			description: "Picks one of three places to search. No tool needed.",
+			description: "Picks one of a few places to search. No tool needed.",
 			aliases: ["scout", "explore"],
 			async run(interaction) {
 				const guild = inGuild(interaction);
@@ -78,12 +80,22 @@ export default defineCommand({
 			aliases: ["bag"],
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const account = await getOrCreateAccount(guild.id, interaction.user.id);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
 				const { gatherRate } = await getTuning(guild.id);
 				await reply(
 					interaction,
 					bagScreen(account.bag, gatherRate, interaction.user.id, 0, undefined, account.bait ?? 0),
 				);
+			},
+		},
+		{
+			name: "collection",
+			description: "Every catch you have found, your record size of each, and what is missing.",
+			aliases: ["collection"],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
+				await reply(interaction, collectionScreen(account, interaction.user.id));
 			},
 		},
 		{

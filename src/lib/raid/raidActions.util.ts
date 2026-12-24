@@ -6,7 +6,7 @@ import { getRaidSettings, type RaidSettingsOnDisk, saveRaidSettings } from "@dat
 import { recordAction } from "@lib/bot/shardlens.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, formatDurationLong } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { holdUntil, joinWatch, type JoinWatch, type Spike, type WatchedJoin } from "@lib/raid/raid.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
 import { accountAgeMinutes, DEFAULT_RAID, type RaidOverview, type RaidPatch, type RaidSettings } from "@testify/shared";
@@ -101,7 +101,7 @@ export function ageWords(minutes: number): string {
 /** The note a held member is sent, since a timeout on its own does not say why. */
 function heldNotice(guildName: string, minAccountAgeMinutes: number, until: number): string {
 	return [
-		`**${guildName}** holds back accounts newer than ${ageWords(minAccountAgeMinutes)}, so you can read there but not talk until ${discordTime(until)} (${discordTime(until, "R")}).`,
+		`**${escapeMarkdown(guildName)}** holds back accounts newer than ${ageWords(minAccountAgeMinutes)}, so you can read there but not talk until ${discordTime(until)} (${discordTime(until, "R")}).`,
 		"It lifts on its own, and nothing else is needed. A moderator can lift it sooner.",
 	].join("\n");
 }
@@ -115,7 +115,8 @@ export async function holdNewAccount(
 	if (member.user.bot) return null;
 
 	const until = holdUntil(member.user.createdTimestamp, settings.minAccountAgeMinutes, now);
-	if (until === null) return null;
+	// A timeout outlasts leaving, and a longer one must stay.
+	if (until === null || (member.communicationDisabledUntilTimestamp ?? 0) >= until) return null;
 
 	if (member.guild.members.me?.permissions.has(PermissionFlagsBits.ModerateMembers) !== true) {
 		return { held: false, reason: "permission" };
@@ -142,7 +143,7 @@ const WHY_NOT: Record<Exclude<HoldOutcome, null | { held: true }>["reason"], str
 
 function joinLine(join: WatchedJoin, now: number): string {
 	const mark = join.held === true ? " · **held**" : join.held === false ? " · too new, not held" : "";
-	return `<@${join.userId}> · ${join.username} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
+	return `<@${join.userId}> · ${escapeMarkdown(join.username)} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
 }
 
 /** One young account, told to staff when no spike is already being reported. */

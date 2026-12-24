@@ -10,7 +10,7 @@ import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { disabledGlobally, disabledInGuild } from "@database/repositories/commandToggleRepository";
-import { buildCatalogue, DashboardInteraction, runnableInDashboard, serialiseReply } from "@lib/bot";
+import { buildCatalogue, dashboardVersionOf, DashboardInteraction, serialiseReply } from "@lib/bot";
 import {
 	type CommandRunResult,
 	commandNameParam,
@@ -25,7 +25,7 @@ commandRunner.use("*", requireOwner);
 
 commandRunner.get("/", (context) => {
 	const client = context.get("client");
-	const runnable = [...client.commands.values()].filter((command) => runnableInDashboard(command.name));
+	const runnable = [...client.commands.values()].flatMap((command) => dashboardVersionOf(command) ?? []);
 
 	const body: CommandCatalogue = buildCatalogue(runnable, {
 		prefix: instanceConfig().defaultPrefix,
@@ -39,9 +39,10 @@ commandRunner.post("/:name", async (context) => {
 	const { name } = parseParams(context, commandNameParam);
 	const request = await parseBody(context, commandRunRequest);
 
-	const command = client.commands.get(name);
+	const found = client.commands.get(name);
+	const command = found === undefined ? null : dashboardVersionOf(found);
 	// Not on the list and not a command at all answer the same way: neither is something to go looking for.
-	if (command === undefined || !runnableInDashboard(name)) {
+	if (command === null) {
 		throw notFound("command_not_runnable", "That command cannot be run from here.");
 	}
 

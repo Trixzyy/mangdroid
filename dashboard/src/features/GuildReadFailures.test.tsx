@@ -1,9 +1,11 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
 import { GiveawaysPage } from "@/features/giveaways/GiveawaysPage";
 import { LotteryPage } from "@/features/lottery/LotteryPage";
 import { MembersPage } from "@/features/members/MembersPage";
+import { StickyPage } from "@/features/sticky/StickyPage";
 import { TicketsPage } from "@/features/tickets/TicketsPage";
 import { TreasurePage } from "@/features/treasure/TreasurePage";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -48,4 +50,20 @@ describe("a guild screen whose read fails", () => {
 
 		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 	});
+});
+
+it("keeps a half-typed form when the screen cannot be read again", async () => {
+	const user = userEvent.setup();
+	const page = renderWithProviders(<StickyPage />, {
+		path: "/guilds/:guildId/sticky",
+		route: `/guilds/${GUILD}/sticky`,
+	});
+	const message = (await screen.findAllByRole("textbox", { name: "Message" })).at(-1)!;
+	await user.type(message, "Read the rules first");
+
+	server.use(http.get("/api/guilds/:guildId/sticky", () => HttpResponse.error()));
+	await act(() => page.client.refetchQueries());
+
+	expect(message).toHaveValue("Read the rules first");
+	expect(message).toBeInTheDocument();
 });

@@ -19,6 +19,7 @@ import { undoIncident } from "@lib/antiNuke/undo.util";
 import { classify, type Observed, Recent, watch, type Watch } from "@lib/antiNuke/watchdog.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { type CaseInput } from "@lib/moderation/caseActions.util";
 import { ANTI_NUKE_LIMITS, type AntiNukeSettings } from "@testify/shared";
 
@@ -70,10 +71,10 @@ export function antiNukeAlert(
 ): MessageCreateOptions {
 	const times = count === 1 ? "once" : `${String(count)} times`;
 	const what = byAlarm
-		? `**${name}** ${seen.detail} while the server-wide alarm was up, which contains anybody's first action.`
+		? `**${escapeMarkdown(name)}** ${seen.detail} while the server-wide alarm was up, which contains anybody's first action.`
 		: seen.kind === "instant"
-			? `**${name}** ${seen.detail}.`
-			: `**${name}** ${seen.detail} ${times} in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes.`;
+			? `**${escapeMarkdown(name)}** ${seen.detail}.`
+			: `**${escapeMarkdown(name)}** ${seen.detail} ${times} in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes.`;
 
 	const lines =
 		standing !== "anyone"
@@ -81,8 +82,8 @@ export function antiNukeAlert(
 			: result === null
 				? ["On this server's strictness I only tell you about this, without acting."]
 				: [
-						...result.done.map((line) => `${icon("check")} ${line}`),
-						...result.problems.map((line) => `${icon("warning")} ${line}`),
+						...result.done.map((line) => `${icon("check")} ${escapeMarkdown(line)}`),
+						...result.problems.map((line) => `${icon("warning")} ${escapeMarkdown(line)}`),
 						...(result.done.length === 0 && result.problems.length === 0 ? ["Nothing needed taking away."] : []),
 					];
 
@@ -219,7 +220,7 @@ export function undoneMessage(lines: string[], by: string): MessageCreateOptions
 				category: "moderation",
 				icon: "shield",
 				title: "Anti-nuke: undone",
-				description: `Undone ${by}.\n\n${lines.map((line) => `• ${line}`).join("\n")}`,
+				description: `Undone ${by}.\n\n${lines.map((line) => `• ${escapeMarkdown(line)}`).join("\n")}`,
 			}),
 		],
 		allowedMentions: { parse: [] },
@@ -325,7 +326,7 @@ export function cutShortMessage(
 				icon: "shield",
 				title: "Anti-nuke: cut short",
 				description:
-					`I restarted while dealing with **${incident.executorName}** (\`${incident.executorId}\`), who ${incident.detail}. ` +
+					`I restarted while dealing with **${escapeMarkdown(incident.executorName)}** (\`${incident.executorId}\`), who ${incident.detail}. ` +
 					"What I was doing may not have finished, so check their roles and the server.",
 			}),
 		],

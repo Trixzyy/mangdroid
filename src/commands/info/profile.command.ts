@@ -1,11 +1,19 @@
 import { strings } from "@config/strings";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { findAccount } from "@database/repositories/economyRepository";
 import { deleteProfile, getProfile } from "@database/repositories/profileRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime } from "@lib/format";
+import { embed, groupsOf, iconFact, linesOf, reply, successEmbed } from "@lib/discord";
+import { wornLook } from "@lib/economy";
+import { discordTime, escapeMarkdown } from "@lib/format";
 import { type ProfileProblem, profileProblem, saveOwnProfile } from "@lib/info";
 import { PROFILE_LIMITS, profileBody } from "@testify/shared";
+
+const NOT_SET = "Not set";
+
+function orNotSet(text: string | null): string {
+	return text === null || text === "" ? NOT_SET : text;
+}
 
 const PROBLEM_TEXT: Record<ProfileProblem, string> = {
 	profanity: strings.generic.profanity,
@@ -25,25 +33,35 @@ export default defineCommand({
 			async run(interaction) {
 				const target = interaction.options.getUser("user") ?? interaction.user;
 				const profile = await getProfile(target.id);
-				if (!profile) throw new UserFacingError(`${target.username} has not set up a profile yet.`);
+				if (!profile) throw new UserFacingError(`${escapeMarkdown(target.username)} has not set up a profile yet.`);
+
+				const account = interaction.guild === null ? null : await findAccount(interaction.guild.id, target.id);
+				const look = account === null ? {} : wornLook(account);
 
 				await reply(interaction, {
 					embeds: [
 						embed({
 							category: "info",
-							title: `${target.displayName}'s profile`,
-							description: profile.about,
-							fields: [
-								{ name: "Favourite song", value: profile.favouriteSong, inline: true },
-								{ name: "Favourite game", value: profile.favouriteGame ?? "Not set", inline: true },
-								{ name: "Hobbies", value: profile.hobbies ?? "Not set", inline: true },
-								{
-									name: "Birthday",
-									value: profile.birthday !== null ? discordTime(profile.birthday, "D") : "Not set",
-									inline: true,
-								},
-								{ name: "Profile created", value: discordTime(profile.createdAt, "R"), inline: true },
-							],
+							colour: look.colour,
+							title: `${escapeMarkdown(target.displayName)}'s profile`,
+							icon: "pencil",
+							description: groupsOf(
+								profile.about,
+								linesOf(
+									iconFact(look.icon ?? "star", "Title", look.title),
+									iconFact("music", "Favourite song", orNotSet(profile.favouriteSong)),
+									iconFact("controller", "Favourite game", orNotSet(profile.favouriteGame)),
+									iconFact("star", "Hobbies", orNotSet(profile.hobbies)),
+									iconFact(
+										"cake",
+										"Birthday",
+										profile.birthday === null ? NOT_SET : discordTime(profile.birthday, "D"),
+									),
+								),
+								target.id === interaction.user.id
+									? "-# This is the card others see about you. `/profile set` changes it."
+									: "-# Members write these themselves. Yours is `/profile set`.",
+							),
 							thumbnail: target.displayAvatarURL({ size: 512 }),
 						}),
 					],
@@ -85,7 +103,10 @@ export default defineCommand({
 					hobbies: interaction.options.getString("hobbies"),
 					birthday: interaction.options.getString("birthday"),
 				});
-				if (!parsed.success) throw new UserFacingError("Write a bio and a favourite song, each within its limit.");
+				if (!parsed.success)
+					throw new UserFacingError(
+						"Write a bio and a favourite song. Every answer has to fit its limit, and none can contain HTML.",
+					);
 
 				const problem = profileProblem(parsed.data);
 				if (problem !== null) throw new UserFacingError(PROBLEM_TEXT[problem]);

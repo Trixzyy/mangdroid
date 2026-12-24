@@ -1,9 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, join, posix, relative, resolve, sep } from "node:path";
-import { type Hono } from "hono";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
+import { type Context, type Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { signedInOwner } from "@api/middleware/session";
+import { TimedCache } from "@lib/infra";
 import { type LinkPreview, withPreview } from "@lib/site";
 
 const TYPES: Record<string, string> = {
@@ -20,6 +23,25 @@ const TYPES: Record<string, string> = {
 	".webmanifest": "application/manifest+json; charset=utf-8",
 	".woff2": "font/woff2",
 };
+
+/** The types gzip shrinks; a picture or a font is compressed already. */
+const SHRINKS = /^(?:text\/|application\/(?!octet-stream)|image\/svg)/;
+
+const gzipped = promisify(gzip);
+
+/** Marks the answer as gzip when the caller takes it, as every browser does, and says so to a cache in between. */
+function asGzip(context: Context<ApiBindings>): boolean {
+	context.header("Vary", "Accept-Encoding");
+	if (context.req.header("Accept-Encoding")?.includes("gzip") !== true) return false;
+	context.header("Content-Encoding", "gzip");
+	return true;
+}
+
+async function sendPage(context: Context<ApiBindings>, html: string): Promise<Response> {
+	if (!asGzip(context)) return context.html(html);
+	context.header("Content-Type", TYPES[".html"]);
+	return context.body(new Uint8Array(await gzipped(html)));
+}
 
 /** Two levels above `__dirname` in both `src/api` and `dist/api`, never the working directory. */
 export function dashboardRoot(): string {
@@ -81,6 +103,13 @@ async function previewed(
 	}
 }
 
+/** The same for every missing file and every refused one, and never stored, so no cache hands a refusal to the owner. */
+function missing(context: Context<ApiBindings>): Response | Promise<Response> {
+	context.header("Cache-Control", "private, no-store");
+	context.header("Vary", "Cookie");
+	return context.notFound();
+}
+
 export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
@@ -90,18 +119,23 @@ export function serveDashboard(
 
 	const index = readFileSync(join(root, "index.html"), "utf8");
 	const files = builtFiles(root);
+	// Each file is squeezed once, when it is first asked for: the build does not change while the bot runs.
+	const squeezed = new TimedCache<Buffer>(Number.POSITIVE_INFINITY);
 
 	app.get("*", async (context) => {
 		if (context.req.path.startsWith("/api/")) return context.notFound();
 
 		const asset = resolveAsset(root, context.req.path, files);
 
+		// The build's page before the server has filled it in: no name, no preview, and stored for a day.
+		if (asset === join(root, "index.html")) return context.redirect("/", 301);
+
 		// A source map rebuilds the code it describes, so one left in a build is never handed out, however it is spelt.
-		if (asset !== null && extname(asset) === ".map") return context.notFound();
+		if (asset !== null && extname(asset) === ".map") return missing(context);
 
 		// Answered like any missing file, so somebody else learns neither that it exists nor what the console holds.
 		if (asset !== null && isOwnerChunk(root, asset)) {
-			if (!(await signedInOwner(context))) return context.notFound();
+			if (!(await signedInOwner(context))) return missing(context);
 			// Private and never stored, or a cache in front of the bot could hand the owner's copy to anybody.
 			context.header("Cache-Control", "private, no-store");
 			context.header("Vary", "Cookie");
@@ -115,16 +149,21 @@ export function serveDashboard(
 				"Cache-Control",
 				context.req.path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=86400",
 			);
-			context.header("Content-Type", TYPES[extname(asset)] ?? "application/octet-stream");
+			const type = TYPES[extname(asset)] ?? "application/octet-stream";
+			context.header("Content-Type", type);
 
-			return context.body(new Uint8Array(await readFile(asset)));
+			const body =
+				SHRINKS.test(type) && asGzip(context)
+					? await squeezed.get(asset, async () => gzipped(await readFile(asset)))
+					: await readFile(asset);
+			return context.body(new Uint8Array(body));
 		}
 
 		// A missing file is a 404: answering `/favicon.ico` with the page hands a home-screen icon an HTML document. The
 		// source browser's addresses are the repository's own paths, so a `.ts` under it is a page rather than an asset.
-		if (extname(context.req.path) !== "" && !context.req.path.startsWith("/source-code/")) return context.notFound();
+		if (extname(context.req.path) !== "" && !context.req.path.startsWith("/source-code/")) return missing(context);
 
 		context.header("Cache-Control", "no-cache");
-		return context.html(await previewed(index, context.req.path, preview));
+		return sendPage(context, await previewed(index, context.req.path, preview));
 	});
 }

@@ -4,6 +4,7 @@ import { defineMessageHandler } from "@core/message";
 import { awardXp, getLevelSettings } from "@database/repositories/levelRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { recordAction } from "@lib/bot";
+import { canPostNow } from "@lib/discord";
 import { applyLevelRewards, earnsXp, levelUpMessage, multiplierFor, normaliseSettings } from "@lib/levelling";
 import { atRate } from "@testify/shared";
 
@@ -15,7 +16,8 @@ export default defineMessageHandler({
 
 		const config = normaliseSettings(await getLevelSettings(message.guild.id));
 		const roleIds = [...message.member.roles.cache.keys()];
-		if (!earnsXp(config, message.channelId, roleIds)) return;
+		const channelId = message.channel.isThread() ? (message.channel.parentId ?? message.channelId) : message.channelId;
+		if (!earnsXp(config, channelId, roleIds)) return;
 
 		const tuning = await getTuning(message.guild.id);
 		const base = randomInt(LEVELLING.xpPerMessageMin, LEVELLING.xpPerMessageMax + 1) * multiplierFor(config, roleIds);
@@ -34,7 +36,7 @@ export default defineMessageHandler({
 				? message.channel
 				: await client.channels.fetch(config.levelUpChannelId).catch(() => null);
 
-		if (!target?.isTextBased() || !target.isSendable()) return;
+		if (!target?.isTextBased() || !target.isSendable() || !canPostNow(target)) return;
 
 		await target.send({
 			content: levelUpMessage(message.author.id, level),

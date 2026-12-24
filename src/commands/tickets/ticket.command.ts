@@ -11,7 +11,7 @@ import {
 import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
-import { deleteTicketSetup, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
+import { disableTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
 import {
 	applyTranscriptSettings,
@@ -19,10 +19,11 @@ import {
 	changeTicketPeople,
 	normaliseTicketSetup,
 	transcriptSettingsOf,
-	transcriptSettingsText,
+	transcriptSettingsFields,
 	peopleOutcomeText,
 	publishTicketPanel,
 	staffRoleProblem,
+	TICKET_COMMAND,
 	ticketForStaff,
 } from "@lib/tickets";
 import { TRANSCRIPT_KEEP_DAYS, TRANSCRIPT_MODES, type TranscriptSettings } from "@testify/shared";
@@ -32,7 +33,7 @@ async function changePeople(interaction: CommandInput, adding: boolean): Promise
 	const guild = inGuild(interaction);
 	const member = asMember(interaction);
 	const user = interaction.options.getUser("member");
-	const role = roleOption(interaction, "role");
+	const role = interaction.options.getRole("role") === null ? null : roleOption(interaction, "role");
 	if (!user && !role) throw new UserFacingError("Name a member, a role, or both.");
 
 	const { setup, ticket } = await ticketForStaff(guild, interaction.channel?.id ?? null, member);
@@ -61,7 +62,7 @@ const PEOPLE_OPTIONS = (verb: string) =>
 	] as const;
 
 export default defineCommand({
-	name: "ticket",
+	name: TICKET_COMMAND,
 	description: "Sets up the ticket panel members use to contact your staff.",
 	category: "tickets",
 	private: true,
@@ -90,9 +91,9 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 
-				const staffRole = roleOption(interaction, "staff-role", true);
-				if (!staffRole) throw new UserFacingError("Pick the role that should handle tickets.");
-				if (staffRole.id !== (await getTicketSetup(guild.id))?.handlerRoleId) {
+				const staffRole = roleOption(interaction, "staff-role");
+				const previous = await getTicketSetup(guild.id, { evenIfOff: true });
+				if (staffRole.id !== previous?.handlerRoleId) {
 					const mentionsEveryRole = interaction.memberPermissions?.has(PermissionFlagsBits.MentionEveryone) === true;
 					const problem = staffRoleProblem(guild, staffRole.id, mentionsEveryRole);
 					if (problem !== null) throw new UserFacingError(problem);
@@ -116,12 +117,11 @@ export default defineCommand({
 					interaction.options.getString("message") ?? "Press the button below and we will be with you shortly.";
 				const buttonLabel = interaction.options.getString("button-label") ?? "Create ticket";
 
-				const messageId = await publishTicketPanel(guild, {
-					...normaliseTicketSetup(null),
-					panelChannelId: panelChannel.id,
-					description,
-					buttonLabel,
-				});
+				const messageId = await publishTicketPanel(
+					guild,
+					{ ...normaliseTicketSetup(null), panelChannelId: panelChannel.id, description, buttonLabel },
+					previous?.channelId === panelChannel.id ? previous.messageId : null,
+				);
 
 				await saveTicketSetup(guild.id, {
 					channelId: panelChannel.id,
@@ -133,6 +133,7 @@ export default defineCommand({
 					buttonLabel,
 					buttonEmoji: icon("ticket"),
 					messageId,
+					enabled: true,
 				});
 
 				await reply(interaction, {
@@ -154,19 +155,17 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "ticket",
 							title: "Ticket settings",
 							fields: [
-								{ name: "Panel", value: `<#${setup.channelId}>`, inline: true },
-								{ name: "Category", value: `<#${setup.categoryId}>`, inline: true },
-								{ name: "Transcripts", value: `<#${setup.transcriptChannelId}>`, inline: true },
-								{ name: "Staff role", value: `<@&${setup.handlerRoleId}>`, inline: true },
-								{
-									name: "Transcripts",
-									value: transcriptSettingsText(
-										transcriptSettingsOf(setup, canHostTranscripts(guild)),
-										canHostTranscripts(guild),
-									),
-								},
+								{ name: "Opened in", value: `<#${setup.channelId}>`, inline: true },
+								{ name: "Kept in", value: `<#${setup.categoryId}>`, inline: true },
+								{ name: "Answered by", value: `<@&${setup.handlerRoleId}>`, inline: true },
+								{ name: "Transcripts go to", value: `<#${setup.transcriptChannelId}>` },
+								...transcriptSettingsFields(
+									transcriptSettingsOf(setup, canHostTranscripts(guild)),
+									canHostTranscripts(guild),
+								),
 							],
 						}),
 					],
@@ -180,7 +179,7 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 
-				if (!(await deleteTicketSetup(guild.id))) {
+				if (!(await disableTickets(guild.id))) {
 					throw new UserFacingError("Tickets were not set up in this server.");
 				}
 
@@ -241,8 +240,9 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "ticket",
 							title: changing ? "Transcript settings saved" : "Transcript settings",
-							description: transcriptSettingsText(settings, canHostTranscripts(guild)),
+							fields: transcriptSettingsFields(settings, canHostTranscripts(guild)),
 						}),
 					],
 				});

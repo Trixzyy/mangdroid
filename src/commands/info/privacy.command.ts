@@ -23,7 +23,7 @@ export function privacyEmbed(choice: AnalyticsChoice, policyUrl: string | null) 
 		"This covers the usage analytics only. What servers keep through the bot's features, like levels or warnings, is covered by `/delete-my-data`.",
 	];
 	if (policyUrl !== null) lines.push("", `The privacy notice: ${policyUrl}`);
-	return embed({ category: "info", title: "Usage analytics", description: lines.join("\n") });
+	return embed({ category: "info", icon: "shield", title: "Usage analytics", description: lines.join("\n") });
 }
 
 const ERASED = {

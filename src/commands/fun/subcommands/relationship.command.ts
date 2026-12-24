@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
-import { progressBar } from "@lib/format";
+import { escapeMarkdown, progressBar } from "@lib/format";
 
 function compatibility(firstId: string, secondId: string): number {
 	const key = [firstId, secondId].sort().join(":");
@@ -44,7 +44,7 @@ export default defineCommand({
 					icon: "community",
 					title: "Compatibility check",
 					description: [
-						`**${first.displayName}** and **${second.displayName}**`,
+						`**${escapeMarkdown(first.displayName)}** and **${escapeMarkdown(second.displayName)}**`,
 						"",
 						`${progressBar(score, 100)} **${score}%**`,
 						"",

@@ -3,7 +3,7 @@ import type { IconName } from "@config/icons";
 import { type BotLanguage } from "@config/languages";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
-import { type Command, type CommandInput, type Subcommand, subcommandsOf } from "@core/command";
+import { type Command, type CommandInput, type Subcommand, subcommandsOf, typedText } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { durationIn, eitherOf, permissionList, readerLanguage, say } from "@core/language";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
@@ -11,6 +11,8 @@ import { disabledGlobally, disabledInGuild } from "@database/repositories/comman
 import { getMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { reportOwnerAttempt } from "@lib/bot/ownerAudit.util";
 import { ownerContacts } from "@lib/bot/owners.util";
+import { ageRestricted } from "@lib/discord/channels.util";
+import { containsLink, linksBarred } from "@lib/moderation/contentFilter.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
 import { staffActionFor, staffCovers } from "@lib/staff/staffAccess.util";
@@ -38,6 +40,14 @@ export function refusalText(refusal: string | TitledRefusal): string {
 export const OWNER_ONLY_REFUSAL = say("en", "ownerOnly");
 
 const cooldowns = new Map<string, number>();
+
+/** Manage Roles is not here: in one channel, Discord uses that flag for Manage Permissions. */
+const HELD_PER_CHANNEL = [
+	PermissionFlagsBits.ManageChannels,
+	PermissionFlagsBits.ManageMessages,
+	PermissionFlagsBits.ManageWebhooks,
+	PermissionFlagsBits.SendPolls,
+];
 
 /** Deleting your own data is not something the blacklist takes away; the blacklist entry itself is never deleted. */
 const OPEN_TO_THE_BLACKLISTED: ReadonlySet<string> = new Set(["delete-my-data"]);
@@ -95,24 +105,11 @@ export async function checkCommand(
 	}
 
 	if (command.nsfw) {
-		const channel = interaction.channel;
-		const isNsfw = channel !== null && "nsfw" in channel && channel.nsfw;
-		if (!isNsfw) return refused("nsfw_only", say(language, "nsfwOnly"));
+		if (!ageRestricted(interaction.channel)) return refused("nsfw_only", say(language, "nsfwOnly"));
 	}
 
-	const member = interaction.member;
-	const needed = [...(command.permissions ?? []), ...(subcommand?.permissions ?? [])];
-
-	if (needed.length > 0 && member !== null) {
-		// The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away.
-		const missing = (interaction.memberPermissions ?? permissionsOf(member)).missing(new PermissionsBitField(needed));
-		if (
-			missing.length > 0 &&
-			!(await coveredByStaff(client, interaction.guildId, member, command.name, subcommand?.name, missing))
-		) {
-			return refused("you_lack", lacking(language, "youNeed", missing));
-		}
-	}
+	const lacks = await missingToRun(client, interaction, command, subcommand);
+	if (lacks.length > 0) return refused("you_lack", lacking(language, "youNeed", lacks));
 
 	if (command.botPermissions?.length && interaction.guild?.members.me) {
 		const missing = interaction.guild.members.me.permissions.missing(new PermissionsBitField(command.botPermissions));
@@ -121,10 +118,43 @@ export async function checkCommand(
 		}
 	}
 
+	if (await barredLink(interaction, command, subcommand)) return refused("you_lack", say(language, "noLinks"));
+
 	const cooling = refused("cooldown", checkCooldown(interaction, command, client, language));
 	if (cooling !== null) return cooling;
 
 	return staffLimit(client, interaction, command, subcommand?.name ?? null, language, interaction);
+}
+
+/** A member who may not post links cannot have the bot post one for them. */
+async function barredLink(
+	interaction: CommandInput,
+	command: Command,
+	subcommand: Subcommand | null,
+): Promise<boolean> {
+	if (interaction.guildId === null || interaction.member === null || command.ownerOnly === true) return false;
+	if ([...(command.permissions ?? []), ...(subcommand?.permissions ?? [])].length > 0) return false;
+	if (!typedText(interaction, command).some(containsLink)) return false;
+
+	return linksBarred(interaction.guildId, permissionsOf(interaction.member));
+}
+
+/**
+ * The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away. Nor
+ * is an override enough for what reaches the whole server: Manage Permissions in one channel is not Manage Roles.
+ */
+function missingPermissions(
+	interaction: Pick<CommandInput, "member" | "memberPermissions">,
+	command: Pick<Command, "permissions">,
+	subcommand: Pick<Subcommand, "permissions"> | null | undefined,
+): string[] {
+	const needed = new PermissionsBitField([...(command.permissions ?? []), ...(subcommand?.permissions ?? [])]);
+	if (needed.bitfield === 0n || interaction.member === null) return [];
+
+	const serverWide = new PermissionsBitField(needed).remove(HELD_PER_CHANNEL);
+	const everywhere = permissionsOf(interaction.member);
+	const here = interaction.memberPermissions ?? everywhere;
+	return [...new Set([...here.missing(needed), ...everywhere.missing(serverWide)])];
 }
 
 function lacking(language: BotLanguage, who: "youNeed" | "iNeed", missing: string[]): string {
@@ -158,7 +188,7 @@ function blacklistRefusal(
 		fields: [
 			{
 				name: say(language, "blockedReason"),
-				value: entry.reason.trim() === "" ? say(language, "blockedNoReason") : entry.reason.slice(0, 1_000),
+				value: entry.reason.trim() === "" ? say(language, "blockedNoReason") : entry.reason,
 			},
 			{
 				name: say(language, "blockedSince"),
@@ -277,6 +307,26 @@ function subcommandRun(interaction: CommandInput, command: Command): Subcommand 
 	return command.subcommands.find((subcommand) => subcommand.name === chosen) ?? null;
 }
 
+/** What somebody lacks for a command, once a staff level that covers it has been counted; empty when they may run it. */
+export async function missingToRun(
+	client: TestifyClient,
+	interaction: Pick<CommandInput, "guildId" | "member" | "memberPermissions">,
+	command: Pick<Command, "name" | "permissions">,
+	subcommand: Pick<Subcommand, "name" | "permissions"> | null | undefined,
+): Promise<string[]> {
+	const missing = missingPermissions(interaction, command, subcommand);
+	if (missing.length === 0) return missing;
+	const covered = await coveredByStaff(
+		client,
+		interaction.guildId,
+		interaction.member,
+		command.name,
+		subcommand?.name,
+		missing,
+	);
+	return covered ? [] : missing;
+}
+
 /** Both shapes a member arrives in carry permissions, and only one of them is already a bitfield. */
 function permissionsOf(member: NonNullable<CommandInput["member"]>): PermissionsBitField {
 	return typeof member.permissions === "string"
@@ -284,7 +334,6 @@ function permissionsOf(member: NonNullable<CommandInput["member"]>): Permissions
 		: new PermissionsBitField(member.permissions);
 }
 
-/** A staff level stands in for the one Discord permission its action covers, unless a host switched anti-nuke off. */
 /** Counts a staff action against its taker's limit; past it the run becomes a request, or waits. */
 async function staffLimit(
 	client: TestifyClient,
@@ -314,6 +363,7 @@ async function staffLimit(
 	}
 }
 
+/** A staff level stands in for the one Discord permission its action covers, unless a host switched anti-nuke off. */
 async function coveredByStaff(
 	client: TestifyClient,
 	guildId: string | null,
@@ -336,7 +386,7 @@ function roleIdsOf(member: CommandInput["member"]): string[] {
 }
 
 /** The music system's switch and DJ roles, which Manage Server always passes. */
-async function musicGate(guildId: string, member: CommandInput["member"]): Promise<CheckFailure> {
+export async function musicGate(guildId: string, member: CommandInput["member"]): Promise<CheckFailure> {
 	const settings = normaliseMusicSettings(await getMusicSettings(guildId));
 
 	return musicRefusal(settings, {

@@ -1,4 +1,4 @@
-import { type SupportReply, type WarnLadder } from "@testify/shared";
+import { type DraftBody, type SupportReply, type WarnLadder } from "@testify/shared";
 import { http, HttpResponse } from "msw";
 import { helper, helperActivity } from "@/test/fixtures/access";
 import {
@@ -7,6 +7,7 @@ import {
 	applyForm,
 	reviewableServers,
 	reviewInbox,
+	savedDraft,
 } from "@/test/fixtures/applications";
 import {
 	botStatus,
@@ -201,6 +202,9 @@ export const handlers = [
 	http.patch("/api/guilds/:guildId/applications", () => HttpResponse.json(applicationSettings)),
 	http.get("/api/guilds/:guildId/applications/templates", () => HttpResponse.json([])),
 	http.get("/api/apply/:guildId", () => HttpResponse.json(applyForm)),
+	http.put("/api/apply/:guildId/draft", async ({ request }) =>
+		HttpResponse.json(savedDraft((await request.json()) as DraftBody)),
+	),
 	http.get("/api/applications", () => HttpResponse.json(reviewableServers)),
 	http.get("/api/applications/:guildId", () => HttpResponse.json(reviewInbox)),
 	http.get("/api/applications/:guildId/:applicationId", () => HttpResponse.json(applicationDetail)),

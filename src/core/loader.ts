@@ -7,9 +7,11 @@ import { type TestifyClient } from "@core/client";
 import { buildSlashCommand, type Command, subcommandsOf } from "@core/command";
 import { localiserFor, readCommandTranslations } from "@core/commandLocales";
 import { buildContextMenu, type ContextMenu } from "@core/contextMenu";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { SetupError, toError } from "@core/errors";
 import { type AnyEvent } from "@core/event";
 import { MESSAGE_HANDLER, type MessageHandler } from "@core/message";
+import { ErrorThrottle } from "@core/resilience";
 import { type BotFeature, partIsOff } from "@testify/shared";
 
 /** `__dirname` is `src/core` while developing and `dist/core` after a build, and both trees have the same shape. */
@@ -35,7 +37,7 @@ function importFile(file: string): unknown {
 }
 
 function fail(file: string, problem: string): never {
-	throw new Error(`${file}\n  ${problem}`);
+	throw new SetupError(`${file}\n  ${problem}`);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -91,6 +93,8 @@ function loadCommands(client: TestifyClient, off: ReadonlySet<BotFeature>): numb
 			fail(file, "needs either `run` or `subcommands`");
 		}
 		if (client.commands.has(command.name)) fail(file, `uses the command name "${command.name}" twice`);
+		// The prefix reads an alias before a name, so an alias that is also a name would hide the command.
+		if (client.aliases.has(command.name)) fail(file, `uses the command name "${command.name}", which is an alias`);
 
 		const loadedCommand = withoutOffParts(command as unknown as Command, off);
 		if (loadedCommand === null) continue;
@@ -105,7 +109,7 @@ function loadCommands(client: TestifyClient, off: ReadonlySet<BotFeature>): numb
 		];
 
 		for (const [alias, target] of named) {
-			if (client.commands.has(alias)) continue;
+			if (client.commands.has(alias)) fail(file, `uses the alias "${alias}", which is a command's name`);
 			if (client.aliases.has(alias)) fail(file, `uses the alias "${alias}", which is already taken`);
 			client.aliases.set(alias, target);
 		}
@@ -168,6 +172,7 @@ function loadMessageHandlers(client: TestifyClient, off: ReadonlySet<BotFeature>
 function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number {
 	// The trailing separator stops a sibling whose name starts with `message` being excluded too.
 	const messageFolder = resolve(ROOT, "events", "message") + sep;
+	const throttle = new ErrorThrottle();
 	const files = find("events/**/*.event.{js,ts}").filter((file) => !file.startsWith(messageFolder));
 	let count = 0;
 
@@ -187,7 +192,12 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 			void Promise.resolve(
 				(handler.run as (client: TestifyClient, ...rest: unknown[]) => Promise<void> | void)(client, ...args),
 			).catch((error: unknown) => {
-				client.logger.error({ err: toError(error), event: handler.name }, "[EVENT_ERROR] An event handler failed.");
+				if (reportDatabaseTrouble(client.logger, "EVENT", error)) return;
+
+				const err = toError(error);
+				const repeats = throttle.repeats(`${handler.name}:${err.name}:${err.message}`);
+				if (repeats === null) return;
+				client.logger.error({ err, event: handler.name, ...repeats }, "[EVENT_ERROR] An event handler failed.");
 			});
 		};
 
@@ -210,7 +220,7 @@ export async function publishCommands(client: TestifyClient): Promise<number> {
 				"",
 				"Group related ones under a shared parent rather than deleting them: move",
 				"the file into a `subcommands/` folder, then expose it with `asSubcommand()`",
-				"from the parent. `src/commands/fun/fun.ts` does exactly this.",
+				"from the parent. `src/commands/fun/fun.command.ts` does exactly this.",
 				"",
 				"Subcommands do not count towards the limit, so one parent can hold 25.",
 			].join("\n"),

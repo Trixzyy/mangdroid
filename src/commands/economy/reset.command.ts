@@ -4,6 +4,8 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { deleteAccount } from "@database/repositories/economyRepository";
 import { button, reply, row, successEmbed, warningEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
+import { recordStaffChange } from "@lib/settings";
 
 export default defineCommand({
 	name: "reset",
@@ -22,7 +24,11 @@ export default defineCommand({
 				const target = interaction.options.getUser("user", true);
 
 				const deleted = await deleteAccount(guild.id, target.id);
-				if (!deleted) throw new UserFacingError(`${target.username} does not have an account here.`);
+				if (!deleted) throw new UserFacingError(`${escapeMarkdown(target.username)} does not have an account here.`);
+				await recordStaffChange(guild, interaction.user, {
+					action: "member.money",
+					summary: `Wiped ${target.username}'s economy account`,
+				});
 
 				await reply(interaction, { embeds: [successEmbed(`Wiped ${target}'s economy account.`)] });
 			},

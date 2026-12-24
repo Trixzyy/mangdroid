@@ -62,6 +62,33 @@ export interface EarnedAchievement {
 	at: Date;
 }
 
+/** How often one kind of catch was found, and the biggest of them. */
+export interface CollectionEntry {
+	count: number;
+	best: number;
+}
+
+/** A drink in effect: the luck it adds, and how many more casts or hunts it lasts. */
+export interface LuckBoost {
+	itemId: string;
+	luck: number;
+	left: number;
+}
+
+/** One member's trips towards a week's server goal, and whether their share of it was paid. */
+export interface GoalShare {
+	/** The Monday the week starts on, as `YYYY-MM-DD`. */
+	week: string;
+	trips: number;
+	paid: boolean;
+}
+
+/** What an account sent with `/transfer` on one UTC day; kept only while the account is new. */
+export interface SentDay {
+	day: string;
+	total: number;
+}
+
 export interface EconomyAccount {
 	guildId: string;
 	userId: string;
@@ -109,6 +136,11 @@ export interface EconomyAccount {
 	lastScouted?: Date | null;
 	/** When a scouting trip was offered and not yet chosen, so one trip pays once. */
 	scoutOffered?: Date | null;
+	/** The places that trip offered, so nothing else can be claimed for it. */
+	scoutPlaces?: string[];
+	/** Every kind of catch found so far, by id; added later, so absent until the next catch. */
+	catchLog?: Record<string, CollectionEntry>;
+	luckBoost?: LuckBoost | null;
 	/** Added with quests, so absent on older records. */
 	quests?: QuestDay | null;
 	/** Lifetime counts of each kind of task, which achievements read. */
@@ -116,6 +148,16 @@ export interface EconomyAccount {
 	achievements?: EarnedAchievement[];
 	/** Times they gave up their money and properties for a lasting boost. */
 	prestige?: number;
+	/** Their part in the server's goal, for the week they last made a trip in; added later, like everything below. */
+	goal?: GoalShare | null;
+	/** The week before that one, so a share can still be claimed once a new week has begun. */
+	lastGoal?: GoalShare | null;
+	/** Titles and styles bought, or earned in a way the rest of the account does not show. */
+	cosmetics?: string[];
+	/** The title and style they chose to wear. */
+	title?: string | null;
+	style?: string | null;
+	sent?: SentDay | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -198,6 +240,32 @@ const achievementSchema = new Schema<EarnedAchievement>(
 	{ _id: false },
 );
 
+const luckBoostSchema = new Schema<LuckBoost>(
+	{
+		itemId: { type: String, required: true },
+		luck: { type: Number, required: true },
+		left: { type: Number, required: true },
+	},
+	{ _id: false },
+);
+
+const sentDaySchema = new Schema<SentDay>(
+	{
+		day: { type: String, required: true },
+		total: { type: Number, required: true, default: 0 },
+	},
+	{ _id: false },
+);
+
+const goalShareSchema = new Schema<GoalShare>(
+	{
+		week: { type: String, required: true },
+		trips: { type: Number, required: true, default: 0 },
+		paid: { type: Boolean, required: true, default: false },
+	},
+	{ _id: false },
+);
+
 const economySchema = new Schema<EconomyAccount>(
 	{
 		guildId: { type: String, required: true },
@@ -238,10 +306,19 @@ const economySchema = new Schema<EconomyAccount>(
 		lastHunted: { type: Date, default: null },
 		lastScouted: { type: Date, default: null },
 		scoutOffered: { type: Date, default: null },
+		scoutPlaces: { type: [String], default: [] },
+		catchLog: { type: Schema.Types.Mixed },
+		luckBoost: { type: luckBoostSchema, default: null },
 		quests: { type: questDaySchema, default: null },
 		deeds: { type: Schema.Types.Mixed },
 		achievements: { type: [achievementSchema], default: [] },
 		prestige: { type: Number, default: 0 },
+		goal: { type: goalShareSchema, default: null },
+		lastGoal: { type: goalShareSchema, default: null },
+		cosmetics: { type: [String], default: [] },
+		title: { type: String, default: null },
+		style: { type: String, default: null },
+		sent: { type: sentDaySchema, default: null },
 	},
 	{ timestamps: true },
 );

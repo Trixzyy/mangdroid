@@ -52,6 +52,9 @@ own. Point it at Atlas or an existing server, MongoDB 7.0 or newer, if you would
 MONGODB_URI=mongodb+srv://user:password@cluster0.example.mongodb.net/testify
 ```
 
+To keep the data on your own machine with logins, tested backups and a way to open it from your computer, see
+[the database on your own machine](database.md).
+
 To update after pulling new code:
 
 ```bash
@@ -137,10 +140,11 @@ only what runs.
   `build:shared` is invoked explicitly instead.
 - **FFmpeg and yt-dlp are installed by the image, not by npm.** They have to be: the skipped install scripts
   are exactly what the optional `ffmpeg-static` and `youtube-dl-exec` packages use to fetch their binaries, so
-  in a container they would install and stay empty. FFmpeg comes from apt; yt-dlp is downloaded from its
-  releases, the build for the image's own architecture, because Debian's build is far too old to track YouTube,
-  and the build runs `yt-dlp --version` so a bad download fails the image rather than the first `/play`. This adds
-  roughly 100 MB.
+  in a container they would install and stay empty. FFmpeg comes from apt; yt-dlp is downloaded from its newest
+  release, the build for the image's own architecture, because Debian's build is far too old to track YouTube. The
+  download happens in a stage of its own, so curl never reaches the image, and is checked against the SHA-256 list
+  that same release publishes: a binary that does not match fails the build. The build then runs `yt-dlp --version`,
+  so one that cannot start fails the image rather than the first `/play`. This adds roughly 100 MB.
 - **The first stage runs on the builder's own platform.** Everything it hands on is JavaScript and CSS, so an
   `arm64` image only emulates the second stage, which installs and builds nothing.
 - **It runs as the `node` user**, not root.
@@ -243,6 +247,24 @@ to reap orphaned processes.
 | `npm ci` … `Missing: … from lock file`               | `npm install` rewrote the lockfile. `git checkout -- package-lock.json`       |
 | `Database` fails with `localhost` in the address     | `localhost` is the bot's own container. Remove `MONGODB_URI` to use `mongo`   |
 | `Permission denied: '--Frag1.part'` playing music    | yt-dlp cannot write to `/tmp`. On a read-only container, add `tmpfs: /tmp`    |
+| `[DATABASE_ERROR] MongoDB is not answering`          | One line stands for the whole outage. The bot answers again once MongoDB does |
+| `[DATABASE] MongoDB is full`                         | Nothing can be saved. See [below](#when-the-database-is-full)                 |
+
+### When the database is full
+
+Atlas's free cluster holds 512 MB across every database on it, and a database on your own machine holds what the disk
+does. Once that is used MongoDB refuses every write while reads still work. The bot says so in one
+`[DATABASE] MongoDB is full` line every ten minutes, and members are told it could not save rather than given a bug
+reference.
+
+1. **On your own machine**, free some disk first: `df -h` shows how full it is, and `docker system df` how much of that is
+   old images, which `docker image prune -a` removes.
+2. **In Atlas**, open the cluster's **Browse Collections** and compare the sizes. A database you no longer use counts too,
+   and Atlas still lets you delete documents and drop collections while writes are refused.
+3. Shardlens's events (`shardlens_interactions`, `shardlens_rest_calls`, `shardlens_gauges`, `shardlens_rollup_1m`) are only
+   analytics history. Dropping them loses that history and nothing else; restart the bot afterwards so it builds their
+   indexes again. Keep `shardlens_apps`, `shardlens_secrets` and `shardlens_settings`.
+4. Keep it from filling again: set `SHARDLENS_RAW_RETENTION_DAYS` so Shardlens keeps single events for fewer days.
 
 ---
 

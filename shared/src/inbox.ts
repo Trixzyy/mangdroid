@@ -23,6 +23,13 @@ interface InboxIdea {
 	createdAt: string;
 }
 
+interface InboxApplication {
+	id: string;
+	reference: string;
+	username: string;
+	submittedAt: string;
+}
+
 export interface InboxChannelProblem {
 	feature: FeatureKey;
 	label: string;
@@ -34,10 +41,18 @@ export interface GuildInbox {
 	/** Open tickets nobody has claimed yet, oldest first. */
 	tickets: { total: number; items: InboxTicket[] };
 	ideas: { total: number; items: InboxIdea[] };
+	/** Moderator applications waiting for a decision, never the reader's own, newest first. */
+	applications: { total: number; items: InboxApplication[] };
 	permissions: WatchedPermission[];
 	channels: InboxChannelProblem[];
 }
 
 export function inboxCount(inbox: GuildInbox): number {
-	return inbox.tickets.total + inbox.ideas.total + inbox.permissions.length + inbox.channels.length;
+	return (
+		inbox.tickets.total +
+		inbox.ideas.total +
+		inbox.applications.total +
+		inbox.permissions.length +
+		inbox.channels.length
+	);
 }

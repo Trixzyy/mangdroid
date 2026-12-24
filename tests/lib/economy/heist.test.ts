@@ -1,10 +1,13 @@
 import heistButton from "@buttons/heist";
+import { ECONOMY } from "@config/constants";
 import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { type HeistRecord } from "@database/models/heist.schema";
 import { setCooldown } from "@database/repositories/economyRepository";
-import { beginHeist, callOffHeist, playHeist, recoverHeists } from "@lib/economy/heistActions.util";
+import { type ContainerMessage } from "@lib/discord";
+import { beginHeist, callOffHeist, playHeist, recoverHeists, sweepHeists } from "@lib/economy/heistActions.util";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
+import { gearFor, gearHold } from "@lib/economy/petEffects.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
 /** An in-memory economy and heist store with the same atomic rules the real queries have, and a pause in every call. */
@@ -82,6 +85,20 @@ jest.mock("@database/repositories/heistRepository", () => {
 			record.crew.push({ userId, joinedAt: new Date() });
 			return copy(record);
 		}),
+		addGear: jest.fn(async (guildId: string, gear: { userId: string; held: number }) => {
+			await tick();
+			const record = heists.get(guildId);
+			if (record?.status !== "forming" || record.gear) return null;
+			record.gear = gear;
+			return copy(record);
+		}),
+		takeGear: jest.fn(async (guildId: string) => {
+			await tick();
+			const record = heists.get(guildId);
+			const gear = record?.gear ?? null;
+			if (record !== undefined) record.gear = null;
+			return gear;
+		}),
 		claimHeist: jest.fn(async (guildId: string) => {
 			await tick();
 			const record = heists.get(guildId);
@@ -99,6 +116,8 @@ jest.mock("@database/repositories/heistRepository", () => {
 			for (const { userId } of [...(record?.crew ?? [])]) {
 				if (await take(guildId, userId)) wallets.set(userId, (wallets.get(userId) ?? 0) + (record?.stake ?? 0));
 			}
+			const gear = record?.gear;
+			if (gear) wallets.set(gear.userId, (wallets.get(gear.userId) ?? 0) + gear.held);
 			heists.delete(guildId);
 			return [];
 		}),
@@ -123,24 +142,23 @@ function channelClient() {
 			return Promise.resolve({});
 		}),
 		messages: {
-			edit: jest.fn(
-				async (_id: string, message: { embeds: { data: { fields?: { name: string; value: string }[] } }[] }) => {
-					inFlight += 1;
-					peak = Math.max(peak, inFlight);
-					await new Promise((resolve) => setTimeout(resolve, 5));
-					const crew = message.embeds[0]?.data.fields?.find((field) => field.name === "In the crew")?.value ?? "";
-					edits.push({ crew });
-					inFlight -= 1;
-				},
-			),
+			edit: jest.fn(async (_id: string, message: ContainerMessage) => {
+				inFlight += 1;
+				peak = Math.max(peak, inFlight);
+				await new Promise((resolve) => setTimeout(resolve, 5));
+				const crew = /\*\*Crew [^*]+\*\* ([^\n"\\]*)/.exec(JSON.stringify(message))?.[1] ?? "";
+				edits.push({ crew });
+				inFlight -= 1;
+			}),
 		},
 	};
 	const client = createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as never);
 	return { client, channel, edits, sent, peak: () => peak };
 }
 
-function press(client: unknown, userId: string, action = "join", args: string[] = [GUILD]) {
+function press(client: unknown, userId: string, action = "join", args: string[] = [GUILD], guildId = GUILD) {
 	const interaction = {
+		guildId,
 		user: { id: userId },
 		isButton: () => true,
 		deferUpdate: jest.fn(() => Promise.resolve()),
@@ -265,7 +283,7 @@ describe("a heist ending", () => {
 		await playHeist(client, GUILD, () => 0.48);
 
 		expect(wallets.get(LEADER)).toBeGreaterThan(STAKE);
-		expect(JSON.stringify(sent)).toContain("pets added 6%");
+		expect(JSON.stringify(sent)).toContain("6% of it from the crew's pets");
 	});
 
 	it("plays once when the timer and Start now arrive together", async () => {
@@ -294,6 +312,46 @@ describe("a heist ending", () => {
 		await recoverHeists(client);
 		expect(wallets.get(LEADER)).toBe(STAKE);
 		expect(heists.size).toBe(0);
+	});
+
+	/** A database that went away as the heist played left it recorded until the next restart, so nobody could start another. */
+	it("refunds one long past its start, and leaves one still forming alone", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		heists.get(GUILD)!.status = "playing";
+
+		await sweepHeists(client);
+		expect(heists.size).toBe(1);
+
+		await sweepHeists(client, Date.now() + 15 * 60_000);
+		expect(heists.size).toBe(0);
+		expect(wallets.get(LEADER)).toBe(STAKE);
+	});
+});
+
+/** Both the server and the leader in a custom ID are the presser's to forge. */
+describe("a heist button whose custom ID was changed", () => {
+	it("touches no heist in a server other than the one pressed in", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		wallets.set("100000000000000009", STAKE);
+
+		await expect(press(client, "100000000000000009", "join", [GUILD], "900000000000000009").run).rejects.toBeInstanceOf(
+			UserFacingError,
+		);
+
+		expect(heists.get(GUILD)?.crew).toHaveLength(1);
+		expect(wallets.get("100000000000000009")).toBe(STAKE);
+	});
+
+	it("lets nobody but the recorded leader call it off", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+
+		await expect(press(client, "100000000000000009", "calloff", [GUILD, "100000000000000009"]).run).rejects.toThrow(
+			"Only the person who started the heist",
+		);
+		expect(heists.has(GUILD)).toBe(true);
 	});
 });
 
@@ -385,6 +443,94 @@ describe("the heist cooldown", () => {
 		).rejects.toThrow(/heat has not died down/);
 		expect(wallets.get(JOINER)).toBe(STAKE);
 		expect(heists.has(GUILD)).toBe(false);
+	});
+});
+
+describe("heist gear", () => {
+	const JOINER = "100000000000000002";
+	const HELD = 125;
+
+	it("holds the most it can cost, then charges 5% of the real pot and gives the rest back", async () => {
+		const { client, sent } = channelClient();
+		await forming(client as never);
+		wallets.set(JOINER, STAKE + 1_000);
+		await press(client, JOINER).run;
+
+		await press(client, JOINER, "gear").run;
+		expect(wallets.get(JOINER)).toBe(1_000 - HELD);
+
+		await playHeist(client, GUILD, () => 0.99);
+		expect(wallets.get(JOINER)).toBe(1_000 - 50);
+		expect(JSON.stringify(sent)).toContain("**Gear** +3% for 50 mesos");
+	});
+
+	/** A crew of two wins 44% of the time, so a roll between that and 47% is one only the gear wins. */
+	it("wins a heist the crew would have lost without it", async () => {
+		for (const geared of [false, true]) {
+			const { client, sent } = channelClient();
+			await forming(client as never);
+			wallets.set(JOINER, 5_000);
+			await press(client, JOINER).run;
+			if (geared) await press(client, JOINER, "gear").run;
+			await playHeist(client, GUILD, () => 0.455);
+			expect(JSON.stringify(sent)).toContain(geared ? "The heist succeeded" : "The heist failed");
+		}
+	});
+
+	it("is bought once, by somebody in the crew, and a second press takes nothing", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		wallets.set(JOINER, 5_000);
+		await expect(press(client, JOINER, "gear").run).rejects.toThrow(/Join the crew first/);
+		await press(client, JOINER).run;
+		const before = wallets.get(JOINER)!;
+
+		const presses = await Promise.allSettled([press(client, JOINER, "gear").run, press(client, JOINER, "gear").run]);
+
+		expect(presses.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+		expect(wallets.get(JOINER)).toBe(before - HELD);
+	});
+
+	it("gives everything back when the heist is called off", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		wallets.set(JOINER, 5_000);
+		await press(client, JOINER).run;
+		await press(client, JOINER, "gear").run;
+
+		await callOffHeist(client, GUILD, "Changed their mind.");
+		expect(wallets.get(JOINER)).toBe(5_000);
+	});
+
+	it("refuses a crew that is already at the cap, and one that cannot pay", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		wallets.set(JOINER, STAKE);
+		await press(client, JOINER).run;
+		await expect(press(client, JOINER, "gear").run).rejects.toThrow(/You need \*\*125\*\*/);
+
+		const now = new Date();
+		const phoenix = { petId: "phoenix", happiness: 100, hunger: 100, lastFed: now, lastWalked: now };
+		wallets.set(JOINER, 5_000);
+		for (const extra of ["3", "4", "5"]) {
+			const member = `10000000000000000${extra}`;
+			wallets.set(member, STAKE);
+			pets.set(member, phoenix);
+			await press(client, member).run;
+		}
+		await expect(press(client, JOINER, "gear").run).rejects.toThrow(/already at 70%/);
+		expect(wallets.get(JOINER)).toBe(5_000);
+	});
+
+	/** Pinned: what the three points cost and what they are worth to a crew. */
+	it("costs 5% of the pot for three points, less for fewer, and nothing at the cap", () => {
+		expect(gearFor(0.58, 5_000, 4)).toEqual({ bonus: 0.03, price: 1_000 });
+		expect(gearFor(0.69, 5_000, 4)).toEqual({ bonus: 0.01, price: 334 });
+		expect(gearFor(0.7, 5_000, 4)).toEqual({ bonus: 0, price: 0 });
+		expect(gearHold(5_000)).toBe(1_250);
+
+		const averageWin = (ECONOMY.heistPayMin + ECONOMY.heistPayMax) / 2;
+		expect(0.03 * averageWin * 20_000).toBeCloseTo(1_020);
 	});
 });
 

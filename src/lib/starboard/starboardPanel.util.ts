@@ -88,7 +88,7 @@ export function starboardSettingsPanel(settings: StarboardSettings, ownerId: str
 				? [
 						{
 							label: `${icon("warning")} I cannot post there`,
-							value: "Let me send messages in that channel, or pick another.",
+							value: "Let me send messages and embed links in that channel, or pick another.",
 						},
 					]
 				: []),

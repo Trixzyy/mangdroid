@@ -7,6 +7,7 @@ import { container, containerMessage, divider, text } from "@lib/discord/contain
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID, MONEY_PANEL_ID } from "@lib/economy/economy.constants";
 import { type MoneyAction, type MoneyOrigin } from "@lib/economy/economy.types";
+import { startHint } from "@lib/economy/starting.util";
 import { formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 
 /** Choosing how much to move between wallet and bank, as a V2 panel so it can replace the balance panel in place. */
@@ -57,7 +58,7 @@ function balancesLine(balances: { wallet: number; bank: number }): string {
 /** The chooser shown when no amount was given. */
 export function amountPanel(
 	action: MoneyAction,
-	balances: { wallet: number; bank: number },
+	balances: { wallet: number; bank: number; opened?: boolean },
 	ownerId: string,
 	origin: MoneyOrigin = "command",
 ): ContainerMessage {
@@ -69,7 +70,8 @@ export function amountPanel(
 			`## ${icon(label.icon)} ${label.title}\n` +
 				(available > 0
 					? `How much would you like to move from your ${label.source}?`
-					: `You have nothing in your ${label.source} to move.`),
+					: `You have nothing in your ${label.source} to move.`) +
+				(balances.opened === false ? `\n-# ${startHint()}` : ""),
 		),
 		text(balancesLine(balances)),
 		divider(),

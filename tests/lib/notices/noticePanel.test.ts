@@ -94,10 +94,10 @@ describe("nextTone", () => {
 
 describe("noticeHint", () => {
 	it("counts what is new and names the command that reads it", () => {
-		expect(noticeHint(1, "/bot-notifications").data.description).toMatch(
-			/is 1 new notification .* `\/bot-notifications` to read it\./,
+		expect(noticeHint(1, "/bot notices").data.description).toMatch(
+			/is 1 new notification .* `\/bot notices` to read it\./,
 		);
-		expect(noticeHint(3, "t?bot-notifications").data.description).toMatch(/are 3 new notifications .* read them\./);
+		expect(noticeHint(3, "t?bot notices").data.description).toMatch(/are 3 new notifications .* read them\./);
 	});
 });
 

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { DOC_PAGES } from "@/features/docs/docs.pages";
 import { DocsPage } from "@/features/docs/DocsPage";
 import { expectNoViolations } from "@/test/axe";
@@ -33,6 +33,31 @@ describe("the docs", () => {
 		expect(screen.getByRole("link", { name: "README.md" })).toHaveAttribute("href", "/source-code/README.md");
 	});
 
+	/** Without its own title, one file's text ran straight on from the last with nothing to say where it began. */
+	it("keeps each file's title on a page made of several", async () => {
+		open("/docs/codebase");
+
+		for (const title of ["Project structure", "How a command runs, end to end", "Naming conventions"]) {
+			expect(await screen.findByRole("heading", { level: 2, name: title })).toBeInTheDocument();
+		}
+	});
+
+	/** A link from Discord names a heading, and the page's text arrives after the page does. */
+	it("jumps to the heading in the address once the page has loaded", async () => {
+		open("/docs/economy-together#bounties");
+
+		const heading = await screen.findByRole("heading", { level: 2, name: "Bounties" });
+		await waitFor(() => expect(heading).toHaveFocus());
+	});
+
+	it("offers a folded list of what is on the page for a phone", async () => {
+		open("/docs/economy-earning");
+
+		const folded = (await screen.findAllByText("On this page")).find((label) => label.tagName === "SUMMARY");
+		const list = within(folded?.parentElement ?? document.body);
+		expect(list.getByRole("link", { name: "Jobs", hidden: true })).toHaveAttribute("href", "#jobs");
+	});
+
 	it("lists every environment variable, and marks the ones the bot needs", async () => {
 		open("/docs/configuration");
 
@@ -48,10 +73,11 @@ describe("the docs", () => {
 		expect(screen.getByRole("link", { name: /all guides/i })).toHaveAttribute("href", "/docs/guides");
 	});
 
-	it("says so for a page that does not exist", async () => {
+	/** The page had no level-one heading at all, so a screen reader's heading list began at the nav's groups. */
+	it("says so for a page that does not exist, as the page's heading", async () => {
 		open("/docs/nothing-here");
 
-		expect(await screen.findByText(/there is no such page/i)).toBeInTheDocument();
+		expect(await screen.findByRole("heading", { level: 1, name: /there is no such page/i })).toBeInTheDocument();
 	});
 
 	it("passes axe", async () => {

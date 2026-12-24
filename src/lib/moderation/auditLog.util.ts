@@ -1,8 +1,10 @@
 import { type APIEmbedField, type ColorResolvable, type Guild } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { ageRestricted } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { type HeldFile, type HeldMessage } from "@lib/moderation/mediaCache.util";
 import { AUDIT_EVENTS, AUDIT_MEDIA_LIMITS, type AuditEvent } from "@testify/shared";
@@ -22,7 +24,7 @@ const TONES = {
 
 type AuditTone = keyof typeof TONES;
 
-interface AuditEntry {
+export interface AuditEntry {
 	event: AuditEvent;
 	title: string;
 	description?: string;
@@ -65,8 +67,10 @@ function isEnabled(enabled: string[], event: AuditEvent): boolean {
 	return enabled.includes("all") || enabled.includes(event);
 }
 
-/** Posts one audit entry, silently doing nothing when the guild has not opted in. */
-export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry): Promise<void> {
+/** Posts one audit entry, silently doing nothing when the guild has not opted in or there is nothing to report. */
+export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry | null): Promise<void> {
+	if (entry === null) return;
+
 	try {
 		const config = await getAuditLogConfig(guild.id);
 		if (!config || !isEnabled(config.enabledLogs, entry.event)) return;
@@ -74,7 +78,7 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		const channel = await client.channels.fetch(config.channelId).catch(() => null);
 		if (!channel?.isTextBased() || !channel.isSendable()) return;
 
-		const { files, heldBack } = entryFiles(entry, "nsfw" in channel && channel.nsfw);
+		const { files, heldBack } = entryFiles(entry, ageRestricted(channel));
 		const fields = [...(entry.fields ?? []), ...(heldBack === null ? [] : [heldBack])];
 
 		await channel.send({
@@ -92,6 +96,8 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 			...(files.length === 0 ? {} : { files: files.map((file) => ({ attachment: file.data, name: file.name })) }),
 		});
 	} catch (error) {
+		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;
+
 		client.logger.warn(
 			{ err: toError(error), guildId: guild.id },
 			"[AUDIT_LOG] Could not write the audit log entry. Check the bot can post in the log channel.",

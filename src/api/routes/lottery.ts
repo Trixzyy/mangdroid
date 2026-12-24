@@ -1,10 +1,13 @@
+import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
-import { badRequest, notFound } from "@api/errors";
+import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
+import { badRequest, forbidden, notFound } from "@api/errors";
+import { holdsPermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { deleteLottery } from "@database/repositories/lotteryRepository";
+import { requireSendable } from "@lib/discord";
 import { applyLottery, normaliseLottery, readLottery } from "@lib/economy";
 import { type LotteryPatch, lotteryPatch } from "@testify/shared";
 
@@ -19,7 +22,18 @@ lottery.patch("/", async (context) => {
 	const body = await parseBody(context, lotteryPatch);
 	const before = await readLottery(guildId);
 
-	const result = await applyLottery(guildId, body, context.get("session")?.userId ?? "");
+	const channelId = body.announcementChannelId;
+	if (channelId !== undefined && channelId !== before.announcementChannelId) {
+		await requireSendable(guildOf(context), channelId);
+	}
+
+	const result = await applyLottery(
+		guildId,
+		body,
+		context.get("session")?.userId ?? "",
+		holdsPermission(context, PermissionFlagsBits.Administrator),
+	);
+	if ("refused" in result) throw forbidden("missing_permission", result.refused);
 	if ("problem" in result) throw badRequest(result.problem);
 
 	await auditSettings(context, { action: "lottery.update", summary: summaryOf(body), before, after: result.settings });

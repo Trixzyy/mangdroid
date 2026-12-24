@@ -47,3 +47,6 @@ bin/
 
 # A local copy of the env file, never committed.
 dev.env.copy
+
+# Copies of the database, which hold members' data.
+backups/

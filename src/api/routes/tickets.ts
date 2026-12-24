@@ -6,16 +6,9 @@ import { badRequest, notFound } from "@api/errors";
 import { holdsPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
-import { deleteTicketSetup } from "@database/repositories/ticketRepository";
+import { disableTickets } from "@database/repositories/ticketRepository";
 import { deleteTranscript } from "@database/repositories/ticketTranscriptRepository";
-import {
-	applyTickets,
-	closeTicketFrom,
-	normaliseTicketSetup,
-	readOpenTickets,
-	readTickets,
-	readTranscriptList,
-} from "@lib/tickets";
+import { applyTickets, closeTicketFrom, readOpenTickets, readTickets, readTranscriptList } from "@lib/tickets";
 import { openTicketParams, ticketPatch, transcriptListQuery, transcriptParams } from "@testify/shared";
 
 export const tickets = new Hono<ApiBindings>();
@@ -48,10 +41,10 @@ tickets.patch("/", async (context) => {
 tickets.delete("/", async (context) => {
 	const guild = guildOf(context);
 
-	if (!(await deleteTicketSetup(guild.id))) throw notFound("tickets_not_found", "Tickets were not set up here.");
+	if (!(await disableTickets(guild.id))) throw notFound("tickets_not_found", "Tickets were not set up here.");
 	await auditChange(context, { action: "tickets.disable", summary: "Turned the ticket system off" });
 
-	return context.json(normaliseTicketSetup(null));
+	return context.json(await readTickets(guild));
 });
 
 tickets.get("/open", async (context) =>

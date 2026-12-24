@@ -28,7 +28,7 @@ export function SettingsPage(): React.JSX.Element {
 	usePageTitle(t("settings.title"), overview.data?.name);
 
 	if (settings.isPending) return <Skeleton className="h-96 w-full" />;
-	if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+	if (settings.isLoadingError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
 
 	const value = settings.data;
 	const shared = { guildId, channels: channels.data ?? [] };

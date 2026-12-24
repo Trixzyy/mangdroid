@@ -60,7 +60,7 @@ async function readable(context: Context<ApiBindings>, lookup: Lookup) {
 
 	// Live, so somebody who has left or lost the staff role since the ticket closed can no longer read it.
 	const member = await guild.members.fetch(session.userId).catch(() => null);
-	const setup = await getTicketSetup(guild.id);
+	const setup = await getTicketSetup(guild.id, { evenIfOff: true });
 	const allowed = mayReadTranscript(
 		transcript,
 		transcriptSettingsOf(setup, true),

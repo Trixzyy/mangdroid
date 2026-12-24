@@ -19,6 +19,7 @@ import {
 	undoIncident,
 	undoneMessage,
 } from "@lib/antiNuke";
+import { escapeMarkdown } from "@lib/format";
 import { type AntiNukePatch, antiNukePatch, incidentParams, type IncidentStatus } from "@testify/shared";
 
 export const antiNuke = new Hono<ApiBindings>();
@@ -85,7 +86,12 @@ antiNuke.post("/incidents/:incidentId/undo", requirePermission(PermissionFlagsBi
 		try {
 			const outcome = await undoIncident(client, guild, incident.id, by);
 			if (outcome.kind === "done") {
-				await tell(client, guild, await readAntiNuke(guild.id), undoneMessage(outcome.lines, `by ${by.name}`));
+				await tell(
+					client,
+					guild,
+					await readAntiNuke(guild.id),
+					undoneMessage(outcome.lines, `by ${escapeMarkdown(by.name)}`),
+				);
 			}
 		} catch (error) {
 			client.logger.warn({ err: toError(error), guildId: guild.id }, "[ANTI_NUKE] An undo could not run.");

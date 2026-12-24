@@ -2,7 +2,7 @@ import { MessageFlags } from "discord.js";
 import balance from "@buttons/balance";
 import money from "@buttons/money";
 import { UserFacingError } from "@core/errors";
-import { deposit, requireAccount } from "@database/repositories/economyRepository";
+import { deposit, lookAtAccount } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID, MONEY_PANEL_ID } from "@lib/economy/economy.constants";
 import { claimDaily } from "@lib/economy/economyActions.util";
@@ -16,7 +16,7 @@ jest.mock("@lib/economy/economyActions.util", () => ({
 	claimDaily: jest.fn(),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
-	requireAccount: jest.fn(),
+	lookAtAccount: jest.fn(),
 	deposit: jest.fn(),
 	withdraw: jest.fn(),
 }));
@@ -47,7 +47,7 @@ const client = {} as never;
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	jest.mocked(requireAccount).mockResolvedValue(ACCOUNT as never);
+	jest.mocked(lookAtAccount).mockResolvedValue(ACCOUNT as never);
 	jest.mocked(deposit).mockResolvedValue({ wallet: 750, bank: 650 } as never);
 });
 

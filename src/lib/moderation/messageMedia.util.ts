@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { AuditLogEvent, type Guild, type Message, type PartialMessage, PermissionFlagsBits } from "discord.js";
-import { formatBytes, formatClock, truncate } from "@lib/format/format.util";
+import { shownIn } from "@lib/discord/forwards.util";
+import { escapeMarkdown, formatBytes, formatClock, truncate } from "@lib/format/format.util";
 
 /** What a log reads of an attachment; discord.js's `Attachment` fits it. */
 export interface LoggedAttachment {
@@ -36,9 +37,10 @@ export interface LoggedMessage {
 
 /** Reads what a log needs off a discord.js message; a partial one has empty collections, and its content is null. */
 export function loggedMessage(message: Message | PartialMessage): LoggedMessage {
+	const { content, attachments, stickers, embeds } = message.partial ? message : shownIn(message);
 	return {
-		content: message.partial ? null : message.content,
-		attachments: message.attachments.map((attachment) => ({
+		content: message.partial ? null : content,
+		attachments: attachments.map((attachment) => ({
 			id: attachment.id,
 			name: attachment.name,
 			contentType: attachment.contentType,
@@ -48,8 +50,8 @@ export function loggedMessage(message: Message | PartialMessage): LoggedMessage 
 			duration: attachment.duration,
 			spoiler: attachment.spoiler,
 		})),
-		stickers: message.stickers.map((sticker) => ({ name: sticker.name, url: sticker.url })),
-		embeds: message.embeds.map((item) => ({ url: item.url, title: item.title, data: { type: item.data.type } })),
+		stickers: stickers.map((sticker) => ({ name: sticker.name, url: sticker.url })),
+		embeds: embeds.map((item) => ({ url: item.url, title: item.title, data: { type: item.data.type } })),
 	};
 }
 
@@ -138,7 +140,7 @@ export function mediaFields(message: LoggedMessage): { name: string; value: stri
 	if (message.stickers.length > 0) {
 		fields.push({
 			name: "Stickers",
-			value: listField(message.stickers.map((sticker) => `[${sticker.name}](${sticker.url})`)),
+			value: listField(message.stickers.map((sticker) => `[${escapeMarkdown(sticker.name)}](${sticker.url})`)),
 		});
 	}
 	const gifs = gifLinks(message);

@@ -1,4 +1,5 @@
-import { icon } from "@core/emoji";
+import { LUCK, PLANTATION } from "@config/constants";
+import { animatedIcon, icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import {
@@ -8,14 +9,23 @@ import {
 	adjustWallet,
 	claimCooldown,
 	claimScout,
+	drinkLuck,
 	getOrCreateAccount,
+	grantCosmetic,
+	logCatch,
 	offerScout,
 	takeBait,
+	takeCatches,
 	takeStack,
+	takeWalletShare,
 	type ToolWear,
+	useLuck,
 	wearTool,
 } from "@database/repositories/economyRepository";
+import { addToStash, takeFromStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { collectionLuck, type LogNews, logNews, sizeOf, sizeText } from "@lib/economy/collection.util";
+import { STASH_TITLE } from "@lib/economy/cosmetics.util";
 import {
 	type Activity,
 	BAG_STACKS,
@@ -36,9 +46,11 @@ import {
 	usesLeft,
 	BAIT_EMOJI,
 } from "@lib/economy/gathering.util";
+import { findLuckItem, luckOf } from "@lib/economy/luck.util";
 import { boosted, petEffects, type PetEffects, petWait } from "@lib/economy/petEffects.util";
+import { haulOf, stackMangoTakes, type Visit, visitKind, visitText } from "@lib/economy/plantation.util";
 import { type ProgressNews, progressNote, recordProgress } from "@lib/economy/questActions.util";
-import { findShopItem } from "@lib/economy/shop.util";
+import { findItem, findShopItem } from "@lib/economy/shop.util";
 import { formatDuration, formatMesos, formatNumber } from "@lib/format/format.util";
 import { atRate, type ServerTuning } from "@testify/shared";
 
@@ -57,6 +69,10 @@ export interface GatherResult {
 	baited: boolean;
 	/** A finder pet turned up a second of the same catch. */
 	found: boolean;
+	/** What the catch changed in the collection log. */
+	log?: LogNews;
+	/** The drink that helped, as it stands after this cast. */
+	drink?: { itemId: string; luck: number; left: number };
 	/** Set when the bag was full and the catch was sold on the spot for this much. */
 	soldFor?: number;
 	readyAt: number;
@@ -102,7 +118,9 @@ export async function gather(
 	if (wear === "none") throw new UserFacingError("Your tool went missing before you could use it.");
 
 	const baited = activity === "fish" && (await takeBait(guildId, userId));
-	const caught = rollCatch(tool.table, roll(), baited);
+	const drink = await useLuck(guildId, userId);
+	const luck = luckOf(drink?.luck, collectionLuck(account.catchLog));
+	const caught = rollCatch(tool.table, roll(), baited, luck);
 	const found = pet !== null && pet.finderChance > 0 && roll() < pet.finderChance;
 
 	let soldFor: number | undefined;
@@ -113,12 +131,27 @@ export async function gather(
 		await adjustWallet(guildId, userId, price);
 	}
 
+	const size = sizeOf(caught, roll());
+	const log = logNews(await logCatch(guildId, userId, caught.id, found ? 2 : 1, size), caught.id, size);
+
 	const after = await getOrCreateAccount(guildId, userId);
 	const held = after.inventory.find((item) => item.itemId === tool.itemId);
 	const left = wear === "broke" ? (held?.quantity ?? 0) : held ? (usesLeft(held) ?? 0) : 0;
 
 	const news = await recordProgress(guildId, userId, activity, 1, now);
-	return { caught, tool, wear, left, baited, found, readyAt, news, ...(soldFor !== undefined ? { soldFor } : {}) };
+	return {
+		caught,
+		tool,
+		wear,
+		left,
+		baited,
+		found,
+		log,
+		readyAt,
+		news,
+		...(drink === null ? {} : { drink }),
+		...(soldFor !== undefined ? { soldFor } : {}),
+	};
 }
 
 const RARITY_LABEL = {
@@ -130,6 +163,32 @@ const RARITY_LABEL = {
 	legendary: "legendary",
 } as const;
 
+/** The size of the catch, and whatever it changed in the collection. */
+function logLines(result: GatherResult): string[] {
+	const { log, caught } = result;
+	if (log === undefined) return [];
+	const size = sizeText(caught.id, log.size);
+	const lines = [
+		log.first
+			? `${icon("star")} **New to your collection!** This one is ${size}.`
+			: log.best
+				? `${icon("star")} Your biggest ${caught.name} yet: **${size}**.`
+				: `-# It measures ${size}.`,
+	];
+	if (log.finished !== undefined) {
+		lines.push(
+			`${animatedIcon("trophy")} That finishes the **${log.finished.name}** set: **+${String(log.finished.luck)} luck** for good.`,
+		);
+	}
+	return lines;
+}
+
+function drinkLine({ itemId, luck, left }: NonNullable<GatherResult["drink"]>): string {
+	const item = findItem(itemId);
+	const rest = left > 0 ? `${formatNumber(left)} more to go` : "that was the last of it";
+	return `${item?.emoji ?? ""} Your ${item?.name ?? "drink"} added **${String(luck)} luck**, ${rest}.`;
+}
+
 /** The sentence a gather answers with, the same from the command and the inventory. */
 export function gatherText(result: GatherResult, gatherRate: number): string {
 	const { caught, tool } = result;
@@ -138,8 +197,10 @@ export function gatherText(result: GatherResult, gatherRate: number): string {
 	const lines = [
 		`${caught.emoji} ${verb} **${caught.name}** (${RARITY_LABEL[caught.rarity]}), worth ${formatMesos(atRate(caught.price, gatherRate), { bold: true })}.`,
 	];
+	lines.push(...logLines(result));
 	if (result.found) lines.push(`${caught.emoji} Your pet sniffed out a second ${caught.name}.`);
 	if (result.baited) lines.push(`${BAIT_EMOJI} Your bait kept the junk away.`);
+	if (result.drink !== undefined) lines.push(drinkLine(result.drink));
 	lines.push(
 		result.soldFor === undefined
 			? "It is in your bag: `/gather bag` to sell."
@@ -161,7 +222,7 @@ export interface ScoutStart {
 	readyAt: number;
 }
 
-/** Claims the scouting cooldown and offers three places; the trip pays when one is chosen. */
+/** Claims the scouting cooldown and offers the places; the trip pays when one of them is chosen. */
 export async function startScout(
 	guildId: string,
 	userId: string,
@@ -178,16 +239,67 @@ export async function startScout(
 		now,
 	);
 	const offeredAt = new Date(now);
-	await offerScout(guildId, userId, offeredAt);
-	return { places: scoutOffer(roll), offeredAt, readyAt };
+	const places = scoutOffer(roll);
+	await offerScout(
+		guildId,
+		userId,
+		offeredAt,
+		places.map((place) => place.id),
+	);
+	return { places, offeredAt, readyAt };
 }
 
 export interface ScoutResult extends ScoutOutcome {
 	place: ScoutPlace;
+	/** Set for the plantation, which pays or takes in its own way. */
+	visit?: Visit;
 	news?: ProgressNews;
 }
 
-/** Pays the trip offered at `offeredAt` once, wherever it was chosen to go. */
+async function robbedBy(guildId: string, account: EconomyAccount, gatherRate: number): Promise<Visit> {
+	const { userId } = account;
+	const stack = account.wallet < PLANTATION.poorWallet ? stackMangoTakes(account.bag) : null;
+	if (stack !== null && (await takeCatches(guildId, userId, stack.itemId, stack.quantity))) {
+		const amount = stackValue(stack, gatherRate);
+		await addToStash(guildId, amount);
+		return { kind: "robbed", amount, taken: stack };
+	}
+	const amount = await takeWalletShare(guildId, userId, PLANTATION.takeShare, PLANTATION.takeCap);
+	await addToStash(guildId, amount);
+	return { kind: "robbed", amount };
+}
+
+async function digUpStash(guildId: string, userId: string, roll: number, gatherRate: number): Promise<Visit> {
+	const { findShare, findCap, stashFloor } = PLANTATION;
+	const share = await takeFromStash(guildId, findShare, findCap, stashFloor);
+	const amount = share ?? haulOf(roll, gatherRate);
+	try {
+		await adjustWallet(guildId, userId, amount);
+	} catch (error) {
+		if (share !== null) await addToStash(guildId, share);
+		throw error;
+	}
+	await grantCosmetic(guildId, userId, STASH_TITLE);
+	const mango = findItem("golden_mango");
+	if (mango) {
+		await addInventoryItem(guildId, userId, { itemId: mango.id, name: mango.name, emoji: mango.emoji, quantity: 1 });
+	}
+	return { kind: "stash", amount, goldenMango: true, ...(share === null ? { bareStash: true } : {}) };
+}
+
+/** One visit to the plantation, for a trip already claimed. */
+async function visitPlantation(account: EconomyAccount, gatherRate: number, roll: () => number): Promise<Visit> {
+	const { guildId, userId } = account;
+	const kind = visitKind(roll());
+	if (kind === "robbed") return robbedBy(guildId, account, gatherRate);
+	if (kind === "stash") return digUpStash(guildId, userId, roll(), gatherRate);
+
+	const amount = haulOf(roll(), gatherRate);
+	await adjustWallet(guildId, userId, amount);
+	return { kind, amount };
+}
+
+/** Pays the trip offered at `offeredAt` once, for one of the places it offered. */
 export async function finishScout(
 	guildId: string,
 	userId: string,
@@ -197,12 +309,17 @@ export async function finishScout(
 ): Promise<ScoutResult> {
 	const place = findPlace(placeId);
 	if (!place) throw new UserFacingError("That place is not on the map any more.");
-	if (!(await claimScout(guildId, userId, offeredAt))) {
+	if (!(await claimScout(guildId, userId, offeredAt, place.id))) {
 		throw new UserFacingError("You have already been on that trip. `/gather scout` starts another.");
 	}
 
 	const tuning = await getTuning(guildId);
 	const account = await getOrCreateAccount(guildId, userId);
+	if (place.risk === "secret") {
+		const visit = await visitPlantation(account, tuning.gatherRate, roll);
+		const coins = visit.kind === "robbed" ? 0 : visit.amount;
+		return { place, coins, visit, news: await recordProgress(guildId, userId, "scout") };
+	}
 	const found = scoutOutcome(place.risk, [roll(), roll(), roll()], tuning.gatherRate);
 	const pet = petEffects(account.pet, Date.now(), tuning.petStrength);
 	const outcome = { ...found, coins: boosted(found.coins, pet, account.prestige) };
@@ -222,7 +339,21 @@ export async function finishScout(
 	return { place, ...outcome, news: await recordProgress(guildId, userId, "scout") };
 }
 
-export function scoutText(result: ScoutResult): string {
+/** `roll` only picks which of Mango's lines a visit gets. */
+export function scoutText(result: ScoutResult, roll = 0): string {
+	const lines = result.visit === undefined ? tripLines(result) : [visitText(result.visit, roll)];
+	if (result.visit?.goldenMango === true) {
+		const mango = findItem("golden_mango");
+		lines.push(
+			`${mango?.emoji ?? ""} You also found a **${mango?.name ?? ""}**. Use it from \`/inventory\` for **+${String(LUCK.goldenMango.luck)} luck**.`,
+		);
+	}
+	const note = result.news ? progressNote(result.news) : "";
+	if (note !== "") lines.push(note);
+	return lines.join("\n");
+}
+
+function tripLines(result: ScoutResult): string[] {
 	const lines = [
 		result.coins > 0
 			? `${result.place.emoji} You searched ${result.place.name} and found ${formatMesos(result.coins, { bold: true })}.`
@@ -231,17 +362,42 @@ export function scoutText(result: ScoutResult): string {
 	if (result.find === "bait")
 		lines.push(`${BAIT_EMOJI} You also found **${String(BAIT_PER_FIND)} bait**: your next casts catch no junk.`);
 	if (result.find === "padlock") lines.push(`${icon("lock")} You also found a **Padlock**. It is in your inventory.`);
-	const note = result.news ? progressNote(result.news) : "";
-	if (note !== "") lines.push(note);
-	return lines.join("\n");
+	return lines;
 }
 
-/** The inventory's button beside a tool: a cast with a rod, a hunt with a rifle. */
-export async function useTool(guildId: string, userId: string, itemId: string, roll: () => number): Promise<string> {
+export interface ItemUse {
+	note: string;
+	news?: ProgressNews | undefined;
+}
+
+/** The inventory's button beside an item: a cast with a rod, a hunt with a rifle, or a drink of something lucky. */
+export async function useItem(guildId: string, userId: string, itemId: string, roll: () => number): Promise<ItemUse> {
+	if (findLuckItem(itemId) !== undefined) return { note: await drink(guildId, userId, itemId) };
 	const tool = findTool(itemId);
 	if (!tool) throw new UserFacingError("That is not something you can use.");
 	const result = await gather(guildId, userId, tool.activity, roll);
-	return gatherText(result, (await getTuning(guildId)).gatherRate);
+	return { note: gatherText(result, (await getTuning(guildId)).gatherRate), news: result.news };
+}
+
+async function drink(guildId: string, userId: string, itemId: string): Promise<string> {
+	const lucky = findLuckItem(itemId);
+	const item = findItem(itemId);
+	if (lucky === undefined || item === undefined) throw new UserFacingError("That is not something you can use.");
+
+	if (!(await drinkLuck(guildId, userId, lucky, LUCK.maxUses))) {
+		const { inventory, luckBoost } = await getOrCreateAccount(guildId, userId);
+		if (!inventory.some((entry) => entry.itemId === itemId && entry.quantity > 0)) {
+			throw new UserFacingError(`You have no ${item.name} left.`);
+		}
+		const working = findItem(luckBoost?.itemId ?? "")?.name ?? "last drink";
+		throw new UserFacingError(
+			luckBoost?.itemId === itemId
+				? `You cannot store more than ${String(LUCK.maxUses)} lucky casts. Go fishing or hunting first.`
+				: `Your ${working} still has ${String(luckBoost?.left ?? 0)} casts or hunts to go. Use those first, so nothing is wasted.`,
+		);
+	}
+	const { luckBoost } = await getOrCreateAccount(guildId, userId);
+	return `You had a ${item.emoji} **${item.name}**. That is **+${String(lucky.luck)} luck** for your next **${formatNumber(luckBoost?.left ?? lucky.uses)}** casts or hunts.`;
 }
 
 /** Sells every stack in the bag, one stack at a time so each is paid once. */
