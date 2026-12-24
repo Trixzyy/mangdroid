@@ -32,7 +32,7 @@ function fakeMessage(parts: FakeMessageParts = {}): Message {
 			roles: { cache: new Map([["666666666666666666", { id: "666666666666666666", name: "Staff" }]]) },
 		},
 		guildId: "444444444444444444",
-		channel: { sendTyping: jest.fn() },
+		channel: { sendTyping: jest.fn(() => Promise.resolve()) },
 		client: { users: { cache: new Map([[BOB, bob]]) } },
 		mentions: { users: new Map((parts.mentions ?? []).map((user) => [user.id, user])) },
 		attachments: new Map((parts.attachments ?? []).map((file, index) => [String(index), file])),
@@ -75,6 +75,13 @@ describe("parseMessage", () => {
 	});
 });
 
+it("keeps a phrase in the quotes a phone types in one piece", () => {
+	expect(parseMessage("t?poll “It’s lunch” „Pizza oder Pasta“", "t?", BOT)?.args).toEqual([
+		"It’s lunch",
+		"Pizza oder Pasta",
+	]);
+});
+
 describe("options from a message", () => {
 	const ban = defineCommand({
 		name: "ban",
@@ -107,7 +114,7 @@ describe("options from a message", () => {
 		});
 		const input = new PrefixInteraction(message, ban, [stranger.id, "raiding"]);
 
-		expect(input.options.getUser("user")).toBeNull();
+		expect(() => input.options.getUser("user")).toThrow(UserFacingError);
 		await input.options.prepare();
 
 		expect(users.fetch).toHaveBeenCalledWith(stranger.id);
@@ -177,6 +184,26 @@ describe("options from a message", () => {
 		expect(read(String(Number.MAX_SAFE_INTEGER))()).toBe(Number.MAX_SAFE_INTEGER);
 	});
 
+	it("finds a role by mention, by ID or by name, and says so when there is none", () => {
+		const command = defineCommand({
+			name: "give",
+			description: "Gives a role.",
+			category: "moderation",
+			options: [{ name: "role", description: "Which.", type: "role" }],
+			run: jest.fn(),
+		});
+		const role = (word: string): string | null =>
+			new PrefixInteraction(fakeMessage(), command, [word]).options.getRole("role")?.id ?? null;
+
+		expect([role("<@&666666666666666666>"), role("666666666666666666"), role("staff")]).toEqual([
+			"666666666666666666",
+			"666666666666666666",
+			"666666666666666666",
+		]);
+		expect(() => role("Admins")).toThrow(UserFacingError);
+		expect(new PrefixInteraction(fakeMessage(), command, []).options.getRole("role")).toBeNull();
+	});
+
 	it("resolves a channel from a mention", () => {
 		const command = defineCommand({
 			name: "say",
@@ -188,6 +215,27 @@ describe("options from a message", () => {
 
 		const input = new PrefixInteraction(fakeMessage(), command, ["<#555555555555555555>"]);
 		expect(input.options.getChannel("channel")?.id).toBe("555555555555555555");
+		expect(new PrefixInteraction(fakeMessage(), command, ["#general"]).options.getChannel("channel")?.id).toBe(
+			"555555555555555555",
+		);
+		expect(() => new PrefixInteraction(fakeMessage(), command, ["#random"]).options.getChannel("channel")).toThrow(
+			UserFacingError,
+		);
+	});
+
+	/** `t?clear 50 somebody` read a name it did not know as no name, and cleared fifty of everybody's messages. */
+	it("refuses a person it cannot find rather than reading them as left out", () => {
+		const command = defineCommand({
+			name: "clear",
+			description: "Clears messages.",
+			category: "moderation",
+			options: [{ name: "user", description: "Whose.", type: "user" }],
+			run: jest.fn(),
+		});
+		const user = (words: string[]) => new PrefixInteraction(fakeMessage(), command, words).options.getUser("user");
+
+		expect(() => user(["somebody"])).toThrow(UserFacingError);
+		expect(user([])).toBeNull();
 	});
 });
 
@@ -247,6 +295,7 @@ describe("replying to a message", () => {
 		const message = {
 			...fakeMessage(),
 			client: { timers: { after } },
+			deletable: true,
 			delete: jest.fn(() => {
 				deleted.push("command");
 				return Promise.resolve();
@@ -357,7 +406,7 @@ describe("a value outside what the command declares", () => {
 it("judges a prefix run's permissions in the channel it was typed in", () => {
 	const inChannel = { has: () => false };
 	const permissionsIn = jest.fn(() => inChannel);
-	const channel = { isDMBased: () => false, sendTyping: jest.fn() };
+	const channel = { isDMBased: () => false, sendTyping: jest.fn(() => Promise.resolve()) };
 	const message = { ...fakeMessage(), member: { id: ALICE, permissionsIn }, channel } as unknown as Message;
 	const command = defineCommand({ name: "clear", description: "Clears.", category: "moderation", run: jest.fn() });
 

@@ -1,4 +1,5 @@
 import {
+	type Channel,
 	type Guild,
 	type GuildBasedChannel,
 	type GuildMember,
@@ -25,10 +26,13 @@ export function missingToPost(
 	channel: GuildBasedChannel,
 	also: readonly PermissionResolvable[] = [],
 ): PermissionsString[] {
-	const needs = postingNeeds(channel, also);
+	return botMissing(channel, postingNeeds(channel, also));
+}
+
+function botMissing(channel: GuildBasedChannel, needs: readonly PermissionResolvable[]): PermissionsString[] {
 	const me = channel.guild.members.me;
 
-	return me === null ? new PermissionsBitField(needs).toArray() : channel.permissionsFor(me).missing(needs);
+	return me === null ? new PermissionsBitField(needs).toArray() : channel.permissionsFor(me).missing([...needs]);
 }
 
 /** What a person lacks to post in a channel themselves, by the rule the bot is held to. */
@@ -49,13 +53,35 @@ export function canPostInChannel(guild: Guild, channel: GuildBasedChannel): bool
 	return me !== null && channel.isTextBased() && channel.permissionsFor(me).has(postingNeeds(channel, []));
 }
 
+/** For a post nobody asked for. A timed-out bot cannot post, which discord.js leaves out of `permissionsFor`. */
+export function canPostNow(channel: Channel, also: readonly PermissionResolvable[] = []): boolean {
+	if (channel.isDMBased()) return true;
+
+	const me = channel.guild.members.me;
+	// Null for a thread whose parent is not cached, where only Discord can say.
+	const held = me === null ? null : channel.permissionsFor(me.id);
+	if (me === null || held === null) return true;
+	if (me.isCommunicationDisabled() && !held.has(PermissionFlagsBits.Administrator)) return false;
+
+	return held.has(postingNeeds(channel, also));
+}
+
 /** Refuses, naming what is missing, before a send Discord would refuse with "Missing Access". */
 export function requirePostable(
 	channel: GuildTextBasedChannel,
 	language: BotLanguage,
 	also: readonly PermissionResolvable[] = [],
 ): void {
-	const missing = missingToPost(channel, also);
+	requireBotCan(channel, language, postingNeeds(channel, also));
+}
+
+/** Refuses a change to a channel the bot cannot make there, whatever `botPermissions` found across the server. */
+export function requireBotCan(
+	channel: GuildBasedChannel,
+	language: BotLanguage,
+	needs: readonly PermissionResolvable[],
+): void {
+	const missing = botMissing(channel, [PermissionFlagsBits.ViewChannel, ...needs]);
 	if (missing.length > 0) {
 		throw new UserFacingError(
 			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),

@@ -10,6 +10,7 @@ export * from "./blacklistActions.util";
 export * from "./caseActions.util";
 export * from "./channelTools.util";
 export * from "./contentFilter.util";
+export * from "./linkFilter.util";
 export * from "./memberBulk.util";
 export * from "./memberDirectory.util";
 export * from "./mediaCache.util";

@@ -1,4 +1,5 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import lock from "@commands/moderation/lock.command";
 import nickname from "@commands/moderation/nickname.command";
 import role from "@commands/moderation/role.command";
 import softban from "@commands/moderation/softban.command";
@@ -18,12 +19,16 @@ import {
 
 jest.mock("@database/repositories/moderationRepository", () => ({
 	createSoftban: jest.fn(() => Promise.resolve()),
+	getActiveSoftban: jest.fn(() => Promise.resolve(null)),
 	listActiveSoftbans: jest.fn(() => Promise.resolve([])),
+}));
+jest.mock("@lib/moderation/caseActions.util", () => ({
+	...jest.requireActual<object>("@lib/moderation/caseActions.util"),
+	recordCase: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@lib/moderation", () => ({
 	...jest.requireActual<object>("@lib/moderation"),
 	notifyTarget: jest.fn(() => Promise.resolve(false)),
-	recordCase: jest.fn(() => Promise.resolve(null)),
 	removeTimeout: jest.fn(() => Promise.resolve({ notified: false })),
 	listAutomodRules: jest.fn(() =>
 		Promise.resolve([
@@ -144,4 +149,41 @@ it("refuses a role that moderates to somebody without Discord's own Manage Roles
 
 	await expect(role.subcommands?.[0]?.run?.(interaction, createMockClient())).rejects.toThrow(/Manage Roles/);
 	expect(add).not.toHaveBeenCalled();
+});
+
+/** Whoever made a temporary voice channel manages it, and `/lock` typed there locked any channel in the server. */
+it("changes only a channel the person can manage themselves", async () => {
+	const edit = jest.fn(() => Promise.resolve());
+	const held = new Map([
+		["400000000000000001", [PermissionFlagsBits.ViewChannel]],
+		["400000000000000002", [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels]],
+	]);
+	const channelOf = (id: string) => ({
+		id,
+		permissionOverwrites: { edit },
+		permissionsFor: (who: { id: string }) =>
+			new PermissionsBitField(who.id === "700000000000000007" ? PermissionsBitField.All : held.get(id)),
+	});
+	const guild = createMockGuild({
+		channels: { cache: mockCollection([...held.keys()].map((id) => [id, channelOf(id)] as const)) },
+		members: { me: createMockMember({ id: "700000000000000007" }) },
+	} as never);
+	for (const channel of guild.channels.cache.values()) Object.assign(channel, { guild });
+	const run = (id: string, here: bigint = PermissionFlagsBits.ManageChannels) =>
+		lock.run?.(
+			createMockInteraction({
+				options: { channel: { id, name: "general" } as never },
+				overrides: { guild, member: createMockMember({ guild }), memberPermissions: new PermissionsBitField(here) },
+			}),
+			createMockClient(),
+		);
+
+	await expect(run("400000000000000001")).rejects.toBeInstanceOf(UserFacingError);
+	expect(edit).not.toHaveBeenCalled();
+	await run("400000000000000002");
+	expect(edit).toHaveBeenCalledTimes(1);
+
+	// A staff level opens the command to somebody without the permission anywhere, who then acts wherever they can see.
+	await run("400000000000000001", 0n);
+	expect(edit).toHaveBeenCalledTimes(2);
 });

@@ -13,6 +13,7 @@ import {
 	MessageFlags,
 	MessageFlagsBitField,
 	type MessageFlagsResolvable,
+	PermissionFlagsBits,
 	type PermissionResolvable,
 	PermissionsBitField,
 	type Role,
@@ -33,6 +34,7 @@ import {
 import { type Category } from "@config/categories";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
+import { memberMissingToPost } from "@lib/discord/channels.util";
 
 export interface CommandInput {
 	readonly user: User;
@@ -118,6 +120,12 @@ export abstract class OptionReader {
 		return value;
 	}
 
+	/** Refuses a person, channel or role nothing matched, which read as "not given" would act on everybody or on nothing. */
+	protected found<T>(name: string, value: T | null | undefined): T {
+		if (value !== null && value !== undefined) return value;
+		throw new UserFacingError(`I could not find the \`${name}\` you gave. Use a mention or an ID.`);
+	}
+
 	protected require<T>(name: string, value: T | null, required: boolean | undefined): T {
 		if (value === null && required === true) throw new UserFacingError(`You need to give me \`${name}\`.`);
 		return value as T;
@@ -166,6 +174,8 @@ export interface CommandOption {
 	maxLength?: number;
 	/** Named in the operator's logs, but its value never is. */
 	unlogged?: boolean;
+	/** Taken even where the server removes links. */
+	takesLinks?: boolean;
 }
 
 export interface Subcommand {
@@ -313,8 +323,8 @@ export function chosenSubcommand(input: CommandInput, command: Command): string 
 	}
 }
 
-/** The options a run was given, for the operator's logs; one that cannot be read is left out. */
-export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
+/** The options a run was given; one that cannot be read is left out. */
+function readOptions(input: CommandInput, command: Command): { option: CommandOption; value: string }[] {
 	const subcommands = subcommandsOf(command);
 	const chosen = chosenSubcommand(input, command);
 	const declared =
@@ -322,7 +332,7 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 			? (subcommands.find((candidate) => candidate.name === chosen)?.options ?? [])
 			: (command.options ?? []);
 
-	const given: GivenOption[] = [];
+	const given: { option: CommandOption; value: string }[] = [];
 	for (const option of declared) {
 		let value: string | null;
 		try {
@@ -330,7 +340,7 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 		} catch {
 			continue;
 		}
-		if (value !== null) given.push({ name: option.name, value: option.unlogged === true ? null : value });
+		if (value !== null) given.push({ option, value });
 	}
 	return given;
 }
@@ -345,6 +355,20 @@ export function ackPlanOf(
 		ephemeral: command.private === true || subcommand?.private === true,
 		defer: subcommand?.defer ?? command.defer,
 	};
+}
+
+/** For the operator's logs. */
+export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
+	return readOptions(input, command).map(({ option, value }) => ({
+		name: option.name,
+		value: option.unlogged === true ? null : value,
+	}));
+}
+
+export function typedText(input: CommandInput, command: Command): string[] {
+	return readOptions(input, command)
+		.filter(({ option }) => option.type === "string" && option.takesLinks !== true)
+		.map(({ value }) => value);
 }
 
 export async function dispatch(interaction: CommandInput, command: Command, client: TestifyClient): Promise<void> {
@@ -550,23 +574,60 @@ export function inTextChannel(interaction: CommandInput): GuildTextBasedChannel 
 	return channel;
 }
 
-/** A `channel` option comes back as a partial API object. */
-export function textChannelOption(interaction: CommandInput, name: string): GuildTextBasedChannel | null {
+/**
+ * A `channel` option comes back as a partial API object. The bot acts there for whoever named it, so it reaches no
+ * further than they could themselves: post there, or for `see`, only read it, as the dashboard's `requireReach` asks.
+ */
+export function textChannelOption(
+	interaction: CommandInput,
+	name: string,
+	reach: "post" | "see" = "post",
+): GuildTextBasedChannel | null {
 	const picked = interaction.options.getChannel(name);
 	if (!picked) return null;
 
 	const channel = interaction.guild?.channels.cache.get(picked.id);
 	if (!channel?.isTextBased()) throw new UserFacingError(`${picked.name} is not a channel I can send messages in.`);
 
+	// Null only for the owner's runner on the website, which reaches every server the bot is in anyway.
+	const member = interaction.member;
+	if (member !== null && "guild" in member) {
+		const missing =
+			reach === "post"
+				? memberMissingToPost(channel, member)
+				: channel.permissionsFor(member).missing(PermissionFlagsBits.ViewChannel);
+		if (missing.length > 0) {
+			throw new UserFacingError(
+				reach === "post"
+					? `You cannot post in ${channel.toString()} yourself, so I will not post there for you.`
+					: "You cannot see that channel yourself, so you cannot point me at it.",
+			);
+		}
+	}
+
 	return channel;
 }
 
-export function channelOption(interaction: CommandInput, name: string): GuildBasedChannel | null {
+/** `needs` is what the person must hold in the channel itself, since the gate asks it only of the one they typed in. */
+export function channelOption(
+	interaction: CommandInput,
+	name: string,
+	needs?: PermissionResolvable,
+): GuildBasedChannel | null {
 	const picked = interaction.options.getChannel(name);
 	if (!picked) return null;
 
 	const channel = interaction.guild?.channels.cache.get(picked.id);
-	if (!channel) throw new UserFacingError("I could not find that channel in this server.");
+	const member = interaction.member;
+	// Null only for the owner's runner on the website, which reaches every server the bot is in anyway.
+	const held = member !== null && "guild" in member ? channel?.permissionsFor(member) : undefined;
+	if (!channel || (needs !== undefined && held?.has(PermissionFlagsBits.ViewChannel) === false)) {
+		throw new UserFacingError("I could not find that channel in this server.");
+	}
+	// A staff level opens the command without the permission; one held only in the channel they typed in opens no other.
+	if (needs !== undefined && held?.has(needs) === false && interaction.memberPermissions?.has(needs) !== false) {
+		throw new UserFacingError(`You cannot manage ${channel.toString()} yourself, so I will not change it for you.`);
+	}
 
 	return channel;
 }

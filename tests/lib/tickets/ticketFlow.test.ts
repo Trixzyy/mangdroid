@@ -1,4 +1,3 @@
-import { createTranscript } from "discord-html-transcripts";
 import { type Guild, type TextChannel, type User } from "discord.js";
 import { strings } from "@config/strings";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
@@ -11,9 +10,10 @@ import {
 } from "@database/repositories/ticketRepository";
 import { claimTicketFor, closeTicket, lockTicket, openTicket, readersOf } from "@lib/tickets/ticketFlow.util";
 import { hostTranscript } from "@lib/tickets/transcript.util";
+import { drawFile } from "@lib/tickets/transcriptDraw.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("discord-html-transcripts", () => ({ createTranscript: jest.fn(() => Promise.resolve("transcript")) }));
+jest.mock("@lib/tickets/transcriptDraw.util", () => ({ drawFile: jest.fn(() => Promise.resolve("transcript")) }));
 jest.mock("@lib/tickets/transcript.util", () => ({ hostTranscript: jest.fn(() => Promise.resolve("TOKEN")) }));
 jest.mock("@database/repositories/ticketRepository", () => ({
 	claimTicket: jest.fn(() => Promise.resolve(true)),
@@ -177,7 +177,7 @@ describe("closeTicket", () => {
 			moderator,
 		);
 
-		expect(createTranscript).not.toHaveBeenCalled();
+		expect(drawFile).not.toHaveBeenCalled();
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
 	});
 
@@ -193,8 +193,26 @@ describe("closeTicket", () => {
 			moderator,
 		);
 
-		expect(createTranscript).toHaveBeenCalled();
+		expect(drawFile).toHaveBeenCalled();
 		expect(send).toHaveBeenCalledWith(expect.objectContaining({ files: ["transcript"] }));
+		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
+	});
+
+	/** A message the renderer could not read threw out of closing, so whoever wrote it kept the ticket open for ever. */
+	it("still closes, and says there is no transcript, when it could not be made", async () => {
+		jest.mocked(drawFile).mockRejectedValueOnce(new Error("Maximum call stack size exceeded"));
+		const send = jest.fn((_payload: unknown) => Promise.resolve());
+
+		await closeTicket(
+			clientWith({ isTextBased: () => true, isSendable: () => true, send }),
+			setup,
+			ticket(),
+			ticketChannel() as unknown as TextChannel,
+			moderator,
+		);
+
+		expect(send).toHaveBeenCalledWith(expect.objectContaining({ files: [] }));
+		expect(JSON.stringify(send.mock.calls[0]?.[0])).toContain("could not be made");
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
 	});
 
@@ -239,7 +257,7 @@ describe("closeTicket", () => {
 					record: expect.objectContaining({ ownerName: "sam", memberIds: ["100000000000000005"] }),
 				}),
 			);
-			expect(createTranscript).not.toHaveBeenCalled();
+			expect(drawFile).not.toHaveBeenCalled();
 			const payload = (send.mock.calls[0] as unknown[])[0];
 			expect(buttonUrl(payload)).toBe(`${BASE}/t/TOKEN`);
 			expect(payload).toMatchObject({ files: [] });

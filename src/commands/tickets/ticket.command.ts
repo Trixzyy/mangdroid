@@ -23,6 +23,7 @@ import {
 	peopleOutcomeText,
 	publishTicketPanel,
 	staffRoleProblem,
+	TICKET_COMMAND,
 	ticketForStaff,
 } from "@lib/tickets";
 import { TRANSCRIPT_KEEP_DAYS, TRANSCRIPT_MODES, type TranscriptSettings } from "@testify/shared";
@@ -61,7 +62,7 @@ const PEOPLE_OPTIONS = (verb: string) =>
 	] as const;
 
 export default defineCommand({
-	name: "ticket",
+	name: TICKET_COMMAND,
 	description: "Sets up the ticket panel members use to contact your staff.",
 	category: "tickets",
 	private: true,

@@ -115,6 +115,42 @@ const schema = fields.superRefine((env, ctx) => {
 
 export type Env = z.infer<typeof schema>;
 
+/** Shorter than this and a value would be found inside ordinary text, so it is not treated as a secret. */
+const MIN_SECRET_LENGTH = 8;
+
+function decoded(text: string): string {
+	try {
+		return decodeURIComponent(text);
+	} catch {
+		return text;
+	}
+}
+
+/** By pattern, since `URL` refuses a connection string that lists several hosts. */
+function credentialsIn(uri: string): string[] {
+	const login = /^[a-z+]+:\/\/([^:@/]+)(?::([^@/]+))?@/i.exec(uri)?.slice(1) ?? [];
+	return login.filter(Boolean).map(decoded);
+}
+
+/** Every configured value that must never be shown, the database's login on its own included. */
+export function secretValues(env: Env): string[] {
+	const values = [
+		env.DISCORD_TOKEN,
+		env.DISCORD_CLIENT_SECRET,
+		env.DASHBOARD_SESSION_SECRET,
+		env.MONGODB_URI,
+		env.SUPPORT_AI_API_KEY,
+		env.SITE_GITHUB_TOKEN,
+		env.SHARDLENS_INGEST_KEY,
+		env.SHARDLENS_READ_KEY,
+		env.SHARDLENS_ACTIVITY_KEY,
+		env.SHARDLENS_AUDIT_KEY,
+		...credentialsIn(env.MONGODB_URI),
+	];
+
+	return values.filter((value): value is string => value !== undefined && value.length >= MIN_SECRET_LENGTH);
+}
+
 /** `KEY=` is an empty string, so a blank value has to mean not set. */
 function withoutBlanks(source: NodeJS.ProcessEnv): Record<string, string> {
 	return Object.fromEntries(

@@ -2,7 +2,7 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, readerOf } from "@api/context";
 import { type ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
 import { verifyCsrf } from "@api/middleware/csrf";
@@ -31,6 +31,7 @@ import { status } from "@api/routes/status";
 import { supportArticles, supportQuestions } from "@api/routes/support";
 import { transcripts } from "@api/routes/transcripts";
 import { dashboardRoot, serveDashboard } from "@api/static";
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
@@ -157,7 +158,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.use("/api/*", refuseSwitchedOff);
 
 	app.onError((error, context) => {
-		const problem = asProblem(error);
+		const problem = asProblem(error, context.get("guild"), readerOf(context));
 
 		if (error instanceof UpstreamProblem) {
 			client.logger.warn(
@@ -237,6 +238,24 @@ export function listenAdvice(error: NodeJS.ErrnoException, port: number): string
 const LISTEN_RETRIES = 5;
 const LISTEN_RETRY_MS = 3_000;
 
+/** Long enough for the largest picture an application takes on a slow phone, and for nothing larger. */
+const REQUEST_TIMEOUT_MS = 2 * MINUTE_MS;
+
+/** How long a client may take over its request headers before the socket is closed. */
+const HEADERS_TIMEOUT_MS = 20 * SECOND_MS;
+
+/**
+ * Behind a TLS-terminating proxy the socket address is the proxy's, so without trusting it the per-address rate limit
+ * sees one address for the whole internet and counts every visitor as the same caller.
+ */
+function warnIfProxyUntrusted(client: TestifyClient, env: Env): void {
+	if (!env.DASHBOARD_TRUST_PROXY && env.NODE_ENV === "production" && env.DASHBOARD_BASE_URL?.startsWith("https://")) {
+		client.logger.warn(
+			"[WEBSITE] DASHBOARD_TRUST_PROXY is off while the dashboard is served over HTTPS, so it sits behind a proxy whose address the per-address rate limit will see instead of each visitor's. Set DASHBOARD_TRUST_PROXY=true.",
+		);
+	}
+}
+
 /** Only a port somebody else still holds is worth waiting for; a missing permission will never arrive. */
 export function worthRetrying(error: NodeJS.ErrnoException): boolean {
 	return error.code === "EADDRINUSE" || error.code === "EAGAIN";
@@ -259,6 +278,8 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 	const retryDelayMs = options.retryDelayMs ?? LISTEN_RETRY_MS;
 	const app = createApi(client, env);
 
+	warnIfProxyUntrusted(client, env);
+
 	// After the API and nowhere else: it is a catch-all, so anything registered behind it never runs.
 	serveDashboard(app, dashboardRoot(), (path) => readLinkPreview(client, env, path));
 
@@ -279,6 +300,9 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 			);
 			listening(info.port);
 		}) as Server;
+
+		server.requestTimeout = REQUEST_TIMEOUT_MS;
+		server.headersTimeout = HEADERS_TIMEOUT_MS;
 
 		// A Node server throws on an unhandled `error` event, so a busy port needs a listener here.
 		server.on("error", (error: NodeJS.ErrnoException) => {

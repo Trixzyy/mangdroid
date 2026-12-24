@@ -2,6 +2,7 @@ import { type EmbedBuilder, type Guild, type GuildMember, type User } from "disc
 import { MINUTE_MS } from "@config/constants";
 import { type WarnEntry, type WarnLadderRecord } from "@database/models/moderation.schema";
 import {
+	deactivateSoftban,
 	getWarnLadder,
 	listGuildWarnings,
 	recordWarning,
@@ -108,7 +109,7 @@ export async function applyWarnStep(
 
 	if (step.action === "ban") {
 		if (member !== null && !member.bannable) return "outranked";
-		return attempt(guild.members.ban(user.id, { reason: fitted }));
+		return attempt(guild.members.ban(user.id, { reason: fitted }).then(() => deactivateSoftban(guild.id, user.id)));
 	}
 
 	if (member === null) return "left";

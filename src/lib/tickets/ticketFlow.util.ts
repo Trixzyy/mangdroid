@@ -1,4 +1,13 @@
-import { ButtonStyle, ChannelType, type Guild, PermissionFlagsBits, type TextChannel, type User } from "discord.js";
+import {
+	type AttachmentBuilder,
+	ButtonStyle,
+	ChannelType,
+	type Guild,
+	type MessageCreateOptions,
+	PermissionFlagsBits,
+	type TextChannel,
+	type User,
+} from "discord.js";
 import { TICKET } from "@config/constants";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
@@ -18,6 +27,7 @@ import { transcriptDelivery, transcriptSettingsOf } from "@lib/tickets/ticketAct
 import { addedTo } from "@lib/tickets/ticketMembers.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
 import { hostTranscript } from "@lib/tickets/transcript.util";
+import { drawFile } from "@lib/tickets/transcriptDraw.util";
 import { type TranscriptSettings } from "@testify/shared";
 
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
@@ -228,17 +238,18 @@ async function fileTranscript(
 	if (destination?.isTextBased() !== true || !destination.isSendable()) return;
 
 	const attach = delivery.file || link === null;
-	let files: Awaited<ReturnType<typeof createFileTranscript>>[] = [];
-	if (attach) files = [await createFileTranscript(channel, ticket)];
+	const files = attach ? await fileCopy(client, channel, ticket) : [];
 
-	await destination.send({
+	const post: MessageCreateOptions = {
 		embeds: [
 			embed({
 				category: "tickets",
 				title: `Ticket ${ticket.ticketId} closed`,
 				description:
 					link === null
-						? undefined
+						? files.length === 0
+							? "The transcript could not be made, because the ticket’s messages could not be read."
+							: undefined
 						: `${readersOf(settings)} can open the transcript, after signing in. It is kept for ${String(settings.keepDays)} days.`,
 				fields: [
 					{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
@@ -253,6 +264,12 @@ async function fileTranscript(
 		],
 		components: link === null ? [] : [row(linkButton("View transcript", link))],
 		files,
+	};
+	await destination.send(post).catch((error: unknown) => {
+		client.logger.error(
+			{ err: toError(error), guildId: ticket.guildId, ticketId: ticket.ticketId },
+			"[TICKET] A closed ticket's transcript could not be posted, so the ticket closed without it.",
+		);
 	});
 }
 
@@ -266,10 +283,21 @@ export function readersOf(settings: Pick<TranscriptSettings, "openerCanView" | "
 	return `Staff, ${others.join(" and ")}`;
 }
 
-async function createFileTranscript(channel: TextChannel, ticket: TicketRecord) {
-	// Loaded on first use: the transcript renderer takes half a second to load, and only a closing ticket needs it.
-	const { createTranscript } = await import("discord-html-transcripts");
-	return createTranscript(channel, { filename: `ticket-${ticket.ticketId}.html`, poweredBy: false });
+/** The transcript as a file, or none when the channel can no longer be read, which must not keep the ticket open. */
+async function fileCopy(
+	client: TestifyClient,
+	channel: TextChannel,
+	ticket: TicketRecord,
+): Promise<AttachmentBuilder[]> {
+	try {
+		return [await drawFile(channel, `ticket-${ticket.ticketId}`)];
+	} catch (error) {
+		client.logger.error(
+			{ err: toError(error), guildId: ticket.guildId, ticketId: ticket.ticketId },
+			"[TICKET] A transcript could not be read, so the ticket closed without one.",
+		);
+		return [];
+	}
 }
 
 /** Files the transcript, forgets the ticket, and deletes its channel after a pause so the closing note can be read. */

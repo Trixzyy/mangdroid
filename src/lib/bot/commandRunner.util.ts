@@ -121,7 +121,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		if (id === null) return this.require(name, null, required);
 
 		// The cache only: a REST lookup inside an option getter would make one form field a network round trip.
-		return this.require(name, this.client.users.cache.get(id) ?? null, required);
+		return this.found(name, this.client.users.cache.get(id));
 	}
 
 	getChannel(name: string, required: true): GuildBasedChannel;
@@ -130,7 +130,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		const id = this.id(name);
 		if (id === null) return this.require(name, null, required);
 
-		return this.require(name, this.guild?.channels.cache.get(id) ?? null, required);
+		return this.found(name, this.guild?.channels.cache.get(id));
 	}
 
 	getRole(name: string, required: true): Role;
@@ -139,7 +139,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		const id = this.id(name);
 		if (id === null) return this.require(name, null, required);
 
-		return this.require(name, this.guild?.roles.cache.get(id) ?? null, required);
+		return this.found(name, this.guild?.roles.cache.get(id));
 	}
 
 	/** There is no upload here, and a command that needs one says so rather than receiving something empty. */

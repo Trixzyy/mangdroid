@@ -7,8 +7,8 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 | Phase | What                                                                          | State                    |
 | ----- | ----------------------------------------------------------------------------- | ------------------------ |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | In review: #83, #84, #85 |
-| 1     | Urgent fixes: the application form, money bugs, security                      | Next                     |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85      |
+| 1     | Urgent fixes: the application form, money bugs, security                      | In review: #86, #87, #88 |
 | 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Agreed, after phase 1    |
 | 2     | Moderator applications                                                        | Not started              |
 | 3     | Commands, replies and pictures                                                | Not started              |
@@ -25,6 +25,39 @@ before it ends. The brief itself is in the project chat; this file holds the ord
   carry on.
 - A bug fix starts with a test that fails.
 - This repository is public. Name a security problem here by its theme, never by how to use it, until the fix is live.
+
+## Phase 1: what was done
+
+Three pull requests, each built on the one before, so they are merged in this order: #86, #87, #88.
+
+| Part | What                                                                                                                       | Tests that failed before the fix                 |
+| ---- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1a   | Times past midnight, lost answers and typing, drafts that did not save, times that were already taken                      | In the form's own suites                         |
+| 1b   | Closing an account, the lottery, the shop, heist buttons, typed numbers and payouts to a closed account                    | 16                                               |
+| 1c   | Every theme in the phase 1 table below: sign-in, secrets, downloads, permissions, softbans, link filter and typed commands | 40 of the 43 changed bot suites, run on old code |
+
+What did not carry over as it was:
+
+- **`4866c196`** fixes a Markdown reader that only Testify has. Ours, a library, had the same kind of problem, so ours is
+  drawn away from the bot's main thread with a time limit, and falls back to plain text.
+  [transcripts.md](../conventions/decisions/transcripts.md) has the reasons.
+- **`65d26f14`**: only the permission parts. Its welcome text and its answers for a missing database wait for phase 1.5 and
+  phase 5.
+- **The heist** is our own, so its fix is written for it.
+
+Decisions in phase 1:
+
+- **Closing an account leaves a small record** (when, and the achievements and quests already paid), or closing and opening
+  again would pay them twice. It is in the privacy notice. **Delete my data removes it too**, so that road still gives a fresh
+  start. Privacy wins there.
+- **A slow upload gets two minutes, not thirty seconds as at Testify.** A 2 MB picture on a weak phone signal needs it.
+- **A staff level counts as the permission it stands in for**, in the checks that ask what the person could do themselves
+  too. Otherwise the new checks would have switched staff levels off.
+- **A private transcript that cannot be drawn never keeps a ticket open.**
+- **Commands meant for links keep taking them** where the link filter is on: `/play`, `/minecraft`, `/ask`, `/suggest` and
+  `/bug-report`.
+
+At the end of the phase `npm run audit` passes: only moderate and low reports under Jest and ESLint are left.
 
 ## The baseline
 
