@@ -7,7 +7,7 @@ import { APPEAL_ID, APPEAL_SETTINGS_ID } from "@lib/appeals/appeals.constants";
 import { button, channelSelect, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, discordTime } from "@lib/format/format.util";
+import { blockquote, discordTime, escapeMarkdown } from "@lib/format/format.util";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { APPEAL_LIMITS, type AppealSettings } from "@testify/shared";
 
@@ -18,7 +18,7 @@ function statusLine(appeal: StoredAppeal): string {
 		appeal.status === "accepted"
 			? `${icon("check")} **Accepted** — the ban was lifted`
 			: `${icon("cross")} **Refused**`;
-	const by = appeal.decidedByName === null ? "" : ` by ${appeal.decidedByName}`;
+	const by = appeal.decidedByName === null ? "" : ` by ${escapeMarkdown(appeal.decidedByName)}`;
 	const when = appeal.decidedAt === null ? "" : ` ${discordTime(appeal.decidedAt, "R")}`;
 	const line = `${word}${by}${when}`;
 
@@ -29,7 +29,9 @@ function statusLine(appeal: StoredAppeal): string {
 export function appealPost(appeal: StoredAppeal): ContainerMessage {
 	const parts: ContainerPart[] = [
 		text(`## ${icon("warning")} Ban appeal\n${blockquote(appeal.text)}`),
-		text(`-# From <@${appeal.userId}> (${appeal.username}) · ${appeal.userId} · ${discordTime(appeal.createdAt, "R")}`),
+		text(
+			`-# From <@${appeal.userId}> (${escapeMarkdown(appeal.username)}) · ${appeal.userId} · ${discordTime(appeal.createdAt, "R")}`,
+		),
 		divider(),
 		text(statusLine(appeal)),
 	];
@@ -53,10 +55,11 @@ export function appealPost(appeal: StoredAppeal): ContainerMessage {
 
 /** The direct message the person gets; they may share no server with the bot any more, so it often cannot arrive. */
 export function appealDecisionText(appeal: StoredAppeal, guildName: string): string {
+	const server = escapeMarkdown(guildName);
 	const lines = [
 		appeal.status === "accepted"
-			? `${icon("warning")} Your appeal to **${guildName}** was accepted, and your ban has been lifted.`
-			: `${icon("warning")} Your appeal to **${guildName}** was refused.`,
+			? `${icon("warning")} Your appeal to **${server}** was accepted, and your ban has been lifted.`
+			: `${icon("warning")} Your appeal to **${server}** was refused.`,
 	];
 	if (appeal.reason !== "") lines.push(blockquote(appeal.reason));
 

@@ -3,6 +3,7 @@ import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { ageRestricted } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { type HeldFile, type HeldMessage } from "@lib/moderation/mediaCache.util";
 import { AUDIT_EVENTS, AUDIT_MEDIA_LIMITS, type AuditEvent } from "@testify/shared";
@@ -76,7 +77,7 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		const channel = await client.channels.fetch(config.channelId).catch(() => null);
 		if (!channel?.isTextBased() || !channel.isSendable()) return;
 
-		const { files, heldBack } = entryFiles(entry, "nsfw" in channel && channel.nsfw);
+		const { files, heldBack } = entryFiles(entry, ageRestricted(channel));
 		const fields = [...(entry.fields ?? []), ...(heldBack === null ? [] : [heldBack])];
 
 		await channel.send({

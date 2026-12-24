@@ -21,6 +21,7 @@ import {
 } from "@database/repositories/ticketRepository";
 import { mentionableSelect, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
 
 /** Who is on a ticket beyond its opener and the staff role, and the rules for changing that. */
@@ -86,9 +87,9 @@ export function onTicketLine(ticket: TicketRecord, setup: Pick<TicketSetupRecord
 /** Why a role cannot be let into a ticket, or null when it can. */
 export function ticketRoleProblem(role: Role, actor: GuildMember, guild: Guild): string | null {
 	if (role.id === guild.id) return "@everyone cannot be added to a ticket.";
-	if (role.managed) return `${role.name} belongs to an app, so it cannot be added to a ticket.`;
+	if (role.managed) return `${escapeMarkdown(role.name)} belongs to an app, so it cannot be added to a ticket.`;
 	if (actor.id !== guild.ownerId && role.position >= actor.roles.highest.position) {
-		return `${role.name} sits at or above your own highest role, so you cannot add it to a ticket.`;
+		return `${escapeMarkdown(role.name)} sits at or above your own highest role, so you cannot add it to a ticket.`;
 	}
 	return null;
 }

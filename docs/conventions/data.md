@@ -12,8 +12,9 @@ Rules:
    through the same conditional debits, so a balance spent since it was read is refused rather than overdrawn.
    **A cooldown or a one-of slot is claimed in the update that checks it**: `claimCooldown` for `/beg`, `/work` and
    `/rob`, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`, `updatePet` (which writes only while it is
-   the same pet), and a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, so two presses
-   at once can neither pay twice nor charge twice.
+   the same pet), a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, and a unique index
+   on the one idea that holds its author's pause (`createIdea`), so two presses at once can neither pay twice, charge
+   twice nor post twice.
 2. **Pay and deliver in one update.** The shop's purchases and sales pass their price or refund to the same write that
    moves the goods (`fillSlot`, `emptySlot`, `addBusiness`, `removeBusiness`, `addInventoryItem`), so a restart cannot
    land between the two. Where the goods are not in the account, as a role on Discord is not, debit first and hand the

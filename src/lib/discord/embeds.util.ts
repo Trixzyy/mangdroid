@@ -30,15 +30,15 @@ export function embed(options: EmbedOptions): EmbedBuilder {
 	const builder = new EmbedBuilder().setColor(pickColour(options));
 
 	const description = headed(options);
-	if (options.title !== undefined && options.icon === undefined)
+	if (written(options.title) && options.icon === undefined)
 		builder.setTitle(truncate(options.title, LIMITS.embedTitle));
-	if (description !== undefined) builder.setDescription(truncate(description, LIMITS.embedDescription));
+	if (written(description)) builder.setDescription(truncate(description, LIMITS.embedDescription));
 	if (options.url !== undefined && options.icon === undefined) builder.setURL(options.url);
 	if (options.fields !== undefined) builder.addFields(...options.fields.map(clampField));
 	if (options.thumbnail !== undefined) builder.setThumbnail(options.thumbnail);
 	if (options.image !== undefined) builder.setImage(options.image);
 
-	if (options.author) {
+	if (options.author && written(options.author.name)) {
 		builder.setAuthor({
 			name: truncate(options.author.name, LIMITS.embedTitle),
 			...(options.author.iconURL !== undefined ? { iconURL: options.author.iconURL } : {}),
@@ -62,10 +62,15 @@ export function embed(options: EmbedOptions): EmbedBuilder {
 
 /** The description, led by the icon and the title as a heading when there is an icon to show. */
 function headed(options: EmbedOptions): string | undefined {
-	if (options.icon === undefined || options.title === undefined) return options.description;
+	if (options.icon === undefined || !written(options.title)) return options.description;
 	const title = truncate(options.title, LIMITS.embedTitle);
 	const heading = `### ${tileOf(options.icon)} ${options.url === undefined ? title : `[${title}](${options.url})`}`;
-	return options.description === undefined ? heading : `${heading}\n${options.description}`;
+	return !written(options.description) ? heading : `${heading}\n${options.description}`;
+}
+
+/** discord.js throws on an empty title, description or author, and a name or a remote server's text can be empty. */
+function written(text: string | undefined): text is string {
+	return text !== undefined && text.trim() !== "";
 }
 
 function pickColour(options: EmbedOptions): ColorResolvable {

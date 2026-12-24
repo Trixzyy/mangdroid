@@ -38,6 +38,7 @@ jest.mock("@database/repositories/starboardRepository", () => ({
 	setBoardMessage: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@lib/discord/channels.util", () => ({
+	...jest.requireActual<object>("@lib/discord/channels.util"),
 	canPostIn: jest.fn((_guild: unknown, id: string) => id === "400000000000000009"),
 }));
 
@@ -80,6 +81,7 @@ function world(options: { boardSendable?: boolean; boardNsfw?: boolean } = {}) {
 	const board = {
 		id: BOARD,
 		nsfw: options.boardNsfw ?? false,
+		isThread: () => false,
 		isSendable: () => options.boardSendable ?? true,
 		isTextBased: () => true,
 		send: jest.fn(() => Promise.resolve(sent)),
@@ -101,6 +103,7 @@ function reaction(
 		burst?: { id: string; bot: boolean }[];
 		channelId?: string;
 		nsfw?: boolean;
+		inThreadOf?: { nsfw: boolean };
 	} = {},
 ) {
 	const voters = options.voters ?? [voter("a"), voter("b"), voter("c")];
@@ -110,7 +113,10 @@ function reaction(
 		guild,
 		guildId: GUILD,
 		channelId: options.channelId ?? SOURCE,
-		channel: { name: "general", nsfw: options.nsfw ?? false },
+		channel:
+			options.inThreadOf === undefined
+				? { name: "general", nsfw: options.nsfw ?? false, isThread: () => false }
+				: { name: "thread", isThread: () => true, parent: { ...options.inThreadOf, isThread: () => false } },
 		author: { id: AUTHOR, username: "alice", displayAvatarURL: () => "https://cdn.example/avatar.png" },
 		member: { displayName: "Alice" },
 		content: "Hello @everyone",
@@ -230,6 +236,17 @@ describe("handleStarChange", () => {
 		expect(board.send).not.toHaveBeenCalled();
 	});
 
+	/** A thread has no age restriction of its own, so a starred message in one reached any board. */
+	it("keeps a message from a thread of an age-restricted channel off a board that is not one", async () => {
+		const safe = world();
+		await handleStarChange(client(), reaction(safe.guild, { inThreadOf: { nsfw: true } }) as never);
+		expect(safe.board.send).not.toHaveBeenCalled();
+
+		const restricted = world({ boardNsfw: true });
+		await handleStarChange(client(), reaction(restricted.guild, { inThreadOf: { nsfw: true } }) as never);
+		expect(restricted.board.send).toHaveBeenCalledTimes(1);
+	});
+
 	it("reposts once it reaches the line, pinging nobody, and remembers where", async () => {
 		const { guild, board } = world();
 
@@ -268,6 +285,20 @@ describe("handleStarChange", () => {
 		await handleStarChange(client(), reaction(guild) as never);
 
 		expect(markStarPostRemoved).toHaveBeenCalledWith(GUILD, MESSAGE);
+	});
+
+	it("says which permission to grant when it cannot update a repost, and reports any other failure", async () => {
+		const { guild, board } = world();
+		jest.mocked(findStarPost).mockResolvedValue(post());
+		board.messages.edit
+			.mockRejectedValueOnce(discordError(RESTJSONErrorCodes.MissingAccess, 403))
+			.mockRejectedValueOnce(new Error("boom"));
+
+		await handleStarChange(client(), reaction(guild) as never);
+		expect(logger.warn).toHaveBeenCalledWith(expect.anything(), expect.stringContaining("View Channel"));
+
+		await expect(handleStarChange(client(), reaction(guild) as never)).rejects.toThrow("boom");
+		expect(markStarPostRemoved).not.toHaveBeenCalled();
 	});
 
 	it("lets go of the claim when it cannot post, so the message can still make it later", async () => {

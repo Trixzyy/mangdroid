@@ -9,7 +9,7 @@ import { parseMessage, PrefixInteraction } from "@core/prefix";
 import { markEconomyActive } from "@database/repositories/economyRepository";
 import { getPrefixConfig } from "@database/repositories/prefixRepository";
 import { logCommandUse, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
-import { refusalEmbed, replyTemporarily } from "@lib/discord";
+import { canReplyWithEmbed, refusalEmbed, replyTemporarily } from "@lib/discord";
 import { mentionNoticesAfterCommand, NOTICE_COMMAND, noticeHint } from "@lib/notices";
 import { commandIsOff } from "@testify/shared";
 
@@ -86,10 +86,13 @@ export default defineMessageHandler({
 				client.logger.debug({ err: toError(error) }, "[ECONOMY] Could not note an economy command for passive income.");
 			});
 		}
-		// A message cannot be private, so the hint clears itself like a refusal.
-		mentionNoticesAfterCommand(message.author.id, client.logger, (unread) =>
-			replyTemporarily(client, message, noticeHint(unread, `${prefix}${NOTICE_COMMAND}`)),
-		);
+		// A message cannot be private, so the hint clears itself like a refusal. One nobody could see is not given, or it
+		// would be marked as given.
+		if (canReplyWithEmbed(message)) {
+			mentionNoticesAfterCommand(message.author.id, client.logger, (unread) =>
+				replyTemporarily(client, message, noticeHint(unread, `${prefix}${NOTICE_COMMAND}`)),
+			);
+		}
 		return true;
 	},
 });

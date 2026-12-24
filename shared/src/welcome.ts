@@ -29,17 +29,23 @@ export interface GreetingContext {
 	memberCount: number;
 }
 
-/** Fills the placeholders; the dashboard's preview and the bot's own post both come from here. */
+const PLACEHOLDER = /\{(?:user|username|server|count)\}/g;
+
+/**
+ * Fills the placeholders in one pass, so a server named "{count} club" is not filled in again; the dashboard's preview
+ * and the bot's own post both come from here.
+ */
 export function fillTemplate(template: string, context: GreetingContext): string {
-	return template
-		.replaceAll("{user}", context.mention)
-		.replaceAll("{username}", context.username)
-		.replaceAll("{server}", context.serverName)
-		.replaceAll("{count}", String(context.memberCount));
+	const values: Record<WelcomePlaceholder, string> = {
+		"{user}": context.mention,
+		"{username}": context.username,
+		"{server}": context.serverName,
+		"{count}": String(context.memberCount),
+	};
+	return template.replace(PLACEHOLDER, (placeholder) => values[placeholder as WelcomePlaceholder]);
 }
 
 export interface WelcomeConfigResponse {
-	/** False when no greeting is configured at all, which is how the bot stores "off". */
 	enabled: boolean;
 	channelId: string | null;
 	message: string;

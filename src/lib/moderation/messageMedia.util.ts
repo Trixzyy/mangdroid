@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { AuditLogEvent, type Guild, type Message, type PartialMessage, PermissionFlagsBits } from "discord.js";
 import { shownIn } from "@lib/discord/forwards.util";
-import { formatBytes, formatClock, truncate } from "@lib/format/format.util";
+import { escapeMarkdown, formatBytes, formatClock, truncate } from "@lib/format/format.util";
 
 /** What a log reads of an attachment; discord.js's `Attachment` fits it. */
 export interface LoggedAttachment {
@@ -140,7 +140,7 @@ export function mediaFields(message: LoggedMessage): { name: string; value: stri
 	if (message.stickers.length > 0) {
 		fields.push({
 			name: "Stickers",
-			value: listField(message.stickers.map((sticker) => `[${sticker.name}](${sticker.url})`)),
+			value: listField(message.stickers.map((sticker) => `[${escapeMarkdown(sticker.name)}](${sticker.url})`)),
 		});
 	}
 	const gifs = gifLinks(message);

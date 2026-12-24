@@ -3,6 +3,7 @@ import { type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { fetchPicture } from "@lib/canvas";
 import { embed, reply } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 
 const CUSTOM_EMOJI = /^<(a)?:\w+:(\d{15,})>$/;
 
@@ -133,7 +134,7 @@ export default defineCommand({
 						embed({
 							category: "moderation",
 							title: "Sticker added",
-							description: `**${created.name}** was added to the server.`,
+							description: `**${escapeMarkdown(created.name)}** was added to the server.`,
 						}),
 					],
 				});

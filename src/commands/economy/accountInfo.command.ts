@@ -4,7 +4,7 @@ import { getGuildTotals, requireAccount } from "@database/repositories/economyRe
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { incomeText, petLook, petMeters, petStatus } from "@lib/economy";
-import { discordTime, formatMesos, formatNumber, mentionOf } from "@lib/format";
+import { escapeMarkdown, discordTime, formatMesos, formatNumber, mentionOf } from "@lib/format";
 
 export default defineCommand({
 	name: "economy-info",
@@ -39,7 +39,7 @@ export default defineCommand({
 						embed({
 							category: "economy",
 							icon: "wallet",
-							title: `${target.username}'s account`,
+							title: `${escapeMarkdown(target.username)}'s account`,
 							fields: [
 								{ name: "Wallet", value: formatMesos(account.wallet, { bold: true }), inline: true },
 								{ name: "Bank", value: formatMesos(account.bank, { bold: true }), inline: true },
@@ -107,7 +107,7 @@ export default defineCommand({
 						embed({
 							category: "economy",
 							icon: "bank",
-							title: `${guild.name}'s economy`,
+							title: `${escapeMarkdown(guild.name)}'s economy`,
 							fields: [
 								{ name: "Accounts", value: formatNumber(totals.accounts), inline: true },
 								{ name: "In wallets", value: formatMesos(totals.wallet), inline: true },

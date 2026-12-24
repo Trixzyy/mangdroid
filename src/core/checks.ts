@@ -11,6 +11,7 @@ import { disabledGlobally, disabledInGuild } from "@database/repositories/comman
 import { getMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { reportOwnerAttempt } from "@lib/bot/ownerAudit.util";
 import { ownerContacts } from "@lib/bot/owners.util";
+import { ageRestricted } from "@lib/discord/channels.util";
 import { containsLink, linksBarred } from "@lib/moderation/contentFilter.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
@@ -104,9 +105,7 @@ export async function checkCommand(
 	}
 
 	if (command.nsfw) {
-		const channel = interaction.channel;
-		const isNsfw = channel !== null && "nsfw" in channel && channel.nsfw;
-		if (!isNsfw) return refused("nsfw_only", say(language, "nsfwOnly"));
+		if (!ageRestricted(interaction.channel)) return refused("nsfw_only", say(language, "nsfwOnly"));
 	}
 
 	const lacks = await missingToRun(client, interaction, command, subcommand);

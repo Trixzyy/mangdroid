@@ -40,6 +40,20 @@ describe("button", () => {
 	});
 });
 
+describe("row", () => {
+	/** A sixth shop tab took the whole shop down: Discord refuses the message, and nothing before it noticed. */
+	it("refuses what Discord would refuse", () => {
+		const buttons = (count: number) => Array.from({ length: count }, (_, at) => button({ id: `a:${String(at)}` }));
+		const menu = channelSelect({ id: "a:menu" });
+
+		expect(row(...buttons(5)).components).toHaveLength(5);
+		expect(() => row()).toThrow(/1 to 5 buttons/);
+		expect(() => row(...buttons(6))).toThrow(/1 to 5 buttons/);
+		expect(() => row(menu, ...buttons(1))).toThrow(/one menu/);
+		expect(() => select({ id: "a:b", options: [] })).toThrow(/nothing to choose/);
+	});
+});
+
 describe("navRow", () => {
 	it("carries the page and the owner in every custom ID", () => {
 		for (const component of navRow("inventory", 2, 9, OWNER, "key").components) {

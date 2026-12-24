@@ -75,6 +75,23 @@ describe("text", () => {
 		expect(escapeMarkdown("**bold**")).not.toBe("**bold**");
 		expect(escapeMarkdown("hello")).toBe("hello");
 	});
+
+	/** A server named `[Verify here](https://…)` drew a link in the owners' log channel, and a `# name` a heading. */
+	it("stops a name drawing a link, a heading or a list", () => {
+		expect(escapeMarkdown("[Verify](https://evil.example)")).toBe("\\[Verify](https://evil.example)");
+		expect(escapeMarkdown("# Big")).not.toMatch(/^# /);
+		expect(escapeMarkdown("- item")).not.toMatch(/^- /);
+		expect(escapeMarkdown("1. item")).not.toMatch(/^1\. /);
+	});
+
+	/** discord.js escaped only the first of two links, so a name holding a harmless one carried a live second. */
+	it("stops every link in a name, not only the first", () => {
+		const unescapedBracket = /(?:^|[^\\])(?:\\\\)*\[/;
+
+		expect(escapeMarkdown("[a](b) [Verify](https://evil.example)")).not.toMatch(unescapedBracket);
+		expect(escapeMarkdown("x [a](b) and [c](https://e.x)")).not.toMatch(unescapedBracket);
+		expect(escapeMarkdown("\\[c](https://e.x)")).not.toMatch(unescapedBracket);
+	});
 });
 
 describe("progressBar", () => {

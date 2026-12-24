@@ -60,12 +60,19 @@ Gotchas found the hard way:
   rather than throwing. A colour is never worth failing a message over.
 - **Component text is cut to Discord's caps in `components.util.ts`** — button labels, placeholders, option text,
   modal titles and labels (`CAPS`) — because discord.js throws on longer text and the whole message fails.
-- Discord caps a V2 message at 40 components. Page long lists (the shop uses 5 entries per page), or, for a list
+- Discord caps a V2 message at 40 components (a section with a button is three) and at 4,000 characters of text in
+  all, and a row at five buttons or one menu. `row()`, `select()` and `containerMessage()` throw past the counts, so
+  give a panel's test its fullest state, or its first full server finds out instead. Page long lists (the shop uses 5 entries per page), or, for a list
   capped at 25, pick from one select menu (the auto-responder and scheduled message panels).
 - **A panel that shows typed text, or names a member or a role, goes out through `withoutPings`.** A container's
   text pings whoever it mentions, and a prefix run posts the panel where everybody can see it, so a reply reading
   `@everyone` would ping them all — and so would the music panel's requester, the levelling panel's reward roles, a
   role menu, an idea or a reminder.
+- **A name, or text another server or service wrote, is shown through `escapeMarkdown`** from `@lib/format`, in a
+  panel and in an embed alike: a server, a nickname, a track or a Minecraft server's message of the day named
+  `[Verify](https://…)` would otherwise draw a link under the bot's name. It escapes every bracket, because discord.js's
+  own link escape marked only the first of two links on a line. Words a member wrote to be read as Markdown, such as
+  an idea or a reason, stay Markdown.
 - **A message pings a role or everyone only when it says so.** `TestifyClient` sets `allowedMentions` to
   `{ parse: ["users"] }`, so a send that names no mentions of its own pings the people it names and nothing else; a
   giveaway's prize once pinged `@everyone` through its win message, which Manage Server alone could not otherwise do.

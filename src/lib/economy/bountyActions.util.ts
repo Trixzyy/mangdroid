@@ -48,7 +48,7 @@ import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
 import { netWorthOf } from "@lib/economy/quests.util";
 import { findShopItem } from "@lib/economy/shop.util";
-import { discordTime, formatDuration, formatMesos, formatNumber } from "@lib/format/format.util";
+import { escapeMarkdown, discordTime, formatDuration, formatMesos, formatNumber } from "@lib/format/format.util";
 
 export const VAULT_LOCK_ID = "vault_lock";
 
@@ -130,7 +130,7 @@ export async function placeBounty(place: {
 /** The direct message a target gets, which never says who posted. */
 export function bountyNotice(serverName: string, amount: number, pot: number): string {
 	return (
-		`${icon("target")} Somebody has put a bounty of ${formatMesos(amount, { bold: true })} on you in **${serverName}**. ` +
+		`${icon("target")} Somebody has put a bounty of ${formatMesos(amount, { bold: true })} on you in **${escapeMarkdown(serverName)}**. ` +
 		`The pot on you is now ${formatMesos(pot, { bold: true })}.\n` +
 		`A crew can raid your bank once a day. A ${icon("shield")} **Vault Lock** from the shop blocks one raid if you press it in time.`
 	);

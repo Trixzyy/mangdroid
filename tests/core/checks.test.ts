@@ -13,7 +13,16 @@ import {
 import { type Command, defineCommand } from "@core/command";
 import { PrefixInteraction } from "@core/prefix";
 import { refusalEmbed } from "@lib/discord/embeds.util";
-import { createMockClient, createMockInteraction, createMockMessage, OWNER_ID, USER_ID } from "@tests/helpers/mocks";
+import {
+	createMockChannel,
+	createMockClient,
+	createMockGuild,
+	createMockInteraction,
+	createMockMember,
+	createMockMessage,
+	OWNER_ID,
+	USER_ID,
+} from "@tests/helpers/mocks";
 
 const findBlacklistEntry = jest.fn<Promise<{ reason: string; createdAt?: Date } | null>, []>(() =>
 	Promise.resolve(null),
@@ -95,6 +104,12 @@ beforeEach(() => {
 	musicSettings.mockResolvedValue(null);
 	antiLink.mockResolvedValue(null);
 });
+
+/** A server where the bot itself holds no permissions at all. */
+function withPowerlessBot(): ReturnType<typeof createMockInteraction> {
+	const me = createMockMember({ permissions: new PermissionsBitField(0n) });
+	return createMockInteraction({ overrides: { guild: createMockGuild({ members: { me } as never }) } });
+}
 
 describe("runChecks", () => {
 	it("lets an ordinary command through", async () => {
@@ -192,6 +207,35 @@ describe("runChecks", () => {
 		const command = { ...plain, nsfw: true };
 
 		expect(await runChecks(createMockInteraction(), command, createMockClient())).toContain("age-restricted");
+	});
+
+	it("lets an age-restricted command run in an age-restricted channel", async () => {
+		const command = { ...plain, nsfw: true };
+		const interaction = createMockInteraction({ overrides: { channel: createMockChannel({ nsfw: true }) } });
+
+		expect(await runChecks(interaction, command, createMockClient())).toBeNull();
+	});
+
+	/** A thread has no age restriction of its own, so one in an age-restricted channel refused every such command. */
+	it("judges a thread by the channel it is in", async () => {
+		const command = { ...plain, nsfw: true };
+		const inThread = (nsfw: boolean) =>
+			createMockInteraction({
+				overrides: {
+					channel: createMockChannel({ isThread: () => true, parent: createMockChannel({ nsfw }) } as never),
+				},
+			});
+
+		expect(await runChecks(inThread(true), command, createMockClient())).toBeNull();
+		expect(await runChecks(inThread(false), command, createMockClient())).toContain("age-restricted");
+	});
+
+	/** Asked before the command starts, so a half-done action never reaches Discord for it to refuse. */
+	it("names what the bot is missing, and lets the command run once the bot has it", async () => {
+		const command = { ...plain, botPermissions: [PermissionFlagsBits.ManageRoles] };
+
+		expect(await runChecks(withPowerlessBot(), command, createMockClient())).toMatch(/I need.*manage roles/);
+		expect(await runChecks(createMockInteraction(), command, createMockClient())).toBeNull();
 	});
 
 	it("names the permissions the user is missing", async () => {

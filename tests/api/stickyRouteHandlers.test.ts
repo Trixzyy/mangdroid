@@ -1,4 +1,4 @@
-import { ChannelType, Collection } from "discord.js";
+import { ChannelType, Collection, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -10,7 +10,7 @@ import { STICKY_LIMITS, type StickyList } from "@testify/shared";
 
 jest.mock("@database/repositories/stickyRepository", () => ({
 	listSticky: jest.fn(() => Promise.resolve([])),
-	removeSticky: jest.fn(() => Promise.resolve(true)),
+	removeSticky: jest.fn(() => Promise.resolve({ lastMessageId: null })),
 	setSticky: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
@@ -30,19 +30,25 @@ function entry(channelId: string, overrides: Record<string, unknown> = {}): Reco
 }
 
 function app(): Hono<ApiBindings> {
-	const channel = {
-		id: CHANNEL,
-		type: ChannelType.GuildText,
-		isTextBased: () => true,
-		isThread: () => false,
-		permissionsFor: () => ({ has: () => true }),
-	};
 	const guild = {
 		id: GUILD,
 		name: "Test Server",
 		members: { me: {} },
-		channels: { cache: new Collection<string, unknown>([[CHANNEL, channel]]) },
+		channels: {
+			cache: new Collection<string, unknown>(),
+			fetch: (id: string) => Promise.resolve(id === CHANNEL ? channel : null),
+		},
 	};
+	const channel = {
+		id: CHANNEL,
+		guild,
+		type: ChannelType.GuildText,
+		isTextBased: () => true,
+		isThread: () => false,
+		isSendable: () => true,
+		permissionsFor: () => new PermissionsBitField(PermissionsBitField.All),
+	};
+	guild.channels.cache.set(CHANNEL, channel);
 	const client = {
 		user: { id: "200000000000000002" },
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
@@ -69,7 +75,7 @@ async function send(method: string, path = "", body?: unknown): Promise<Response
 beforeEach(() => {
 	jest.clearAllMocks();
 	listed.mockResolvedValue([]);
-	removed.mockResolvedValue(true);
+	removed.mockResolvedValue(entry(CHANNEL) as never);
 });
 
 describe("GET /sticky", () => {
@@ -133,7 +139,7 @@ describe("PUT /sticky", () => {
 describe("DELETE /sticky/:channelId", () => {
 	/** Two tabs open, both pressing Remove: the second finds nothing, which is a 404 rather than a 500. */
 	it("answers 404 when there was nothing to remove", async () => {
-		removed.mockResolvedValue(false);
+		removed.mockResolvedValue(null);
 
 		const response = await send("DELETE", `/${CHANNEL}`);
 
