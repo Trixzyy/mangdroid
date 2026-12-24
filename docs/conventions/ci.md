@@ -57,7 +57,7 @@ page missing from `_Sidebar.md`, and on an invite in the wiki or the README aski
 
 **A workflow never writes an expression into a script.** `${{ … }}` is pasted into a `run:` or `github-script`
 `script:` before the shell or Node reads it, so a version, branch name or title holding `$(…)` would run with the job's
-token; every value reaches a script through `env:`, as `prepare-release.yml`'s `VERSION` does. Nothing triggers on
+token; every value reaches a script through `env:`, as `release.yml`'s `VERSION` does. Nothing triggers on
 `pull_request_target` or `workflow_run`, which run a fork's changes with the repository's secrets.
 `tests/config/workflows.test.ts` fails on either, and each check was proved to go red. The image is held to the same
 standard by `tests/config/container.test.ts`: no `.env` at any depth reaches the build context, the bot runs as `node`
