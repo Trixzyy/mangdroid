@@ -10,7 +10,7 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 | 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85      |
 | 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88      |
 | 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92 |
-| 2     | Moderator applications                                                        | In review: PRS           |
+| 2     | Moderator applications                                                        | In review: #93, #94, #95 |
 | 3     | Commands, replies and pictures                                                | Not started              |
 | 4     | Economy additions                                                             | Not started              |
 | 5     | Local database, backups, Tailscale                                            | Not started              |
