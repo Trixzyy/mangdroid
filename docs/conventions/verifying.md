@@ -15,7 +15,7 @@
 | `npm run test:coverage`  | Jest with the 75/75/75/75 thresholds enforced                        |
 | `npm run test:watch`     | Jest watch                                                           |
 | `npm run docs:commands`  | Regenerate `docs/commands.md`                                        |
-| `npm run docs:economy`   | Regenerate `docs/economy.md` from the economy's own numbers          |
+| `npm run docs:economy`   | Regenerate the economy guide from the economy's own numbers          |
 | `npm run i18n:commands`  | Regenerate `assets/locales/commands/en.json`, what translators read  |
 | `npm run docs:images`    | Redraw the card images in `docs/images/bot/` from the real renderers |
 | `npm run music:setup`    | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there      |

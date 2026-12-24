@@ -8,6 +8,7 @@ import { button, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { PET_PANEL_ID } from "@lib/economy/economy.constants";
+import { guideLink } from "@lib/economy/guide.util";
 import { careFactor, careOf, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { findPet, petLook, petMeters, petStatus } from "@lib/economy/pets.util";
 import { discordTime, escapeMarkdown, formatMesos, formatNumber, progressBar } from "@lib/format/format.util";
@@ -80,6 +81,7 @@ export function petCard(pet: Pet, now: number, petStrength: number, ownerId: str
 			hint: factsInline(
 				species !== undefined && `${species.rarity} ${species.name.toLowerCase()}`,
 				pet.purchasedAt && `adopted ${discordTime(pet.purchasedAt, "R")}`,
+				guideLink("pets"),
 			),
 			controls: [
 				row(

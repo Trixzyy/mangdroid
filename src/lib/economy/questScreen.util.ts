@@ -12,6 +12,7 @@ import { findCosmetic, GOAL_TITLE } from "@lib/economy/cosmetics.util";
 import { QUEST_TABS, QUESTS_PANEL_ID } from "@lib/economy/economy.constants";
 import { claimable, type GoalWeek, weekEndsAt } from "@lib/economy/goal.util";
 import { type GoalStatus } from "@lib/economy/goalActions.util";
+import { smallLink } from "@lib/economy/guide.util";
 import {
 	ACHIEVEMENTS,
 	netWorthOf,
@@ -104,7 +105,7 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 		view.account.quests?.bonus === true
 			? `${icon("check")} The bonus of ${bonus} is paid.`
 			: `Claim all of them for a bonus of **${bonus}**.`;
-	parts.push(text(`${bonusLine}\n-# New quests ${discordTime(nextQuestDay(view.now), "R")}`));
+	parts.push(text(`${bonusLine}\n-# New quests ${discordTime(nextQuestDay(view.now), "R")}${smallLink("quests")}`));
 	return parts;
 }
 
@@ -148,7 +149,8 @@ function goalParts({ goal, questRate }: QuestView, ownerId: string): ContainerPa
 		claimPart(current, "Your share", reward, ownerId),
 		...(last !== null && claimable(last) ? [claimPart(last, "Last week's share", reward, ownerId)] : []),
 		text(
-			"-# Everybody's fishing, hunting and scouting counts, one for each trip. A share can be claimed until the end of the week after.",
+			"-# Everybody's fishing, hunting and scouting counts, one for each trip. A share can be claimed until the end of the week after." +
+				smallLink("quests"),
 		),
 	];
 }
@@ -186,7 +188,8 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 		`${heading}\n${now}\n\n` +
 		`**Next:** ${String(next)}% for a net worth of ${formatMesos(cost, { bold: true })}. You have ${formatMesos(worth, { bold: true })}.\n` +
 		"**You give up** your wallet, your bank and your house and businesses.\n" +
-		"**You keep** your pet, your items and tools, your bag, your job level and your achievements.";
+		"**You keep** your pet, your items and tools, your bag, your job level and your achievements." +
+		smallLink("prestige");
 
 	if (view.confirming === true) {
 		return [

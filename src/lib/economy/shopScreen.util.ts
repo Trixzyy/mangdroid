@@ -18,6 +18,7 @@ import {
 	type PetSpecies,
 	type RoleForSale,
 } from "@lib/economy/economy.types";
+import { type GuideTopic, smallLink } from "@lib/economy/guide.util";
 import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
@@ -307,6 +308,17 @@ function priceLabel(entry: Entry): string {
 	return entry.price > 0 ? formatMesos(entry.price) : "Free";
 }
 
+const SECTION_TOPIC: Readonly<Record<ShopState["section"], GuideTopic>> = {
+	items: "shop",
+	houses: "property",
+	businesses: "property",
+	jobs: "jobs",
+	pets: "pets",
+	titles: "shop",
+	styles: "shop",
+	roles: "shop",
+};
+
 function catalogue(state: ShopState, balances: Balances, ownerId: string, note?: string): ContainerMessage {
 	const entries = entriesFor(state, balances);
 	const pages = Math.max(1, Math.ceil(entries.length / SHOP_PAGE_SIZE));
@@ -318,7 +330,8 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 			`## ${icon("cart")} Shop — ${SECTION_LABELS[state.section]}\n` +
 				`Wallet ${formatMesos(balances.wallet, { bold: true, icon: true })} · ${String(entries.filter((entry) => entry.priceText === undefined).length)} for sale` +
 				(pages > 1 ? ` · Page ${page + 1} of ${pages}` : "") +
-				(balances.opened === false ? `\n-# ${startHint()}` : ""),
+				(balances.opened === false ? `\n-# ${startHint()}` : "") +
+				smallLink(SECTION_TOPIC[state.section]),
 		),
 		divider(),
 	];

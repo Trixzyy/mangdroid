@@ -11,7 +11,7 @@ The lottery is a pot that members buy tickets into, drawn on a schedule.
 
 ### For members
 - `/lottery enter` buys tickets. Each ticket adds its fee to the pot.
-- `/lottery info` shows the pot and when the next draw is, with a button that buys one ticket.
+- `/lottery info` shows the pot and when the next draw is, with buttons that buy one ticket or ten.
 
 ### For managers
 - `/lottery setup` sets the ticket price, the channel for results, the draw schedule (hourly, daily or weekly), the number of winners and a starting pot added to every round.
@@ -19,3 +19,5 @@ The lottery is a pot that members buy tickets into, drawn on a schedule.
 - On the dashboard, open your server, then **Lottery** under Economy.
 
 Setting up, freezing and deleting need **Manage Server**. The pot is shared equally between up to {fact:lottery.maxWinners} winners.
+
+How your chances are worked out is in the [economy guide](/docs/economy-together#the-lottery).

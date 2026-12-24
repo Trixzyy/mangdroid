@@ -13,7 +13,10 @@ Each server has its own economy, counted in **mesos**, so mesos earned in one se
 ### Getting started
 1. Claim `/daily` or try `/work`. The first thing that pays you opens your account, with {fact:economy.startingWallet} already in your wallet.
 2. Check it with `/balance`.
-3. Spend it in `/shop`, and use what you own from `/inventory`.
+3. Take a free job from the **Jobs** section of `/shop`, then use `/work` to earn from it.
+4. Put your mesos away with `/bank deposit all`, and see what `/quests` has for you today.
+
+Save for a Laptop first, since it opens the best job. Use what you own from `/inventory`.
 
 `/economy stats` shows your economy life at a glance: what you are worth, your job, streak, pet and income. Its **Cooldowns** button, or `/economy cooldowns`, lists what you can do right now first. Typing `eco` and `cd` after the prefix works too.
 
@@ -21,3 +24,5 @@ Each server has its own economy, counted in **mesos**, so mesos earned in one se
 
 ### Closing your account
 `/economy delete` shows what you would lose and asks before it closes anything. The account has to be a day old, with nothing cooling down. If you open one again it starts empty, because the starting mesos are only paid once.
+
+A longer first day, common questions and what pays best are in the [economy guide](/docs/economy#start-here).

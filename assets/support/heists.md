@@ -28,3 +28,5 @@ A cared-for pet adds a little to its crew's odds, and gear adds a little more, u
 Anybody in the crew can press **Buy gear**, once per heist. It adds up to {fact:heist.gearPoints} points to the odds and costs {fact:heist.gearShare} of all the stakes together. The most it can cost is held when you press, and what is left over comes back when the heist starts. A crew that is already at its best odds is never charged, and a heist that is called off gives it all back.
 
 Everybody in the crew then waits {fact:cooldown.heist} before starting another. Waiting never stops you joining somebody else's crew, and a heist that is called off starts no wait.
+
+The odds for each crew size and a worked example are in the [economy guide](/docs/economy-together#heists).

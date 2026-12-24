@@ -208,7 +208,7 @@ export interface ScoutOutcome {
 }
 
 /** Every risk is worth about the same on average; a wilder place only swings further. */
-const SCOUT_ODDS: Record<ScoutRisk, { nothing: number; min: number; max: number; find: number }> = {
+export const SCOUT_ODDS: Record<ScoutRisk, { nothing: number; min: number; max: number; find: number }> = {
 	safe: { nothing: 0, min: 35, max: 75, find: 0.08 },
 	steady: { nothing: 0.15, min: 30, max: 110, find: 0.12 },
 	wild: { nothing: 0.4, min: 40, max: 160, find: 0.18 },

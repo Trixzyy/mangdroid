@@ -37,3 +37,5 @@ Luck makes uncommon and better catches likelier when you fish or hunt. It does n
 `/gather scout` needs no tool, and you wait {fact:cooldown.scout} between trips. Pick one of the places it offers: a safe one pays a little every time, a wild one pays more or nothing. Once in a very long while there is one more place on the list. Go and see. Sometimes you find a Padlock, or {fact:gather.baitPerFind} bait. Bait keeps junk off your next casts.
 
 > **Tip:** A server's managers can raise or lower what gathering pays with `/economy settings`.
+
+The odds of every catch, and how much luck changes them, are in the [economy guide](/docs/economy-gathering#fishing).

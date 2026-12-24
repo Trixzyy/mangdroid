@@ -20,3 +20,5 @@ Robbing and heists can pay more, and can lose you money.
 
 ### Passive income
 Houses and businesses from the shop pay into your bank on the hour, and so do epic and legendary pets, as an allowance that fades if the pet is neglected. Any pet also adds to what `/work` and `/gather` pay while it is looked after: see the pets guide. Income keeps landing for {fact:economy.passiveWindow} after your last economy command, then waits until you play again. `/economy stats` shows the total per hour and per day, and when the next payout lands.
+
+Every price, wait and payout are in the [economy guide](/docs/economy#nerdy-details).

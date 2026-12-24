@@ -12,6 +12,7 @@ import { type ContainerMessage } from "@lib/discord/discord.types";
 import { wornLook } from "@lib/economy/cosmetics.util";
 import { BALANCE_PANEL_ID, STATS_PANEL_ID } from "@lib/economy/economy.constants";
 import { toolFor } from "@lib/economy/gathering.util";
+import { guideLink } from "@lib/economy/guide.util";
 import { heldItems } from "@lib/economy/inventoryScreen.util";
 import { incomeOf, nextPayoutAt } from "@lib/economy/passiveIncome.util";
 import { percentText, petEffects, petWait } from "@lib/economy/petEffects.util";
@@ -153,11 +154,10 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 					],
 				},
 			],
-			hint: account.opened
-				? `Account opened ${discordTime(account.createdAt, "D")}`
-				: own
-					? startHint(true)
-					: undefined,
+			hint: factsInline(
+				account.opened ? `Account opened ${discordTime(account.createdAt, "D")}` : own && startHint(true),
+				guideLink("start"),
+			),
 			...(own ? { controls: [row(...(account.opened ? [cooldowns] : [daily, cooldowns]))] } : {}),
 		}),
 	);

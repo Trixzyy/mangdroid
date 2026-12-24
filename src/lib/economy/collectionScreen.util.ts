@@ -2,12 +2,13 @@ import { LUCK } from "@config/constants";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
-import { card, iconFact } from "@lib/discord/card.util";
+import { card, factsInline, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { CATCH_SETS, collectionLuck, foundIn, setDone, sizeText } from "@lib/economy/collection.util";
 import { GATHER_PANEL_ID } from "@lib/economy/economy.constants";
 import { CATCHES, findCatch } from "@lib/economy/gathering.util";
+import { guideLink } from "@lib/economy/guide.util";
 import { luckOf } from "@lib/economy/luck.util";
 import { findItem } from "@lib/economy/shop.util";
 import { formatNumber } from "@lib/format/format.util";
@@ -49,7 +50,7 @@ export function collectionScreen(account: Collector, ownerId: string): Container
 					: `${entry.emoji} **${entry.name}** ×${formatNumber(mine.count)} · biggest ${sizeText(id, mine.best)}`;
 			}),
 		})),
-		hint: "Luck makes better catches likelier when you fish or hunt, and nothing else.",
+		hint: factsInline("Luck makes better catches likelier when you fish or hunt, and nothing else.", guideLink("luck")),
 		controls: [row(button({ id: customId(GATHER_PANEL_ID, "bag", ownerId), label: "Back to bag", icon: "previous" }))],
 	});
 }

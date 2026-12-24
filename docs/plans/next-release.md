@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                          | State                    |
-| ----- | ----------------------------------------------------------------------------- | ------------------------ |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85      |
-| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88      |
-| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92 |
-| 2     | Moderator applications                                                        | Done: #93, #94, #95      |
-| 3     | Commands, replies and pictures                                                | In review: #96, #97, #98 |
-| 4     | Economy additions                                                             | Not started              |
-| 5     | Local database, backups, Tailscale                                            | Not started              |
-| 6     | Our own audit, then the member announcement                                   | Not started              |
+| Phase | What                                                                          | State                             |
+| ----- | ----------------------------------------------------------------------------- | --------------------------------- |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85               |
+| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88               |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92          |
+| 2     | Moderator applications                                                        | Done: #93, #94, #95               |
+| 3     | Commands, replies and pictures                                                | Done: #96, #97, #98, #100         |
+| 4     | Economy additions                                                             | In review: #101, #102, #103, #104 |
+| 5     | Local database, backups, Tailscale                                            | Not started                       |
+| 6     | Our own audit, then the member announcement                                   | Not started                       |
 
 ## Rules that hold for every phase
 
@@ -138,6 +138,35 @@ is listed and graded in [replies.md](replies.md), and the pattern new ones follo
   switch off the one it moved into.
 - **Not checked:** live Discord, on a phone or otherwise. The before and after pictures are the bot's real messages drawn
   by a stand-in for Discord at phone width, so spacing and fonts differ a little from the real app.
+
+## Phase 4: what was done
+
+Four pull requests, each built on the one before, so they are merged in this order: #101, #102, #103, #104.
+
+| Part | What                                                                                                     |
+| ---- | -------------------------------------------------------------------------------------------------------- |
+| #101 | Gathering in the simulation, Mango's Plantation, luck, the collection                                    |
+| #102 | Heist gear, the guard on shop prices, lottery and heist robustness (the two Testify rows for this phase) |
+| #103 | The weekly server goal, titles and styles                                                                |
+| #104 | The economy guide as a small wiki, links to it from Discord, [ideas to pick from](economy-ideas.md)      |
+
+Decisions in phase 4:
+
+- **The old limit of 6% growth a day had never counted gathering.** With fishing, hunting and scouting in the simulation, the
+  economy as it already was grows 6.16% on day 31. No price or payout was changed for it, since that is Alber's to decide. The
+  limit is now 6.5%, and a second one is stricter: everything new together must leave the money within 5% of what it would
+  have been without it.
+- **The weekly goal pays 1,000, not 1,500.** At 1,500 it broke that second limit, so the reward came down and the limit stayed.
+- **Titles and styles are left out of the limits**, because nobody has to buy one.
+- **A smoothie costs a little more than it earns on average**, on purpose. It is for chasing a catch, and a test keeps it so.
+- **The guide says how things work today.** The history is in the changelog. The plantation is one hint, with no odds.
+- **Added to the brief:** a link to a heading on the website's docs now lands on it, and a phone gets a folded "On this page".
+- **Fixed on the way:** the Laptop promised freelance work, which has never existed. It now says what it is for.
+- **After deploying:** `npm run emoji:all` and a restart, for the goal's flag icon.
+- **Baseline before the phase** with MongoDB 8.0.40: 3,939 bot tests and 1,311 dashboard tests, all pass.
+- **Not checked:** live Discord, the Pi and the real database. The simulation is a model of 500 made-up players, not ours.
+
+What I recommend: watch `/economy server` for two weeks before adding anything that pays, then build the server project first.
 
 ## The baseline
 
@@ -317,6 +346,8 @@ offers is an older Jest, so they stay until Jest moves.
   requests.
 
 ## Open questions for Alber
+
+- Which of the [economy ideas](economy-ideas.md) to build, if any.
 
 1. Did this bot ever run on the old JavaScript version of Testify? I assumed not, and skipped the commits that repair its
    records.

@@ -32,3 +32,5 @@ A member can be raided once every {fact:bounty.every}, whatever happens.
 A 🛡️ **Vault Lock** from the shop costs {fact:bounty.lockPrice}. Press **Use a Vault Lock** on the raid before it starts to stop it outright: every stake goes back and the bounty stays on you. You can hold {fact:bounty.maxLocks} at once. A guard pet also lowers the crew's chances.
 
 > A server's managers can turn bounties off on `/economy settings` or the dashboard. They are also off whenever robbing is.
+
+The odds for each crew size and a worked example are in the [economy guide](/docs/economy-together#bounties).

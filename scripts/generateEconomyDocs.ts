@@ -1,23 +1,20 @@
-import { writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
-import { economyDoc } from "./economyDoc";
+import { economyPages } from "./economyDocs";
 
-/** Writes docs/economy.md from the economy's own numbers, so the page cannot go stale. */
-
-export async function formattedEconomyDoc(target: string): Promise<string> {
-	return format(economyDoc(), { ...(await resolveConfig(target)), parser: "markdown" });
-}
-
+/** Writes the economy guide from the economy's own numbers, so no page of it can go stale. */
 async function main(): Promise<void> {
-	const target = resolve(process.cwd(), "docs", "economy.md");
-	writeFileSync(target, await formattedEconomyDoc(target), "utf8");
-	console.log("Wrote docs/economy.md.");
+	for (const page of economyPages()) {
+		const target = resolve(process.cwd(), page.file);
+		mkdirSync(dirname(target), { recursive: true });
+		const text = await format(page.markdown, { ...(await resolveConfig(target)), parser: "markdown" });
+		writeFileSync(target, text, "utf8");
+		console.log(`Wrote ${page.file}.`);
+	}
 }
 
-if (require.main === module) {
-	main().catch((error: unknown) => {
-		console.error(error);
-		process.exit(1);
-	});
-}
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});

@@ -24,12 +24,13 @@ import {
 	takeGear,
 } from "@database/repositories/heistRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { card, groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
+import { card, factsInline, groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
 import { HEIST_ID } from "@lib/economy/economy.constants";
 import { type HeistView } from "@lib/economy/economy.types";
+import { guideLink } from "@lib/economy/guide.util";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { gearFor, gearHold, heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { recordProgress } from "@lib/economy/questActions.util";
@@ -81,7 +82,10 @@ export function heistForming(view: HeistView): ContainerMessage {
 				],
 			},
 		],
-		hint: "Joining takes the stake from your wallet straight away. You get it back if the heist is called off.",
+		hint: factsInline(
+			"Joining takes the stake from your wallet straight away. You get it back if the heist is called off.",
+			guideLink("heists"),
+		),
 		controls: [
 			row(
 				button({ id: customId(HEIST_ID, "join", view.guildId), label: "Join the crew", style: ButtonStyle.Success }),

@@ -61,7 +61,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		id: "laptop",
 		name: "Laptop",
-		description: "Required for certain jobs and enables freelance work",
+		description: "Needed to work as a Programmer or a Doctor",
 		price: 5000,
 		category: "tools",
 		emoji: "💻",

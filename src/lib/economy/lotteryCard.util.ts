@@ -6,11 +6,12 @@ import { UserFacingError } from "@core/errors";
 import { type LotteryRecord } from "@database/models/lottery.schema";
 import { adjustWallet, debitWallet, lookAtAccount } from "@database/repositories/economyRepository";
 import { addEntry, getLottery } from "@database/repositories/lotteryRepository";
-import { card, iconFact } from "@lib/discord/card.util";
+import { card, factsInline, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { LOTTERY_ID } from "@lib/economy/economy.constants";
+import { guideLink } from "@lib/economy/guide.util";
 import { discordTime, formatMesos, formatNumber } from "@lib/format/format.util";
 
 /** How many tickets each button buys. */
@@ -50,7 +51,7 @@ export function lotteryCard(lottery: LotteryRecord, viewerId: string): Container
 					],
 				},
 			],
-			hint: open && "`/lottery enter` buys any number up to 100.",
+			hint: factsInline(open && "`/lottery enter` buys any number up to 100.", guideLink("lottery")),
 			controls: open
 				? [
 						row(

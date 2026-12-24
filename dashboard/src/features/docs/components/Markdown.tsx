@@ -41,11 +41,11 @@ function Blocks({ tokens, scope }: { tokens: readonly Token[]; scope: Scope }): 
 }
 
 const HEADING = {
-	2: "font-display scroll-mt-24 pt-6 text-2xl leading-tight font-bold tracking-tight",
-	3: "font-display scroll-mt-24 pt-2 text-lg leading-tight font-bold tracking-tight",
-	4: "scroll-mt-24 text-base font-semibold",
-	5: "scroll-mt-24 text-sm font-semibold",
-	6: "text-muted-foreground scroll-mt-24 text-sm font-semibold",
+	2: "font-display scroll-mt-24 outline-none pt-6 text-2xl leading-tight font-bold tracking-tight",
+	3: "font-display scroll-mt-24 outline-none pt-2 text-lg leading-tight font-bold tracking-tight",
+	4: "scroll-mt-24 outline-none text-base font-semibold",
+	5: "scroll-mt-24 outline-none text-sm font-semibold",
+	6: "text-muted-foreground scroll-mt-24 text-sm outline-none font-semibold",
 } as const;
 
 function block(raw: Token, scope: Scope, key: number): ReactNode {
@@ -55,7 +55,7 @@ function block(raw: Token, scope: Scope, key: number): ReactNode {
 			const depth = headingLevel(token.depth);
 			const Tag = `h${depth}` as const;
 			return (
-				<Tag key={key} id={scope.ids.get(raw)} className={HEADING[depth]}>
+				<Tag key={key} id={scope.ids.get(raw)} tabIndex={-1} className={HEADING[depth]}>
 					{inline(token.tokens, scope)}
 				</Tag>
 			);

@@ -115,7 +115,7 @@ Everything the old bot did is still here, apart from the integrations that neede
 - **Bounties** — pool mesos on a rich member and raid their bank as a crew, unless they hold a Vault Lock
 - **Shop, inventory and server roles for sale**
 - **Per-server rates** for pay, pace, passive income, gathering, pets, quests, the starting wallet, robbing, bounties, XP and its cooldown
-- **Every number written down** in [the economy guide](docs/economy.md), generated from the code
+- **Every number written down** in [the economy guide](docs/economy.md), a small wiki generated from the code
 - **Lottery and treasure drops** run by the server
 - **Leaderboards** by total, wallet or bank, for one server or every server
 
@@ -728,7 +728,7 @@ dashboard is in [`docs/dashboard/guide.md`](docs/dashboard/guide.md).
 | `npm run format`            | Formats everything with Prettier                                      |
 | `npm run commit`            | Guided commit message in the project's format                         |
 | `npm run docs:commands`     | Regenerates `docs/commands.md` from the real commands                 |
-| `npm run docs:economy`      | Regenerates `docs/economy.md` from the economy's numbers              |
+| `npm run docs:economy`      | Regenerates the economy guide from the economy's numbers              |
 | `npm run docs:images`       | Redraws the card images in this README from the bot's renderers       |
 | `npm run music:setup`       | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there       |
 | `npm run secret`            | Generates a dashboard session secret (`-- --write` puts it in `.env`) |

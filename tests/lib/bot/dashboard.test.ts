@@ -1,5 +1,5 @@
 import { type Env } from "@config/env";
-import { addressProblems, addressProblemText, dashboardUrl } from "@lib/bot/dashboard.util";
+import { addressProblems, addressProblemText, dashboardUrl, publicSite } from "@lib/bot/dashboard.util";
 
 function envFor(overrides: Partial<Env> = {}): Env {
 	return { DASHBOARD_ENABLED: true, DASHBOARD_BIND: "127.0.0.1", DASHBOARD_PORT: 3_000, ...overrides } as Env;
@@ -9,6 +9,20 @@ describe("dashboardUrl", () => {
 	/** In development Vite serves the page and proxies to the API, so the bound port is not the one to open. */
 	it("prefers the address a browser is pointed at over the one the API binds", () => {
 		expect(dashboardUrl(envFor({ DASHBOARD_BASE_URL: "http://localhost:5174" }))).toBe("http://localhost:5174");
+	});
+});
+
+/** Links in a Discord message are opened on somebody else's phone. */
+describe("publicSite", () => {
+	it("is the site's public address, and nothing when only this machine can open it", () => {
+		expect(publicSite(envFor({ DASHBOARD_BASE_URL: "https://bot.example.com" }))).toBe("https://bot.example.com");
+		expect(publicSite(envFor({ DASHBOARD_BASE_URL: "http://localhost:3000" }))).toBeNull();
+		expect(publicSite(envFor())).toBeNull();
+	});
+
+	it("is nothing when the website is switched off", () => {
+		const off = { DASHBOARD_ENABLED: false, SITE_ENABLED: false, DASHBOARD_BASE_URL: "https://bot.example.com" };
+		expect(publicSite(envFor(off))).toBeNull();
 	});
 });
 
