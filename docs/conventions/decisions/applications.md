@@ -2,7 +2,7 @@
 
 `/guilds/:id/applications` sets a server's form, who may apply and who reviews; members apply at `/apply/:guildId`,
 and staff review at `/applications`. `src/lib/applications/` holds the rules, `shared/src/applications.ts` the limits
-and schemas both surfaces read. Seven things about it are load-bearing:
+and schemas both surfaces read. Nine things about it are load-bearing:
 
 - **Reviewers are the staff levels, never a second role list.** `reviewerOf` reads `staffLevelOf` live on every
   request and maps it through the server's `ReviewLevels` (by default view, vote and note at Moderator, interview at
@@ -29,3 +29,9 @@ and schemas both surfaces read. Seven things about it are load-bearing:
   window (`applications-expire` job and TTLs), `purgeApplications` runs in `purgeGuild`, and Delete my data deletes the
   person's applications and takes their name off reviews they gave. The privacy notice says so (`legal.storedL25`,
   `legal.retentionL28`).
+- **A time ending at or before its start ends the next day**, so `22:00–02:00` is one night and `00:00–00:00` a whole
+  day. `spanOf` in `shared/src/applications.ts` is the one place that says so: the overlap check, the view in another
+  zone and the next time offered all read it, Sunday night into Monday included.
+- **A draft is always saved half written.** `answerProblems` asks about missing answers, overlaps and a time with one end
+  only when it is sent, and `keptAnswers` leaves such a time out until it has both. The form is never keyed on the
+  draft's id, which the first save creates: that rebuilt the form under somebody typing.

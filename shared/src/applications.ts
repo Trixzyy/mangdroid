@@ -487,9 +487,8 @@ export const applicationIdParams = z.object({ applicationId: z.string().regex(/^
 export const imageIdParams = z.object({ imageId: z.string().regex(IMAGE_ID, "must be an image id") });
 export const templateIdParams = z.object({ templateId: z.string().regex(/^[a-f\d]{24}$/, "must be an id") });
 
-const timePeriod = z
-	.strictObject({ start: z.string().regex(TIME), end: z.string().regex(TIME) })
-	.refine((period) => period.start < period.end, "must end after it starts");
+/** An end at or before the start is the next day's, so `22:00–02:00` is one night. */
+const timePeriod = z.strictObject({ start: z.string().regex(TIME), end: z.string().regex(TIME) });
 
 const dayPeriods = z.array(timePeriod).max(APPLICATION_LIMITS.periodsPerDay);
 
@@ -585,7 +584,14 @@ export const reviewListQuery = pagination.extend({
 /* ─── Answers ────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 export type AnswerProblemCode =
-	"required" | "too_short" | "too_long" | "unknown_choice" | "one_choice" | "must_confirm" | "overlap";
+	| "required"
+	| "too_short"
+	| "too_long"
+	| "unknown_choice"
+	| "one_choice"
+	| "must_confirm"
+	| "overlap"
+	| "unfinished_time";
 
 export interface AnswerProblem {
 	questionId: string;
@@ -613,11 +619,44 @@ function minutesOf(time: string): number {
 	return Number(hours) * 60 + Number(minutes);
 }
 
-function overlaps(periods: readonly TimePeriod[]): boolean {
-	const sorted = [...periods].sort((a, b) => minutesOf(a.start) - minutesOf(b.start));
-	return sorted.some(
-		(period, index) => index > 0 && minutesOf(period.start) < minutesOf(sorted[index - 1]?.end ?? "00:00"),
+const MINUTES_IN_DAY = 1_440;
+const MINUTES_IN_WEEK = 7 * MINUTES_IN_DAY;
+
+/** Whether both ends are written; a time box somebody cleared holds an empty string. */
+export function isWholePeriod(period: TimePeriod): boolean {
+	return TIME.test(period.start) && TIME.test(period.end);
+}
+
+/** A period in minutes from Monday 00:00, running past its own day when it ends at or before it starts. */
+function spanOf(day: Weekday, period: TimePeriod): { start: number; end: number } {
+	const midnight = WEEKDAYS.indexOf(day) * MINUTES_IN_DAY;
+	const start = midnight + minutesOf(period.start);
+	const end = midnight + minutesOf(period.end);
+	return { start, end: end <= start ? end + MINUTES_IN_DAY : end };
+}
+
+/** Whether a time on `day` meets any other in the week, Sunday night running into Monday included. */
+export function clashes(week: WeeklyAvailability, day: Weekday, period: TimePeriod): boolean {
+	const span = spanOf(day, period);
+	return WEEKDAYS.some((other) =>
+		week[other].some((held) => {
+			if (held === period || !isWholePeriod(held)) return false;
+			const taken = spanOf(other, held);
+			return [-MINUTES_IN_WEEK, 0, MINUTES_IN_WEEK].some(
+				(shift) => span.start < taken.end + shift && taken.start + shift < span.end,
+			);
+		}),
 	);
+}
+
+function overlaps(week: WeeklyAvailability): boolean {
+	return WEEKDAYS.some((day) => week[day].some((period) => isWholePeriod(period) && clashes(week, day, period)));
+}
+
+function wholeWeek(week: WeeklyAvailability): WeeklyAvailability {
+	const whole = { ...week };
+	for (const day of WEEKDAYS) whole[day] = week[day].filter(isWholePeriod);
+	return whole;
 }
 
 function isEmpty(question: ApplicationQuestion | ApplicantQuestion, given: Answer | undefined): boolean {
@@ -679,16 +718,21 @@ export function answerProblems(
 			else if (!many && choices.length > 1) problems.push({ questionId: question.id, code: "one_choice" });
 		}
 
-		if (question.type === "availability" && given?.availability !== undefined) {
+		if (final && question.type === "availability" && given?.availability !== undefined) {
 			const week = given.availability;
-			if (WEEKDAYS.some((day) => overlaps(week[day]))) problems.push({ questionId: question.id, code: "overlap" });
+			if (WEEKDAYS.some((day) => !week[day].every(isWholePeriod))) {
+				problems.push({ questionId: question.id, code: "unfinished_time" });
+			} else if (overlaps(week)) problems.push({ questionId: question.id, code: "overlap" });
 		}
 	}
 
 	return problems;
 }
 
-/** Only the answers to questions that exist, in the shape each one takes, so nothing stray is ever stored. */
+/**
+ * Only the answers to questions that exist, in the shape each one takes, so nothing stray is ever stored; a time with
+ * an end still missing waits until it has both.
+ */
 export function keptAnswers(
 	questions: readonly (ApplicationQuestion | ApplicantQuestion)[],
 	answers: Answers,
@@ -700,7 +744,7 @@ export function keptAnswers(
 		if (CHOICE_TYPES.includes(question.type)) kept[question.id] = { choices: [...new Set(given.choices ?? [])] };
 		else if (question.type === "checkbox") kept[question.id] = { checked: given.checked === true };
 		else if (question.type === "availability" && given.availability !== undefined) {
-			kept[question.id] = { availability: given.availability };
+			kept[question.id] = { availability: wholeWeek(given.availability) };
 		} else if (given.text !== undefined) kept[question.id] = { text: given.text };
 	}
 	return kept;
@@ -890,16 +934,16 @@ export function shiftAvailability(
 	at: Date = new Date(),
 ): ShiftedPeriod[] {
 	const shift = zoneOffsetMinutes(to, at) - zoneOffsetMinutes(from, at);
-	const minutesInWeek = 7 * 1_440;
 	const out: ShiftedPeriod[] = [];
 
-	WEEKDAYS.forEach((day, index) => {
-		for (const period of week[day]) {
-			let start = index * 1_440 + minutesOf(period.start) + shift;
-			const end = index * 1_440 + minutesOf(period.end) + shift;
+	for (const day of WEEKDAYS) {
+		for (const period of week[day].filter(isWholePeriod)) {
+			const span = spanOf(day, period);
+			let start = span.start + shift;
+			const end = span.end + shift;
 			while (start < end) {
-				const dayIndex = Math.floor((((start % minutesInWeek) + minutesInWeek) % minutesInWeek) / 1_440);
-				const dayEnd = start - (((start % 1_440) + 1_440) % 1_440) + 1_440;
+				const dayIndex = Math.floor((((start % MINUTES_IN_WEEK) + MINUTES_IN_WEEK) % MINUTES_IN_WEEK) / MINUTES_IN_DAY);
+				const dayEnd = start - (((start % MINUTES_IN_DAY) + MINUTES_IN_DAY) % MINUTES_IN_DAY) + MINUTES_IN_DAY;
 				const stop = Math.min(end, dayEnd);
 				out.push({
 					day: WEEKDAYS[dayIndex] ?? "mon",
@@ -909,7 +953,7 @@ export function shiftAvailability(
 				start = stop;
 			}
 		}
-	});
+	}
 
 	return out.sort(
 		(a, b) => WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day) || minutesOf(a.start) - minutesOf(b.start),

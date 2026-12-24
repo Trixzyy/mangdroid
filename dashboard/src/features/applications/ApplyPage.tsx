@@ -4,6 +4,7 @@ import {
 	answerProblems,
 	type Answers,
 	type ApplyForm,
+	type DraftBody,
 	isTimeZone,
 	keptAnswers,
 	type OwnApplication,
@@ -36,7 +37,7 @@ import {
 import { useFeatureOn } from "@/features/site/useFeaturesOff";
 import { useDebounced } from "@/hooks/useDebounced";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { ApiError } from "@/lib/api";
+import { ApiError, refusalText } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { dateAndTime, readerTimeZone } from "@/lib/datetime";
 
@@ -90,6 +91,7 @@ export function ApplyPage(): React.JSX.Element {
 
 function ApplyScreen({ guildId, form }: { guildId: string; form: ApplyForm }): React.JSX.Element {
 	const { t } = useTranslation();
+	const [started, setStarted] = useState(0);
 	const current = form.current;
 	const waiting = current !== null && UNDER_REVIEW.includes(current.status);
 
@@ -120,7 +122,15 @@ function ApplyScreen({ guildId, form }: { guildId: string; form: ApplyForm }): R
 			)}
 
 			{!waiting && form.enabled && form.open && form.eligibility.eligible && (
-				<ApplicationForm key={`${form.version}-${current?.id ?? "new"}`} guildId={guildId} form={form} />
+				<ApplicationForm
+					key={started}
+					guildId={guildId}
+					form={form}
+					startEmpty={started > 0}
+					onDiscarded={() => {
+						setStarted(started + 1);
+					}}
+				/>
 			)}
 
 			{form.history.length > 0 && <History guildId={guildId} history={form.history} />}
@@ -191,12 +201,24 @@ function Waiting({ guildId, application }: { guildId: string; application: OwnAp
 	);
 }
 
-function ApplicationForm({ guildId, form }: { guildId: string; form: ApplyForm }): React.JSX.Element {
+function ApplicationForm({
+	guildId,
+	form,
+	startEmpty,
+	onDiscarded,
+}: {
+	guildId: string;
+	form: ApplyForm;
+	/** After a draft is deleted, whatever the last read of the form still holds. */
+	startEmpty: boolean;
+	onDiscarded: () => void;
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const draft = form.current;
-	const [answers, setAnswers] = useState<Answers>(draft?.answers ?? {});
-	const [timezone, setTimezone] = useState(draft?.timezone ?? readerTimeZone());
-	const [ageConfirmed, setAgeConfirmed] = useState(draft?.ageConfirmed ?? false);
+	const opened = startEmpty ? null : draft;
+	const [answers, setAnswers] = useState<Answers>(opened?.answers ?? {});
+	const [timezone, setTimezone] = useState(opened?.timezone ?? readerTimeZone());
+	const [ageConfirmed, setAgeConfirmed] = useState(opened?.ageConfirmed ?? false);
 	const [step, setStep] = useState(0);
 	const [shown, setShown] = useState<AnswerProblem[]>([]);
 	const save = useSaveDraft(guildId);
@@ -212,20 +234,25 @@ function ApplicationForm({ guildId, form }: { guildId: string; form: ApplyForm }
 	const payload = JSON.stringify({ answers: keptAnswers(form.questions, answers), timezone, ageConfirmed });
 	const settled = useDebounced(payload, AUTOSAVE_MS);
 	const sent = useRef(
-		draft === null
+		opened === null
 			? null
-			: JSON.stringify({ answers: draft.answers, timezone: draft.timezone, ageConfirmed: draft.ageConfirmed }),
+			: JSON.stringify({ answers: opened.answers, timezone: opened.timezone, ageConfirmed: opened.ageConfirmed }),
 	);
 	const { mutate: saveDraft } = save;
-	const sending = submit.isPending;
+	const sending = submit.isPending || withdraw.isPending;
 
 	useEffect(() => {
 		if (sending || settled === sent.current || !zoneOk) return;
-		const body = JSON.parse(settled) as { answers: Answers; timezone: string; ageConfirmed: boolean };
+		const body = JSON.parse(settled) as DraftBody;
 		if (sent.current === null && Object.keys(body.answers).length === 0) return;
 		sent.current = settled;
 		saveDraft(body);
 	}, [settled, sending, zoneOk, saveDraft]);
+
+	const saveAgain = (): void => {
+		sent.current = payload;
+		saveDraft(JSON.parse(payload) as DraftBody);
+	};
 
 	const serverProblems = problemsFrom(submit.error ?? save.error);
 	const problems = shown.length > 0 ? shown : serverProblems;
@@ -288,6 +315,16 @@ function ApplicationForm({ guildId, form }: { guildId: string; form: ApplyForm }
 			>
 				<div className="bg-primary h-full rounded-full" style={{ width: `${String(progress)}%` }} />
 			</div>
+			{save.isError && (
+				<div className="flex flex-wrap items-center gap-x-3">
+					<Warning>
+						{t("applications.draftNotSaved", { reason: refusalText(save.error, t("common.couldNotSave")) })}
+					</Warning>
+					<Button variant="ghost" onClick={saveAgain}>
+						{t("common.tryAgain")}
+					</Button>
+				</div>
+			)}
 			{draft !== null && step === 0 && (
 				<p className="text-muted-foreground text-sm">
 					{t("applications.draftKept", { when: dateAndTime(draft.updatedAt) })}
@@ -390,7 +427,7 @@ function ApplicationForm({ guildId, form }: { guildId: string; form: ApplyForm }
 							variant="ghost"
 							disabled={withdraw.isPending}
 							onClick={() => {
-								withdraw.mutate();
+								withdraw.mutate(undefined, { onSuccess: onDiscarded });
 							}}
 						>
 							{t("applications.discardDraft")}

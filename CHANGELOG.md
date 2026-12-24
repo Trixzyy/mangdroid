@@ -13,6 +13,9 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Fixes
 
+- **Applying to be a moderator no longer loses answers.** Times that run past midnight are accepted, the page keeps your
+  place and your typing while it saves, and it says when a draft could not be saved and why. "Add a time" never offers
+  a time that is already taken.
 - A member on a heist cooldown can join somebody else's heist again.
 - `/ping` and `/bot uptime` are now one `/bot status`.
 
