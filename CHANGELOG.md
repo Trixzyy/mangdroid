@@ -30,6 +30,8 @@ user:` shows somebody else.
   and what is not, and named as in Discord's own settings.
 - **`/lottery info` has buttons that buy one ticket or ten** at the price they show, and **`/pet view` has Feed and Walk
   buttons**. A lottery with a very large number of tickets draws at once.
+- **Pictures speak.** Rank cards, welcome cards, leaderboards and the joke pictures carry a description for people who use
+  a screen reader, and a very long word wraps onto the next line of a picture instead of being cut off.
 
 ### Moderation
 

@@ -65,7 +65,8 @@ Generated files are regenerated, never edited: `docs/commands.md`, `docs/economy
   checks in `run`. A command that posts where it is told calls `requirePostable` first.
   [adding-a-command.md](docs/conventions/adding-a-command.md)
 - **Answer with `reply()` from `@lib/discord`**, never `interaction.reply`, and build embeds with `embed()`,
-  `successEmbed()` and `errorEmbed()`, never `new EmbedBuilder()`.
+  `successEmbed()` and `errorEmbed()`, never `new EmbedBuilder()`. A reply leads with one fact and has no empty rows:
+  `card()` and [replies.md](docs/conventions/replies.md).
 - **Throw `UserFacingError` for anything the user can fix**; any other throw is a bug, logged with a reference the
   reader is shown. Never put a raw error in a message, and never swallow one in a `.catch` that only logs. Nothing after
   start-up may end the process. [errors.md](docs/conventions/errors.md)

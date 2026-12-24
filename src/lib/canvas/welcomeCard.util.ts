@@ -126,5 +126,5 @@ export async function renderWelcomeCard(data: WelcomeCardData): Promise<Attachme
 		maxWidth: room,
 	});
 
-	return toAttachment(canvas, "welcome.png");
+	return toAttachment(canvas, "welcome.png", `${copy.heading}: ${copy.name}, ${copy.position}`);
 }

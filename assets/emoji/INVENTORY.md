@@ -241,12 +241,12 @@ Versions: the **tile** is the coloured square, the **coloured glyph** (`_g`) the
 | `src/lib/economy/inventoryScreen.util.ts:65` | check | tile | message text |
 | `src/lib/economy/inventoryScreen.util.ts:114` | cart | coloured glyph | button (Secondary) |
 | `src/lib/economy/inventoryScreen.util.ts:115` | moneybag | coloured glyph | button (Secondary) |
-| `src/lib/economy/leaderboardActions.util.ts:79` | home | coloured glyph | button (Secondary) |
-| `src/lib/economy/leaderboardActions.util.ts:80` | globe | coloured glyph | button (Secondary) |
-| `src/lib/economy/leaderboardActions.util.ts:84` | mesos | coloured glyph | button (Secondary) |
-| `src/lib/economy/leaderboardActions.util.ts:85` | wallet | coloured glyph | button (Secondary) |
-| `src/lib/economy/leaderboardActions.util.ts:86` | bank | coloured glyph | button (Secondary) |
-| `src/lib/economy/leaderboardActions.util.ts:104` | (chosen at run time) | white glyph or coloured glyph | button (style chosen at run time) |
+| `src/lib/economy/leaderboardActions.util.ts:80` | home | coloured glyph | button (Secondary) |
+| `src/lib/economy/leaderboardActions.util.ts:81` | globe | coloured glyph | button (Secondary) |
+| `src/lib/economy/leaderboardActions.util.ts:85` | mesos | coloured glyph | button (Secondary) |
+| `src/lib/economy/leaderboardActions.util.ts:86` | wallet | coloured glyph | button (Secondary) |
+| `src/lib/economy/leaderboardActions.util.ts:87` | bank | coloured glyph | button (Secondary) |
+| `src/lib/economy/leaderboardActions.util.ts:105` | (chosen at run time) | white glyph or coloured glyph | button (style chosen at run time) |
 | `src/lib/economy/lotteryCard.util.ts:34` | ticket | tile | heading |
 | `src/lib/economy/lotteryCard.util.ts:37` | mesos | coloured glyph | headline amount |
 | `src/lib/economy/lotteryCard.util.ts:40` | off | tile | message text |
