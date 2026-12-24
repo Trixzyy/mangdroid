@@ -250,6 +250,7 @@ export const PRIVACY: LegalDocument = {
 				"legal.retentionL26",
 				"legal.retentionL27",
 				"legal.retentionL28",
+				"legal.retentionL29",
 			],
 		},
 		{

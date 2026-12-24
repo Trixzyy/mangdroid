@@ -1,4 +1,4 @@
-import { type CardFontSource, type RuntimeInfo } from "@testify/shared";
+import { type BackupStatus, type CardFontSource, type RuntimeInfo } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { Warning } from "@/components/form";
 import { Card, CARD_HEADING, DataList } from "@/components/primitives";
@@ -16,10 +16,18 @@ const PROBLEM_LABELS: Record<RuntimeInfo["dashboardAddress"]["problems"][number]
 	http: "owner.addressHttp",
 };
 
-/** The two things a new host most often leaves wrong: where sign-in comes back to, and fonts for the cards. */
+const BACKUP_WARNINGS: Partial<Record<BackupStatus["state"], TranslationKey>> = {
+	failed: "owner.backupFailedHint",
+	late: "owner.backupLateHint",
+	never: "owner.backupNeverHint",
+};
+
+/** What a new host most often leaves wrong: where sign-in comes back to, fonts for the cards, and backups. */
 export function HostChecksCard({ info }: { info: RuntimeInfo }): React.JSX.Element {
 	const { t } = useTranslation();
 	const { configured, problems, elsewhere } = info.dashboardAddress;
+	const { backups } = info;
+	const backupWarning = backups === null ? undefined : BACKUP_WARNINGS[backups.state];
 
 	return (
 		<Card className="flex flex-col gap-4">
@@ -38,6 +46,14 @@ export function HostChecksCard({ info }: { info: RuntimeInfo }): React.JSX.Eleme
 					},
 					{ label: t("owner.cardFontsEmoji"), value: t(FONT_LABELS[info.cardFonts.emoji]) },
 					{ label: t("owner.cardFontsCjk"), value: t(FONT_LABELS[info.cardFonts.cjk]) },
+					...(backups === null
+						? []
+						: [
+								{
+									label: t("owner.backup"),
+									value: backups.lastGoodAt === null ? t("owner.backupNever") : since(backups.lastGoodAt),
+								},
+							]),
 				]}
 			/>
 
@@ -47,6 +63,8 @@ export function HostChecksCard({ info }: { info: RuntimeInfo }): React.JSX.Eleme
 			{(info.cardFonts.emoji === "missing" || info.cardFonts.cjk === "missing") && (
 				<Warning>{t("owner.fontMissingHint")}</Warning>
 			)}
+			{backupWarning !== undefined && <Warning>{t(backupWarning, { problem: backups?.problem ?? "" })}</Warning>}
+			{backups?.state === "good" && !backups.copiedAway && <Warning>{t("owner.backupOnlyHere")}</Warning>}
 
 			{elsewhere.length > 0 && (
 				<section aria-labelledby="host-elsewhere" className="flex flex-col gap-2">

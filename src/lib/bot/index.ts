@@ -1,5 +1,6 @@
 export * from "./addressWatch.util";
 export * from "./analyticsChoice.util";
+export * from "./backupWatch.util";
 export * from "./banner.util";
 export * from "./botControl.util";
 export * from "./botIdentity.util";

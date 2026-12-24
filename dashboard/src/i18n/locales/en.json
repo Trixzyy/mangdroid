@@ -2512,7 +2512,7 @@
 			"subcommandsHint": "Which part of it was run."
 		},
 		"hostChecks": "Hosting checks",
-		"hostChecksHint": "Two things a new host often gets wrong: the address sign-in comes back to, and fonts for the cards.",
+		"hostChecksHint": "Three things a new host often gets wrong: the address sign-in comes back to, fonts for the cards, and backups of the database.",
 		"dashboardAddress": "Dashboard address",
 		"addressNotSet": "Not set",
 		"addressLocal": "Only this machine opens this address, but the website listens for others too. Anyone signing in from another machine is sent back here and fails: set DASHBOARD_BASE_URL to the address they open.",
@@ -2523,6 +2523,12 @@
 		"fontBundled": "The bot’s own fonts",
 		"fontMissing": "Missing",
 		"fontMissingHint": "Cards draw boxes where these characters should be. Run npm run fonts:fallback, or install the fonts the Dockerfile installs.",
+		"backup": "Last backup",
+		"backupNever": "None yet",
+		"backupFailedHint": "The last backup did not finish: {{problem}}. Run npm run db:backup on the bot’s machine to try again.",
+		"backupLateHint": "The database has not been backed up for more than a day and a half. Run npm run db:backup on the bot’s machine to see why.",
+		"backupNeverHint": "This database is on your own machine and nothing backs it up. Run npm run db:backup -- --install there to have it done every night.",
+		"backupOnlyHere": "Backups are only kept on the bot’s own machine, so they would be lost with it. docs/database.md says how to give them a second home.",
 		"elsewhereTitle": "Asked for at other addresses",
 		"elsewhereHint": "The website refused these, because they are not DASHBOARD_BASE_URL. If people reach the dashboard at one, set DASHBOARD_BASE_URL to it, add it with /api/auth/callback on the end as a redirect in the Discord Developer Portal, and restart the bot.",
 		"elsewhereRow_one": "{{count, number}} request, last {{time}}",
@@ -2752,7 +2758,8 @@
 		"storedL24": "Anti-nuke incidents: who tripped the watchdog, what they did (the user ids and usernames of members they banned or removed, and the names and settings of channels and roles they deleted, so undo can make them again) and who pressed Undo. To give a role made again back to its members, {{bot}} also keeps a snapshot, refreshed each hour, of which members hold each role and where each channel sits.",
 		"storedL25": "Moderator applications: if you apply to moderate a server, your user id and username, your answers, the time zone and weekly times you gave, whether you confirmed you are old enough (never your age or date of birth), what the server’s rules found when you sent it, such as whether your Discord account has two-factor authentication on, and staff’s votes, ratings, notes and decision. Staff notes are never shown to you. Pictures a server adds to its questions are kept as the bot redrew them, without what the file carried with it.",
 		"retentionL27": "Anti-nuke incidents: 30 days. The role and channel snapshot: replaced each hour while anti-nuke is on, and deleted with the server’s settings when the bot is removed. Deleting your data takes you out of the snapshot and your name off any undo you pressed; an incident about what you did is kept, like a moderation case.",
-		"retentionL28": "Moderator applications: a draft nobody touches for 3 to 30 days, as the server chooses; one waiting for a decision expires after 7 to 90 days; a finished one is deleted 30 to 365 days after it ends. Deleting your data removes your applications, and every application goes when the bot is removed from the server."
+		"retentionL28": "Moderator applications: a draft nobody touches for 3 to 30 days, as the server chooses; one waiting for a decision expires after 7 to 90 days; a finished one is deleted 30 to 365 days after it ends. Deleting your data removes your applications, and every application goes when the bot is removed from the server.",
+		"retentionL29": "Backups of the database, when the operator makes them: up to about three months, on the operator’s own machine and wherever they keep the second copy. Something you delete is gone from {{bot}} at once and from the backups as they age out. If an old backup is ever put back, what was deleted since then comes back with it, and you can delete it again."
 	},
 	"problem": {
 		"automodMentionLimit": "Choose how many mentions to allow.",

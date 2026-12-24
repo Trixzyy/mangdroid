@@ -39,6 +39,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [blacklist.md](blacklist.md)                       | What a blacklisted account may still reach on the dashboard                          |
 | [feature-switches.md](feature-switches.md)         | `DISABLED_FEATURES` and `BOT_FEATURES`; also the giveaways manager at start-up       |
 | [analytics.md](analytics.md)                       | Shardlens: the collector, audit mode, what leaves the bot, the three keys            |
+| [own-database.md](own-database.md)                 | The `db:*` commands: moving, backups, restoring, who may reach the database          |
 | [greeting-the-inviter.md](greeting-the-inviter.md) | The one message to whoever adds the bot                                              |
 
 The larger features built here have their design in a plan as well: [the anti-nuke and staff levels](../../plans/anti-nuke.md),

@@ -16,7 +16,7 @@ import { sweepTempVoice } from "@jobs/tempVoiceSweep.util";
 import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
 import { takeAntiNukeSnapshots } from "@lib/antiNuke";
 import { expireDueApplications } from "@lib/applications";
-import { flushCommandLog, startEventLoopMonitor, watchDiscordApi } from "@lib/bot";
+import { flushCommandLog, startEventLoopMonitor, warnAboutBackups, watchDiscordApi } from "@lib/bot";
 import { recoverHeists, recoverRaids } from "@lib/economy";
 import { giveaways } from "@lib/giveaways";
 import { flushActivity } from "@lib/info";
@@ -73,6 +73,8 @@ export default defineEvent({
 		// The first heartbeat waits a minute so the gateway ping it records is a real one.
 		after("status-first", MINUTE_MS, () => recordHeartbeat(client));
 		every("status", STATUS_LIMITS.sampleEveryMs, () => recordHeartbeat(client));
+		// A nightly backup cannot report that it never ran, so the bot is what notices.
+		every("backup-watch", HOUR_MS, () => warnAboutBackups(client));
 		every("voice-xp", INTERVALS.voiceXpMs, () => awardPassiveVoiceXp(client));
 
 		client.logger.debug({ jobs: client.timers.names() }, "[JOBS] Scheduled the background jobs.");

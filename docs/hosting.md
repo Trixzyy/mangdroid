@@ -52,6 +52,9 @@ own. Point it at Atlas or an existing server, MongoDB 7.0 or newer, if you would
 MONGODB_URI=mongodb+srv://user:password@cluster0.example.mongodb.net/testify
 ```
 
+To keep the data on your own machine with logins, tested backups and a way to open it from your computer, see
+[the database on your own machine](database.md).
+
 To update after pulling new code:
 
 ```bash
