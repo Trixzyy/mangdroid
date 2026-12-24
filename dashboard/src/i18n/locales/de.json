@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Tabs nach links scrollen",
+		"scrollTabsForward": "Tabs nach rechts scrollen",
 		"actionNeedsPermission": "{{action}}: Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“.",
 		"youNeedPermission": "Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“.",
 		"preview": "Vorschau",
@@ -324,6 +326,7 @@
 		"reminder": "die Erinnerung „{{text}}“",
 		"profile": "dein Profil",
 		"access": "Dashboard-Zugang von {{name}}",
+		"block": "die Sperre von {{name}}",
 		"logsNow": "die Logs des aktuellen Laufs",
 		"logsPast": "die Logs des Laufs vom {{time}}",
 		"transcript": "das Transkript von Ticket {{id}}"
@@ -3039,7 +3042,7 @@
 		"created": "Erstellt",
 		"owner": "Eigentümer",
 		"members": "Mitglieder",
-		"membersValue": "{{count, number}} ({{people, number}} Personen, {{bots, number}} Bots)",
+		"membersValue": "{{count, number}} (Personen: {{people, number}}, Bots: {{bots, number}})",
 		"channels": "Kanäle",
 		"channelsValue": "{{text, number}} Text, {{voice, number}} Sprache, {{categories, number}} Kategorien",
 		"roles": "Rollen",
@@ -3231,6 +3234,8 @@
 		"taskOpen": "Offen",
 		"copy": "Code kopieren",
 		"copied": "Kopiert",
+		"codeExample": "Codebeispiel",
+		"table": "Tabelle",
 		"alerts": {
 			"note": "Hinweis",
 			"tip": "Tipp",
@@ -4110,8 +4115,7 @@
 		"previewBody": "Gespeichert am {{time}}. Entferne den Haken bei allem, was so bleiben soll.",
 		"nothing": "Darin ist nichts, was dieser Server verwenden kann.",
 		"same": "Hier bereits gleich",
-		"changes_one": "{{count, number}} Einstellung zu übernehmen",
-		"changes_other": "{{count, number}} Einstellungen zu übernehmen",
+		"after": "Danach: {{value}}",
 		"missingChannel": "Hier heißt kein Kanal #{{name}}, darum bleibt dieser Teil, wie er ist.",
 		"missingRole": "Hier heißt keine Rolle @{{name}}, darum bleibt dieser Teil, wie er ist.",
 		"missingChannelUnnamed": "Ein darin genannter Kanal hat hier keine Entsprechung, darum bleibt dieser Teil, wie er ist.",
@@ -4133,9 +4137,6 @@
 		"summary_other": "{{count, number}} Personen können einige Seiten dieses Dashboards nutzen.",
 		"addTitle": "Jemandem Zugang geben",
 		"addBody": "Die Person muss auf diesem Server sein. Eine Seite ersetzt dort Server verwalten; Kicken, Bannen und Rollen vergeben brauchen weiterhin ihre eigene Discord-Berechtigung.",
-		"userId": "Ihre Nutzer-ID",
-		"userIdHint": "Schalte in Discord den Entwicklermodus ein, klicke sie dann mit rechts an und wähle Nutzer-ID kopieren. Eine Erwähnung geht auch.",
-		"notAnId": "Das ist keine Nutzer-ID. Füge die Zahl aus Nutzer-ID kopieren ein oder eine Erwähnung.",
 		"give_one": "Zugang zu {{count, number}} Seite geben",
 		"give_other": "Zugang zu {{count, number}} Seiten geben",
 		"refusedNotMember": "Diese Person ist nicht auf diesem Server.",

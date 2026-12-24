@@ -8,6 +8,12 @@ five tabs past the edge, and landing on `?tab=control` showed the strip at its s
 `TabBar` now fades whichever end still has content (`edgesOf`, measured on scroll and on resize) and scrolls the
 active tab into view with `inline: "nearest"`, which cannot move the page itself. Both are verified in a real
 browser at 390px: landing on Control leaves the strip at `scrollLeft: 510` with the left end faded.
+A fade is not a way there, though: the scrollbar is hidden, so with a mouse the tabs past the edge could not be
+reached at all, and on a laptop that was the owner console's Control tab. Each end with tabs past it now shows a
+chevron, the same ghost icon `Button` the console's other small controls are, over the strip's last 2rem, which the
+mask leaves clear; it scrolls by three quarters of the strip, instantly under reduced motion. A vertical mouse wheel
+over the strip scrolls it sideways, and lets the page scroll once the strip is at its end. The buttons are out of the
+tab order, since the arrow keys already reach every tab.
 
 **The drawer scrolls itself and holds the page still.** It is `overflow-y-auto` with `overscroll-contain`, and
 `MobileNav` sets `overflow: hidden` on the body while it is open: without both, a phone shorter than the drawer

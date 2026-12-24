@@ -201,8 +201,8 @@ own labels (`featureLabel`), falling back to the key for one it does not know.
 
 **Leaving a server is confirmed by name, and the server is what compares it.** Rejoining needs a fresh invite
 from somebody still inside, so the browser asking for the name is the warning and `confirm !== guild.name` is
-the gate. The audit record is written **before** `guild.leave()`, because afterwards the name is no longer
-readable from the cache and the record would say only that something was left.
+the gate. What the audit record says is read **before** `guild.leave()`, because afterwards the name is gone from the
+cache, and it is written only once Discord has let the bot go, so the trail never says it left a server it is still in.
 
 **There is no "start the bot", and that is structural.** The HTTP server lives inside the bot process, so a
 stopped bot has nothing left to serve a start button. What exists instead:
@@ -264,7 +264,7 @@ default, and the tab says so in as many words.
 
 **No chart library.** `DayBars` is a `<span>` per day with a height, read out through `ChartReadout`, and the numbers
 behind it are a real `<table>` in a `sr-only` `<figcaption>`. The first load is already past the 200 kB gzipped it
-was held to — the vendor chunk alone is about 208 kB, and the English dictionary another 60 — which is the reason,
+was held to — the vendor and React chunks are about 209 kB, and the English dictionary another 60 — which is the reason,
 and a bar is a div with a width.
 
 `UsageBars` puts its bar **behind** the row rather than beside it, so a long label is never squeezed by the

@@ -59,6 +59,11 @@ export function QuickSearch({
 	const results = useMemo(() => searchFor(entries, query), [entries, query]);
 	const current = results[Math.min(active, results.length - 1)];
 
+	// Focus stays in the box, so nothing else brings a highlighted row below the list's edge back into view.
+	useEffect(() => {
+		if (current !== undefined) document.getElementById(`${listId}-${current.id}`)?.scrollIntoView({ block: "nearest" });
+	}, [current, listId]);
+
 	useEffect(() => {
 		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		inputRef.current?.focus();
@@ -127,7 +132,7 @@ export function QuickSearch({
 							setActive(0);
 						}}
 						onKeyDown={onKeyDown}
-						className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-3.5 text-[0.9375rem] outline-none"
+						className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-3.5 text-[0.9375rem] outline-hidden"
 					/>
 					<kbd className="text-muted-foreground border-border rounded-chip shrink-0 border px-1.5 py-0.5 font-mono text-[0.6875rem]">
 						Esc
@@ -149,7 +154,9 @@ export function QuickSearch({
 							}}
 							className={cn(
 								"rounded-field flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm",
-								entry === current ? "bg-muted text-foreground" : "text-muted-foreground",
+								entry === current
+									? "bg-muted text-foreground outline-ring outline-1 -outline-offset-1"
+									: "text-muted-foreground",
 							)}
 						>
 							<ResultIcon entry={entry} />

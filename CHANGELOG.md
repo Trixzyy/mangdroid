@@ -106,6 +106,11 @@ user:` shows somebody else.
 - **Typed commands keep what you wrote.** A reason, a song title or a message is read to its end with its quotes and line breaks,
   `t?lock raid in progress` knows it is a reason, and a length such as `1h30`, a yes-or-no it cannot read or a channel that
   is not there is refused rather than guessed at. Where the bot cannot answer, nothing runs and it tells you why in private.
+- **The dashboard is easier on a phone and a keyboard.** Long names wrap instead of pushing the page sideways, tab strips and
+  docs tables scroll, the menu keeps your place, and charts and switches no longer rely on colour alone.
+- **A backup or a copy shows what it would change before it changes it**, and a helper is given access by name.
+- **The help desk finds the right article** for deleting your data, kicking and what the bot costs, and never waits more
+  than ten seconds.
 - **The website loads faster** on a slow connection, because the bot packs its pages before sending them.
 - A link in a ticket's transcript can only open a web page or an email.
 - **A heist or raid cut short always gives the money back.** If the database went away as one played, it blocked the next
