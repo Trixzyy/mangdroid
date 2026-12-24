@@ -37,6 +37,11 @@ user:` shows somebody else.
 - **The legendary pet perk called Lucky is now Generous**, since it makes your daily bigger and has nothing to do with luck.
   What it pays is the same.
 
+- **The economy guide is a small wiki now.** Four pages on the website say how everything works today: where to start, one topic
+  at a time in plain words, the questions people ask, and the exact odds with a worked example for anybody who wants them.
+  There is a part for server owners too. Every number is read from the bot, and screens such as the shop, a heist and your
+  pet link straight to their own topic.
+
 ### Replies
 
 - **Every answer looks like mangdroid.** They all take after `/balance`: the bot's own icon before the title, the one thing

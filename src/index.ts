@@ -8,6 +8,7 @@ import { loadEverything, publishCommands, publishScope } from "@core/loader";
 import { createLogger } from "@core/logger";
 import { hideInLogs } from "@core/logRing";
 import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
+import { setWebsite } from "@core/website";
 import { connectDatabase } from "@database/connection";
 import {
 	addressProblems,
@@ -21,6 +22,7 @@ import {
 	MINIMUM_NODE,
 	nodeTooOld,
 	printStartupFailure,
+	publicSite,
 	shardlensLine,
 	startShardlens,
 	websiteLine,
@@ -33,6 +35,7 @@ async function main(): Promise<void> {
 	hideInLogs(secretValues(env));
 	const instance = instanceFile(env);
 	loadInstance(env);
+	setWebsite(publicSite(env));
 	// A development bot always prints readable lines, even through `npm run dev:all`'s pipe.
 	const logger = createLogger(env.LOG_LEVEL, process.stdout.isTTY === true || env.NODE_ENV === "development");
 

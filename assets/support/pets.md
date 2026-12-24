@@ -31,3 +31,5 @@ Happiness and fullness each fall {fact:pets.decay} points an hour. A pet gives i
 - `/pet rehome` gives it up for half of what you paid.
 
 Server staff can make every pet stronger or weaker with **Pet strength** in `/economy settings`.
+
+Every pet side by side, and how much a neglected one still helps, is in the [economy guide](/docs/economy-gathering#pets).

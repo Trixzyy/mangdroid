@@ -32,3 +32,5 @@ These need **Administrator**.
 On the dashboard the first nine are **Economy settings** under Economy, and the XP ones are on the Levelling page.
 
 > **Tip:** On the dashboard, a member's page can add or take money and XP too. It asks **Administrator**, just as `/give` does.
+
+What each setting does, with an example, is in the [economy guide](/docs/economy#for-server-owners).

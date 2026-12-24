@@ -27,7 +27,7 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { card, groupsOf, iconFact } from "@lib/discord/card.util";
+import { card, factsInline, groupsOf, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
@@ -41,6 +41,7 @@ import {
 	shareEach,
 } from "@lib/economy/bounty.util";
 import { BOUNTY_ID } from "@lib/economy/economy.constants";
+import { guideLink, smallLink } from "@lib/economy/guide.util";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
 import { netWorthOf } from "@lib/economy/quests.util";
@@ -139,10 +140,10 @@ export function bountyBoard(records: readonly BountyRecord[], now: number = Date
 		icon: "target",
 		title: "Bounties",
 		description:
-			lines.length > 0
+			(lines.length > 0
 				? `${lines.join("\n")}\n-# \`/bounty raid\` opens a crew against one of them.`
 				: "Nobody is wanted right now. `/bounty place` puts money on somebody worth at least " +
-					`${formatMesos(BOUNTIES.minTargetWorth, { bold: true })}.`,
+					`${formatMesos(BOUNTIES.minTargetWorth, { bold: true })}.`) + smallLink("bounties"),
 	});
 }
 
@@ -170,7 +171,10 @@ export function raidForming(view: RaidView): ContainerMessage {
 			{ lines: [crewLines(view.crew), short > 0 && `It needs ${String(short)} more to go ahead.`] },
 			{ lines: [`${icon("shield")} <@${targetId}>, a **Vault Lock** stops this if you press it in time.`] },
 		],
-		hint: `Joining holds ${String(BOUNTIES.stakeShare * 100)}% of your wallet, at least ${formatMesos(BOUNTIES.minStake)}. Lose and it goes to the target.`,
+		hint: factsInline(
+			`Joining holds ${String(BOUNTIES.stakeShare * 100)}% of your wallet, at least ${formatMesos(BOUNTIES.minStake)}. Lose and it goes to the target.`,
+			guideLink("bounties"),
+		),
 		controls: [
 			row(
 				button({

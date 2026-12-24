@@ -5,6 +5,7 @@ import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithThumbnail, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID } from "@lib/economy/economy.constants";
+import { smallLink } from "@lib/economy/guide.util";
 import { startHint } from "@lib/economy/starting.util";
 import { escapeMarkdown, mesosText } from "@lib/format/format.util";
 
@@ -33,7 +34,8 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 		`${inlineIcon("wallet")} **Wallet** ${mesosText(view.wallet)}\n` +
 		`${inlineIcon("bank")} **Bank** ${mesosText(view.bank)}\n\n` +
 		`${inlineIcon("mesos")} **Total ${mesosText(total)}**` +
-		(view.own && view.opened === false ? `\n\n-# ${startHint(true)}` : "");
+		(view.own && view.opened === false ? `\n\n-# ${startHint(true)}` : "") +
+		(view.own ? smallLink("bank") : "");
 
 	const parts: ContainerPart[] = [
 		view.note !== undefined ? text(`${icon("check")} ${view.note}`) : undefined,

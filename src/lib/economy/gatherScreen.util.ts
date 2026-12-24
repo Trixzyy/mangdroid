@@ -7,6 +7,7 @@ import { container, containerMessage, divider, sectionWithButton, text } from "@
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { GATHER_PANEL_ID } from "@lib/economy/economy.constants";
 import { BAIT_EMOJI, bagValue, findCatch, heldStacks, type ScoutPlace, stackValue } from "@lib/economy/gathering.util";
+import { smallLink } from "@lib/economy/guide.util";
 import { formatMesos, formatNumber } from "@lib/format/format.util";
 
 /** The bag of catches with a Sell button beside each, and the three places a scouting trip can go. */
@@ -39,7 +40,8 @@ export function bagScreen(
 				(stacks.length === 0
 					? "Empty. `/gather fish` and `/gather hunt` fill it."
 					: `Worth ${formatMesos(bagValue(stacks, gatherRate), { bold: true })} in all.`) +
-				(bait > 0 ? `\n${BAIT_EMOJI} ${formatNumber(bait)} bait` : ""),
+				(bait > 0 ? `\n${BAIT_EMOJI} ${formatNumber(bait)} bait` : "") +
+				smallLink("gathering"),
 		),
 		divider(),
 	];

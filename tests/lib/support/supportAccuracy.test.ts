@@ -68,10 +68,13 @@ describe("the help articles", () => {
 	});
 
 	it("link only to dashboard pages that exist", () => {
+		const pages = readFileSync(resolve(__dirname, "../../../dashboard/src/features/docs/docs.pages.ts"), "utf8");
+		const exists = (path: string): boolean =>
+			path.startsWith("/docs/") ? pages.includes(`slug: "${path.slice("/docs/".length)}"`) : routes.includes(path);
 		const wrong = bodies.flatMap(([id, body]) =>
 			[...body.matchAll(/\]\((\/[^)]*)\)/g)]
-				.map((match) => (match[1] ?? "").split("?")[0] ?? "")
-				.filter((path) => !routes.includes(path))
+				.map((match) => (match[1] ?? "").split(/[?#]/)[0] ?? "")
+				.filter((path) => !exists(path))
 				.map((path) => `${id}: ${path}`),
 		);
 

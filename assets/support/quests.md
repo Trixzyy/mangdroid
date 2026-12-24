@@ -33,3 +33,5 @@ Once you are worth {fact:quests.prestigeFirst} (wallet, bank and house together)
 Each prestige needs {fact:quests.prestigeFirst} more than the one before, up to {fact:quests.prestigeMax}. You are asked to confirm before anything is given up, and it cannot be undone.
 
 Server staff can make quests and achievements pay more or less with **Quests** in `/economy settings`.
+
+Every quest and achievement, with what it pays, are in the [economy guide](/docs/economy-together#quests-and-the-weekly-goal).

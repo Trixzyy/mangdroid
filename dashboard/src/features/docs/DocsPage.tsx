@@ -22,11 +22,12 @@ import {
 	PAGES_BY_SECTION,
 } from "@/features/docs/docs.pages";
 import { sectionsOf } from "@/features/docs/markdown.utils";
-import { type MarkdownSource, prepareDoc } from "@/features/docs/markdownDoc.utils";
+import { type MarkdownSource, prepareDoc, type PreparedDoc } from "@/features/docs/markdownDoc.utils";
 import { SiteError } from "@/features/site/components/SiteError";
 import { TrailBack } from "@/features/site/components/TrailBack";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
+import { useHashTarget } from "@/hooks/useHashTarget";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { cn } from "@/lib/cn";
 import { keys } from "@/lib/queries";
@@ -208,6 +209,8 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 		[sources.data, featuresOff],
 	);
 
+	useHashTarget(doc !== null);
+
 	if (sources.isError) {
 		return (
 			<SiteError
@@ -230,11 +233,22 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 		);
 	}
 
+	const contents = doc.headings.filter((heading) => heading.level <= 3);
 	const files = [...new Set(page.sources.map((source) => source.file))];
 
 	return (
 		<div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_12rem]">
 			<div className="flex min-w-0 flex-col gap-6">
+				{contents.length > 2 && (
+					<details className="border-border rounded-card border xl:hidden">
+						<summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">
+							{t("docs.onThisPage")}
+						</summary>
+						<nav aria-label={t("docs.onThisPage")} className="px-4 pb-4">
+							<Contents headings={contents} roomy />
+						</nav>
+					</details>
+				)}
 				<Markdown doc={doc} context={{ repository, pagesByFile: PAGES_BY_FILE, pagesBySection: PAGES_BY_SECTION }} />
 				<Card padding="compact" className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 					{t("docs.from")}
@@ -260,25 +274,39 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 				</Card>
 			</div>
 
-			{doc.headings.length > 2 && (
+			{contents.length > 2 && (
 				<nav
 					aria-label={t("docs.onThisPage")}
 					className="hidden xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-2 xl:self-start"
 				>
 					<SectionHeading as="h2">{t("docs.onThisPage")}</SectionHeading>
-					<ul className="flex flex-col gap-1 text-sm">
-						{doc.headings
-							.filter((heading) => heading.level <= 3)
-							.map((heading) => (
-								<li key={heading.id} className={heading.level === 3 ? "pl-3" : undefined}>
-									<a href={`#${heading.id}`} className="text-muted-foreground hover:text-foreground line-clamp-2">
-										{heading.text}
-									</a>
-								</li>
-							))}
-					</ul>
+					<Contents headings={contents} />
 				</nav>
 			)}
 		</div>
+	);
+}
+
+function Contents({
+	headings,
+	roomy = false,
+}: {
+	headings: PreparedDoc["headings"];
+	/** Rows tall enough to tap, for the folded list a phone gets. */
+	roomy?: boolean;
+}): React.JSX.Element {
+	return (
+		<ul className={cn("flex flex-col text-sm", roomy ? "gap-0" : "gap-1")}>
+			{headings.map((heading) => (
+				<li key={heading.id} className={heading.level === 3 ? "pl-3" : undefined}>
+					<a
+						href={`#${heading.id}`}
+						className={cn("text-muted-foreground hover:text-foreground", roomy ? INLINE_TARGET : "line-clamp-2")}
+					>
+						{heading.text}
+					</a>
+				</li>
+			))}
+		</ul>
 	);
 }

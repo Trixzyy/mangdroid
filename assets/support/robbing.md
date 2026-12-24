@@ -16,3 +16,5 @@ related: bank-and-wallet, shop
 ### Staying safe
 - Money in the bank cannot be stolen. `/bank deposit all` moves your wallet there.
 - A **padlock** from the shop stops one robbery. It breaks in the process.
+
+Everything that can happen, with its odds, are in the [economy guide](/docs/economy-earning#bank-and-robbing).

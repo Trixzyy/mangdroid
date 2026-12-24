@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { DOC_PAGES } from "@/features/docs/docs.pages";
 import { DocsPage } from "@/features/docs/DocsPage";
 import { expectNoViolations } from "@/test/axe";
@@ -40,6 +40,22 @@ describe("the docs", () => {
 		for (const title of ["Project structure", "How a command runs, end to end", "Naming conventions"]) {
 			expect(await screen.findByRole("heading", { level: 2, name: title })).toBeInTheDocument();
 		}
+	});
+
+	/** A link from Discord names a heading, and the page's text arrives after the page does. */
+	it("jumps to the heading in the address once the page has loaded", async () => {
+		open("/docs/economy-together#bounties");
+
+		const heading = await screen.findByRole("heading", { level: 2, name: "Bounties" });
+		await waitFor(() => expect(heading).toHaveFocus());
+	});
+
+	it("offers a folded list of what is on the page for a phone", async () => {
+		open("/docs/economy-earning");
+
+		const folded = (await screen.findAllByText("On this page")).find((label) => label.tagName === "SUMMARY");
+		const list = within(folded?.parentElement ?? document.body);
+		expect(list.getByRole("link", { name: "Jobs", hidden: true })).toHaveAttribute("href", "#jobs");
 	});
 
 	it("lists every environment variable, and marks the ones the bot needs", async () => {

@@ -79,7 +79,7 @@ passes. Anything that fails goes in a bug report with the steps that caused it.
 - [ ] `/economy settings` and the dashboard's Economy settings change pace, passive, gather, pet strength, quests and
       the bounty switch, and each takes effect.
 - [ ] No casino command, button or dashboard screen is left anywhere.
-- [ ] The website's Economy docs page opens and matches `docs/economy.md`.
+- [ ] The website's four economy guide pages open, and **How heists work** under a heist opens the heists topic.
 
 ## Branding
 

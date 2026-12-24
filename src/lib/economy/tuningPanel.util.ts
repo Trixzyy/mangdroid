@@ -1,8 +1,10 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
+import { factsInline } from "@lib/discord/card.util";
 import { option, row, select } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { TUNING_PANEL_ID } from "@lib/economy/economy.constants";
+import { guideLink } from "@lib/economy/guide.util";
 import { formatDurationLong, formatMesos } from "@lib/format/format.util";
 import { settingsScreen } from "@lib/settings/settingsScreen.util";
 import { type ServerTuning, TUNING_RATES, XP_COOLDOWN_SECONDS } from "@testify/shared";
@@ -159,6 +161,6 @@ export function tuningPanel(tuning: ServerTuning, ownerId: string, note?: string
 				),
 			},
 		],
-		footer: "A new starting amount applies to accounts opened from now on.",
+		footer: factsInline("A new starting amount applies to accounts opened from now on.", guideLink("owners")) ?? "",
 	});
 }
