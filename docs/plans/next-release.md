@@ -10,8 +10,8 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 | 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85      |
 | 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88      |
 | 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92 |
-| 2     | Moderator applications                                                        | In review: #93, #94, #95 |
-| 3     | Commands, replies and pictures                                                | Not started              |
+| 2     | Moderator applications                                                        | Done: #93, #94, #95      |
+| 3     | Commands, replies and pictures                                                | In review: #96, #97, #98 |
 | 4     | Economy additions                                                             | Not started              |
 | 5     | Local database, backups, Tailscale                                            | Not started              |
 | 6     | Our own audit, then the member announcement                                   | Not started              |
@@ -105,6 +105,32 @@ undone about them is in [applications.md](../conventions/decisions/applications.
 - **Recommended next:** watch where applicants stop. A count of drafts started against applications sent, with nobody
   named, would show whether a form is too long. Nothing else, until real people have used this.
 - **Not checked:** a real phone (only a phone-sized browser), a screen reader read aloud, live Discord, and the Pi.
+
+## Phase 3: what was done
+
+Three pull requests, each built on the one before: the economy commands, then the visual pass, then the pictures. Every reply
+is listed and graded in [replies.md](replies.md), and the pattern new ones follow is
+[docs/conventions/replies.md](../conventions/replies.md).
+
+- **98 of 100 command places are used.** The freed one stays free.
+- **Looking at an account writes nothing.** One function, `lookAtAccount()`, gives zeros for somebody who has never played,
+  so no screen can open an account by accident. The first thing that pays, or a job taken in the shop, opens it.
+- **An old prefix name follows its subcommand** (`formerly` on a subcommand), so `t?economy create` still answers.
+- **Added to the brief:** `pet`, `quests`, `lottery` and `bounty` typed alone show their main screen instead of a list of
+  second words (`prefixDefault`), because `eco` needed the same thing.
+- **Added to the brief:** a button that buys one lottery ticket, and Feed and Walk on the pet card. The ticket button carries
+  the price it shows and takes nothing if that has changed since.
+- **Records became lines as well, but stay embeds:** cases, warnings, kicks and the direct message a member gets. The
+  audit log and the operator's logs keep their fields, since they are read down a channel.
+- **Permissions are named as Discord's settings name them**: "manage server", not "manage guild", and "time out members".
+- **From Testify:** every picture the bot sends now has a description, and a long word wraps. Of the third commit, the
+  welcome card on the server's own background was already ours; its last part, a greeting that cannot be posted being
+  logged, was taken.
+- **Baseline before the phase**, at `b367aebb` with MongoDB 8.0.40: 3,888 bot tests and 1,311 dashboard tests, all pass.
+- **Recommended next:** fold the commands listed in [replies.md](replies.md#commands-worth-folding), if Alber agrees. The one
+  that matters most is not about length: `/member-count` sends the server's name to an outside chart service.
+- **Not checked:** live Discord, on a phone or otherwise. The before and after pictures are the bot's real messages drawn
+  by a stand-in for Discord at phone width, so spacing and fonts differ a little from the real app.
 
 ## The baseline
 

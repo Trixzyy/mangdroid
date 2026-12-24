@@ -24,6 +24,8 @@ user:` shows somebody else.
   Changed: heists, raids, the lottery, work, robbing, pets, warnings, cases, kicks, bans and timeouts, tickets, treasure
   drops, server, role and user information, permissions, profiles, invites, Minecraft servers, and the bot's own pages.
 - **`/lottery info` has a button that buys a ticket** at the price it shows, and **`/pet view` has Feed and Walk buttons**.
+- **Pictures speak.** Rank cards, welcome cards, leaderboards and the joke pictures carry a description for people who use
+  a screen reader, and a very long word wraps onto the next line of a picture instead of being cut off.
 - **`/permissions` puts staff powers first**, and says it in one line for an administrator. Permissions are named as in
   Discord's own settings: "manage server" and "time out members".
 
