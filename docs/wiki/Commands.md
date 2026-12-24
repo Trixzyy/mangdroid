@@ -36,7 +36,7 @@ t?ban @someone spamming
 | 🎮 Fun, games | `/fun`, `/game`                                                              |
 | 🎁 Giveaways  | `/giveaway`                                                                  |
 | 🎫 Tickets    | `/ticket`                                                                    |
-| 💬 Feedback   | `/suggest`, `/bug-report`                                                    |
+| 💬 Feedback   | `/feedback idea`, `/feedback bug`                                            |
 
 Owner commands, such as `/blacklist`, only answer the bot's owners. Everybody else is refused.
 

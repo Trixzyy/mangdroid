@@ -112,7 +112,7 @@ Three pull requests, each built on the one before: the economy commands, then th
 is listed and graded in [replies.md](replies.md), and the pattern new ones follow is
 [docs/conventions/replies.md](../conventions/replies.md).
 
-- **98 of 100 command places are used.** The freed one stays free.
+- **93 of 100 command places are used**, after the folding below. Leave the free ones free.
 - **Looking at an account writes nothing.** One function, `lookAtAccount()`, gives zeros for somebody who has never played,
   so no screen can open an account by accident. The first thing that pays, or a job taken in the shop, opens it.
 - **An old prefix name follows its subcommand** (`formerly` on a subcommand), so `t?economy create` still answers.
@@ -131,8 +131,11 @@ is listed and graded in [replies.md](replies.md), and the pattern new ones follo
   welcome card on the server's own background was already ours; its last part, a greeting that cannot be posted being
   logged, was taken.
 - **Baseline before the phase**, at `b367aebb` with MongoDB 8.0.40: 3,888 bot tests and 1,311 dashboard tests, all pass.
-- **Recommended next:** fold the commands listed in [replies.md](replies.md#commands-worth-folding), if Alber agrees. The one
-  that matters most is not about length: `/member-count` sends the server's name to an outside chart service.
+- **Overlapping commands are folded**, as listed in [replies.md](replies.md#commands-worth-folding): `/avatar`, `/member-count`,
+  `/bug-report`, `/suggest`, `/bot-stats-channel` and `/bot-notifications` are gone from the slash menu, which leaves 93 of
+  100 places used. Nothing is sent to the outside chart service any more. The owner's web runner keeps only the parts
+  of `/bot` it had, since the new ones change things. A server that had switched one of the old commands off has to
+  switch off the one it moved into.
 - **Not checked:** live Discord, on a phone or otherwise. The before and after pictures are the bot's real messages drawn
   by a stand-in for Discord at phone width, so spacing and fonts differ a little from the real app.
 

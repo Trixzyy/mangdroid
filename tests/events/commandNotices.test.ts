@@ -64,7 +64,7 @@ describe("any command run, after a notification is posted", () => {
 
 		expect(interaction.followUp).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
 		expect(JSON.stringify(interaction.sent)).toContain("There is 1 new notification");
-		expect(JSON.stringify(interaction.sent)).toContain("/bot-notifications");
+		expect(JSON.stringify(interaction.sent)).toContain("/bot notices");
 		expect(markNoticeHinted).toHaveBeenCalledWith(interaction.user.id, new Date(MUSIC.publishedAt));
 	});
 
@@ -75,7 +75,7 @@ describe("any command run, after a notification is posted", () => {
 		await prefixCommands.run(message, bot);
 		await settled();
 
-		expect(JSON.stringify(message.sent)).toContain("t?bot-notifications");
+		expect(JSON.stringify(message.sent)).toContain("t?bot notices");
 		expect(bot.timers.after).toHaveBeenCalledWith(
 			expect.stringMatching(/^tidy:/),
 			expect.any(Number),

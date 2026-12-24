@@ -1876,7 +1876,7 @@
 		"meaning": "Ideas and suggestions",
 		"colour": "amber",
 		"usedBy": [
-			"src/commands/developer/suggest.command.ts",
+			"src/commands/developer/feedback.command.ts",
 			"src/lib/ideas/ideaPanel.util.ts"
 		]
 	},
@@ -2018,7 +2018,6 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
-			"src/commands/info/memberCount.command.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2031,7 +2030,6 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
-			"src/commands/info/memberCount.command.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2206,7 +2204,7 @@
 		"meaning": "Reports and bugs",
 		"colour": "red",
 		"usedBy": [
-			"src/commands/developer/bugReport.command.ts",
+			"src/commands/developer/feedback.command.ts",
 			"src/lib/modmail/messageReport.util.ts"
 		]
 	},
