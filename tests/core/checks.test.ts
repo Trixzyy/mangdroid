@@ -230,6 +230,21 @@ describe("runChecks", () => {
 		expect(await runChecks(interaction, command, createMockClient())).toContain("ban members");
 	});
 
+	/** Manage Permissions in one channel is the same flag as Manage Roles, and `/role` handed out roles on the strength of it. */
+	it("takes a channel's override for the channel, never for the whole server", async () => {
+		const overridden = (flag: bigint) =>
+			createMockInteraction({
+				overrides: { member: { permissions: "0" } as never, memberPermissions: new PermissionsBitField(flag) },
+			});
+		const roles = { ...plain, permissions: [PermissionFlagsBits.ManageRoles] };
+		const messages = { ...plain, permissions: [PermissionFlagsBits.ManageMessages] };
+
+		expect(await runChecks(overridden(PermissionFlagsBits.ManageRoles), roles, createMockClient())).toContain(
+			"manage roles",
+		);
+		expect(await runChecks(overridden(PermissionFlagsBits.ManageMessages), messages, createMockClient())).toBeNull();
+	});
+
 	it("applies a cooldown, then lets it expire", async () => {
 		const command = { ...plain, cooldown: 5_000 };
 		const client = createMockClient();

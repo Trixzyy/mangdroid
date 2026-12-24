@@ -1,6 +1,8 @@
+import { type Guild, type GuildMember } from "discord.js";
 import { type ContentfulStatusCode } from "hono/utils/http-status";
 import { botName } from "@core/brand";
 import { UserFacingError } from "@core/errors";
+import { readerSees } from "@lib/discord";
 import { type ApiErrorBody } from "@testify/shared";
 
 export interface ApiIssue {
@@ -91,13 +93,22 @@ export const tooManyRequests = (retryAfterSeconds: number): ApiProblem =>
 		{ "Retry-After": String(retryAfterSeconds) },
 	);
 
+/** A command may mention a channel, which Discord draws as its name only to somebody who can see it. */
+function namingChannels(message: string, guild: Guild | undefined, reader: GuildMember | undefined): string {
+	return message.replace(/<#(\d+)>/g, (mention, id: string) => {
+		const channel = guild?.channels.cache.get(id);
+		if (channel === undefined) return mention;
+		return readerSees(channel, reader) ? `#${channel.name}` : "a channel you cannot see";
+	});
+}
+
 /**
  * A refusal keeps its status and wording, a `UserFacingError` is a 400, and anything else is a bug the caller learns
  * nothing about.
  */
-export function asProblem(error: unknown): ApiProblem {
+export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): ApiProblem {
 	if (error instanceof ApiProblem) return error;
-	if (error instanceof UserFacingError) return badRequest(error.message);
+	if (error instanceof UserFacingError) return badRequest(namingChannels(error.message, guild, reader));
 
 	return new ApiProblem(500, "internal", "Something went wrong on our side.");
 }

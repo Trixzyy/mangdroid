@@ -38,7 +38,11 @@ Rules:
    `run`. `checks.ts` handles them uniformly and the failure messages stay consistent. A permission is judged in the
    channel the command ran in, overrides included, as Discord judges it: `memberPermissions` is Discord's own figure
    on a slash command and `permissionsIn` on a prefix one, because a role's permission alone let the bot act where the
-   channel had taken it away.
+   channel had taken it away. A channel's override is enough only for what `HELD_PER_CHANNEL` in `checks.ts` lists;
+   anything else has to be held across the server too, since Manage Permissions in one channel is the same flag as
+   Manage Roles and let `/role` hand out roles. A command that changes the channel it is given passes the permission to
+   `channelOption`, and refuses with `requireBotCan` where the bot could not: whoever made a temporary voice channel
+   manages it, and `/lock` typed there locked any channel in the server.
 7. **Use `inGuild(interaction)` / `asMember(interaction)` / `inTextChannel(interaction)`** from `@core/command`
    to narrow types after `guildOnly: true`. They throw a `UserFacingError` rather than returning null.
 8. Run `npm run docs:commands` afterwards, and `npm run i18n:commands`, then add the new strings to each file in
@@ -55,7 +59,9 @@ channel and each permission missing (`iNeedIn`). `missingToPost` is the one rule
 `canPostInChannel` and the panels' `pickedChannelId`: View Channel, then Send Messages, or Send Messages in Threads for
 a thread. A panel's channel picker asks the same of the person choosing (`memberMissingToPost`), because the bot then
 posts there for them: a manager could otherwise aim a greeting or a log into a staff channel they cannot write in,
-which the dashboard's `requireReach` already refuses.
+which the dashboard's `requireReach` already refuses. A command's `channel` option asks it too, in
+`textChannelOption`: `/say` and `/announce` had posted in a staff channel for a manager who could not; a channel the
+bot only acts on, such as `/sticky disable`'s, passes `"see"` and asks only that they can read it.
 
 **A reason that reaches Discord's audit log goes through `auditReason`** in `src/lib/moderation/`, which cuts it to
 Discord's 512 characters: past that Discord refuses the kick, ban, timeout or lock itself, and a moderator's name in

@@ -1,4 +1,4 @@
-import { Collection } from "discord.js";
+import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -36,9 +36,24 @@ const stored = jest.mocked(getAuditLogConfig);
 const saved = jest.mocked(setAuditLogConfig);
 const audited = jest.mocked(recordAudit);
 const media = new MediaCache(1_000, 1_000);
+let botHolds: bigint = PermissionsBitField.All;
 
 function app(): Hono<ApiBindings> {
-	const guild = { id: GUILD, name: "Test Server", premiumTier: 2 };
+	const guild = {
+		id: GUILD,
+		name: "Test Server",
+		premiumTier: 2,
+		members: { me: {} },
+		channels: { fetch: () => Promise.resolve(channel) },
+	};
+	const channel = {
+		guild,
+		isSendable: () => true,
+		isTextBased: () => true,
+		isThread: () => false,
+		permissionsFor: () => new PermissionsBitField(botHolds),
+		toString: () => `<#${CHANNEL}>`,
+	};
 	const client = {
 		auditMedia: media,
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
@@ -109,6 +124,17 @@ describe("saving the configuration", () => {
 		await send("PUT", { enabled: true, channelId: CHANNEL, events: [...AUDIT_EVENTS] });
 
 		expect(saved).toHaveBeenCalledWith(GUILD, CHANNEL, ["all"]);
+	});
+
+	/** The log is embeds, so without Embed Links it looked saved and then posted nothing. */
+	it("refuses a channel the bot cannot post an embed in", async () => {
+		botHolds = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;
+		try {
+			expect((await send("PUT", { enabled: true, channelId: CHANNEL, events: [...AUDIT_EVENTS] })).status).toBe(400);
+			expect(saved).not.toHaveBeenCalled();
+		} finally {
+			botHolds = PermissionsBitField.All;
+		}
 	});
 
 	/** The stored record requires a channel, and a log with nowhere to post is not a configuration. */
