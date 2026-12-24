@@ -58,11 +58,17 @@ function pressed(overrides: object = {}) {
 	};
 }
 
-function shopPress(action: string, section: string, selectedId: string): Promise<void> {
-	return shop.run(pressed() as never, {
+function shopPress(
+	action: string,
+	section: string,
+	selectedId: string,
+	price: number[] = [],
+	interaction = pressed(),
+): Promise<void> {
+	return shop.run(interaction as never, {
 		client: createMockClient(),
 		action,
-		args: [section, "-", selectedId, "0", "-", USER_ID],
+		args: [section, "-", selectedId, "0", "-", ...price.map(String), USER_ID],
 	});
 }
 
@@ -89,6 +95,35 @@ describe("the shop", () => {
 		}
 		expect(repository.debitWallet).not.toHaveBeenCalled();
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
+	});
+
+	/** A bot update or an admin can move a price while the shop is open, and the press charged the new one unseen. */
+	it("shows a price that changed since the button was drawn instead of charging it", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		const interaction = pressed();
+
+		await shopPress("buy", "houses", "small_apartment", [1], interaction);
+
+		expect(JSON.stringify(interaction.update.mock.calls)).toContain("The price was 1 meso when you opened the shop.");
+		expect(repository.fillSlot).not.toHaveBeenCalled();
+	});
+
+	/** The confirmation named one house and sold whichever was owned by the time it was pressed. */
+	it("sells only the house, and only for the price, that the confirmation showed", async () => {
+		repository.lookAtAccount.mockResolvedValue({
+			...ACCOUNT,
+			house: {
+				houseId: "small_apartment",
+				name: "Small apartment",
+				emoji: "🏠",
+				value: 1_000,
+				purchasedAt: new Date(),
+			},
+		});
+
+		await expect(shopPress("sell-yes", "houses", "mansion", [600])).rejects.toThrow("no longer own");
+		await expect(shopPress("sell-yes", "houses", "small_apartment", [1_000])).rejects.toThrow("now sells for");
+		expect(repository.emptySlot).not.toHaveBeenCalled();
 	});
 
 	/** Pressing Sell twice paid the half price back twice for one house. */

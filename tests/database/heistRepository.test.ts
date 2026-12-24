@@ -1,6 +1,8 @@
 import { describeWithMongo } from "../helpers/mongo";
 import { Economy } from "@database/models/economy.schema";
+import { adjustWallet } from "@database/repositories/economyRepository";
 import {
+	addGear,
 	claimHeist,
 	findHeist,
 	joinCrew,
@@ -8,6 +10,7 @@ import {
 	purgeHeists,
 	refundHeist,
 	takeFromCrew,
+	takeGear,
 } from "@database/repositories/heistRepository";
 
 const GUILD = "111111111111111111";
@@ -47,6 +50,24 @@ describeWithMongo("heistRepository", () => {
 
 		const takes = await Promise.all([takeFromCrew(GUILD, LEADER), takeFromCrew(GUILD, LEADER)]);
 		expect(takes.filter(Boolean)).toHaveLength(1);
+	});
+
+	it("takes one gear purchase from the crew, settles it once, and refunds it with the stakes", async () => {
+		await openHeist(start());
+		const gear = { userId: LEADER, held: 125 };
+		expect(await addGear(GUILD, { userId: "333333333333333333", held: 125 })).toBeNull();
+		const bought = await Promise.all([addGear(GUILD, gear), addGear(GUILD, gear)]);
+		expect(bought.filter((record) => record !== null)).toHaveLength(1);
+
+		const taken = await Promise.all([takeGear(GUILD), takeGear(GUILD)]);
+		expect(taken.filter((held) => held !== null)).toEqual([gear]);
+
+		await addGear(GUILD, gear);
+		await adjustWallet(GUILD, LEADER, 0);
+		const before = (await Economy.findOne({ guildId: GUILD, userId: LEADER }).lean())?.wallet ?? 0;
+		await refundHeist(GUILD);
+		const after = (await Economy.findOne({ guildId: GUILD, userId: LEADER }).lean())?.wallet ?? 0;
+		expect(after - before).toBe(500 + 125);
 	});
 
 	it("gives every held stake back when it is refunded or the server is left", async () => {

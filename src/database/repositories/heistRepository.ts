@@ -1,5 +1,5 @@
 import { isDuplicateKey } from "@database/duplicateKey.util";
-import { Heist, type HeistRecord } from "@database/models/heist.schema";
+import { Heist, type HeistGear, type HeistRecord } from "@database/models/heist.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 
 const LEAN = { returnDocument: "after" as const, lean: true as const };
@@ -40,6 +40,29 @@ export async function joinCrew(guildId: string, userId: string, maxCrew: number)
 		.exec();
 }
 
+/** Records gear somebody in the crew has paid for, only while the heist is forming and has none. */
+export async function addGear(guildId: string, gear: HeistGear): Promise<HeistRecord | null> {
+	return Heist.findOneAndUpdate(
+		{ guildId, status: "forming", "crew.userId": gear.userId, gear: null },
+		{ $set: { gear } },
+		LEAN,
+	)
+		.lean<HeistRecord>()
+		.exec();
+}
+
+/** Takes the gear off the heist; only the call that gets it back may settle what is held for it. */
+export async function takeGear(guildId: string): Promise<HeistGear | null> {
+	const before = await Heist.findOneAndUpdate(
+		{ guildId, gear: { $ne: null } },
+		{ $set: { gear: null } },
+		{ returnDocument: "before", projection: { gear: 1 } },
+	)
+		.lean<Pick<HeistRecord, "gear">>()
+		.exec();
+	return before?.gear ?? null;
+}
+
 /** Moves a forming heist on to playing; only the caller that gets the record back may settle it. */
 export async function claimHeist(guildId: string): Promise<HeistRecord | null> {
 	return Heist.findOneAndUpdate({ guildId, status: "forming" }, { $set: { status: "playing" } }, LEAN)
@@ -57,7 +80,7 @@ export async function deleteHeist(guildId: string): Promise<void> {
 	await Heist.deleteOne({ guildId }).exec();
 }
 
-/** Gives every stake still held back to its owner, then forgets the heist. */
+/** Gives every stake and any gear money still held back to its owner, then forgets the heist. */
 export async function refundHeist(guildId: string): Promise<string[]> {
 	const heist = await findHeist(guildId);
 	if (heist === null) return [];
@@ -68,6 +91,9 @@ export async function refundHeist(guildId: string): Promise<string[]> {
 		await adjustWallet(guildId, userId, heist.stake);
 		refunded.push(userId);
 	}
+
+	const gear = await takeGear(guildId);
+	if (gear !== null) await adjustWallet(guildId, gear.userId, gear.held);
 
 	await deleteHeist(guildId);
 	return refunded;

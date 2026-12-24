@@ -94,7 +94,7 @@ export const ERASURE = {
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
 	economyclosures: { userId: "delete" },
-	heists: { leaderId: "anonymise", "crew.userId": "remove" },
+	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
 		targetId: "delete",
@@ -294,6 +294,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Giveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
 		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
 		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
+		Heist.updateMany({ "gear.userId": userId }, { $set: { gear: null } }).exec(),
 		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),
 		Bounty.updateMany({ "posters.userId": userId }, { $pull: { posters: { userId } } }).exec(),
 		Bounty.updateMany({ "raid.leaderId": userId }, { $set: { "raid.leaderId": gone } }).exec(),

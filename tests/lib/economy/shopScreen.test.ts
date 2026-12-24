@@ -31,7 +31,7 @@ const BROKE: Balances = { ...RICH, wallet: 0, ownedItemIds: [] };
 
 describe("shop state", () => {
 	it("round-trips through the custom ID", () => {
-		const state: ShopState = { section: "pets", rarity: "legendary", selectedId: "lion" };
+		const state: ShopState = { section: "pets", rarity: "legendary", selectedId: "lion", price: 90_000 };
 		const encoded = encodeShopState("nav", state, OWNER);
 
 		expect(decodeShopState(parseCustomId(encoded).args)).toEqual(state);
@@ -78,6 +78,28 @@ describe("entriesFor", () => {
 		const owned = entriesFor({ section: "houses" }, { ...RICH, ownsHouse: true });
 		expect(owned.every((entry) => entry.blocked !== undefined)).toBe(true);
 	});
+});
+
+describe("a price that changed while the shop was open", () => {
+	const role = { roleId: "1", name: "VIP", price: 900, held: false, problem: null };
+
+	it("is said on the detail screen, whose button now carries the new one", () => {
+		const moved = shopScreen(
+			{ section: "roles", selectedId: "1", price: 100 },
+			{ ...RICH, rolesForSale: [role] },
+			OWNER,
+		);
+
+		expect(textOf(moved)).toContain("The price was 100 mesos when you opened the shop.");
+		expect(decodeShopState(parseCustomId(idsOf(moved)[0]!).args).price).toBe(900);
+	});
+});
+
+it("names the items a job still needs rather than their ids", () => {
+	const jobs = entriesFor({ section: "jobs" }, BROKE).flatMap((entry) => entry.blocked ?? []);
+	expect(jobs.length).toBeGreaterThan(0);
+	expect(jobs.join()).toContain("Laptop");
+	expect(jobs.join()).not.toMatch(/laptop|_/);
 });
 
 describe("the catalogue screen", () => {

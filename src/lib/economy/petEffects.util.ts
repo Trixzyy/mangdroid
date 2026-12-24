@@ -1,4 +1,4 @@
-import { type EconomyCooldownKey, PETS } from "@config/constants";
+import { ECONOMY, type EconomyCooldownKey, HEIST_GEAR, PETS } from "@config/constants";
 import { type Pet } from "@database/models/economy.schema";
 import { type PetRarity, type PetSpecies } from "@lib/economy/economy.types";
 import { findPet, petMeters } from "@lib/economy/pets.util";
@@ -107,6 +107,26 @@ export function boosted(amount: number, effects: PetEffects | null, prestige = 0
 export function heistChanceWithPets(crewSize: number, petBonuses: readonly number[]): number {
 	const pets = petBonuses.reduce((sum, bonus) => sum + bonus, 0);
 	return Math.min(PETS.heistChanceCap, heistChance(crewSize) + pets);
+}
+
+/**
+ * What gear adds to odds already counted with pets, and its price for that: 5% of every stake together for the whole
+ * three points, and less when the cap leaves room for less, so nobody pays for points they do not get.
+ */
+export function gearFor(odds: number, stake: number, crewSize: number): { bonus: number; price: number } {
+	const room = Math.max(0, PETS.heistChanceCap - odds);
+	const bonus = Math.min(HEIST_GEAR.bonus, room);
+	// Rounded to a hundredth of a point, or a crew at the cap would pay for a leftover of the arithmetic.
+	const points = Math.round(bonus * 10_000) / 10_000;
+	return {
+		bonus: points,
+		price: Math.ceil(Math.round(stake * crewSize * HEIST_GEAR.potShare * (points / HEIST_GEAR.bonus) * 100) / 100),
+	};
+}
+
+/** The most gear can cost for this stake, held from the buyer until the crew is complete. */
+export function gearHold(stake: number): number {
+	return gearFor(0, stake, ECONOMY.heistMaxPlayers).price;
 }
 
 /** A percentage for people to read: whole numbers, or one decimal under ten. */

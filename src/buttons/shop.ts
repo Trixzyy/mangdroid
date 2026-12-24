@@ -23,6 +23,7 @@ import {
 	findJob,
 	findPet,
 	findShopItem,
+	itemNames,
 	sellBack,
 	sellConfirmScreen,
 	SHOP_ID,
@@ -106,7 +107,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 
 			const owned = account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId);
 			const missing = job.requirements.filter((required) => !owned.includes(required));
-			if (missing.length > 0) throw new UserFacingError(`You still need: ${missing.join(", ")}.`);
+			if (missing.length > 0) throw new UserFacingError(`You still need: ${itemNames(missing)}.`);
 
 			await getOrCreateAccount(guildId, userId);
 			await setFields(guildId, userId, { job: job.name });
@@ -170,21 +171,33 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 	}
 }
 
+/** A refund falls when the full month ends, so what the confirmation said has to still be true. */
+function sameRefund(refund: number, state: ShopState): void {
+	if (state.price === undefined || state.price === refund) return;
+	throw new UserFacingError(`That now sells for ${formatMesos(refund)}. Press Sell again if you still want to.`);
+}
+
 /** Taken off the account in the update that pays for it, so a second press finds nothing left to sell. */
-async function sellHouse(account: EconomyAccount): Promise<{ name: string; refund: number }> {
+async function sellHouse(account: EconomyAccount, state: ShopState): Promise<{ name: string; refund: number }> {
 	if (account.house === null) throw new UserFacingError("You do not own a house.");
+	if (state.selectedId !== undefined && state.selectedId !== account.house.houseId) {
+		throw new UserFacingError("You no longer own that house. Open the shop again to sell the one you have.");
+	}
 	const { refund } = sellBack(account.house.value, account.house.purchasedAt, account.convertedAt, Date.now());
+	sameRefund(refund, state);
 	if (!(await emptySlot(account.guildId, account.userId, "house", account.house.houseId, refund))) {
 		throw new UserFacingError("That house has already been sold.");
 	}
 	return { name: account.house.name, refund };
 }
 
-async function sellBusiness(account: EconomyAccount, businessId: string): Promise<{ name: string; refund: number }> {
+async function sellBusiness(account: EconomyAccount, state: ShopState): Promise<{ name: string; refund: number }> {
+	const businessId = state.selectedId ?? "";
 	const owned = account.businesses.find((business) => business.businessId === businessId);
 	if (owned === undefined) throw new UserFacingError("You do not own that business.");
 	const price = findBusiness(businessId)?.price ?? 0;
 	const { refund } = sellBack(price, owned.purchasedAt, account.convertedAt, Date.now());
+	sameRefund(refund, state);
 	if (!(await removeBusiness(account.guildId, account.userId, businessId, refund))) {
 		throw new UserFacingError("That business has already been sold.");
 	}
@@ -253,7 +266,7 @@ export default defineButton({
 		if (context.action === "sell-yes") {
 			const account = await lookAtAccount(guildId, userId);
 			const sold =
-				state.section === "businesses" ? await sellBusiness(account, state.selectedId ?? "") : await sellHouse(account);
+				state.section === "businesses" ? await sellBusiness(account, state) : await sellHouse(account, state);
 
 			const updated = await lookAtAccount(guildId, userId);
 			await interaction.update(
@@ -275,8 +288,13 @@ export default defineButton({
 		const account = await lookAtAccount(guildId, userId);
 
 		// Re-checked, since the money may have been spent after the screen rendered.
-		const entry = findEntry(state, await balancesFor(guild, userId, account), state.selectedId ?? "");
+		const balances = await balancesFor(guild, userId, account);
+		const entry = findEntry(state, balances, state.selectedId ?? "");
 		if (entry?.blocked !== undefined) throw new UserFacingError(entry.blocked);
+		if (entry !== undefined && state.price !== undefined && state.price !== entry.price) {
+			await interaction.update(shopScreen(state, balances, userId));
+			return;
+		}
 
 		const message = await purchase(state, guild, userId, account);
 		const updated = await lookAtAccount(guildId, userId);

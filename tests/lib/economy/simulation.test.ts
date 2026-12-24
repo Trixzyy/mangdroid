@@ -10,6 +10,7 @@ import {
 	TOOLS,
 } from "@lib/economy/gathering.util";
 import { luckOf } from "@lib/economy/luck.util";
+import { gearFor } from "@lib/economy/petEffects.util";
 import { haulOf, visitKind } from "@lib/economy/plantation.util";
 import {
 	begPay,
@@ -227,7 +228,10 @@ function simulate(additions = true) {
 			for (let trip = 0; trip < trips.scout; trip += 1) scout(player, world, pay, roll, additions);
 			if (active) {
 				for (let heist = 0; heist < 2 && player.wallet >= HEIST_STAKE; heist += 1) {
-					const won = roll() < heistChance(HEIST_CREW);
+					// The crew buys gear for every heist, and each of them pays a share of it.
+					const gear = additions ? gearFor(heistChance(HEIST_CREW), HEIST_STAKE, HEIST_CREW) : { bonus: 0, price: 0 };
+					pay("heist", -Math.ceil(gear.price / HEIST_CREW));
+					const won = roll() < heistChance(HEIST_CREW) + gear.bonus;
 					pay("heist", won ? Math.floor(HEIST_STAKE * heistMultiplier(roll())) - HEIST_STAKE : -HEIST_STAKE);
 				}
 			}

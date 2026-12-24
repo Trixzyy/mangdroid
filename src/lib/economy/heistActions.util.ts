@@ -1,5 +1,5 @@
 import { ButtonStyle, type EmbedBuilder } from "discord.js";
-import { ECONOMY } from "@config/constants";
+import { ECONOMY, HEIST_GEAR, PETS } from "@config/constants";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
@@ -12,6 +12,7 @@ import {
 	setCooldown,
 } from "@database/repositories/economyRepository";
 import {
+	addGear,
 	claimHeist,
 	deleteHeist,
 	findHeist,
@@ -20,6 +21,7 @@ import {
 	openHeist,
 	refundHeist,
 	takeFromCrew,
+	takeGear,
 } from "@database/repositories/heistRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { card, groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
@@ -29,10 +31,12 @@ import { embed } from "@lib/discord/embeds.util";
 import { HEIST_ID } from "@lib/economy/economy.constants";
 import { type HeistView } from "@lib/economy/economy.types";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
-import { heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
+import { gearFor, gearHold, heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { recordProgress } from "@lib/economy/questActions.util";
 import { cooldownOf, heistChance, heistMultiplier } from "@lib/economy/rewards.util";
 import { discordTime, formatDuration, formatMesos } from "@lib/format/format.util";
+
+const GEAR_POINTS = `up to +${String(Math.round(HEIST_GEAR.bonus * 100))} points to the odds`;
 
 export function heistTimer(guildId: string): string {
 	return `heist:${guildId}`;
@@ -44,6 +48,7 @@ export function viewOf(record: HeistRecord): HeistView {
 		leaderId: record.leaderId,
 		stake: record.stake,
 		crew: record.crew.map((member) => member.userId),
+		...(record.gear ? { gearBy: record.gear.userId } : {}),
 		startsAt: record.startsAt.getTime(),
 	};
 }
@@ -69,7 +74,11 @@ export function heistForming(view: HeistView): ContainerMessage {
 		],
 		sections: [
 			{
-				lines: [crewLines(view.crew), short > 0 && `It needs ${String(short)} more to go ahead.`],
+				lines: [
+					crewLines(view.crew),
+					view.gearBy !== undefined && iconFact("shield", "Gear", `${GEAR_POINTS}, from <@${view.gearBy}>`),
+					short > 0 && `It needs ${String(short)} more to go ahead.`,
+				],
 			},
 		],
 		hint: "Joining takes the stake from your wallet straight away. You get it back if the heist is called off.",
@@ -80,6 +89,13 @@ export function heistForming(view: HeistView): ContainerMessage {
 					id: customId(HEIST_ID, "start", view.guildId, view.leaderId),
 					label: "Start now",
 					style: ButtonStyle.Primary,
+				}),
+				button({
+					id: customId(HEIST_ID, "gear", view.guildId),
+					label: view.gearBy === undefined ? "Buy gear" : "Gear ready",
+					icon: "shield",
+					style: ButtonStyle.Secondary,
+					disabled: view.gearBy !== undefined,
 				}),
 				button({
 					id: customId(HEIST_ID, "calloff", view.guildId, view.leaderId),
@@ -182,6 +198,65 @@ export function joinAnswer(outcome: JoinOutcome): string {
 	}
 }
 
+/**
+ * Buys gear for the crew. The price follows the whole pot, which is not known until the crew is complete, so the most it
+ * can cost is held now and whatever is over goes back when the heist starts.
+ */
+export async function buyGear(guildId: string, userId: string): Promise<string> {
+	const heist = await findHeist(guildId);
+	if (heist?.status !== "forming") throw new UserFacingError("That heist has already finished.");
+	const crew = heist.crew.map((member) => member.userId);
+	if (!crew.includes(userId)) throw new UserFacingError("Join the crew first, then buy its gear.");
+	if (heist.gear) throw new UserFacingError("Your crew already has its gear.");
+
+	const { odds } = await crewChance(guildId, crew);
+	const cap = percentText(PETS.heistChanceCap * 100);
+	if (gearFor(odds, heist.stake, crew.length).bonus <= 0) {
+		throw new UserFacingError(`Your crew is already at ${cap}, the best odds there are. Gear would add nothing.`);
+	}
+
+	const held = gearHold(heist.stake);
+	if ((await debitWallet(guildId, userId, held)) === null) {
+		throw new UserFacingError(`You need ${formatMesos(held, { bold: true })} in your wallet to buy gear.`);
+	}
+	if ((await addGear(guildId, { userId, held })) === null) {
+		await adjustWallet(guildId, userId, held);
+		throw new UserFacingError("Somebody else got there first, or the heist started. Nothing was taken.");
+	}
+	return (
+		`You bought gear for the crew: ${GEAR_POINTS}. ${formatMesos(held, { bold: true })} is held from your wallet.\n` +
+		`When the heist starts you pay ${percentText(HEIST_GEAR.potShare * 100)} of all the stakes together, and the rest comes back. ` +
+		`You get everything back if the heist is called off, or if the crew reaches ${cap} without the gear.`
+	);
+}
+
+/** Settles what is held for gear once: the price for the points it really gave, and the rest back to the buyer. */
+async function settleGear(guildId: string, odds: number, stake: number, crewSize: number): Promise<GearUsed | null> {
+	const gear = await takeGear(guildId);
+	if (gear === null) return null;
+	const { bonus, price } = gearFor(odds, stake, crewSize);
+	const paid = Math.min(price, gear.held);
+	if (gear.held > paid) await adjustWallet(guildId, gear.userId, gear.held - paid);
+	return { userId: gear.userId, bonus, paid };
+}
+
+interface GearUsed {
+	userId: string;
+	bonus: number;
+	paid: number;
+}
+
+function gearLine(gear: GearUsed | null): string | undefined {
+	if (gear === null) return undefined;
+	return iconFact(
+		"shield",
+		"Gear",
+		gear.bonus > 0
+			? `+${percentText(gear.bonus * 100)} for ${formatMesos(gear.paid)}, from <@${gear.userId}>`
+			: `not needed, so <@${gear.userId}> got their money back`,
+	);
+}
+
 async function editMessage(client: TestifyClient, record: HeistRecord, message: ContainerMessage): Promise<void> {
 	if (record.messageId === null) return;
 	const channel = await client.channels.fetch(record.channelId).catch(() => null);
@@ -224,14 +299,15 @@ function calledOff(reason: string): EmbedBuilder {
 		category: "economy",
 		icon: "moneybag",
 		title: "Heist called off",
-		description: `${reason} Everybody's stake is back in their wallet.`,
+		description: `${reason} Everybody's money is back in their wallet.`,
 	});
 }
 
 /** Ends a forming heist and hands every stake back. */
 export async function callOffHeist(client: TestifyClient, guildId: string, reason: string): Promise<boolean> {
-	client.timers.stop(heistTimer(guildId));
+	// Claimed before the timer goes, or a failed claim would leave a heist nothing starts.
 	const record = await claimHeist(guildId);
+	client.timers.stop(heistTimer(guildId));
 	if (record === null) return false;
 
 	await refundHeist(guildId);
@@ -269,7 +345,9 @@ export async function playHeist(
 
 	const crew = view.crew;
 	const chance = await crewChance(guildId, crew);
-	const succeeded = roll() < chance.odds;
+	const gear = await settleGear(guildId, chance.odds, record.stake, crew.length);
+	const finalOdds = chance.odds + (gear?.bonus ?? 0);
+	const succeeded = roll() < finalOdds;
 	const payout = succeeded ? Math.floor(record.stake * heistMultiplier(roll())) : 0;
 
 	const settled: string[] = [];
@@ -286,7 +364,7 @@ export async function playHeist(
 
 	const members = iconFact("community", "Crew", settled.map((id) => `<@${id}>`).join(", "));
 	const odds =
-		`-# The odds were ${percentText(chance.odds * 100)}` +
+		`-# The odds were ${percentText(finalOdds * 100)}` +
 		(chance.fromPets > 0 ? `, ${percentText(chance.fromPets * 100)} of it from the crew's pets.` : ".");
 	const result = succeeded
 		? embed({
@@ -299,6 +377,7 @@ export async function playHeist(
 						iconFact("wallet", "Profit each", `+${formatMesos(payout - record.stake)}`),
 						iconFact("moneybag", "Taken in all", formatMesos(payout * settled.length)),
 						members,
+						gearLine(gear),
 					),
 					odds,
 				),
@@ -309,7 +388,7 @@ export async function playHeist(
 				title: "The heist failed",
 				description: groupsOf(
 					`Security caught the crew. Everybody lost ${formatMesos(record.stake, { bold: true })}.`,
-					members,
+					linesOf(members, gearLine(gear)),
 					odds,
 				),
 			});

@@ -20,7 +20,7 @@ import {
 import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
-import { BUSINESSES, findBusiness, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { BUSINESSES, findBusiness, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
 import { startHint } from "@lib/economy/starting.util";
 import { capitalise, escapeMarkdown, formatMesos, mesosText } from "@lib/format/format.util";
 
@@ -64,6 +64,7 @@ export function encodeShopState(action: string, state: ShopState, ownerId: strin
 		state.selectedId ?? NONE,
 		state.page ?? 0,
 		state.from === "balance" ? FROM_BALANCE : NONE,
+		...(state.price === undefined ? [] : [state.price]),
 		ownerId,
 	);
 }
@@ -71,6 +72,8 @@ export function encodeShopState(action: string, state: ShopState, ownerId: strin
 export function decodeShopState(args: string[]): ShopState {
 	const [section = "items", rarity = NONE, selectedId = NONE, page = "0", from = NONE] = args;
 	const parsed = Number.parseInt(page, 10);
+	// The owner is always last, so a price is there only when something stands between it and `from`.
+	const price = args.length > 6 ? Number(args[5]) : Number.NaN;
 
 	return {
 		section: isShopSection(section) ? section : "items",
@@ -78,6 +81,7 @@ export function decodeShopState(args: string[]): ShopState {
 		...(selectedId !== NONE ? { selectedId } : {}),
 		...(Number.isInteger(parsed) && parsed > 0 ? { page: parsed } : {}),
 		...(from === FROM_BALANCE ? { from: "balance" as const } : {}),
+		...(Number.isSafeInteger(price) ? { price } : {}),
 	};
 }
 
@@ -169,6 +173,11 @@ function ownedEntry(balances: Balances, id: string, fallback: number): Pick<Entr
 	return { owned: true, refund: back?.refund ?? fallback, ...(back?.full === true ? { fullRefund: true } : {}) };
 }
 
+/** Job requirements as the shop names them, since `laptop` is an id and "Laptop" is what is on sale. */
+export function itemNames(ids: readonly string[]): string {
+	return ids.map((id) => findShopItem(id)?.name ?? id).join(", ");
+}
+
 /** Everything on sale in one section, already annotated with what you cannot buy. */
 export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 	switch (state.section) {
@@ -215,7 +224,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 					...(balances.job === job.name
 						? { blocked: "This is already your job." }
 						: missing.length > 0
-							? { blocked: `You need to own: ${missing.join(", ")}` }
+							? { blocked: `You need to own: ${itemNames(missing)}` }
 							: {}),
 				};
 			});
@@ -296,7 +305,7 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 							style: ButtonStyle.Danger,
 						})
 					: button({
-							id: encodeShopState("buy", { ...state, selectedId: entry.id, page }, ownerId),
+							id: encodeShopState("buy", { ...state, selectedId: entry.id, page, price: entry.price }, ownerId),
 							label: entry.blocked !== undefined ? "Unavailable" : entry.price > 0 ? "Buy" : "Take",
 							style: ButtonStyle.Success,
 							disabled: entry.blocked !== undefined || balances.wallet < entry.price,
@@ -362,6 +371,7 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 
 function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: string): ContainerMessage {
 	const affordable = balances.wallet >= entry.price;
+	const moved = state.price !== undefined && state.price !== entry.price;
 	const reason = entry.blocked ?? (affordable ? undefined : "You cannot afford this yet.");
 
 	return containerMessage(
@@ -372,12 +382,13 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 					`## ${entry.emoji} ${entry.name}\n${entry.description}\n\n` +
 						`**Price** ${priceLabel(entry)}  ·  **Wallet** ${formatMesos(balances.wallet, { icon: true })}` +
 						(entry.detail !== undefined ? `\n${entry.detail}` : "") +
+						(moved ? `\n\nThe price was ${formatMesos(state.price ?? 0)} when you opened the shop.` : "") +
 						(reason !== undefined ? `\n\n${icon("warning")} ${reason}` : ""),
 				),
 				divider(),
 				row(
 					button({
-						id: encodeShopState("buy", { ...state, selectedId: entry.id }, ownerId),
+						id: encodeShopState("buy", { ...state, selectedId: entry.id, price: entry.price }, ownerId),
 						label: entry.price > 0 ? `Buy — ${mesosText(entry.price)}` : "Take this job",
 						style: ButtonStyle.Success,
 						disabled: reason !== undefined,
@@ -406,7 +417,7 @@ export function sellConfirmScreen(
 ): ContainerMessage {
 	const houses: ShopState = {
 		section: state.section === "businesses" ? "businesses" : "houses",
-		...(state.section === "businesses" ? { selectedId: entry.id } : {}),
+		selectedId: entry.id,
 		...origin(state),
 	};
 	const refund = entry.refund ?? 0;
@@ -427,7 +438,7 @@ export function sellConfirmScreen(
 				divider(),
 				row(
 					button({
-						id: encodeShopState("sell-yes", houses, ownerId),
+						id: encodeShopState("sell-yes", { ...houses, price: refund }, ownerId),
 						label: `Sell for ${mesosText(refund)}`,
 						style: ButtonStyle.Danger,
 					}),

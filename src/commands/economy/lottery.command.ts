@@ -3,11 +3,18 @@ import { defineCommand, inGuild, textChannelOption } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { type LotteryFrequency } from "@database/models/lottery.schema";
-import { deleteLottery, getLottery, intervalFor, saveLottery } from "@database/repositories/lotteryRepository";
+import {
+	deleteLottery,
+	freezeLottery,
+	getLottery,
+	intervalFor,
+	saveLottery,
+} from "@database/repositories/lotteryRepository";
 import { reply, requirePostable, successEmbed } from "@lib/discord";
 import { buyTickets, lotteryCard, NO_LOTTERY } from "@lib/economy";
 import { discordTime } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
+import { LOTTERY_LIMITS } from "@testify/shared";
 
 const FREQUENCIES: LotteryFrequency[] = ["hourly", "daily", "weekly"];
 
@@ -48,7 +55,14 @@ export default recordsSettings(
 				permissions: [PermissionFlagsBits.ManageGuild],
 				description: "Create or reconfigure the lottery.",
 				options: [
-					{ name: "entry-fee", description: "Cost of one ticket.", type: "integer", required: true, min: 1 },
+					{
+						name: "entry-fee",
+						description: "Cost of one ticket.",
+						type: "integer",
+						required: true,
+						min: LOTTERY_LIMITS.minEntryFee,
+						max: LOTTERY_LIMITS.maxEntryFee,
+					},
 					{ name: "channel", description: "Where draws are announced.", type: "channel", required: true },
 					{
 						name: "frequency",
@@ -56,8 +70,20 @@ export default recordsSettings(
 						type: "string",
 						choices: FREQUENCIES.map((frequency) => ({ name: frequency, value: frequency })),
 					},
-					{ name: "winners", description: "How many winners per draw.", type: "integer", min: 1, max: 10 },
-					{ name: "base-pool", description: "Prize money seeded into every round.", type: "integer", min: 0 },
+					{
+						name: "winners",
+						description: "How many winners per draw.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minWinners,
+						max: LOTTERY_LIMITS.maxWinners,
+					},
+					{
+						name: "base-pool",
+						description: "Prize money seeded into every round.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minBasePool,
+						max: LOTTERY_LIMITS.maxBasePool,
+					},
 				],
 				async run(interaction) {
 					const guild = inGuild(interaction);
@@ -100,11 +126,8 @@ export default recordsSettings(
 				options: [{ name: "frozen", description: "Whether the lottery is frozen.", type: "boolean", required: true }],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					const lottery = await getLottery(guild.id);
-					if (!lottery) throw new UserFacingError(NO_LOTTERY);
-
 					const frozen = interaction.options.getBoolean("frozen", true);
-					await saveLottery(guild.id, { isFrozen: frozen, lastModifiedBy: interaction.user.id });
+					if (!(await freezeLottery(guild.id, frozen, interaction.user.id))) throw new UserFacingError(NO_LOTTERY);
 
 					await reply(interaction, {
 						embeds: [successEmbed(frozen ? "The lottery is frozen." : "The lottery is running again.")],

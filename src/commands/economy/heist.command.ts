@@ -1,7 +1,7 @@
 import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { setHeistMessage } from "@database/repositories/heistRepository";
+import { refundHeist, setHeistMessage } from "@database/repositories/heistRepository";
 import { reply } from "@lib/discord";
 import { beginHeist, heistForming, heistTimer, playHeist, viewOf } from "@lib/economy";
 import { formatNumber } from "@lib/format";
@@ -36,7 +36,13 @@ export default defineCommand({
 			stake: interaction.options.getInteger("stake") ?? DEFAULT_STAKE,
 		});
 
-		await reply(interaction, { ...heistForming(viewOf(record)), allowedMentions: { parse: [] } });
+		try {
+			await reply(interaction, { ...heistForming(viewOf(record)), allowedMentions: { parse: [] } });
+		} catch (error) {
+			// Nobody can join a heist that was never shown, and it would hold the stake and the server's only place.
+			await refundHeist(guild.id);
+			throw error;
+		}
 		await setHeistMessage(guild.id, (await interaction.fetchReply()).id);
 
 		client.timers.after(heistTimer(guild.id), ECONOMY.heistJoinWindowMs, () => playHeist(client, guild.id));

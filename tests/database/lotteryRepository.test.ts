@@ -1,5 +1,13 @@
 import { describeWithMongo } from "../helpers/mongo";
-import { addEntry, claimDueDraw, getLottery, recordDraw, saveLottery } from "@database/repositories/lotteryRepository";
+import { Lottery } from "@database/models/lottery.schema";
+import {
+	addEntry,
+	claimDueDraw,
+	freezeLottery,
+	getLottery,
+	recordDraw,
+	saveLottery,
+} from "@database/repositories/lotteryRepository";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";
@@ -48,6 +56,39 @@ describeWithMongo("lotteryRepository", () => {
 		]);
 		expect(after?.prizePool).toBe(drawn.basePrizePool + 40);
 		expect(after?.history).toHaveLength(1);
+	});
+
+	/** It took two writes, and a stop between them left entries with no tickets behind. */
+	it("records a draw of a thousand people in one write", async () => {
+		await openLottery(new Date(Date.now() - 1_000));
+		const entries = Array.from({ length: 1_000 }, (_, index) => ({
+			userId: String(500000000000000000n + BigInt(index)),
+			userTag: "someone",
+			tickets: 2,
+			enteredAt: new Date(),
+		}));
+		await Lottery.updateOne({ guildId: GUILD }, { $set: { entries, prizePool: 20_000 } });
+		const drawn = await claimDueDraw();
+		if (drawn === null) throw new Error("the draw was not claimed");
+
+		const writes = jest.spyOn(Lottery, "updateOne");
+		await recordDraw(drawn, { drawTime: new Date(), totalPrizePool: 20_000, totalTickets: 2_000, winners: [] });
+		expect(writes).toHaveBeenCalledTimes(1);
+		writes.mockRestore();
+
+		const after = await getLottery(GUILD);
+		expect(after?.entries).toEqual([]);
+		expect(after?.prizePool).toBe(drawn.basePrizePool);
+		expect(after?.history[0]?.drawTime).toBeInstanceOf(Date);
+	});
+
+	it("freezes the lottery that is there, and creates none where it has been deleted", async () => {
+		expect(await freezeLottery(GUILD, true, ALICE)).toBe(false);
+		expect(await getLottery(GUILD)).toBeNull();
+
+		await openLottery(new Date(Date.now() + 60_000));
+		expect(await freezeLottery(GUILD, true, ALICE)).toBe(true);
+		expect((await getLottery(GUILD))?.isFrozen).toBe(true);
 	});
 
 	it("claims a due draw once, and answers with the next draw time", async () => {

@@ -30,7 +30,7 @@ export function treasurePanel(settings: Settings, configured: boolean): Rendered
 		title: "Treasure drops — settings",
 		description: configured
 			? "Random money drops in chat. Press a setting to change it."
-			: "Not set up yet. These are the defaults — press **Toggle** to switch drops on.",
+			: "Not set up yet. These are the defaults — press **Turn on** to start drops.",
 		fields: [
 			{ name: "Status", value: statusValue(settings.enabled) },
 			{ name: "Messages between drops", value: `${settings.minMessages}–${settings.maxMessages}` },

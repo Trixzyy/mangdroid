@@ -24,6 +24,12 @@ user:` shows somebody else.
   fishing and hunting and nothing else.
 - **A collection to fill.** `/gather collection` keeps every catch you have found and your biggest of each. Finishing a set
   gives a little luck for good. It starts with your next catch.
+- **Heist gear.** Anybody in a crew can press **Buy gear** for up to 3 more points of success. It costs 5% of all the stakes
+  together, never more, and nothing at all when the crew is already at the best odds there are.
+- **The shop never charges a price you were not shown.** If a price changed while the shop was open, you see the new one
+  first. Selling works the same way, and a job says which items it still needs by their names.
+- **Sturdier lotteries and heists.** One server's broken lottery channel no longer holds up everybody else's draw, pausing a
+  lottery cannot bring a deleted one back, and a heist whose message could not be posted gives the stake back.
 - **The legendary pet perk called Lucky is now Generous**, since it makes your daily bigger and has nothing to do with luck.
   What it pays is the same.
 

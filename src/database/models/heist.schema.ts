@@ -6,6 +6,12 @@ export interface HeistMember {
 	joinedAt: Date;
 }
 
+/** Gear bought for the crew: who paid, and what is held from them until the pot, and so the price, is known. */
+export interface HeistGear {
+	userId: string;
+	held: number;
+}
+
 /** The heist a server is forming or playing; at most one per server, and gone once it is settled. */
 export interface HeistRecord {
 	guildId: string;
@@ -15,6 +21,7 @@ export interface HeistRecord {
 	stake: number;
 	/** Whoever is still listed holds a stake in escrow: settling takes each one off before paying or refunding them. */
 	crew: HeistMember[];
+	gear?: HeistGear | null;
 	status: "forming" | "playing";
 	startsAt: Date;
 	createdAt: Date;
@@ -31,6 +38,13 @@ const heistSchema = new Schema<HeistRecord>(
 		crew: {
 			type: [{ _id: false, userId: { type: String, required: true }, joinedAt: { type: Date, required: true } }],
 			default: [],
+		},
+		gear: {
+			type: new Schema<HeistGear>(
+				{ userId: { type: String, required: true }, held: { type: Number, required: true, min: 0 } },
+				{ _id: false },
+			),
+			default: null,
 		},
 		status: { type: String, enum: ["forming", "playing"], default: "forming" },
 		startsAt: { type: Date, required: true },
