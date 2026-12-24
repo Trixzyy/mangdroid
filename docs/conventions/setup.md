@@ -11,8 +11,9 @@ npm run setup -- --dev  # writes .env.development instead
 that is not, and its own documentation says such scripts will be blocked by default; add the new package there in
 the same change that adds it.
 
-`npm run setup` asks for each value and checks each answer as it is typed, so a malformed ID is caught on its
-own question rather than after the last one. To do it by hand, copy `.env.example` to
+`npm run setup` asks for each value and checks each answer as it is typed, with the bot's own rules where it has one, so
+a malformed ID is caught on its own question rather than after the last one. It writes nothing until every question is
+answered, so Ctrl+C never leaves half a set-up behind. To do it by hand, copy `.env.example` to
 `.env` (or `.env.development.example` to `.env.development`) and fill it in.
 
 **Required env:** `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_OWNER_IDS` (comma-separated), `MONGODB_URI`.
@@ -21,7 +22,8 @@ own question rather than after the last one. To do it by hand, copy `.env.exampl
 the `CHANNEL_*_LOG` channels (error, guild, DM, slash command, prefix command, bug report, suggestion and eval — see
 [logging.md](logging.md)), `SUPPORT_AI_API_KEY` and `SUPPORT_AI_MODEL` (the support assistant's
 optional matcher — see [support.md](decisions/support.md)),
-`SHARDLENS_MONGODB`, `SHARDLENS_PORT` and `SHARDLENS_AUDIT_KEY` (analytics in a collector inside the bot, on its MongoDB), or
+`SHARDLENS_MONGODB`, `SHARDLENS_PORT`, `SHARDLENS_AUDIT_KEY` and `SHARDLENS_RAW_RETENTION_DAYS` (analytics in a
+collector inside the bot, on its MongoDB), or
 `SHARDLENS_URL`, `SHARDLENS_INGEST_KEY`, `SHARDLENS_READ_KEY` and `SHARDLENS_ACTIVITY_KEY` (to a collector the owner runs
 elsewhere), with the owner console's usage read back from it — see
 [analytics.md](decisions/analytics.md)),

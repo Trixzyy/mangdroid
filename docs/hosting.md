@@ -260,6 +260,7 @@ reference.
 3. Shardlens's events (`shardlens_interactions`, `shardlens_rest_calls`, `shardlens_gauges`, `shardlens_rollup_1m`) are only
    analytics history. Dropping them loses that history and nothing else; restart the bot afterwards so it builds their
    indexes again. Keep `shardlens_apps`, `shardlens_secrets` and `shardlens_settings`.
+4. Keep it from filling again: set `SHARDLENS_RAW_RETENTION_DAYS` so Shardlens keeps single events for fewer days.
 
 ---
 
