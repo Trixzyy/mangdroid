@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                                        | State                    |
-| ----- | ------------------------------------------------------------------------------------------- | ------------------------ |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                                         | In review: #83, #84, #85 |
-| 1     | Urgent fixes: the application form, money bugs, security                                    | Next                     |
-| 1.5   | Testify's other fixes, in themed batches (suggested, see [below](#phase-15-is-my-addition)) | Waiting for a yes or no  |
-| 2     | Moderator applications                                                                      | Not started              |
-| 3     | Commands, replies and pictures                                                              | Not started              |
-| 4     | Economy additions                                                                           | Not started              |
-| 5     | Local database, backups, Tailscale                                                          | Not started              |
-| 6     | Our own audit, then the member announcement                                                 | Not started              |
+| Phase | What                                                                          | State                    |
+| ----- | ----------------------------------------------------------------------------- | ------------------------ |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | In review: #83, #84, #85 |
+| 1     | Urgent fixes: the application form, money bugs, security                      | Next                     |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Agreed, after phase 1    |
+| 2     | Moderator applications                                                        | Not started              |
+| 3     | Commands, replies and pictures                                                | Not started              |
+| 4     | Economy additions                                                             | Not started              |
+| 5     | Local database, backups, Tailscale                                            | Not started              |
+| 6     | Our own audit, then the member announcement                                   | Not started              |
 
 ## Rules that hold for every phase
 
@@ -171,7 +171,8 @@ It can stop after any batch. In order of worth:
 8. Accessibility, then phones, then the loading and error states, in that order, because the last touches every screen.
 9. Hardening and tooling.
 
-If that is too much, batches 1 to 4 are the ones I would not leave out.
+**Decided by Alber on 24 December 2026:** batches 1 to 4 go between phase 1 and phase 2. Batches 5 to 9 wait, and are looked at
+again in phase 6.
 
 ## Dependencies
 
@@ -201,6 +202,5 @@ offers is an older Jest, so they stay until Jest moves.
 
 ## Open questions for Alber
 
-1. Phase 1.5: all nine batches, the first four, or none?
-2. Did this bot ever run on the old JavaScript version of Testify? I assumed not, and skipped the commits that repair its
+1. Did this bot ever run on the old JavaScript version of Testify? I assumed not, and skipped the commits that repair its
    records.
