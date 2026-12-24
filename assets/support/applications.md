@@ -15,7 +15,7 @@ On the dashboard, open **Applications** under Moderation. You need **Manage Serv
 You can ask for a server level, days in the server, an account age, two-factor sign-in on their Discord account, and a minimum age the applicant confirms. {bot} never asks for a date of birth. Each rule is checked again when the application is sent, and somebody refused has to wait before applying again.
 
 ### Applying
-Members press **Apply** and sign in with Discord. Answers are saved as a draft as they write, so they can come back to it. Once sent, the page shows where it stands, and they can take it back while it waits.
+Members press **Apply** and sign in with Discord. Tap the parts of the week you are around, or **Set exact times**. Answers are saved as a draft as you write, and the page always says whether they are saved. Once sent, the page shows where it stands, and you can take it back while it waits.
 
 ### Reviewing
 Reviewers open [Applications](/applications) on the dashboard. Who reviews comes from your [staff levels](/help): by default a Moderator can read, vote and write notes, a Senior can ask for an interview and an Admin makes the decision. Anybody with **Manage Server** can do everything. Nobody can review their own application, and notes are never shown to the applicant.

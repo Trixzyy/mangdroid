@@ -351,3 +351,21 @@ export function stepsOf<Question extends { type: QuestionType }>(questions: read
 	if (current.length > 0) steps.push(current);
 	return steps;
 }
+
+const MINUTES_EACH: Readonly<Record<QuestionType, number>> = {
+	short: 1,
+	long: 3,
+	single: 0.5,
+	multiple: 0.5,
+	checkbox: 0.25,
+	info: 0.5,
+	availability: 1,
+	scenario: 3,
+	image_scenario: 3,
+	knowledge: 0.5,
+};
+
+/** A rough guess at how long a form takes to fill in, for the applicant to plan by and its author to weigh. */
+export function minutesToFill(questions: readonly { type: QuestionType }[]): number {
+	return Math.max(1, Math.round(questions.reduce((sum, { type }) => sum + MINUTES_EACH[type], 0)));
+}

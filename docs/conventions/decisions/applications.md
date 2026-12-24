@@ -2,7 +2,7 @@
 
 `/guilds/:id/applications` sets a server's form, who may apply and who reviews; members apply at `/apply/:guildId`,
 and staff review at `/applications`. `src/lib/applications/` holds the rules, `shared/src/applications.ts` the limits
-and schemas both surfaces read. Nine things about it are load-bearing:
+and schemas both surfaces read. These things about it are load-bearing:
 
 - **Reviewers are the staff levels, never a second role list.** `reviewerOf` reads `staffLevelOf` live on every
   request and maps it through the server's `ReviewLevels` (by default view, vote and note at Moderator, interview at
@@ -35,3 +35,13 @@ and schemas both surfaces read. Nine things about it are load-bearing:
 - **A draft is always saved half written.** `answerProblems` asks about missing answers, overlaps and a time with one end
   only when it is sent, and `keptAnswers` leaves such a time out until it has both. The form is never keyed on the
   draft's id, which the first save creates: that rebuilt the form under somebody typing.
+- **The week is tapped, and exact times are what is stored.** `AvailabilityGrid` is seven days by four named parts, each
+  a fixed span in `availability.utils.ts`; a tap adds or takes away that span and writes `WeeklyAvailability` back
+  through `weekFromSpans`, so nothing was converted and the server never hears of a part. Late night belongs to the day
+  it began on. A part held only in part reads as `mixed` and fills on the first tap, so a tap never removes time somebody
+  typed, and a draft whose times the grid cannot say opens on exact times.
+- **`FormSteps` is the form, and `ApplyPage` is only its saving.** The settings page previews with the same component, so
+  the two cannot drift. A refusal of the sent application goes to the answer it is about; a refused draft save only says
+  so beside it, because moving somebody who is typing loses their place.
+- **Where the draft stands is always on screen**: nothing written yet, saving, saved, or not saved and why. The last words
+  before leaving are saved on the way out, except after sending or deleting, when that save would bring the draft back.
