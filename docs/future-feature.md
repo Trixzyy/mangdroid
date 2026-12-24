@@ -26,7 +26,7 @@ tab is a worse tool than doing it in the channel, where you can see them.
 ## ✨ Features worth adding
 
 Added on 27 November 2026. Each one can be built from what the bot already has, works for a self-hoster with no account,
-key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 98: three of them
+key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 93: three of them
 are subcommands of commands that exist, so only tags would take a new name.
 
 Each still needs what every feature here has: a declaration in `shared/src/botFeatures.ts` so a host can switch it off,
