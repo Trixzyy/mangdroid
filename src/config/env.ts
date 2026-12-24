@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
+import { settingProblem } from "@config/settingProblem";
 import { BOT_FEATURE_KEYS, isBotFeature, RETIRED_FEATURES } from "@testify/shared";
 
 const id = z.string().regex(/^\d{17,20}$/, "should be a Discord ID (17-20 digits)");
@@ -9,9 +10,15 @@ const id = z.string().regex(/^\d{17,20}$/, "should be a Discord ID (17-20 digits
 /** `true`/`false` as written in a .env file. `z.coerce.boolean()` reads "false" as true. */
 const flag = z.enum(["true", "false"]).transform((value) => value === "true");
 
-const fields = z.object({
+/** Atlas leaves this in the string it gives, for the reader to replace. */
+const LEFT_BLANK = /<(?:db_)?(?:username|password)>/i;
+
+export const envFields = z.object({
 	// Required.
-	DISCORD_TOKEN: z.string().min(1, "is required — copy it from the Developer Portal"),
+	DISCORD_TOKEN: z
+		.string()
+		.trim()
+		.regex(/^[^\s"'“”‘’]+$/, "should be the token alone, with no spaces or quotes"),
 	DISCORD_CLIENT_ID: id,
 	DISCORD_OWNER_IDS: z
 		.string()
@@ -22,7 +29,11 @@ const fields = z.object({
 				.filter(Boolean),
 		)
 		.pipe(z.array(id).min(1, "needs at least one Discord user ID")),
-	MONGODB_URI: z.string().min(1, "is required — a MongoDB connection string"),
+	MONGODB_URI: z
+		.string()
+		.trim()
+		.regex(/^mongodb(?:\+srv)?:\/\//, "should start with mongodb:// or mongodb+srv://")
+		.refine((value) => !LEFT_BLANK.test(value), "still has <password> in it, where your database's own login goes"),
 
 	// Optional.
 	NODE_ENV: z.enum(["development", "production", "test"]).default("production"),
@@ -96,14 +107,18 @@ const fields = z.object({
 	SHARDLENS_AUDIT_KEY: z.string().optional(),
 	// The most memory the audit log's media copies may take across every server, in megabytes. 0 copies nothing.
 	AUDIT_MEDIA_MAX_MB: z.coerce.number().int().min(0).max(16_384).default(512),
+	// Days the collector inside the bot keeps single events, 7 to 90; blank leaves it to Shardlens's own Settings.
+	SHARDLENS_RAW_RETENTION_DAYS: z.string().optional(),
+	// 32 random bytes in base64 that encrypt the collector's alert and report webhooks; blank keeps the one it stored.
+	SHARDLENS_SETTINGS_KEY: z.string().optional(),
 	// Where `testify.config.json` is, when it is not beside `.env`. Only docker-compose.yml sets it.
 	TESTIFY_CONFIG: z.string().min(1).optional(),
 });
 
 /** Every variable name, so the support assistant can refuse to repeat one. */
-export const ENV_KEYS: readonly string[] = Object.keys(fields.shape);
+export const ENV_KEYS: readonly string[] = Object.keys(envFields.shape);
 
-const schema = fields.superRefine((env, ctx) => {
+const schema = envFields.superRefine((env, ctx) => {
 	if (!env.DASHBOARD_ENABLED) return;
 
 	for (const key of ["DISCORD_CLIENT_SECRET", "DASHBOARD_BASE_URL", "DASHBOARD_SESSION_SECRET"] as const) {
@@ -145,6 +160,7 @@ export function secretValues(env: Env): string[] {
 		env.SHARDLENS_READ_KEY,
 		env.SHARDLENS_ACTIVITY_KEY,
 		env.SHARDLENS_AUDIT_KEY,
+		env.SHARDLENS_SETTINGS_KEY,
 		...credentialsIn(env.MONGODB_URI),
 	];
 
@@ -202,17 +218,22 @@ export function loadEnv(): Env {
 	if (process.env.JEST_WORKER_ID === undefined && file.exists) loadDotenv({ path: file.path, quiet: true });
 
 	const source = withoutBlanks(process.env);
-	const result = schema.safeParse(source);
+	const result = schema.safeParse(source, { error: settingProblem });
 
 	if (!result.success) {
 		const problems = result.error.issues.map((issue): EnvProblem => {
-			const key = issue.path.join(".");
+			const key = String(issue.path[0]);
 			const missing = !(key in source);
 			return { key, missing, message: missing && issue.code !== "custom" ? "is not set" : issue.message };
 		});
-		throw new EnvError(file, problems);
+		// Each wrong ID in a list is an issue of its own, all saying the same.
+		const once = new Map(problems.map((problem) => [`${problem.key} ${problem.message}`, problem]));
+		throw new EnvError(file, [...once.values()]);
 	}
 
+	// The Shardlens collector reads this itself when it is not handed it, so a key the bot warned about and left out
+	// would stop it starting.
+	delete process.env.SHARDLENS_SETTINGS_KEY;
 	cached = Object.freeze(result.data);
 	return cached;
 }

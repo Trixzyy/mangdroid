@@ -5,12 +5,18 @@ parameter. The zod schema is the single declaration of every variable, its forma
 IDs) and its default.
 
 - **Validate once, at startup, and fail with a list** of everything wrong — not one error at a time.
+- **Say what to write, in plain words.** `settingProblem` words zod's own messages for both `.env` and
+  `testify.config.json`; a rule that needs a better sentence passes it to the check, starting with a verb so that it
+  reads on from the variable's name.
 - **`SCREAMING_SNAKE`, `DISCORD_` prefix** for Discord-owned values.
 - **Blank means absent.** `KEY=` is an empty string, not an absent one; optional settings are meant to be left
   blank, and `withoutBlanks()` handles it.
 - **One source of truth for ownership:** `DISCORD_OWNER_IDS`. The original had two competing ones.
 - **One list of what is secret:** `secretValues(env)`, which `/eval`, the logs (`hideInLogs`) and the support
   assistant all hide. A variable holding a secret is added to it in the same change, and `env.test.ts` lists them.
+- **A dependency that reads a variable of its own is handed it instead.** Shardlens's collector reads
+  `SHARDLENS_SETTINGS_KEY` when it is not given one, so the schema declares it, the bot passes it, and `loadEnv`
+  deletes it from `process.env` once read; nothing behind the schema can then pick it up.
 - **The constants modules read zero environment variables.** `constants.ts` / `theme.ts` / `strings.ts` /
   `categories.ts` hold only values identical for every deployment, exported `as const` so `embedColor` is the
   literal `"Blurple"` and not `string`.

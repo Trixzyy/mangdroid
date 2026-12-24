@@ -137,10 +137,11 @@ only what runs.
   `build:shared` is invoked explicitly instead.
 - **FFmpeg and yt-dlp are installed by the image, not by npm.** They have to be: the skipped install scripts
   are exactly what the optional `ffmpeg-static` and `youtube-dl-exec` packages use to fetch their binaries, so
-  in a container they would install and stay empty. FFmpeg comes from apt; yt-dlp is downloaded from its
-  releases, the build for the image's own architecture, because Debian's build is far too old to track YouTube,
-  and the build runs `yt-dlp --version` so a bad download fails the image rather than the first `/play`. This adds
-  roughly 100 MB.
+  in a container they would install and stay empty. FFmpeg comes from apt; yt-dlp is downloaded from its newest
+  release, the build for the image's own architecture, because Debian's build is far too old to track YouTube. The
+  download happens in a stage of its own, so curl never reaches the image, and is checked against the SHA-256 list
+  that same release publishes: a binary that does not match fails the build. The build then runs `yt-dlp --version`,
+  so one that cannot start fails the image rather than the first `/play`. This adds roughly 100 MB.
 - **The first stage runs on the builder's own platform.** Everything it hands on is JavaScript and CSS, so an
   `arm64` image only emulates the second stage, which installs and builds nothing.
 - **It runs as the `node` user**, not root.
@@ -260,6 +261,7 @@ reference.
 3. Shardlens's events (`shardlens_interactions`, `shardlens_rest_calls`, `shardlens_gauges`, `shardlens_rollup_1m`) are only
    analytics history. Dropping them loses that history and nothing else; restart the bot afterwards so it builds their
    indexes again. Keep `shardlens_apps`, `shardlens_secrets` and `shardlens_settings`.
+4. Keep it from filling again: set `SHARDLENS_RAW_RETENTION_DAYS` so Shardlens keeps single events for fewer days.
 
 ---
 

@@ -95,6 +95,19 @@ describe("the landing page", () => {
 		]);
 	});
 
+	/** Telling somebody everything was deleted while the usage analytics still held them would be untrue. */
+	it("says the data was deleted, and what the usage analytics still hold when they could not be reached", async () => {
+		const { unmount } = renderWithProviders(<LandingPage />, { state: { erased: true, analyticsLeft: false } });
+		expect(await screen.findByText(/your data has been deleted/i)).toBeInTheDocument();
+		expect(screen.queryByText(/usage analytics/)).toBeNull();
+		unmount();
+
+		renderWithProviders(<LandingPage />, { state: { erased: true, analyticsLeft: true } });
+		const said = await screen.findByText(/usage analytics couldn’t be reached/);
+		expect(said).toHaveTextContent("/privacy erase");
+		expect(said).not.toHaveTextContent(/your data has been deleted/i);
+	});
+
 	it("passes axe", async () => {
 		const { container } = renderWithProviders(<LandingPage />);
 

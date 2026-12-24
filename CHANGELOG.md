@@ -90,6 +90,12 @@ user:` shows somebody else.
 - **A database outage is no longer a mystery.** While the database is away every command, button and form says so at once
   instead of leaving "the application did not respond", the website and its status page still open, and the word and link
   filters go on working. The bot picks up again on its own when the database is back. A database that is full says that too.
+- **Setting the bot up says what is wrong in plain words.** A token or address pasted with a space around it is accepted, one
+  with quotes around it is explained, and the setup questions write nothing until the last answer.
+- **Delete my data tells the truth when the usage analytics are out of reach**: it says what is left and how to delete it later,
+  instead of saying everything is gone.
+- Shardlens is updated to 1.4 and writes less to the database, with `SHARDLENS_RAW_RETENTION_DAYS` to keep single events for
+  fewer days.
 - **"Ready to decide" counts right.** It counted an application as ready after a single vote; now it waits for as many as the
   server asks for. An interview vote is only offered where the server holds interviews, and changing a vote keeps what you
   first said.

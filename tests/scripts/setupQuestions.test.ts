@@ -13,7 +13,7 @@ import {
 	writeSecretFile,
 } from "../../scripts/setupQuestions";
 import { INSTANCE_DEFAULTS, readInstance } from "@config/instance";
-import { isAuditKey } from "@lib/bot/mongoCollector.util";
+import { isCollectorKey } from "@lib/bot/mongoCollector.util";
 
 function field(list: Field[], key: string): Field {
 	const found = list.find((candidate) => candidate.key === key);
@@ -31,7 +31,17 @@ describe("the setup questions", () => {
 		expect(field(questions, "DISCORD_OWNER_IDS").check?.("100000000000000001, 100000000000000002")).toBeNull();
 		expect(field(questions, "DISCORD_OWNER_IDS").check?.("100000000000000001, me")).not.toBeNull();
 		expect(field(questions, "MONGODB_URI").check?.("localhost:27017")).toMatch(/mongodb:\/\//);
+		expect(field(questions, "MONGODB_URI").check?.("mongodb://me:a#b@host/x")).toMatch(/%23/);
 		expect(field(dashboardFields(true), "DASHBOARD_BASE_URL").check?.("http://localhost:5174/")).not.toBeNull();
+		expect(field(dashboardFields(false), "DASHBOARD_PORT").check?.("0")).toMatch(/1 or more/);
+	});
+
+	/** Accepting every default once wrote dashboard.example.com, so each sign-in was sent to a stranger's address. */
+	it("offers dashboard answers that work as they are", () => {
+		for (const question of [...dashboardFields(false), ...dashboardFields(true)]) {
+			if (question.initial !== undefined) expect(question.check?.(question.initial)).toBeNull();
+		}
+		expect(field(dashboardFields(false), "DASHBOARD_BASE_URL").initial).toBe("http://localhost:3000");
 	});
 
 	it("asks for everything the bot cannot start without", () => {
@@ -55,7 +65,7 @@ describe("the analytics question", () => {
 		expect(analyticsLines("off", {}, null)).toEqual([]);
 		expect(analyticsLines("inBot", {}, null)).toEqual(["", "SHARDLENS_MONGODB=true"]);
 		expect(analyticsLines("inBot", {}, key)).toEqual(["", "SHARDLENS_MONGODB=true", `SHARDLENS_AUDIT_KEY=${key}`]);
-		expect(isAuditKey(key)).toBe(true);
+		expect(isCollectorKey(key)).toBe(true);
 		expect(analyticsLines("collector", { SHARDLENS_URL: "https://stats.example.com" }, null)).toEqual([
 			"",
 			"SHARDLENS_URL=https://stats.example.com",

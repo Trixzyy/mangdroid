@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type Env, envFile, loadEnv, resetEnv, secretValues } from "@config/env";
+import { type Env, EnvError, envFile, loadEnv, resetEnv, secretValues } from "@config/env";
 
 const VALID = {
 	DISCORD_TOKEN: "a-token",
@@ -18,6 +18,16 @@ function setEnv(values: Record<string, string | undefined>): void {
 		if (value !== undefined) process.env[key] = value;
 	}
 	resetEnv();
+}
+
+/** What the start-up box lists, or nothing when the settings are good. */
+function problems(): string[] {
+	try {
+		loadEnv();
+		return [];
+	} catch (error) {
+		return error instanceof EnvError ? error.problems.map((problem) => `${problem.key} ${problem.message}`) : [];
+	}
 }
 
 describe("loadEnv", () => {
@@ -58,6 +68,47 @@ describe("loadEnv", () => {
 	it("splits several owner IDs", () => {
 		setEnv({ ...VALID, DISCORD_OWNER_IDS: "111111111111111111, 222222222222222222" });
 		expect(loadEnv().DISCORD_OWNER_IDS).toEqual(["111111111111111111", "222222222222222222"]);
+	});
+
+	/** A wrong entry in the list was reported as an unset variable, which sent the host looking for a line already there. */
+	it("says what is wrong with one owner ID rather than that the variable is not set", () => {
+		setEnv({ ...VALID, DISCORD_OWNER_IDS: "111111111111111111, not-an-id, nor-this" });
+		expect(problems()).toEqual(["DISCORD_OWNER_IDS should be a Discord ID (17-20 digits)"]);
+	});
+
+	it("refuses a token or a connection string with something pasted around it, though not a space", () => {
+		setEnv({ ...VALID, DISCORD_TOKEN: "a-token \n" });
+		expect(loadEnv().DISCORD_TOKEN).toBe("a-token");
+		resetEnv();
+
+		for (const token of ["\u201ca-token\u201d", "'a-token'", "Bot a-token"]) {
+			setEnv({ ...VALID, DISCORD_TOKEN: token });
+			expect(problems()).toEqual(["DISCORD_TOKEN should be the token alone, with no spaces or quotes"]);
+		}
+		for (const uri of ["localhost:27017/x", "mongodb+srv://me:<db_password>@c.example.net/"]) {
+			setEnv({ ...VALID, MONGODB_URI: uri });
+			expect(problems()).toEqual([expect.stringMatching(/^MONGODB_URI (should start with|still has)/)]);
+		}
+	});
+
+	/** Zod's "expected one of" and "Too small" went to the person setting the bot up, and a bad address ended in a stack. */
+	it("says in plain words what each kind of value should be", () => {
+		setEnv({
+			...VALID,
+			LOG_LEVEL: "loud",
+			DASHBOARD_ENABLED: "yes",
+			DASHBOARD_PORT: "0",
+			DASHBOARD_SESSION_TTL_DAYS: "1.5",
+			DASHBOARD_BASE_URL: "nope",
+		});
+
+		expect(problems()).toEqual([
+			"LOG_LEVEL should be trace, debug, info, warn, error or fatal",
+			"DASHBOARD_ENABLED should be true or false",
+			"DASHBOARD_BASE_URL should be a web address, starting with http:// or https://",
+			"DASHBOARD_PORT should be 1 or more",
+			"DASHBOARD_SESSION_TTL_DAYS should be a whole number",
+		]);
 	});
 
 	it("names every missing setting at once", () => {
@@ -204,6 +255,8 @@ describe("the Shardlens settings", () => {
 			{ SHARDLENS_INGEST_KEY: "wrong" },
 			{ SHARDLENS_READ_KEY: read },
 			{ SHARDLENS_ACTIVITY_KEY: "slk_read_not_an_activity_key" },
+			{ SHARDLENS_RAW_RETENTION_DAYS: "forever" },
+			{ SHARDLENS_SETTINGS_KEY: "short" },
 		];
 
 		for (const settings of cases) {
@@ -215,6 +268,15 @@ describe("the Shardlens settings", () => {
 	it("accepts a complete configuration", () => {
 		setEnv({ ...VALID, SHARDLENS_URL: "https://stats.example.com", SHARDLENS_INGEST_KEY: KEY });
 		expect(loadEnv().SHARDLENS_INGEST_KEY).toBe(KEY);
+	});
+
+	/** The collector reads its settings key from the environment when not handed one, so only env.ts may hold it. */
+	it("takes the settings key out of the environment once it has read it", () => {
+		const key = Buffer.alloc(32, 9).toString("base64");
+		setEnv({ ...VALID, SHARDLENS_SETTINGS_KEY: key });
+
+		expect(loadEnv().SHARDLENS_SETTINGS_KEY).toBe(key);
+		expect(process.env.SHARDLENS_SETTINGS_KEY).toBeUndefined();
 	});
 });
 
@@ -272,6 +334,7 @@ describe("secretValues", () => {
 		SHARDLENS_READ_KEY: "read-key-value",
 		SHARDLENS_ACTIVITY_KEY: "activity-key-value",
 		SHARDLENS_AUDIT_KEY: "a".repeat(44),
+		SHARDLENS_SETTINGS_KEY: "b".repeat(44),
 		DASHBOARD_BIND: "127.0.0.1",
 	} as Env;
 
@@ -296,6 +359,7 @@ describe("secretValues", () => {
 			"SHARDLENS_READ_KEY",
 			"SHARDLENS_ACTIVITY_KEY",
 			"SHARDLENS_AUDIT_KEY",
+			"SHARDLENS_SETTINGS_KEY",
 		] as const) {
 			expect(secrets).toContain(env[key]);
 		}
