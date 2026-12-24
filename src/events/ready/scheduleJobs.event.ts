@@ -17,7 +17,7 @@ import { awardPassiveVoiceXp } from "@jobs/voiceXp.util";
 import { takeAntiNukeSnapshots } from "@lib/antiNuke";
 import { expireDueApplications } from "@lib/applications";
 import { flushCommandLog, startEventLoopMonitor, warnAboutBackups, watchDiscordApi } from "@lib/bot";
-import { recoverHeists, recoverRaids } from "@lib/economy";
+import { recoverHeists, recoverRaids, sweepHeists, sweepRaids } from "@lib/economy";
 import { giveaways } from "@lib/giveaways";
 import { flushActivity } from "@lib/info";
 import { partIsOff, STATUS_LIMITS } from "@testify/shared";
@@ -62,6 +62,10 @@ export default defineEvent({
 		after("heists", 5 * SECOND_MS, () => recoverHeists(client));
 		// So is a raid's: a forming one is called off, and a pay-out cut short is finished.
 		after("bounty-raids", 5 * SECOND_MS, () => recoverRaids(client));
+		every("stuck-crews", 10 * MINUTE_MS, async () => {
+			await sweepHeists(client);
+			await sweepRaids(client);
+		});
 		// The casino is gone, so a stake one of its hands or tables still held goes back to its player.
 		after("casino-refunds", 10 * SECOND_MS, () => refundCasino(client));
 		after("giveaways", 5 * SECOND_MS, () => {

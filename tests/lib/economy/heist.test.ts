@@ -5,7 +5,7 @@ import { UserFacingError } from "@core/errors";
 import { type HeistRecord } from "@database/models/heist.schema";
 import { setCooldown } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord";
-import { beginHeist, callOffHeist, playHeist, recoverHeists } from "@lib/economy/heistActions.util";
+import { beginHeist, callOffHeist, playHeist, recoverHeists, sweepHeists } from "@lib/economy/heistActions.util";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { gearFor, gearHold } from "@lib/economy/petEffects.util";
 import { createMockClient } from "@tests/helpers/mocks";
@@ -312,6 +312,20 @@ describe("a heist ending", () => {
 		await recoverHeists(client);
 		expect(wallets.get(LEADER)).toBe(STAKE);
 		expect(heists.size).toBe(0);
+	});
+
+	/** A database that went away as the heist played left it recorded until the next restart, so nobody could start another. */
+	it("refunds one long past its start, and leaves one still forming alone", async () => {
+		const { client } = channelClient();
+		await forming(client as never);
+		heists.get(GUILD)!.status = "playing";
+
+		await sweepHeists(client);
+		expect(heists.size).toBe(1);
+
+		await sweepHeists(client, Date.now() + 15 * 60_000);
+		expect(heists.size).toBe(0);
+		expect(wallets.get(LEADER)).toBe(STAKE);
 	});
 });
 

@@ -1,5 +1,5 @@
 import { ButtonStyle, type EmbedBuilder } from "discord.js";
-import { BOUNTIES } from "@config/constants";
+import { BOUNTIES, ECONOMY } from "@config/constants";
 import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
@@ -460,8 +460,9 @@ export async function callOffRaid(
 	reason: string,
 	counts = true,
 ): Promise<boolean> {
-	client.timers.stop(raidTimer(guildId, targetId));
+	// Claimed before the timer goes, or a failed claim would leave a raid nothing starts.
 	const record = await claimRaid(guildId, targetId, "calledOff", null, counts ? new Date() : null);
+	client.timers.stop(raidTimer(guildId, targetId));
 	if (record === null) return false;
 	await closeWith(client, record, await settleRaid(record), `Called off. ${reason}`);
 	return true;
@@ -474,8 +475,8 @@ export async function lockRaid(client: TestifyClient, guildId: string, targetId:
 		throw new UserFacingError("You have no Vault Lock. The shop sells them under **Items**.");
 	}
 
-	client.timers.stop(raidTimer(guildId, targetId));
 	const record = await claimRaid(guildId, targetId, "locked", null, new Date());
+	client.timers.stop(raidTimer(guildId, targetId));
 	if (record === null) {
 		const lock = held.inventory.find((item) => item.itemId === VAULT_LOCK_ID);
 		await addInventoryItem(guildId, targetId, {
@@ -532,9 +533,21 @@ export async function playRaid(
 
 /** A raid's timer lives in memory, so after a restart every raid still recorded is called off, or its pay-out finished. */
 export async function recoverRaids(client: TestifyClient): Promise<void> {
-	for (const record of await listRaids()) {
+	await finishAll(client, await listRaids(), "The bot restarted while it was forming.");
+}
+
+/** Finishes a raid long past its start, which the database going away as it played leaves on its target for good. */
+export async function sweepRaids(client: TestifyClient, now = Date.now()): Promise<void> {
+	const stuck = (await listRaids()).filter(
+		({ raid }) => raid !== null && raid.startsAt.getTime() < now - ECONOMY.leftBehindMs,
+	);
+	await finishAll(client, stuck, "It could not be finished.");
+}
+
+async function finishAll(client: TestifyClient, records: readonly BountyRecord[], reason: string): Promise<void> {
+	for (const record of records) {
 		if (record.status === "raiding") {
-			await callOffRaid(client, record.guildId, record.targetId, "The bot restarted while it was forming.", false);
+			await callOffRaid(client, record.guildId, record.targetId, reason, false);
 		} else {
 			await settleRaid(record, Math.random, true);
 		}
