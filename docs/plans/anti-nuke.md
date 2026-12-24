@@ -149,7 +149,7 @@ moderator's approval past the limit.** Every anti-nuke bot only reacts after Dis
   request while already suspended, suspends that staff member's bot access until an admin lifts it. The bot alerts
   the owner and admins. Suspension does **not** strip their Discord roles; the watchdog handles that if they turn to
   Discord's own tools.
-- Counts are kept in memory per `guildId:userId`, like cooldowns (AGENTS §12). A restart forgets them, which errs
+- Counts are kept in memory per `guildId:userId`, like cooldowns ([multi-guild.md](../conventions/multi-guild.md)). A restart forgets them, which errs
   towards letting a moderator work. Suspensions and requests are stored.
 
 ### c. Anti-nuke watchdog
@@ -211,7 +211,7 @@ moderator's approval past the limit.** Every anti-nuke bot only reacts after Dis
 ### Where it lives
 
 - A new switchable feature, `anti-nuke`, in `shared/src/botFeatures.ts`, with its own settings schema and repository,
-  purged when the bot leaves (AGENTS §13). `staffsettings`, `staffrequests` (TTL) and `staffsuspensions` hold names
+  purged when the bot leaves ([data.md](../conventions/data.md)). `staffsettings`, `staffrequests` (TTL) and `staffsuspensions` hold names
   of people, so each goes in `ERASURE`. A suspension is kept like a moderation record.
 - Every response writes a numbered case with source `anti-nuke`, so the Cases page shows it.
 - The privacy notice gains a line: the bot reads the server's audit log for these actions and keeps which members

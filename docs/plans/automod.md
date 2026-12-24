@@ -29,7 +29,7 @@ Dickinson, shiitake, therapist, Hitchcock, Nigeria, snigger, raccoon, "of u can 
 
 To be honest about the last row: I added the allowlist and the pattern after seeing the misses, so that row is
 tuned to this corpus. Real-world rates will be lower. The build stage adds a second corpus written after tuning,
-the same discipline the support desk's eval uses (AGENTS §21), and I will report that number rather than this one.
+the same discipline the support desk's eval uses ([support.md](../conventions/decisions/support.md)), and I will report that number rather than this one.
 
 Speed: the prototype checked 10,000 ordinary 240-character messages in 460 ms on this container, about **46 µs a
 message**. That is small next to everything else a message already costs (levelling, counting, activity).
@@ -170,7 +170,7 @@ default. It lives beside the existing AutoMod screen rather than replacing it.
 - **Discord:** `/word-filter` opens an apply-immediately settings panel (like `/levelling`): a tab per tier with
   its switch, action buttons and pre-ticked role and channel selects, plus a custom-words editor and the allowlist
   as forms.
-- **Dashboard:** a **Word filter** screen under Moderation, following the six edits in AGENTS §24, using
+- **Dashboard:** a **Word filter** screen under Moderation, following the six edits in [adding-a-screen.md](../conventions/dashboard/adding-a-screen.md), using
   `SettingRows`.
 - **Both** write through one `applyWordFilterSettings`. Changes are recorded and can be put back (`RESTORABLE`).
   Every string goes into all 8 locales, and help articles are added.
