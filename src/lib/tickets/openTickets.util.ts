@@ -84,6 +84,7 @@ export async function closeTicketFrom(
 			embeds: [
 				embed({
 					category: "tickets",
+					icon: "lock",
 					title: strings.ticket.closingTitle,
 					description: strings.ticket.closingDescription,
 				}),

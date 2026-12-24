@@ -15,7 +15,7 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, reply } from "@lib/discord";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import { cooldownOf, petEffects, planRobbery } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatDuration, formatMesos } from "@lib/format";
 
@@ -34,14 +34,15 @@ function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
 		author: { name: robber.username, iconURL: robber.displayAvatarURL() },
 		icon: told.icon,
 		title: told.title,
-		description: told.line,
+		description: groupsOf(
+			`**${told.result}**`,
+			told.line,
+			linesOf(
+				told.wallet !== null && iconFact("wallet", "Your wallet", formatMesos(told.wallet)),
+				iconFact("clock", "Next try", discordTime(nextTry, "R")),
+			),
+		),
 		thumbnail: target.displayAvatarURL(),
-		fields: [
-			{ name: "Target", value: `<@${target.id}> · **@${escapeMarkdown(target.username)}**`, inline: true },
-			{ name: "Result", value: told.result, inline: true },
-			...(told.wallet === null ? [] : [{ name: "Your wallet", value: formatMesos(told.wallet), inline: true }]),
-			{ name: "Next try", value: discordTime(nextTry, "R"), inline: true },
-		],
 	});
 }
 

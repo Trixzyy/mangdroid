@@ -76,6 +76,35 @@ describe("the lottery draw", () => {
 		);
 	});
 
+	/** Each ticket was laid out in memory to pick from, so a big enough lottery took the bot down with it. */
+	it("draws from hundreds of millions of tickets, and gives a lone rival the second prize", async () => {
+		await draw(
+			lottery(
+				[
+					{ userId: "a", tickets: 400_000_000 },
+					{ userId: "b", tickets: 1 },
+				],
+				2,
+			),
+		);
+
+		expect(new Set(paid.mock.calls.map(([, userId]) => userId))).toEqual(new Set(["a", "b"]));
+	});
+
+	it("never picks somebody who holds no tickets", async () => {
+		await draw(
+			lottery(
+				[
+					{ userId: "a", tickets: 0 },
+					{ userId: "b", tickets: 1 },
+				],
+				2,
+			),
+		);
+
+		expect(paid.mock.calls).toEqual([[GUILD_ID, "b", 900]]);
+	});
+
 	/** Winners were paid before the pot was taken, so a draw whose record failed left the same pot to be paid again. */
 	it("takes the pot and the drawn tickets before paying anybody", async () => {
 		recorded.mockRejectedValueOnce(new Error("write refused"));

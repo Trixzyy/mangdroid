@@ -49,13 +49,12 @@ describe("userInfoEmbed", () => {
 		} as never);
 	}
 
-	const fieldsOf = (member: GuildMember): Record<string, string> =>
-		Object.fromEntries((userInfoEmbed(user(), member).toJSON().fields ?? []).map((f) => [f.name, f.value]));
+	const cardOf = (member: GuildMember): string => userInfoEmbed(user(), member).toJSON().description ?? "";
 
 	it("shows a nickname as text, never as the link it spells", () => {
-		const fields = fieldsOf(memberWith([], { nickname: "[Free Nitro](https://phish.example)" }));
+		const card = cardOf(memberWith([], { nickname: "[Free Nitro](https://phish.example)" }));
 
-		expect(fields.Nickname).toBe("\\[Free Nitro](https://phish.example)");
+		expect(card).toContain("**Nickname** \\[Free Nitro](https://phish.example)");
 	});
 
 	/** The @everyone role is told by the server's own id, so a role somebody named "@everyone" still counts. */
@@ -64,21 +63,20 @@ describe("userInfoEmbed", () => {
 			toString: () => "<@&2>",
 		});
 
-		expect(fieldsOf(memberWith([named], { joinedAt: null }))).toMatchObject({
-			"Joined server": "Unknown",
-			"Highest role": "<@&2>",
-			"Roles (1)": "<@&2>",
-		});
-		expect(fieldsOf(memberWith([]))).toMatchObject({ "Highest role": "None", "Roles (0)": "None" });
+		const card = cardOf(memberWith([named], { joinedAt: null }));
+		expect(card).toMatch(/### \S+ Roles \(1\)\n<@&2>$/);
+		expect(card).not.toContain("**Joined**");
+		expect(cardOf(memberWith([]))).not.toContain("Roles");
 	});
 
-	/** Discord rejects a field value over 1024 characters, so the list has to stop, and says how many it left out. */
+	/** A list cut short by Discord ends in a raw ID, so it stops by itself and says how many it left out. */
 	it("caps the role list at twenty", () => {
 		const roles = Array.from({ length: 40 }, (_unused, index) =>
 			createMockRole({ id: String(index), name: `Role${String(index)}`, position: index + 1 }),
 		);
 
-		const value = fieldsOf(memberWith(roles))["Roles (40)"] ?? "";
+		const value = cardOf(memberWith(roles));
+		expect(value).toContain("Roles (40)");
 		expect(value.match(/<@&/g)).toHaveLength(20);
 		expect(value).toMatch(/and 20 more$/);
 	});

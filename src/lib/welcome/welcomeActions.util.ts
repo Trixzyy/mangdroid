@@ -58,6 +58,7 @@ export async function greetingFor(
 			embeds: [
 				embed({
 					category: "community",
+					icon: null,
 					title: `Welcome to ${escapeMarkdown(member.guild.name)}`,
 					description: message,
 					thumbnail: member.user.displayAvatarURL({ size: 256 }),

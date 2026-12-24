@@ -19,7 +19,7 @@ import {
 	changeTicketPeople,
 	normaliseTicketSetup,
 	transcriptSettingsOf,
-	transcriptSettingsText,
+	transcriptSettingsFields,
 	peopleOutcomeText,
 	publishTicketPanel,
 	staffRoleProblem,
@@ -156,19 +156,17 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "ticket",
 							title: "Ticket settings",
 							fields: [
-								{ name: "Panel", value: `<#${setup.channelId}>`, inline: true },
-								{ name: "Category", value: `<#${setup.categoryId}>`, inline: true },
-								{ name: "Transcripts", value: `<#${setup.transcriptChannelId}>`, inline: true },
-								{ name: "Staff role", value: `<@&${setup.handlerRoleId}>`, inline: true },
-								{
-									name: "Transcripts",
-									value: transcriptSettingsText(
-										transcriptSettingsOf(setup, canHostTranscripts(guild)),
-										canHostTranscripts(guild),
-									),
-								},
+								{ name: "Opened in", value: `<#${setup.channelId}>`, inline: true },
+								{ name: "Kept in", value: `<#${setup.categoryId}>`, inline: true },
+								{ name: "Answered by", value: `<@&${setup.handlerRoleId}>`, inline: true },
+								{ name: "Transcripts go to", value: `<#${setup.transcriptChannelId}>` },
+								...transcriptSettingsFields(
+									transcriptSettingsOf(setup, canHostTranscripts(guild)),
+									canHostTranscripts(guild),
+								),
 							],
 						}),
 					],
@@ -243,8 +241,9 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "ticket",
 							title: changing ? "Transcript settings saved" : "Transcript settings",
-							description: transcriptSettingsText(settings, canHostTranscripts(guild)),
+							fields: transcriptSettingsFields(settings, canHostTranscripts(guild)),
 						}),
 					],
 				});

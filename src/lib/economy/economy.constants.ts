@@ -17,6 +17,11 @@ export const LEADERBOARD_ID = "board";
 export const HEIST_ID = "heist";
 export const BOUNTY_ID = "bounty";
 
+export const LOTTERY_ID = "lottery";
+
+/** Feeding and walking from `/pet view`. */
+export const PET_PANEL_ID = "pet";
+
 export const SHOP_ID = "shop";
 
 export const SHOP_SECTIONS = ["items", "houses", "businesses", "jobs", "pets", "roles"] as const;

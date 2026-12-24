@@ -21,6 +21,7 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "fun",
+					icon: "gift",
 					title: "A wild gift appeared",
 					description: `\`\`\`\nhttps://discord.gift/${fakeCode()}\n\`\`\`\nIt is not a real gift — nobody is getting Nitro today.`,
 				}),

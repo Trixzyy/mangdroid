@@ -1,4 +1,4 @@
-import { ButtonStyle, type Guild, PermissionFlagsBits } from "discord.js";
+import { type APIEmbedField, ButtonStyle, type Guild, PermissionFlagsBits } from "discord.js";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { icon } from "@core/emoji";
@@ -13,6 +13,7 @@ import {
 import { requireSendable } from "@lib/discord/channelPick.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { capitalise, yesNo } from "@lib/format/format.util";
 import { problemText } from "@lib/format/problemText.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
@@ -218,8 +219,8 @@ export async function applyTranscriptSettings(
 	return next;
 }
 
-/** The settings as sentences, saying plainly when the dashboard being off makes every transcript a file. */
-export function transcriptSettingsText(settings: TranscriptSettings, canHost: boolean): string {
+/** The settings, each under its own label, saying plainly when the dashboard being off makes every transcript a file. */
+export function transcriptSettingsFields(settings: TranscriptSettings, canHost: boolean): APIEmbedField[] {
 	const how: Record<TranscriptSettings["mode"], string> = {
 		hosted: "A link to a page behind Discord sign-in.",
 		file: "An HTML file in the transcripts channel.",
@@ -234,13 +235,13 @@ export function transcriptSettingsText(settings: TranscriptSettings, canHost: bo
 		.join(", ");
 
 	return [
-		`**Kept as:** ${how[settings.mode]}`,
-		canHost ? null : "The dashboard is off, so every transcript is a file for now.",
-		`**Kept for:** ${String(settings.keepDays)} days`,
-		`**Images copied:** ${settings.copyImages ? "yes" : "no"}`,
-		`**Who can read a hosted one:** ${readers}`,
-		`**Link sent to the opener:** ${settings.dmOpener ? "yes" : "no"}`,
-	]
-		.filter((line) => line !== null)
-		.join("\n");
+		{
+			name: "Transcripts are kept as",
+			value: how[settings.mode] + (canHost ? "" : "\n-# The dashboard is off, so every transcript is a file for now."),
+		},
+		{ name: "Kept for", value: `${String(settings.keepDays)} days`, inline: true },
+		{ name: "Images copied", value: yesNo(settings.copyImages), inline: true },
+		{ name: "Opener gets link", value: yesNo(settings.dmOpener), inline: true },
+		{ name: "Who can read a linked one", value: capitalise(readers) },
+	];
 }

@@ -74,6 +74,7 @@ export function farewellFor(
 		embeds: [
 			embed({
 				category: "community",
+				icon: null,
 				title: `Goodbye from ${escapeMarkdown(member.guild.name)}`,
 				description: message,
 				thumbnail: member.user.displayAvatarURL({ size: 256 }),

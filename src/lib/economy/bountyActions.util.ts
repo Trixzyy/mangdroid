@@ -1,9 +1,4 @@
-import {
-	type ActionRowBuilder,
-	ButtonStyle,
-	type EmbedBuilder,
-	type MessageActionRowComponentBuilder,
-} from "discord.js";
+import { ButtonStyle, type EmbedBuilder } from "discord.js";
 import { BOUNTIES } from "@config/constants";
 import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
@@ -32,7 +27,9 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { card, groupsOf, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
+import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
 import {
 	afterFee,
@@ -48,20 +45,9 @@ import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
 import { netWorthOf } from "@lib/economy/quests.util";
 import { findShopItem } from "@lib/economy/shop.util";
-import { escapeMarkdown, discordTime, formatDuration, formatMesos, formatNumber } from "@lib/format/format.util";
+import { escapeMarkdown, discordTime, formatDuration, formatMesos } from "@lib/format/format.util";
 
 export const VAULT_LOCK_ID = "vault_lock";
-
-interface Field {
-	name: string;
-	value: string;
-	inline?: boolean;
-}
-
-interface RaidPost {
-	embeds: EmbedBuilder[];
-	components: ActionRowBuilder<MessageActionRowComponentBuilder>[];
-}
 
 /** What a raid's message shows, read from its record. */
 export interface RaidView {
@@ -160,32 +146,32 @@ export function bountyBoard(records: readonly BountyRecord[], now: number = Date
 	});
 }
 
-function crewFields(view: RaidView): Field[] {
-	return [
-		{ name: "Pot", value: `${formatMesos(view.pot, { bold: true })}`, inline: true },
-		{ name: "Crew", value: `${String(view.crew.length)} of ${String(BOUNTIES.maxCrew)}`, inline: true },
-		{ name: "Needs", value: `At least ${String(BOUNTIES.minCrew)}`, inline: true },
-		{ name: "In the crew", value: view.crew.map(({ userId }) => `<@${userId}>`).join(", ") || "Nobody" },
-	];
+function crewLines(crew: RaidView["crew"]): string | undefined {
+	return iconFact(
+		"community",
+		`Crew ${String(crew.length)} of ${String(BOUNTIES.maxCrew)}`,
+		crew.map(({ userId }) => `<@${userId}>`).join(", "),
+	);
 }
 
 /** The raid's message while the crew forms, with a button only the target can use. */
-export function raidForming(view: RaidView): RaidPost {
+export function raidForming(view: RaidView): ContainerMessage {
 	const { guildId, targetId, leaderId } = view;
-	return {
-		embeds: [
-			embed({
-				category: "economy",
-				icon: "target",
-				title: "A raid is forming",
-				description:
-					`<@${leaderId}> is going after <@${targetId}>'s bank. It starts ${discordTime(view.startsAt, "R")}, or when they press **Start now**.\n` +
-					`<@${targetId}>, a ${icon("shield")} **Vault Lock** stops it if you press it before then.\n` +
-					`-# Joining holds ${String(BOUNTIES.stakeShare * 100)}% of your wallet (at least ${formatNumber(BOUNTIES.minStake)}). Lose and it goes to the target.`,
-				fields: crewFields(view),
-			}),
+	const short = BOUNTIES.minCrew - view.crew.length;
+	return card({
+		category: "economy",
+		icon: "target",
+		title: "A raid is forming",
+		headline: [
+			`**Starts ${discordTime(view.startsAt, "R")}**`,
+			`<@${leaderId}> is going after <@${targetId}>'s bank, with ${formatMesos(view.pot, { bold: true })} on top.`,
 		],
-		components: [
+		sections: [
+			{ lines: [crewLines(view.crew), short > 0 && `It needs ${String(short)} more to go ahead.`] },
+			{ lines: [`${icon("shield")} <@${targetId}>, a **Vault Lock** stops this if you press it in time.`] },
+		],
+		hint: `Joining holds ${String(BOUNTIES.stakeShare * 100)}% of your wallet, at least ${formatMesos(BOUNTIES.minStake)}. Lose and it goes to the target.`,
+		controls: [
 			row(
 				button({
 					id: customId(BOUNTY_ID, "join", guildId, targetId),
@@ -210,22 +196,17 @@ export function raidForming(view: RaidView): RaidPost {
 				}),
 			),
 		],
-	};
+	});
 }
 
-function raidClosed(view: RaidView, outcome: string): RaidPost {
-	return {
-		embeds: [
-			embed({
-				category: "economy",
-				icon: "target",
-				title: "Raid",
-				description: outcome,
-				fields: crewFields(view),
-			}),
-		],
-		components: [],
-	};
+function raidClosed(view: RaidView, outcome: string): ContainerMessage {
+	return card({
+		category: "economy",
+		icon: "target",
+		title: "Raid",
+		headline: [`**${outcome}**`],
+		sections: [{ lines: [crewLines(view.crew), iconFact("moneybag", "Pot", formatMesos(view.pot))] }],
+	});
 }
 
 /** Opens a raid on a member with the leader's stake held, or explains why it cannot. */
@@ -330,7 +311,7 @@ export function raidJoinAnswer(outcome: RaidJoin): string {
 	}
 }
 
-async function editMessage(client: TestifyClient, record: BountyRecord, message: RaidPost): Promise<void> {
+async function editMessage(client: TestifyClient, record: BountyRecord, message: ContainerMessage): Promise<void> {
 	const raid = record.raid;
 	if (!raid?.messageId) return;
 	const channel = await client.channels.fetch(raid.channelId).catch(() => null);
@@ -338,11 +319,11 @@ async function editMessage(client: TestifyClient, record: BountyRecord, message:
 	await channel.messages.edit(raid.messageId, { ...message, allowedMentions: { parse: [] } });
 }
 
-async function post(client: TestifyClient, record: BountyRecord, message: RaidPost): Promise<void> {
+async function post(client: TestifyClient, record: BountyRecord, message: EmbedBuilder): Promise<void> {
 	if (record.raid === null) return;
 	const channel = await client.channels.fetch(record.raid.channelId).catch(() => null);
 	if (!channel?.isSendable()) return;
-	await channel.send({ embeds: message.embeds, allowedMentions: { parse: [] } });
+	await channel.send({ embeds: [message], allowedMentions: { parse: [] } });
 }
 
 /** Brings the raid's message up to date, sharing one edit between presses that land together. */
@@ -417,63 +398,52 @@ export async function settleRaid(
 	return result;
 }
 
-function resultPost(view: RaidView, result: RaidResult): RaidPost {
-	const crew = { name: "Crew", value: result.paid.map((id) => `<@${id}>`).join(", ") || "Nobody" };
-	const odds = result.odds === null ? [] : [{ name: "Odds", value: percentText(result.odds * 100), inline: true }];
+function resultEmbed(view: RaidView, result: RaidResult): EmbedBuilder {
+	const crew = iconFact("community", "Crew", result.paid.map((id) => `<@${id}>`).join(", "));
+	const odds = result.odds !== null && `-# The odds were ${percentText(result.odds * 100)}.`;
 	const target = `<@${view.targetId}>`;
-	const shapes: Record<RaidOutcome, { icon: IconName; title: string; description: string; fields: Field[] }> = {
+	const shapes: Record<RaidOutcome, { icon: IconName; title: string; description: string }> = {
 		won: {
 			icon: "moneybag",
 			title: "The raid succeeded",
-			description: `The crew cracked ${target}'s vault for ${formatMesos(result.take, { bold: true, icon: "animated" })} and collected the pot of ${formatMesos(view.pot, { bold: true })}.`,
-			fields: [
-				{ name: "Each member gets", value: `${formatMesos(result.share, { bold: true })}`, inline: true },
-				...odds,
+			description: groupsOf(
+				`Everybody gets ${formatMesos(result.share, { bold: true, icon: "animated" })}.`,
+				`The crew took ${formatMesos(result.take, { bold: true })} from ${target}'s vault, and the pot of ${formatMesos(view.pot, { bold: true })}.`,
 				crew,
-			],
+				odds,
+			),
 		},
 		lost: {
 			icon: "alarm",
 			title: "The raid failed",
-			description: `${target}'s vault held. The crew's stakes, ${formatMesos(result.stakes, { bold: true })} in all, went to ${target}.`,
-			fields: [
-				{ name: "Pot", value: `Back to whoever posted it, less ${String(BOUNTIES.refundFee * 100)}%`, inline: true },
-				...odds,
+			description: groupsOf(
+				`${target}'s vault held, and they keep the crew's stakes: ${formatMesos(result.stakes, { bold: true })}.`,
+				`The pot goes back to whoever posted it, less ${String(BOUNTIES.refundFee * 100)}%.`,
 				crew,
-			],
+				odds,
+			),
 		},
 		locked: {
 			icon: "shield",
 			title: "Vault Lock",
-			description: `${target} locked their vault in time. Every stake is back, and the bounty stays on them.`,
-			fields: [crew],
+			description: groupsOf(
+				`${target} locked their vault in time. Every stake is back, and the bounty stays on them.`,
+				crew,
+			),
 		},
 		calledOff: {
 			icon: "target",
 			title: "Raid called off",
-			description: "Every stake is back, and the bounty stays where it was.",
-			fields: [crew],
+			description: groupsOf("Every stake is back, and the bounty stays where it was.", crew),
 		},
 	};
-	const shape = shapes[result.outcome];
-	return {
-		embeds: [
-			embed({
-				category: "economy",
-				icon: shape.icon,
-				title: shape.title,
-				description: shape.description,
-				fields: shape.fields,
-			}),
-		],
-		components: [],
-	};
+	return embed({ category: "economy", ...shapes[result.outcome] });
 }
 
 async function closeWith(client: TestifyClient, record: BountyRecord, result: RaidResult, line: string): Promise<void> {
 	const view = raidView(record);
 	await editMessage(client, record, raidClosed(view, line)).catch(() => undefined);
-	await post(client, record, resultPost(view, result)).catch((error: unknown) => {
+	await post(client, record, resultEmbed(view, result)).catch((error: unknown) => {
 		client.logger.warn({ err: toError(error), guildId: record.guildId }, "[BOUNTY] Could not post how the raid went.");
 	});
 }

@@ -39,10 +39,6 @@ async function robbed(): Promise<APIEmbed> {
 	return payload.embeds[0]!.toJSON();
 }
 
-function fields(built: APIEmbed): Record<string, string> {
-	return Object.fromEntries((built.fields ?? []).map((field) => [field.name, field.value]));
-}
-
 beforeEach(() => jest.clearAllMocks());
 
 describe("/rob", () => {
@@ -56,16 +52,21 @@ describe("/rob", () => {
 	});
 
 	/** The old embed said "Robbery successful" and nothing about whose money it was. */
-	it("names who was robbed in the title, the story, a field and the picture", async () => {
+	it("leads with what was taken, and names who was robbed in the title, the story and the picture", async () => {
 		planRobbery.mockReturnValue({ rule: scene("clean"), amount: 1_000, line: "{target} lost **{amount}**." });
 
 		const built = await robbed();
 
-		expect(built.description).toMatch(/^### \S+ You robbed Bob\n/);
-		expect(built.description).toBe("### 💰 You robbed Bob\n**Bob** lost **1,000 mesos**.");
-		expect(fields(built).Target).toContain("<@300000000000000003>");
-		expect(fields(built).Result).toBe("+🪙 1,000 mesos");
-		expect(fields(built)["Your wallet"]).toBe("2,000 mesos");
+		expect(built.description).toMatch(/^## \S+ You robbed Bob\n/);
+		expect(built.description?.split("\n")).toEqual([
+			"## 💰 You robbed Bob",
+			"**+🪙 1,000 mesos**",
+			"",
+			"**Bob** lost **1,000 mesos**.",
+			"",
+			"👛 **Your wallet** 2,000 mesos",
+			expect.stringMatching(/^\S+ \*\*Next try\*\* <t:.+:R>$/),
+		]);
 		expect(built.thumbnail?.url).toBe("https://cdn.discord/avatar.png");
 		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 1_000);
 	});
@@ -75,8 +76,8 @@ describe("/rob", () => {
 
 		const built = await robbed();
 
-		expect(built.description).toMatch(/^### \S+ Your robbery of Bob failed\n/);
-		expect(fields(built).Result).toBe("−100 mesos to Bob");
+		expect(built.description).toMatch(/^## \S+ Your robbery of Bob failed\n/);
+		expect(built.description).toContain("\n**−100 mesos to Bob**\n");
 		expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 100);
 	});
 
@@ -93,7 +94,7 @@ describe("/rob", () => {
 
 		const built = await robbed();
 
-		expect(fields(built).Result).toBe("Nothing lost");
+		expect(built.description).toContain("\n**Nothing lost**\n");
 		expect(repository.debitWallet).not.toHaveBeenCalled();
 	});
 
@@ -102,7 +103,7 @@ describe("/rob", () => {
 
 		const built = await robbed();
 
-		expect(built.description).toMatch(/^### \S+ Bob's padlock held\n/);
+		expect(built.description).toMatch(/^## \S+ Bob's padlock held\n/);
 		expect(planRobbery).not.toHaveBeenCalled();
 	});
 });

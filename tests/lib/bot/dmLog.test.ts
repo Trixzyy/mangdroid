@@ -56,7 +56,7 @@ describe("the DM log post", () => {
 			}
 		).toJSON();
 
-		expect(json.description).toBe("### 📬 Direct message received\n*No text content.*");
+		expect(json.description).toBe("## 📬 Direct message received\n*No text content.*");
 		expect(json.fields[2]).toMatchObject({ name: "Attachments (2)" });
 		expect(json.fields[2]!.value).toContain("[notes.txt]");
 		expect(json.fields[2]!.value).toContain("[cat photo.png]");

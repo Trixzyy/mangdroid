@@ -153,6 +153,10 @@ export function capitalise(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+export function yesNo(on: boolean): string {
+	return on ? "Yes" : "No";
+}
+
 export function titleCase(text: string): string {
 	return text
 		.split(/[\s_-]+/)
@@ -161,8 +165,22 @@ export function titleCase(text: string): string {
 		.join(" ");
 }
 
+/** The few whose code name is not what Discord's own settings call them. */
+const PERMISSION_NAMES: Partial<Record<string, string>> = {
+	ManageGuild: "manage server",
+	ViewGuildInsights: "view server insights",
+	ManageGuildExpressions: "manage emojis and stickers",
+	CreateGuildExpressions: "create emojis and stickers",
+	SendTTSMessages: "send text-to-speech messages",
+	Stream: "share their screen",
+	UseVAD: "use voice activity",
+	ModerateMembers: "time out members",
+};
+
 /** "MANAGE_ROLES" / "ManageRoles" → "manage roles", for permission listings. */
 export function humanisePermission(flag: string): string {
+	const named = PERMISSION_NAMES[flag];
+	if (named !== undefined) return named;
 	return flag
 		.replace(/_/g, " ")
 		.replace(/([a-z])([A-Z])/g, "$1 $2")

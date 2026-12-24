@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { defineCommand } from "@core/command";
+import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
-import { embed, reply } from "@lib/discord";
-import { escapeMarkdown, formatNumber, truncate } from "@lib/format";
+import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
+import { blockquote, escapeMarkdown, formatNumber, truncate } from "@lib/format";
 import { fetchJson } from "@lib/infra";
 
 const statusSchema = z.object({
@@ -55,23 +56,16 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "community",
-					title: status.hostname ?? address,
-					description: truncate(motd === "" ? "No message of the day." : motd, 500),
-					fields: [
-						{ name: "Status", value: "\u{1f7e2} Online", inline: true },
-						{
-							name: "Players",
-							value: `${formatNumber(status.players?.online ?? 0)} / ${formatNumber(status.players?.max ?? 0)}`,
-							inline: true,
-						},
-						{ name: "Version", value: escapeMarkdown(status.version ?? "") || "Unknown", inline: true },
-						{
-							name: "Address",
-							value: `${escapeMarkdown(status.ip ?? address)}:${status.port ?? 25_565}`,
-							inline: true,
-						},
-						{ name: "Software", value: escapeMarkdown(status.software ?? "") || "Unknown", inline: true },
-					],
+					title: escapeMarkdown(status.hostname ?? address),
+					description: groupsOf(
+						`${icon("on")} **${formatNumber(status.players?.online ?? 0)}** of ${formatNumber(status.players?.max ?? 0)} players online`,
+						motd === "" ? null : blockquote(truncate(motd, 500)),
+						linesOf(
+							iconFact("globe", "Address", `${escapeMarkdown(status.ip ?? address)}:${String(status.port ?? 25_565)}`),
+							iconFact("tag", "Version", escapeMarkdown(status.version ?? "")),
+							iconFact("settings", "Software", escapeMarkdown(status.software ?? "")),
+						),
+					),
 					footer: `${edition} edition`,
 				}),
 			],

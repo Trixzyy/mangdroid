@@ -19,13 +19,14 @@ describe("/minecraft", () => {
 	it("answers for a server with an empty message of the day and no name", async () => {
 		const shown = await lookUp({ online: true, hostname: "", version: "", motd: { clean: [] } });
 
-		expect(shown.description).toBe("No message of the day.");
-		expect(shown.fields?.find((field) => field.name === "Version")?.value).toBe("Unknown");
+		expect(shown.description).toContain("players online");
+		expect(shown.description).toContain("**Address** play.example.net:25565");
+		expect(shown.description).not.toMatch(/Version|Unknown|>/);
 	});
 
 	it("shows a link in the message of the day as text", async () => {
 		const shown = await lookUp({ online: true, motd: { clean: ["[Claim your reward](https://phish.example)"] } });
 
-		expect(shown.description).toBe("\\[Claim your reward](https://phish.example)");
+		expect(shown.description).toContain("> \\[Claim your reward](https://phish.example)");
 	});
 });

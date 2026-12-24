@@ -76,7 +76,7 @@ describe("paginatedButton", () => {
 			client: {} as never,
 		});
 
-		expect(interaction.update.mock.calls[0]?.[0].embeds[0]?.toJSON().title).toBe("Page 1/2");
+		expect(interaction.update.mock.calls[0]?.[0].embeds[0]?.toJSON().description).toContain("Page 1/2");
 	});
 
 	it("copes with a custom ID carrying no arguments at all", async () => {

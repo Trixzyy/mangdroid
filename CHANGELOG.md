@@ -17,6 +17,20 @@ user:` shows somebody else.
 - **Nobody is told they have no account.** Balance, the shop, the inventory and the bank show zeros and where to start, and
   the first thing that pays you opens your account. `/economy create` and `/economy status` are gone.
 
+### Replies
+
+- **Every answer looks like mangdroid.** They all take after `/balance`: the bot's own icon before the title, the one thing
+  you asked for under it, room to breathe, then a row for each fact led by its icon. Titles are the same size everywhere,
+  and a title without an icon of its own shows its command group's.
+- **Staff records read the same way each time.** Warnings, cases, kicks, bans and timeouts show who, by whom, the reason
+  quoted and what came of it, always in that order, with the ID in small print at the bottom. A member's own warning
+  message shows the warning ID beside how many they have.
+- **`/server-info`, `/role-info` and `/permissions` are easier to look things up in.** Server information keeps everything it
+  had, in groups. Permissions are sorted into running the server, moderating, voice and chatting, each with what is allowed
+  and what is not, and named as in Discord's own settings.
+- **`/lottery info` has buttons that buy one ticket or ten** at the price they show, and **`/pet view` has Feed and Walk
+  buttons**. A lottery with a very large number of tickets draws at once.
+
 ### Moderation
 
 - **Moderator applications.** A server writes its own questions, or picks them from a suggested bank, and says who

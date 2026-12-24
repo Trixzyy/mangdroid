@@ -69,7 +69,7 @@ export function supportScreen(reply: SupportReply, options: SupportScreenOptions
 
 	if (reply.answer === null) {
 		parts.push(
-			text("## No article for that"),
+			text(`## ${icon("search")} No article for that`),
 			text(
 				`I can only help with ${options.bot}: its dashboard, adding it to a server, setting it up and its commands.\n\nTry asking in other words — \`/ask\` suggests articles as you type${reply.related.length > 0 ? ", or open one of these" : ""}.`,
 			),

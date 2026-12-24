@@ -6,62 +6,58 @@ import { withGuildTheme } from "@core/theme";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
-import { embed } from "@lib/discord";
-import { formatMesos, formatNumber } from "@lib/format";
+import { embed, groupsOf, iconFact, linesOf } from "@lib/discord";
+import { discordTime, formatMesos, formatNumber } from "@lib/format";
 
 const DRAWS_PER_RUN = 10;
 
-type Ticket = LotteryRecord["entries"][number];
-
 /** Different people picked by ticket, so more tickets is a better chance but never a second prize. */
-function pickWinners(lottery: LotteryRecord, tickets: readonly Ticket[]): LotteryWinner[] {
-	const entrants = new Set(tickets.map((ticket) => ticket.userId)).size;
-	const count = Math.min(lottery.maxWinners, entrants);
+function pickWinners(lottery: LotteryRecord): LotteryWinner[] {
+	const people = new Map<string, { userTag: string; tickets: number }>();
+	for (const { userId, userTag, tickets } of lottery.entries)
+		if (tickets > 0) people.set(userId, { userTag, tickets: (people.get(userId)?.tickets ?? 0) + tickets });
+
+	const count = Math.min(lottery.maxWinners, people.size);
 	// Divided between the people who actually win, so a pot with fewer entrants than prizes is still paid out whole.
 	const share = Math.floor(lottery.prizePool / count);
 	const winners: LotteryWinner[] = [];
-	const chosen = new Set<string>();
 
 	while (winners.length < count) {
-		const ticket = tickets[randomInt(tickets.length)];
-		if (ticket === undefined || chosen.has(ticket.userId)) continue;
-
-		chosen.add(ticket.userId);
-		winners.push({ userId: ticket.userId, userTag: ticket.userTag, prizeAmount: share });
+		// Walked by weight rather than laid out one by one, so a million tickets cost no more than ten.
+		let left = randomInt([...people.values()].reduce((total, person) => total + person.tickets, 0));
+		for (const [userId, { userTag, tickets }] of people) {
+			left -= tickets;
+			if (left >= 0) continue;
+			winners.push({ userId, userTag, prizeAmount: share });
+			people.delete(userId);
+			break;
+		}
 	}
 
 	return winners;
 }
 
 function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], tickets: number): EmbedBuilder {
-	const nextDraw = { name: "Next draw", value: `<t:${String(Math.floor(lottery.nextDrawTime.getTime() / 1_000))}:R>` };
+	const next = iconFact("clock", "Next draw", discordTime(lottery.nextDrawTime, "R"));
+	const look = { category: "economy", icon: "ticket", title: "Lottery draw" } as const;
 
 	if (winners.length === 0) {
-		return embed({
-			category: "economy",
-			icon: "ticket",
-			title: "Lottery draw",
-			description: "Nobody entered this round, so the prize pool rolls over.",
-			fields: [{ ...nextDraw, inline: true }],
-		});
+		return embed({ ...look, description: groupsOf("Nobody entered this round, so the prize pool rolls over.", next) });
 	}
 
-	const shared = winners.length === 1 ? "went to one winner" : `was shared between ${String(winners.length)} winners`;
+	const [first] = winners;
+	const headline =
+		winners.length === 1 && first !== undefined
+			? `<@${first.userId}> won ${formatMesos(first.prizeAmount, { bold: true, icon: "animated" })}.`
+			: `${String(winners.length)} winners shared ${formatMesos(lottery.prizePool, { bold: true, icon: "animated" })}.`;
 	return embed({
-		category: "economy",
-		icon: "ticket",
-		title: "Lottery draw",
-		description: `The pot of ${formatMesos(lottery.prizePool, { bold: true, icon: "animated" })} ${shared}.`,
-		fields: [
-			{
-				name: "Winners",
-				value: winners
-					.map((winner) => `<@${winner.userId}> — ${formatMesos(winner.prizeAmount, { bold: true })}`)
-					.join("\n"),
-			},
-			{ name: "Tickets sold", value: formatNumber(tickets), inline: true },
-			{ ...nextDraw, inline: true },
-		],
+		...look,
+		description: groupsOf(
+			headline,
+			winners.length > 1 &&
+				linesOf(...winners.map((winner) => `<@${winner.userId}> · ${formatMesos(winner.prizeAmount, { bold: true })}`)),
+			linesOf(iconFact("ticket", "Tickets sold", formatNumber(tickets)), next),
+		),
 	});
 }
 
@@ -70,14 +66,14 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		const lottery = await claimDueDraw();
 		if (!lottery) return;
 
-		const tickets = lottery.entries.flatMap((entry) => Array.from({ length: entry.tickets }, () => entry));
-		const winners = tickets.length === 0 ? [] : pickWinners(lottery, tickets);
+		const sold = lottery.entries.reduce((total, entry) => total + entry.tickets, 0);
+		const winners = pickWinners(lottery);
 
 		// The pot and the drawn tickets go first, so a payout that fails part-way cannot leave them to be paid again.
 		await recordDraw(lottery, {
 			drawTime: new Date(),
 			totalPrizePool: lottery.prizePool,
-			totalTickets: tickets.length,
+			totalTickets: sold,
 			winners,
 		});
 		for (const winner of winners) {
@@ -92,7 +88,7 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
 		if (channel?.isTextBased() && channel.isSendable()) {
 			await withGuildTheme(lottery.guildId, async () => {
-				await channel.send({ embeds: [drawEmbed(lottery, winners, tickets.length)] });
+				await channel.send({ embeds: [drawEmbed(lottery, winners, sold)] });
 			});
 		}
 	}

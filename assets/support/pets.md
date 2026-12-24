@@ -19,7 +19,7 @@ Adopt a pet from the **Pets** section of `/shop`, or browse them with `/pet shop
 - **Lucky** (legendary): a daily {fact:pets.lucky} bigger.
 - **An allowance**: epic and legendary pets pay up to {fact:pets.allowanceMax} an hour into your bank, counted as passive income.
 
-`/pet view` shows exactly what yours is doing right now.
+`/pet view` shows exactly what yours is doing right now, with buttons to feed and walk it.
 
 ### Looking after it
 Happiness and fullness each fall {fact:pets.decay} points an hour. A pet gives its whole effect while both are at {fact:pets.careFull} or more, less and less below that, and nothing at {fact:pets.careNone}.

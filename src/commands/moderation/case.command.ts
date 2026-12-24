@@ -55,6 +55,7 @@ export default recordsSettings(
 						embeds: [
 							embed({
 								category: "moderation",
+								icon: "shield",
 								title: user === null ? "Latest cases" : `Cases for ${escapeMarkdown(user.username)}`,
 								description: lines.length === 0 ? "No cases yet." : lines.join("\n"),
 								...(page.total > page.items.length

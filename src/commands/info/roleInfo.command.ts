@@ -1,7 +1,9 @@
 import { defineCommand, roleOption } from "@core/command";
+import { inlineIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
-import { embed, reply } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatNumber, humanisePermission, truncate } from "@lib/format";
+import { card, iconFact, reply, withoutPings } from "@lib/discord";
+import { discordTime, escapeMarkdown, formatNumber, yesNo } from "@lib/format";
+import { permissionCount, permissionSections } from "@lib/info";
 
 export default defineCommand({
 	name: "role-info",
@@ -16,30 +18,34 @@ export default defineCommand({
 		if (!role) throw new UserFacingError("I could not find that role in this server.");
 		if (role.name === "@everyone") throw new UserFacingError("The `@everyone` role has no useful information.");
 
-		const permissions = role.permissions.toArray();
-
-		await reply(interaction, {
-			embeds: [
-				embed({
-					colour: role.colors.primaryColor === 0 ? undefined : role.hexColor,
+		await reply(
+			interaction,
+			withoutPings(
+				card({
 					category: "info",
-					title: `Role: ${escapeMarkdown(role.name)}`,
-					fields: [
-						{ name: "Colour", value: role.hexColor, inline: true },
-						{ name: "Position", value: String(role.position), inline: true },
-						{ name: "Members", value: formatNumber(role.members.size), inline: true },
-						{ name: "Mentionable", value: role.mentionable ? "Yes" : "No", inline: true },
-						{ name: "Hoisted", value: role.hoist ? "Yes" : "No", inline: true },
-						{ name: "Managed", value: role.managed ? "Yes" : "No", inline: true },
-						{ name: "Created", value: discordTime(role.createdAt, "R") },
-						{
-							name: `Permissions (${permissions.length})`,
-							value: truncate(permissions.map(humanisePermission).join(", ") || "None", 1_000),
-						},
+					...(role.colors.primaryColor === 0 ? {} : { accent: role.hexColor }),
+					icon: "tag",
+					title: escapeMarkdown(role.name),
+					headline: [
+						`**${formatNumber(role.members.size)}** ${role.members.size === 1 ? "member has" : "members have"} ${role.toString()}`,
 					],
-					footer: `Role ID: ${role.id}`,
+					sections: [
+						{
+							lines: [
+								iconFact("image", "Colour", role.colors.primaryColor === 0 ? "None" : role.hexColor),
+								iconFact("hash", "Position", role.position),
+								iconFact("community", "Shown separately", yesNo(role.hoist)),
+								iconFact("megaphone", "Anybody can mention it", yesNo(role.mentionable)),
+								iconFact("settings", "Run by an app", yesNo(role.managed)),
+								iconFact("clock", "Created", discordTime(role.createdAt, "R")),
+							],
+						},
+						{ lines: [`${inlineIcon("shield")} **Allows** ${permissionCount(role.permissions)}`] },
+						...permissionSections(role.permissions, { missing: false }),
+					],
+					hint: `Role ID ${role.id}`,
 				}),
-			],
-		});
+			),
+		);
 	},
 });

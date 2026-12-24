@@ -1,12 +1,27 @@
 import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificationLevel } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { icon } from "@core/emoji";
-import { embed, reply } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatNumber, titleCase, truncate } from "@lib/format";
+import { card, fact, iconFact, reply, withoutPings } from "@lib/discord";
+import { capitalise, discordTime, escapeMarkdown, formatNumber, titleCase } from "@lib/format";
 
 const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildForum];
 const VOICE_TYPES = [ChannelType.GuildVoice, ChannelType.GuildStageVoice];
 const THREAD_TYPES = [ChannelType.PublicThread, ChannelType.PrivateThread, ChannelType.AnnouncementThread];
+
+/** The highest roles shown; the rest are counted, since a list cut mid-mention reads as a raw ID. */
+const ROLES_SHOWN = 20;
+
+const FILTER_TEXT: Record<GuildExplicitContentFilter, string> = {
+	[GuildExplicitContentFilter.Disabled]: "nobody",
+	[GuildExplicitContentFilter.MembersWithoutRoles]: "members without a role",
+	[GuildExplicitContentFilter.AllMembers]: "everybody",
+};
+
+const NSFW_TEXT: Record<GuildNSFWLevel, string> = {
+	[GuildNSFWLevel.Default]: "Not reviewed",
+	[GuildNSFWLevel.Explicit]: "Explicit",
+	[GuildNSFWLevel.Safe]: "Safe",
+	[GuildNSFWLevel.AgeRestricted]: "18 and over",
+};
 
 export default defineCommand({
 	name: "server-info",
@@ -30,81 +45,92 @@ export default defineCommand({
 
 		const roles = guild.roles.cache.filter((role) => role.name !== "@everyone").sort((a, b) => b.position - a.position);
 
-		const builder = embed({
-			category: "info",
-			title: escapeMarkdown(guild.name),
-			description: guild.description ?? "No description set.",
-			fields: [
-				{
-					name: "General",
-					value: [
-						`${icon("clock")} **Created** ${discordTime(guild.createdAt, "R")}`,
-						`${icon("hash")} **ID** ${guild.id}`,
-						`${icon("crown")} **Owner** <@${guild.ownerId}>`,
-						`${icon("globe")} **Language** ${localeName(guild.preferredLocale)}`,
-						`${icon("globe")} **Vanity URL** ${guild.vanityURLCode ?? "None"}`,
-					].join("\n"),
-				},
-				{
-					name: "Security",
-					value: [
-						`${icon("shield")} **Explicit filter** ${titleCase(GuildExplicitContentFilter[guild.explicitContentFilter])}`,
-						`${icon("shield")} **NSFW level** ${titleCase(GuildNSFWLevel[guild.nsfwLevel])}`,
-						`${icon("lock")} **Verification** ${titleCase(GuildVerificationLevel[guild.verificationLevel])}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: `Members (${formatNumber(guild.memberCount)})`,
-					value: [
-						`${icon("community")} **People** ${formatNumber(humans)}`,
-						`${icon("chart")} **Bots** ${formatNumber(bots)}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: "Boosts",
-					value: [
-						`${icon("levelup")} **Tier** ${guild.premiumTier}`,
-						`${icon("star")} **Boosts** ${guild.premiumSubscriptionCount ?? 0}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: `Channels (${guild.channels.cache.size})`,
-					value: [
-						`${icon("chat")} **Text** ${count(TEXT_TYPES)}`,
-						`${icon("volume_up")} **Voice** ${count(VOICE_TYPES)}`,
-						`${icon("chat")} **Threads** ${count(THREAD_TYPES)}`,
-						`${icon("book")} **Categories** ${count([ChannelType.GuildCategory])}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: `Emojis & stickers (${guild.emojis.cache.size + guild.stickers.cache.size})`,
-					value: [
-						`${icon("image")} **Animated** ${guild.emojis.cache.filter((emoji) => emoji.animated).size}`,
-						`${icon("image")} **Static** ${guild.emojis.cache.filter((emoji) => !emoji.animated).size}`,
-						`${icon("tag")} **Stickers** ${guild.stickers.cache.size}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: "Features",
-					value: truncate(guild.features.map((feature) => `- ${titleCase(feature)}`).join("\n") || "None", 1_000),
-					inline: true,
-				},
-				{
-					name: `Roles (${roles.size})`,
-					value: truncate(roles.map((role) => role.toString()).join(" ") || "None", 1_000),
-				},
-			],
-			footer: `${guild.name} • ${guild.id}`,
-			...(guild.iconURL() !== null ? { thumbnail: guild.iconURL({ size: 1024 })! } : {}),
-			...(guild.bannerURL() !== null ? { image: guild.bannerURL({ size: 1024 })! } : {}),
-		});
+		const icon = guild.iconURL({ size: 1024 });
+		const banner = guild.bannerURL({ size: 1024 });
+		const name = escapeMarkdown(guild.name);
+		const boosts = guild.premiumSubscriptionCount ?? 0;
+		const emojis = guild.emojis.cache.size;
+		const [text, voice, categories, threads] = [
+			count(TEXT_TYPES),
+			count(VOICE_TYPES),
+			count([ChannelType.GuildCategory]),
+			count(THREAD_TYPES),
+		];
+		const animated = guild.emojis.cache.filter((emoji) => emoji.animated).size;
 
-		await reply(interaction, { embeds: [builder] });
+		await reply(
+			interaction,
+			withoutPings(
+				card({
+					category: "info",
+					icon: "home",
+					title: name,
+					headline: [guild.description],
+					thumbnail: icon === null ? undefined : { url: icon, description: `${guild.name}'s icon` },
+					sections: [
+						{
+							lines: [
+								iconFact("crown", "Owner", `<@${guild.ownerId}>`),
+								iconFact(
+									"clock",
+									"Created",
+									`${discordTime(guild.createdAt, "D")} · ${discordTime(guild.createdAt, "R")}`,
+								),
+								iconFact("globe", "Language", localeName(guild.preferredLocale)),
+								iconFact(
+									"mail",
+									"Own link",
+									guild.vanityURLCode === null ? "None" : `discord.gg/${guild.vanityURLCode}`,
+								),
+							],
+						},
+						{
+							lines: [
+								iconFact(
+									"community",
+									"Members",
+									`${formatNumber(guild.memberCount)} · ${formatNumber(humans)} people, ${formatNumber(bots)} bots`,
+								),
+								iconFact("star", "Boosts", `${formatNumber(boosts)} · level ${String(guild.premiumTier)}`),
+								iconFact(
+									"chat",
+									"Channels",
+									`${formatNumber(text)} text, ${formatNumber(voice)} voice, in ${formatNumber(categories)} ${categories === 1 ? "category" : "categories"}`,
+								),
+								iconFact("reply", "Open threads", formatNumber(threads)),
+								iconFact(
+									"image",
+									"Emojis",
+									`${formatNumber(emojis - animated)} still, ${formatNumber(animated)} animated`,
+								),
+								iconFact("tag", "Stickers", formatNumber(guild.stickers.cache.size)),
+							],
+						},
+						{
+							icon: "shield",
+							title: "Safety",
+							lines: [
+								fact("Verification", titleCase(GuildVerificationLevel[guild.verificationLevel])),
+								fact("Scans pictures from", FILTER_TEXT[guild.explicitContentFilter]),
+								fact("Age rating", NSFW_TEXT[guild.nsfwLevel]),
+							],
+						},
+						{
+							icon: "check",
+							title: "Switched on",
+							lines: [guild.features.map(featureName).join(" · ")],
+						},
+						{
+							icon: "tag",
+							title: `Roles (${formatNumber(roles.size)})`,
+							lines: [rolesLine(roles.map((role) => role.toString()))],
+						},
+					],
+					image: banner === null ? undefined : { url: banner, description: `${guild.name}'s banner` },
+					hint: `Server ID ${guild.id}`,
+				}),
+			),
+		);
 	},
 });
 
@@ -114,4 +140,25 @@ function localeName(locale: string): string {
 	} catch {
 		return locale;
 	}
+}
+
+/** Discord's own names for the few whose code name says something else. */
+const FEATURE_NAMES: Partial<Record<string, string>> = {
+	NEWS: "Announcement channels",
+	AUTO_MODERATION: "AutoMod",
+	COMMUNITY: "Community",
+	WELCOME_SCREEN_ENABLED: "Welcome screen",
+	INVITE_SPLASH: "Invite background",
+	VANITY_URL: "Own link",
+	MEMBER_VERIFICATION_GATE_ENABLED: "Rules screening",
+	PREVIEW_ENABLED: "Preview before joining",
+};
+
+function featureName(feature: string): string {
+	return FEATURE_NAMES[feature] ?? capitalise(feature.replaceAll("_", " ").toLowerCase());
+}
+
+function rolesLine(roles: readonly string[]): string {
+	const hidden = roles.length - ROLES_SHOWN;
+	return roles.slice(0, ROLES_SHOWN).join(" ") + (hidden > 0 ? ` and ${formatNumber(hidden)} more` : "");
 }

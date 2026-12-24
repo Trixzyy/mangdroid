@@ -83,7 +83,7 @@ describe("/ticket transcripts", () => {
 		await done;
 
 		expect(saveTranscriptSettings).not.toHaveBeenCalled();
-		expect(JSON.stringify(jest.mocked(interaction.reply).mock.calls)).toMatch(/Kept for:\*\* 90 days/);
+		expect(JSON.stringify(jest.mocked(interaction.reply).mock.calls)).toMatch(/"Kept for","value":"90 days"/);
 	});
 
 	it("saves only what was chosen", async () => {
