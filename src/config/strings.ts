@@ -36,9 +36,9 @@ export const strings = {
 		alreadyUnlocked: "This ticket is already unlocked.",
 		claimed: "Ticket was successfully claimed by",
 		alreadyClaimed: "Ticket is already claimed by",
-		transcriptMember: "Member:",
-		transcriptClaimed: "Claimed:",
-		transcriptModerator: "Moderator:",
+		transcriptMember: "Opened by",
+		transcriptClaimed: "Claimed by",
+		transcriptModerator: "Closed by",
 	},
 
 	moderation: {

@@ -25,6 +25,7 @@ import {
 	findOpenTicket,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
+import { fact, factsInline, linesOf } from "@lib/discord/card.util";
 import { createChannelIn, requirePostable } from "@lib/discord/channels.util";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -282,21 +283,18 @@ async function fileTranscript(
 			embed({
 				category: "tickets",
 				title: `Ticket ${ticket.ticketId} closed`,
-				description:
-					link === null
-						? files.length === 0
-							? "The transcript could not be made, because the ticket’s messages could not be read."
-							: undefined
-						: `${readersOf(settings)} can open the transcript, after signing in. It is kept for ${String(settings.keepDays)} days.`,
-				fields: [
-					{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
-					{
-						name: strings.ticket.transcriptClaimed,
-						value: ticket.claimedById !== null ? `<@${ticket.claimedById}>` : "Nobody",
-						inline: true,
-					},
-					{ name: strings.ticket.transcriptModerator, value: closedBy.toString(), inline: true },
-				],
+				description: linesOf(
+					factsInline(
+						fact(strings.ticket.transcriptMember, `<@${ticket.ownerId}>`),
+						fact(strings.ticket.transcriptClaimed, ticket.claimedById === null ? null : `<@${ticket.claimedById}>`),
+						fact(strings.ticket.transcriptModerator, closedBy.toString()),
+					),
+					link !== null &&
+						`-# ${readersOf(settings)} can open the transcript, after signing in. It is kept for ${String(settings.keepDays)} days.`,
+					link === null &&
+						files.length === 0 &&
+						"The transcript could not be made, because the ticket’s messages could not be read.",
+				),
 			}),
 		],
 		components: link === null ? [] : [row(linkButton("View transcript", link))],

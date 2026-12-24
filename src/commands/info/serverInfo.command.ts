@@ -1,12 +1,20 @@
 import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificationLevel } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { icon } from "@core/emoji";
-import { embed, reply } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatNumber, titleCase, truncate } from "@lib/format";
+import { card, fact, factsInline, reply, withoutPings } from "@lib/discord";
+import { discordTime, escapeMarkdown, formatNumber, titleCase } from "@lib/format";
 
 const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildForum];
 const VOICE_TYPES = [ChannelType.GuildVoice, ChannelType.GuildStageVoice];
 const THREAD_TYPES = [ChannelType.PublicThread, ChannelType.PrivateThread, ChannelType.AnnouncementThread];
+
+/** The highest roles shown; the rest are counted, since a list cut mid-mention reads as a raw ID. */
+const ROLES_SHOWN = 20;
+
+const FILTER_TEXT: Record<GuildExplicitContentFilter, string> = {
+	[GuildExplicitContentFilter.Disabled]: "nobody",
+	[GuildExplicitContentFilter.MembersWithoutRoles]: "members without a role",
+	[GuildExplicitContentFilter.AllMembers]: "everybody",
+};
 
 export default defineCommand({
 	name: "server-info",
@@ -30,81 +38,72 @@ export default defineCommand({
 
 		const roles = guild.roles.cache.filter((role) => role.name !== "@everyone").sort((a, b) => b.position - a.position);
 
-		const builder = embed({
-			category: "info",
-			title: escapeMarkdown(guild.name),
-			description: guild.description ?? "No description set.",
-			fields: [
-				{
-					name: "General",
-					value: [
-						`${icon("clock")} **Created** ${discordTime(guild.createdAt, "R")}`,
-						`${icon("hash")} **ID** ${guild.id}`,
-						`${icon("crown")} **Owner** <@${guild.ownerId}>`,
-						`${icon("globe")} **Language** ${localeName(guild.preferredLocale)}`,
-						`${icon("globe")} **Vanity URL** ${guild.vanityURLCode ?? "None"}`,
-					].join("\n"),
-				},
-				{
-					name: "Security",
-					value: [
-						`${icon("shield")} **Explicit filter** ${titleCase(GuildExplicitContentFilter[guild.explicitContentFilter])}`,
-						`${icon("shield")} **NSFW level** ${titleCase(GuildNSFWLevel[guild.nsfwLevel])}`,
-						`${icon("lock")} **Verification** ${titleCase(GuildVerificationLevel[guild.verificationLevel])}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: `Members (${formatNumber(guild.memberCount)})`,
-					value: [
-						`${icon("community")} **People** ${formatNumber(humans)}`,
-						`${icon("chart")} **Bots** ${formatNumber(bots)}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: "Boosts",
-					value: [
-						`${icon("levelup")} **Tier** ${guild.premiumTier}`,
-						`${icon("star")} **Boosts** ${guild.premiumSubscriptionCount ?? 0}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: `Channels (${guild.channels.cache.size})`,
-					value: [
-						`${icon("chat")} **Text** ${count(TEXT_TYPES)}`,
-						`${icon("volume_up")} **Voice** ${count(VOICE_TYPES)}`,
-						`${icon("chat")} **Threads** ${count(THREAD_TYPES)}`,
-						`${icon("book")} **Categories** ${count([ChannelType.GuildCategory])}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: `Emojis & stickers (${guild.emojis.cache.size + guild.stickers.cache.size})`,
-					value: [
-						`${icon("image")} **Animated** ${guild.emojis.cache.filter((emoji) => emoji.animated).size}`,
-						`${icon("image")} **Static** ${guild.emojis.cache.filter((emoji) => !emoji.animated).size}`,
-						`${icon("tag")} **Stickers** ${guild.stickers.cache.size}`,
-					].join("\n"),
-					inline: true,
-				},
-				{
-					name: "Features",
-					value: truncate(guild.features.map((feature) => `- ${titleCase(feature)}`).join("\n") || "None", 1_000),
-					inline: true,
-				},
-				{
-					name: `Roles (${roles.size})`,
-					value: truncate(roles.map((role) => role.toString()).join(" ") || "None", 1_000),
-				},
-			],
-			footer: `${guild.name} • ${guild.id}`,
-			...(guild.iconURL() !== null ? { thumbnail: guild.iconURL({ size: 1024 })! } : {}),
-			...(guild.bannerURL() !== null ? { image: guild.bannerURL({ size: 1024 })! } : {}),
-		});
+		const icon = guild.iconURL({ size: 1024 });
+		const banner = guild.bannerURL({ size: 1024 });
+		const name = escapeMarkdown(guild.name);
+		const boosts = guild.premiumSubscriptionCount ?? 0;
+		const animated = guild.emojis.cache.filter((emoji) => emoji.animated).size;
 
-		await reply(interaction, { embeds: [builder] });
+		await reply(
+			interaction,
+			withoutPings(
+				card({
+					category: "info",
+					title: name,
+					headline: [
+						`**${formatNumber(guild.memberCount)} members**, ${formatNumber(humans)} people and ${formatNumber(bots)} bots`,
+						guild.description,
+					],
+					thumbnail: icon === null ? undefined : { url: icon, description: `${guild.name}'s icon` },
+					sections: [
+						{
+							lines: [
+								fact("Owner", `<@${guild.ownerId}>`),
+								fact("Created", discordTime(guild.createdAt, "R")),
+								fact("Boosts", boosts > 0 && `${formatNumber(boosts)} · level ${String(guild.premiumTier)}`),
+								fact("Own link", guild.vanityURLCode !== null && `discord.gg/${guild.vanityURLCode}`),
+								fact("Language", localeName(guild.preferredLocale)),
+							],
+						},
+						{
+							icon: "chat",
+							title: "What is in it",
+							lines: [
+								factsInline(
+									countOf(count(TEXT_TYPES), "text channel"),
+									countOf(count(VOICE_TYPES), "voice channel"),
+									countOf(count([ChannelType.GuildCategory]), "category", "categories"),
+									countOf(count(THREAD_TYPES), "open thread"),
+								),
+								factsInline(
+									countOf(guild.emojis.cache.size, "emoji") + (animated > 0 ? `, ${String(animated)} animated` : ""),
+									countOf(guild.stickers.cache.size, "sticker"),
+								),
+							],
+						},
+						{
+							icon: "shield",
+							title: "Safety",
+							lines: [
+								fact("Verification", titleCase(GuildVerificationLevel[guild.verificationLevel])),
+								fact("Filters pictures from", FILTER_TEXT[guild.explicitContentFilter]),
+								fact(
+									"Age level",
+									guild.nsfwLevel !== GuildNSFWLevel.Default && titleCase(GuildNSFWLevel[guild.nsfwLevel]),
+								),
+							],
+						},
+						{
+							icon: "tag",
+							title: `Roles (${formatNumber(roles.size)})`,
+							lines: [rolesLine(roles.map((role) => role.toString()))],
+						},
+					],
+					image: banner === null ? undefined : { url: banner, description: `${guild.name}'s banner` },
+					hint: `Server ID ${guild.id}`,
+				}),
+			),
+		);
 	},
 });
 
@@ -114,4 +113,14 @@ function localeName(locale: string): string {
 	} catch {
 		return locale;
 	}
+}
+
+/** "3 text channels", or nothing for none. */
+function countOf(count: number, one: string, many = `${one}s`): string {
+	return count === 0 ? "" : `${formatNumber(count)} ${count === 1 ? one : many}`;
+}
+
+function rolesLine(roles: readonly string[]): string {
+	const hidden = roles.length - ROLES_SHOWN;
+	return roles.slice(0, ROLES_SHOWN).join(" ") + (hidden > 0 ? ` and ${formatNumber(hidden)} more` : "");
 }

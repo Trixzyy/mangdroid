@@ -11,7 +11,7 @@ The lottery is a pot that members buy tickets into, drawn on a schedule.
 
 ### For members
 - `/lottery enter` buys tickets. Each ticket adds its fee to the pot.
-- `/lottery info` shows the pot and when the next draw is.
+- `/lottery info` shows the pot and when the next draw is, with a button that buys one ticket.
 
 ### For managers
 - `/lottery setup` sets the ticket price, the channel for results, the draw schedule (hourly, daily or weekly), the number of winners and a starting pot added to every round.

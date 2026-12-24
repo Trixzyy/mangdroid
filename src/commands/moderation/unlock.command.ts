@@ -2,6 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { channelOption, defineCommand, inGuild, inTextChannel } from "@core/command";
 import { readerLanguage } from "@core/language";
 import { embed, reply, requireBotCan } from "@lib/discord";
+import { blockquote } from "@lib/format";
 import { DEFAULT_REASON, setLocked } from "@lib/moderation";
 
 export default defineCommand({
@@ -35,8 +36,7 @@ export default defineCommand({
 					category: "moderation",
 					icon: "unlock",
 					title: "Channel unlocked",
-					description: `${channel} has been unlocked.`,
-					fields: [{ name: "Reason", value: reason }],
+					description: `${channel} has been unlocked.\n${blockquote(reason)}`,
 				}),
 			],
 		});

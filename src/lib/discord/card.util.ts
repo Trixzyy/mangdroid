@@ -53,6 +53,11 @@ export function linesOf(...lines: Line[]): string {
 	return lines.filter(says).join("\n");
 }
 
+/** Groups of lines with a gap between them, for an embed; an empty group leaves no gap. */
+export function groupsOf(...groups: Line[]): string {
+	return groups.filter(says).join("\n\n");
+}
+
 /** `**Label** value`, or nothing at all when there is no value, so a card never has a row reading "None". */
 export function fact(label: string, value: Line | number): string | undefined {
 	const shown = typeof value === "number" ? String(value) : value;

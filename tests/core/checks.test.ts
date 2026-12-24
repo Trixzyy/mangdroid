@@ -263,7 +263,7 @@ describe("runChecks", () => {
 
 		expect(await runChecks(asStaff("300000000000000003"), ban, createMockClient())).toBeNull();
 		expect(await runChecks(asStaff("300000000000000001"), ban, createMockClient())).toContain("ban members");
-		expect(await runChecks(asStaff("300000000000000003"), announce, createMockClient())).toContain("manage guild");
+		expect(await runChecks(asStaff("300000000000000003"), announce, createMockClient())).toContain("manage server");
 
 		const switchedOff = createMockClient({ featuresOff: new Set(["anti-nuke"]) } as never);
 		expect(await runChecks(asStaff("300000000000000003"), ban, switchedOff)).toContain("ban members");
@@ -569,7 +569,7 @@ describe("a subcommand that needs its own permissions", () => {
 	it("refuses somebody who cannot manage the server", async () => {
 		const interaction = createMockInteraction({ subcommand: "system", overrides: memberWith(0n) });
 
-		expect(await runChecks(interaction, music, createMockClient())).toContain("manage guild");
+		expect(await runChecks(interaction, music, createMockClient())).toContain("manage server");
 	});
 
 	it("leaves the command's other subcommands open", async () => {
@@ -584,7 +584,7 @@ describe("the lottery", () => {
 	it.each(["setup", "freeze", "delete"])("refuses %s to somebody who cannot manage the server", async (name) => {
 		const interaction = createMockInteraction({ subcommand: name, overrides: memberWith(0n) });
 
-		expect(await runChecks(interaction, lottery, createMockClient())).toContain("manage guild");
+		expect(await runChecks(interaction, lottery, createMockClient())).toContain("manage server");
 	});
 
 	it.each(["info", "enter"])("leaves %s open to every member", async (name) => {
@@ -684,10 +684,10 @@ describe("checkContextMenu", () => {
 		const moderator = PermissionFlagsBits.ModerateMembers;
 
 		await expect(checkContextMenu(client, pressing(0n, moderator), warn)).resolves.toMatch(
-			/You need.*moderate members/,
+			/You need.*time out members/,
 		);
 		await expect(checkContextMenu(client, pressing(moderator, 0n), timeout)).resolves.toMatch(
-			/I need.*moderate members/,
+			/I need.*time out members/,
 		);
 		await expect(checkContextMenu(client, pressing(moderator, moderator), timeout)).resolves.toBeNull();
 	});

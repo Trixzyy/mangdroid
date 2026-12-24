@@ -70,8 +70,8 @@ export default defineCommand({
 							moderator: interaction.user,
 							reason,
 							extra: [
-								{ name: "Duration", value: formatDurationLong(durationMs), inline: true },
-								{ name: "Expires", value: discordTime(expiresAt, "R"), inline: true },
+								{ name: "For", value: formatDurationLong(durationMs) },
+								{ name: "Expires", value: discordTime(expiresAt, "R") },
 							],
 						}),
 					],

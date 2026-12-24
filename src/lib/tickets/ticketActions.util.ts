@@ -10,6 +10,7 @@ import {
 	saveTicketSetup,
 	saveTranscriptSettings,
 } from "@database/repositories/ticketRepository";
+import { fact, factsInline, linesOf } from "@lib/discord/card.util";
 import { requireSendable } from "@lib/discord/channelPick.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -218,12 +219,16 @@ export async function applyTranscriptSettings(
 	return next;
 }
 
+function yesNo(on: boolean): string {
+	return on ? "yes" : "no";
+}
+
 /** The settings as sentences, saying plainly when the dashboard being off makes every transcript a file. */
 export function transcriptSettingsText(settings: TranscriptSettings, canHost: boolean): string {
 	const how: Record<TranscriptSettings["mode"], string> = {
-		hosted: "A link to a page behind Discord sign-in.",
-		file: "An HTML file in the transcripts channel.",
-		both: "A link and the HTML file. Anyone who can read the transcripts channel can open the file.",
+		hosted: "a link to a page behind Discord sign-in.",
+		file: "an HTML file in the transcripts channel.",
+		both: "a link and the HTML file. Anyone who can read the transcripts channel can open the file.",
 	};
 	const readers = [
 		"staff",
@@ -233,14 +238,14 @@ export function transcriptSettingsText(settings: TranscriptSettings, canHost: bo
 		.filter((who) => who !== null)
 		.join(", ");
 
-	return [
-		`**Kept as:** ${how[settings.mode]}`,
-		canHost ? null : "The dashboard is off, so every transcript is a file for now.",
-		`**Kept for:** ${String(settings.keepDays)} days`,
-		`**Images copied:** ${settings.copyImages ? "yes" : "no"}`,
-		`**Who can read a hosted one:** ${readers}`,
-		`**Link sent to the opener:** ${settings.dmOpener ? "yes" : "no"}`,
-	]
-		.filter((line) => line !== null)
-		.join("\n");
+	return linesOf(
+		fact("Kept as", how[settings.mode]),
+		!canHost && "-# The dashboard is off, so every transcript is a file for now.",
+		factsInline(
+			fact("Kept for", `${String(settings.keepDays)} days`),
+			fact("Copies images", yesNo(settings.copyImages)),
+		),
+		fact("Who can read a linked one", readers),
+		fact("Sends the opener the link", yesNo(settings.dmOpener)),
+	);
 }

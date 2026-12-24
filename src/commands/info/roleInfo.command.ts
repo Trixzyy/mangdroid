@@ -1,7 +1,8 @@
 import { defineCommand, roleOption } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { embed, reply } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatNumber, humanisePermission, truncate } from "@lib/format";
+import { card, fact, factsInline, reply, withoutPings } from "@lib/discord";
+import { discordTime, escapeMarkdown, formatNumber } from "@lib/format";
+import { allowedText } from "@lib/info";
 
 export default defineCommand({
 	name: "role-info",
@@ -16,30 +17,37 @@ export default defineCommand({
 		if (!role) throw new UserFacingError("I could not find that role in this server.");
 		if (role.name === "@everyone") throw new UserFacingError("The `@everyone` role has no useful information.");
 
-		const permissions = role.permissions.toArray();
-
-		await reply(interaction, {
-			embeds: [
-				embed({
-					colour: role.colors.primaryColor === 0 ? undefined : role.hexColor,
+		await reply(
+			interaction,
+			withoutPings(
+				card({
 					category: "info",
-					title: `Role: ${escapeMarkdown(role.name)}`,
-					fields: [
-						{ name: "Colour", value: role.hexColor, inline: true },
-						{ name: "Position", value: String(role.position), inline: true },
-						{ name: "Members", value: formatNumber(role.members.size), inline: true },
-						{ name: "Mentionable", value: role.mentionable ? "Yes" : "No", inline: true },
-						{ name: "Hoisted", value: role.hoist ? "Yes" : "No", inline: true },
-						{ name: "Managed", value: role.managed ? "Yes" : "No", inline: true },
-						{ name: "Created", value: discordTime(role.createdAt, "R") },
-						{
-							name: `Permissions (${permissions.length})`,
-							value: truncate(permissions.map(humanisePermission).join(", ") || "None", 1_000),
-						},
+					...(role.colors.primaryColor === 0 ? {} : { accent: role.hexColor }),
+					icon: "tag",
+					title: escapeMarkdown(role.name),
+					headline: [
+						`**${formatNumber(role.members.size)}** ${role.members.size === 1 ? "member has" : "members have"} ${role.toString()}`,
+						role.managed && "It belongs to an app or to boosting, so it cannot be given by hand.",
 					],
-					footer: `Role ID: ${role.id}`,
+					sections: [
+						{
+							lines: [
+								factsInline(
+									fact("Colour", role.colors.primaryColor !== 0 && role.hexColor),
+									fact("Position", role.position),
+								),
+								factsInline(
+									role.hoist ? "Shown on its own in the member list" : "",
+									role.mentionable ? "Anybody can mention it" : "",
+								),
+								fact("Created", discordTime(role.createdAt, "R")),
+							],
+						},
+						{ icon: "shield", title: "What it allows", lines: [allowedText(role.permissions)] },
+					],
+					hint: `Role ID ${role.id}`,
 				}),
-			],
-		});
+			),
+		);
 	},
 });

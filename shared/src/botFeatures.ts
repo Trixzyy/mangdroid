@@ -97,6 +97,7 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 			"heist",
 			"inv",
 			"money",
+			"pet",
 			"quests",
 			"shop",
 			"tuning",
@@ -123,6 +124,7 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 	lottery: {
 		label: "Lottery",
 		commands: ["lottery"],
+		buttons: ["lottery"],
 		jobs: ["lottery"],
 		routes: [guild("lottery")],
 		screens: [guild("lottery")],

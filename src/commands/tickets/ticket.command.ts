@@ -12,7 +12,7 @@ import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { disableTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
-import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
+import { embed, fact, factsInline, linesOf, reply, requirePostable, successEmbed } from "@lib/discord";
 import {
 	applyTranscriptSettings,
 	canHostTranscripts,
@@ -156,20 +156,20 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "ticket",
 							title: "Ticket settings",
-							fields: [
-								{ name: "Panel", value: `<#${setup.channelId}>`, inline: true },
-								{ name: "Category", value: `<#${setup.categoryId}>`, inline: true },
-								{ name: "Transcripts", value: `<#${setup.transcriptChannelId}>`, inline: true },
-								{ name: "Staff role", value: `<@&${setup.handlerRoleId}>`, inline: true },
-								{
-									name: "Transcripts",
-									value: transcriptSettingsText(
-										transcriptSettingsOf(setup, canHostTranscripts(guild)),
-										canHostTranscripts(guild),
-									),
-								},
-							],
+							description: linesOf(
+								`Members open a ticket in <#${setup.channelId}>, and <@&${setup.handlerRoleId}> answers.`,
+								factsInline(
+									fact("Tickets go in", `<#${setup.categoryId}>`),
+									fact("Transcripts in", `<#${setup.transcriptChannelId}>`),
+								),
+								"### Transcripts",
+								transcriptSettingsText(
+									transcriptSettingsOf(setup, canHostTranscripts(guild)),
+									canHostTranscripts(guild),
+								),
+							),
 						}),
 					],
 				});
@@ -243,6 +243,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "tickets",
+							icon: "ticket",
 							title: changing ? "Transcript settings saved" : "Transcript settings",
 							description: transcriptSettingsText(settings, canHostTranscripts(guild)),
 						}),

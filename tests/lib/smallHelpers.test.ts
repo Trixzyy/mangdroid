@@ -16,10 +16,9 @@ describe("botStatsEmbed", () => {
 
 	/** A websocket that has not settled reports -1, which must not reach the embed. */
 	it("never shows a negative latency", () => {
-		const field = botStatsEmbed(clientWith({ ws: { ping: -1 } }))
-			.toJSON()
-			.fields?.find((entry) => entry.name === "Latency");
+		const shown = (ping: number): string => botStatsEmbed(clientWith({ ws: { ping } })).toJSON().description ?? "";
 
-		expect(field?.value).toBe("0ms");
+		expect(shown(42)).toContain("**Latency** 42ms");
+		expect(shown(-1)).not.toContain("Latency");
 	});
 });

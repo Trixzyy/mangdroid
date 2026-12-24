@@ -3,6 +3,7 @@ import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { type HeistRecord } from "@database/models/heist.schema";
 import { setCooldown } from "@database/repositories/economyRepository";
+import { type ContainerMessage } from "@lib/discord";
 import { beginHeist, callOffHeist, playHeist, recoverHeists } from "@lib/economy/heistActions.util";
 import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { createMockClient } from "@tests/helpers/mocks";
@@ -123,16 +124,14 @@ function channelClient() {
 			return Promise.resolve({});
 		}),
 		messages: {
-			edit: jest.fn(
-				async (_id: string, message: { embeds: { data: { fields?: { name: string; value: string }[] } }[] }) => {
-					inFlight += 1;
-					peak = Math.max(peak, inFlight);
-					await new Promise((resolve) => setTimeout(resolve, 5));
-					const crew = message.embeds[0]?.data.fields?.find((field) => field.name === "In the crew")?.value ?? "";
-					edits.push({ crew });
-					inFlight -= 1;
-				},
-			),
+			edit: jest.fn(async (_id: string, message: ContainerMessage) => {
+				inFlight += 1;
+				peak = Math.max(peak, inFlight);
+				await new Promise((resolve) => setTimeout(resolve, 5));
+				const crew = /\*\*Crew [^*]+\*\* ([^\n"\\]*)/.exec(JSON.stringify(message))?.[1] ?? "";
+				edits.push({ crew });
+				inFlight -= 1;
+			}),
 		},
 	};
 	const client = createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as never);
@@ -266,7 +265,7 @@ describe("a heist ending", () => {
 		await playHeist(client, GUILD, () => 0.48);
 
 		expect(wallets.get(LEADER)).toBeGreaterThan(STAKE);
-		expect(JSON.stringify(sent)).toContain("pets added 6%");
+		expect(JSON.stringify(sent)).toContain("6% of it from the crew's pets");
 	});
 
 	it("plays once when the timer and Start now arrive together", async () => {

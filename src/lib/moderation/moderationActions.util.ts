@@ -10,8 +10,9 @@ import type { IconName } from "@config/icons";
 import { strings } from "@config/strings";
 import { asMember, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { fact, linesOf } from "@lib/discord/card.util";
 import { embed } from "@lib/discord/embeds.util";
-import { escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
+import { blockquote, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import { type DmOutcome, type MemberBlock } from "@testify/shared";
 
 /** Discord refuses the whole action when its audit log reason passes 512 characters. */
@@ -63,7 +64,6 @@ export function assertModeratable(ctx: CommandInput, target: GuildMember): void 
 	if (problem !== null) throw new UserFacingError(problem);
 }
 
-/** Best-effort DM to the target. */
 /** What the moderator reads about the member's direct message, on the case and on the command's answer. */
 export function dmOutcomeText(dm: DmOutcome): string {
 	switch (dm) {
@@ -90,6 +90,16 @@ export async function sendNotice(user: Pick<User, "send">, builder: EmbedBuilder
 	}
 }
 
+/** Something worth saying about an action, such as how long it lasts. */
+interface Detail {
+	name: string;
+	value: string;
+}
+
+function factsOf(details: readonly Detail[] = []): (string | undefined)[] {
+	return details.map(({ name, value }) => fact(name, value));
+}
+
 export function actionEmbed(options: {
 	action: string;
 	icon: IconName;
@@ -97,18 +107,18 @@ export function actionEmbed(options: {
 	target: User;
 	moderator: User;
 	reason: string;
-	extra?: { name: string; value: string; inline?: boolean }[];
+	extra?: Detail[];
 }): EmbedBuilder {
 	return embed({
 		category: "moderation",
 		icon: options.icon,
 		title: options.action,
-		fields: [
-			{ name: "User", value: `${options.target} (\`${options.target.id}\`)`, inline: true },
-			{ name: "Moderator", value: `${options.moderator}`, inline: true },
-			{ name: "Reason", value: options.reason },
-			...(options.extra ?? []),
-		],
+		description: linesOf(
+			`${options.target} · \`${options.target.id}\``,
+			blockquote(options.reason),
+			...factsOf(options.extra),
+			fact("By", `${options.moderator}`),
+		),
 		thumbnail: options.target.displayAvatarURL(),
 		footer: options.guild.name,
 	});
@@ -131,8 +141,8 @@ export function timedOutEmbed(options: {
 		moderator: options.moderator,
 		reason: options.reason,
 		extra: [
-			{ name: "Duration", value: formatDurationLong(options.durationMs), inline: true },
-			{ name: "Notified", value: dmOutcomeText(options.dm), inline: true },
+			{ name: "For", value: formatDurationLong(options.durationMs) },
+			{ name: "Told by DM", value: dmOutcomeText(options.dm) },
 		],
 	});
 }
@@ -144,19 +154,18 @@ export function dmEmbed(
 		guild: Guild;
 		moderator: Pick<User, "username">;
 		reason: string;
-		extra?: { name: string; value: string; inline?: boolean }[];
+		extra?: Detail[];
 	},
 ): EmbedBuilder {
 	return embed({
 		category: "moderation",
 		icon: options.icon,
 		title: "headline" in options ? options.headline : `You were ${options.action}`,
-		fields: [
-			{ name: "Server", value: escapeMarkdown(options.guild.name), inline: true },
-			{ name: "Moderator", value: escapeMarkdown(options.moderator.username), inline: true },
-			{ name: "Reason", value: options.reason },
-			...(options.extra ?? []),
-		],
+		description: linesOf(
+			blockquote(options.reason),
+			...factsOf(options.extra),
+			fact("By", escapeMarkdown(options.moderator.username)),
+		),
 		footer: options.guild.name,
 	});
 }

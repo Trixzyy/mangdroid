@@ -17,6 +17,16 @@ user:` shows somebody else.
 - **Nobody is told they have no account.** Balance, the shop, the inventory and the bank show zeros and where to start, and
   the first thing that pays you opens your account. `/economy create` and `/economy status` are gone.
 
+### Replies
+
+- **The bot's answers are shorter and easier to read on a phone.** Each one leads with the thing you asked for, then the
+  detail in a few lines, and leaves out whatever there is nothing to say about: no more "None", "Not set" or "Unknown".
+  Changed: heists, raids, the lottery, work, robbing, pets, warnings, cases, kicks, bans and timeouts, tickets, treasure
+  drops, server, role and user information, permissions, profiles, invites, Minecraft servers, and the bot's own pages.
+- **`/lottery info` has a button that buys a ticket** at the price it shows, and **`/pet view` has Feed and Walk buttons**.
+- **`/permissions` puts staff powers first**, and says it in one line for an administrator. Permissions are named as in
+  Discord's own settings: "manage server" and "time out members".
+
 ### Moderation
 
 - **Moderator applications.** A server writes its own questions, or picks them from a suggested bank, and says who

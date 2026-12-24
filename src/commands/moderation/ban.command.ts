@@ -48,12 +48,15 @@ export default defineCommand({
 					moderator: interaction.user,
 					reason,
 					extra: [
-						{
-							name: "Messages deleted",
-							value: deleteDays === 0 ? "None" : `The last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
-							inline: true,
-						},
-						{ name: "Notified", value: dmOutcomeText(dm), inline: true },
+						...(deleteDays === 0
+							? []
+							: [
+									{
+										name: "Messages deleted",
+										value: `the last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
+									},
+								]),
+						{ name: "Told by DM", value: dmOutcomeText(dm) },
 					],
 				}),
 			],

@@ -153,7 +153,7 @@ export async function softbanUser(
 						guild,
 						moderator: { username: moderator.name },
 						reason,
-						extra: [{ name: "Expires", value: discordTime(expiresAt, "R"), inline: true }],
+						extra: [{ name: "Expires", value: discordTime(expiresAt, "R") }],
 					}),
 				);
 
@@ -203,7 +203,7 @@ export async function timeoutMember(
 			guild,
 			moderator: { username: moderator.name },
 			reason,
-			extra: [{ name: "Duration", value: formatDurationLong(durationMs), inline: true }],
+			extra: [{ name: "For", value: formatDurationLong(durationMs) }],
 		}),
 	);
 	await recordCase(guild, { action: "timeout", user: member.user, moderator, reason, durationMs, dm });

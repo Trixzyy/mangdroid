@@ -11,7 +11,7 @@ import {
 	raiseJobLevel,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, reply } from "@lib/discord";
+import { embed, linesOf, reply } from "@lib/discord";
 import {
 	boosted,
 	cooldownOf,
@@ -22,7 +22,7 @@ import {
 	recordProgress,
 	shiftPay,
 } from "@lib/economy";
-import { discordTime, formatDuration, formatMesos } from "@lib/format";
+import { discordTime, formatDuration, formatMesos, formatNumber } from "@lib/format";
 
 const SCENARIOS = [
 	"You covered a shift and nobody noticed you were on your phone.",
@@ -82,21 +82,23 @@ export default defineCommand({
 					...(job === undefined
 						? { icon: "moneybag" as const, title: "Odd jobs" }
 						: { title: `${job.emoji} ${job.name}` }),
-					description:
-						`${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned ${formatMesos(pay, { bold: true, icon: "animated" })}.` +
-						(promoted
-							? `\n\n${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`
-							: "") +
-						(note === "" ? "" : `\n\n${note}`),
-					fields: [
-						{ name: "Base pay", value: formatMesos(shift.base), inline: true },
-						{ name: `Level ${String(account.jobLevel)} bonus`, value: formatMesos(shift.bonus), inline: true },
-						...(fromPet > 0 && pet !== null
-							? [{ name: `${pet.species.emoji} Pet boost`, value: `+${formatMesos(fromPet)}`, inline: true }]
-							: []),
-						...(fromPrestige > 0 ? [{ name: "Prestige", value: `+${formatMesos(fromPrestige)}`, inline: true }] : []),
-						{ name: "Next shift", value: discordTime(now + wait, "R"), inline: true },
-					],
+					description: linesOf(
+						`You earned ${formatMesos(pay, { bold: true, icon: "animated" })}.`,
+						SCENARIOS[randomInt(SCENARIOS.length)],
+						promoted &&
+							`\n${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`,
+						note !== "" && `\n${note}`,
+						(shift.bonus > 0 || pay > shift.pay) &&
+							`-# ${[
+								`${formatNumber(shift.base)} base`,
+								shift.bonus > 0 && `${formatNumber(shift.bonus)} for level ${String(account.jobLevel)}`,
+								fromPet > 0 && pet !== null && `${formatNumber(fromPet)} from ${pet.species.emoji} your pet`,
+								fromPrestige > 0 && `${formatNumber(fromPrestige)} for prestige`,
+							]
+								.filter((part) => part !== false)
+								.join(" + ")}`,
+						`-# Next shift ${discordTime(now + wait, "R")}`,
+					),
 				}),
 			],
 		});

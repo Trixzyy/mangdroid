@@ -94,7 +94,7 @@ describe("what a pet changes", () => {
 
 describe("petCard", () => {
 	it("says what a pet does now, its perks and allowance, and how care is limiting it", () => {
-		const card = JSON.stringify(petCard(pet("tiger", 25), NOW, 100).toJSON());
+		const card = JSON.stringify(petCard(pet("tiger", 25), NOW, 100, "1"));
 		expect(card).toContain("Protogen");
 		expect(card).toContain("Lucky");
 		expect(card).toContain("an hour allowance");
@@ -102,7 +102,7 @@ describe("petCard", () => {
 	});
 
 	it("says a neglected pet does nothing", () => {
-		const card = JSON.stringify(petCard(pet("hamster", 60), NOW, 100).toJSON());
+		const card = JSON.stringify(petCard(pet("hamster", 60), NOW, 100, "1"));
 		expect(card).toContain("does nothing until it is fed and walked");
 		expect(card).not.toContain("allowance");
 	});

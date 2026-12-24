@@ -2,8 +2,8 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, escapeMarkdown, mentionOf, truncate } from "@lib/format";
+import { embed, fact, linesOf, reply, successEmbed } from "@lib/discord";
+import { blockquote, discordTime, escapeMarkdown, mentionOf, truncate } from "@lib/format";
 import {
 	assertModeratable,
 	issueWarning,
@@ -100,13 +100,14 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
+							icon: "warning",
 							title: `Warnings for ${escapeMarkdown(target.username)} (${counting === record.warnings.length ? total : `${total}, ${String(counting)} still counting`})`,
 							description: record.warnings
 								.slice(-15)
 								.map(
 									(warning) =>
-										`\`${warning.warnId}\` — ${truncate(warning.reason, 80)}\n` +
-										`> by ${mentionOf(warning.executorId)} ${discordTime(warning.timestamp, "R")} · ${warningActionText(warning)}` +
+										`**${truncate(warning.reason, 80)}**\n` +
+										`-# ${discordTime(warning.timestamp, "R")} by ${mentionOf(warning.executorId)} · ${warningActionText(warning)} · \`${warning.warnId}\`` +
 										(expired(warning) ? " · no longer counts" : ""),
 								)
 								.join("\n\n"),
@@ -136,29 +137,23 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
-							title: `Warning ${warning.warnId}`,
-							fields: [
-								{ name: "User", value: `${target}`, inline: true },
-								{ name: "Moderator", value: mentionOf(warning.executorId), inline: true },
-								{ name: "Issued", value: discordTime(warning.timestamp, "F"), inline: true },
-								{ name: "Action", value: warningActionText(warning), inline: true },
-								...(warningExpired(warning.timestamp, expireAfterDays)
-									? [{ name: "Counts", value: `No, it is older than ${String(expireAfterDays)} days`, inline: true }]
-									: []),
-								{ name: "Reason", value: warning.reason },
-								{
-									name: `Edits (${warning.edits.length})`,
-									value:
-										warning.edits
-											.toReversed()
-											.map(
-												(edit) =>
-													`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>\n` +
-													`> "${truncate(edit.oldReason, 60)}" → "${truncate(edit.newReason, 60)}"`,
-											)
-											.join("\n") || "None",
-								},
-							],
+							icon: "warning",
+							title: `Warning for ${escapeMarkdown(target.username)}`,
+							description: linesOf(
+								`${target} was warned ${discordTime(warning.timestamp, "R")} by ${mentionOf(warning.executorId)}.`,
+								blockquote(warning.reason),
+								fact("Punishment", warningActionText(warning)),
+								warningExpired(warning.timestamp, expireAfterDays) &&
+									`It no longer counts, because it is older than ${String(expireAfterDays)} days.`,
+								warning.edits.length > 0 && "**Edited**",
+								...warning.edits
+									.toReversed()
+									.map(
+										(edit) =>
+											`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>, from “${truncate(edit.oldReason, 60)}”`,
+									),
+								`-# Warning \`${warning.warnId}\``,
+							),
 						}),
 					],
 				});

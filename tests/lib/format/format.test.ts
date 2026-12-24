@@ -139,7 +139,7 @@ describe("humanisePermission", () => {
 	it("splits a camel-case or snake-case flag into words", () => {
 		const rows = [
 			["BanMembers", "ban members"],
-			["ManageGuild", "manage guild"],
+			["ManageGuild", "manage server"],
 			["MANAGE_ROLES", "manage roles"],
 			["Administrator", "administrator"],
 		] as const;

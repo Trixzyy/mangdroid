@@ -11,8 +11,9 @@ import {
 	setWarningStep,
 } from "@database/repositories/moderationRepository";
 import { appealFields } from "@lib/appeals/appealLink.util";
+import { fact, linesOf } from "@lib/discord/card.util";
 import { embed } from "@lib/discord/embeds.util";
-import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
+import { blockquote, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, dmOutcomeText, sendNotice } from "@lib/moderation/moderationActions.util";
 import {
@@ -149,7 +150,7 @@ export interface Issued {
 }
 
 function consequenceLine(outcome: WarnOutcome): string {
-	if (outcome.step === null) return "No punishment is set for warnings here. `/warn punishments` sets them up.";
+	if (outcome.step === null) return "-# No punishment is set for warnings here. `/warn punishments` sets them up.";
 	if (outcome.problem !== null) {
 		return `${stepLabel(outcome.step)} was due, but ${warnProblemText(outcome.problem, outcome.step)}`;
 	}
@@ -163,13 +164,13 @@ export function warnedEmbed(target: User, reason: string, { entry, outcome, dm }
 		category: "moderation",
 		icon: "warning",
 		title: "Member warned",
-		fields: [
-			{ name: "User", value: `${target}`, inline: true },
-			{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
-			{ name: "Notified", value: dm === null ? "No" : dmOutcomeText(dm), inline: true },
-			{ name: "Reason", value: reason },
-			{ name: `Warning ${String(outcome.count)}`, value: consequenceLine(outcome) },
-		],
+		description: linesOf(
+			`${target} now has **${String(outcome.count)}** ${outcome.count === 1 ? "warning" : "warnings"}.`,
+			blockquote(reason),
+			consequenceLine(outcome),
+			fact("Told by DM", dm === null ? "No" : dmOutcomeText(dm)),
+			`-# Warning \`${entry.warnId}\``,
+		),
 	});
 }
 
@@ -209,18 +210,15 @@ export async function issueWarning(options: {
 						moderator: { username: moderator.tag },
 						reason,
 						extra: [
-							{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
+							{ name: "Warning ID", value: `\`${entry.warnId}\`` },
 							{
 								name:
 									ladder.expireAfterDays === null
 										? "Warnings so far"
 										: `Warnings in the last ${String(ladder.expireAfterDays)} days`,
 								value: String(count),
-								inline: true,
 							},
-							...(step === null || step.action === "warn"
-								? []
-								: [{ name: "Consequence", value: stepLabel(step), inline: true }]),
+							...(step === null || step.action === "warn" ? [] : [{ name: "Consequence", value: stepLabel(step) }]),
 							...(step?.action === "ban" ? await appealFields(guild) : []),
 						],
 					}),

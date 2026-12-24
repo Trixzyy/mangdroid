@@ -27,7 +27,8 @@ return card({
   the news.
 - **One next step, as a button**, where there is an obvious one. More only when they are the panel's own controls.
 - **Components V2 for anything with a button or several sections**; a short embed for a short result, such as `/beg`. An
-  embed follows the same shape with its description: `linesOf(fact(…), fact(…))`, not fields.
+  embed follows the same shape with its description: `linesOf(fact(…), fact(…))`, not fields, and `groupsOf()` for a gap between groups. What a member or a
+  moderator wrote, such as a reason, goes through `blockquote()`.
 - **Times are relative** (`discordTime(at, "R")`), money goes through `formatMesos()` or `mesosText()`, and symbols are
   [icons](icons.md).
 - **Someone else's data is shown without buttons**, and without advice only its owner could act on.
@@ -36,8 +37,9 @@ return card({
 
 - A message that is already an embed on somebody's screen and is edited in place, because the change only goes one way: see
   [components-v2.md](components-v2.md).
-- Direct messages, case log posts and the operator's logs: they are records to scan, and fields stand up to that. They
-  still follow the rule about empty rows.
+- Direct messages, case log posts and what a moderation command answers: short records, written as lines like everything
+  else.
+- The audit log and the operator's logs, which are read down a channel, so the same field in the same place helps.
 
 ## Before it ships
 
