@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { type ApiBindings, guildOf } from "@api/context";
 import { forbidden, notFound } from "@api/errors";
-import { requirePermission } from "@api/middleware/reach";
+import { requirePermission, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
@@ -91,6 +91,7 @@ warnings.post("/", requirePermission(PermissionFlagsBits.ModerateMembers), async
 		moderator === null ? blockText("notMember") : moderationProblem(moderator, member, context.get("client").user?.id);
 	if (problem !== null) throw forbidden("cannot_moderate", problem);
 
+	await takeStaffTurn(context, "warn");
 	const { entry, outcome } = await issueWarning({
 		guild,
 		user: member.user,
@@ -113,6 +114,7 @@ warnings.patch("/:userId/:warnId", requirePermission(PermissionFlagsBits.Moderat
 	const { userId, warnId } = parseParams(context, warningParams);
 	const { reason } = await parseBody(context, warningBody);
 	await mayChange(context, userId);
+	await takeStaffTurn(context, "warn");
 
 	if (!(await editWarning(guild.id, userId, warnId, reason, actor(context)))) {
 		throw notFound("warning_not_found", "That warning has already gone.");
@@ -131,6 +133,7 @@ warnings.delete("/:userId/:warnId", requirePermission(PermissionFlagsBits.Modera
 	const guild = guildOf(context);
 	const { userId, warnId } = parseParams(context, warningParams);
 	await mayChange(context, userId);
+	await takeStaffTurn(context, "warn");
 
 	if (!(await removeWarning(guild.id, userId, warnId))) {
 		throw notFound("warning_not_found", "That warning has already gone.");
@@ -144,6 +147,7 @@ warnings.delete("/:userId", requirePermission(PermissionFlagsBits.ModerateMember
 	const guild = guildOf(context);
 	const { userId } = parseParams(context, memberParams);
 	await mayChange(context, userId);
+	await takeStaffTurn(context, "warn");
 	const count = (await getWarnings(guild.id, userId))?.warnings.length ?? 0;
 
 	if (!(await clearWarnings(guild.id, userId))) throw notFound("warnings_not_found", "They have no warnings to clear.");

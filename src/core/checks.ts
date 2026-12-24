@@ -334,7 +334,6 @@ function permissionsOf(member: NonNullable<CommandInput["member"]>): Permissions
 		: new PermissionsBitField(member.permissions);
 }
 
-/** A staff level stands in for the one Discord permission its action covers, unless a host switched anti-nuke off. */
 /** Counts a staff action against its taker's limit; past it the run becomes a request, or waits. */
 async function staffLimit(
 	client: TestifyClient,
@@ -364,6 +363,7 @@ async function staffLimit(
 	}
 }
 
+/** A staff level stands in for the one Discord permission its action covers, unless a host switched anti-nuke off. */
 async function coveredByStaff(
 	client: TestifyClient,
 	guildId: string | null,

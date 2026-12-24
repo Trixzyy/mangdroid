@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, readerOf } from "@api/context";
 import { forbidden } from "@api/errors";
-import { requirePermission } from "@api/middleware/reach";
+import { requirePermission, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { DEFAULT_REASON, readChannelTools, setLocked, setSlowmode, textChannelOf, toolChannel } from "@lib/moderation";
@@ -36,6 +36,9 @@ channelTools.patch("/:channelId", manageChannels, async (context) => {
 	if (patch.slowmodeSeconds !== undefined && !before.canSlow) {
 		throw forbidden("channel_out_of_reach", `Slowmode in #${channel.name} needs Manage Channels for both of us there.`);
 	}
+
+	if (patch.locked !== undefined) await takeStaffTurn(context, "lock");
+	if (patch.slowmodeSeconds !== undefined) await takeStaffTurn(context, "slowmode");
 
 	const reason = `${actorOf(context).name}: ${patch.reason ?? DEFAULT_REASON}`;
 	if (patch.locked !== undefined) await setLocked(channel, guild, patch.locked, reason);

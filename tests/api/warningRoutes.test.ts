@@ -16,6 +16,7 @@ import {
 } from "@database/repositories/moderationRepository";
 import { type GuildWarningsPage, type WarningAdded } from "@testify/shared";
 
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@database/repositories/moderationRepository", () => ({
 	clearWarnings: jest.fn(() => Promise.resolve(true)),
 	editWarning: jest.fn(() => Promise.resolve(true)),
@@ -94,6 +95,7 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 	const client = {
 		user: { id: BOT },
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
+		featuresOff: new Set(),
 		isOwner: () => false,
 		logger: { error: jest.fn() },
 	} as unknown as TestifyClient;
