@@ -33,7 +33,7 @@ async function changePeople(interaction: CommandInput, adding: boolean): Promise
 	const guild = inGuild(interaction);
 	const member = asMember(interaction);
 	const user = interaction.options.getUser("member");
-	const role = roleOption(interaction, "role");
+	const role = interaction.options.getRole("role") === null ? null : roleOption(interaction, "role");
 	if (!user && !role) throw new UserFacingError("Name a member, a role, or both.");
 
 	const { setup, ticket } = await ticketForStaff(guild, interaction.channel?.id ?? null, member);
@@ -91,8 +91,7 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 
-				const staffRole = roleOption(interaction, "staff-role", true);
-				if (!staffRole) throw new UserFacingError("Pick the role that should handle tickets.");
+				const staffRole = roleOption(interaction, "staff-role");
 				const previous = await getTicketSetup(guild.id, { evenIfOff: true });
 				if (staffRole.id !== previous?.handlerRoleId) {
 					const mentionsEveryRole = interaction.memberPermissions?.has(PermissionFlagsBits.MentionEveryone) === true;

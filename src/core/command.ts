@@ -37,6 +37,8 @@ import { UserFacingError } from "@core/errors";
 import { memberMissingToPost } from "@lib/discord/channels.util";
 
 export interface CommandInput {
+	/** The interaction's id, or the id of the message that ran a prefix command. */
+	readonly id?: string;
 	readonly user: User;
 	readonly member: GuildMember | APIInteractionGuildMember | null;
 	/** What the member may do in the channel it ran in, channel overrides included; a slash command has Discord's own. */
@@ -123,7 +125,7 @@ export abstract class OptionReader {
 		return value;
 	}
 
-	/** Refuses a person, channel or role nothing matched, which read as "not given" would act on everybody or on nothing. */
+	/** Refuses a value that matches nobody rather than reading it as not given. */
 	protected found<T>(name: string, value: T | null | undefined): T {
 		if (value !== null && value !== undefined) return value;
 		throw new UserFacingError(`I could not find the \`${name}\` you gave. Use a mention or an ID.`);
@@ -639,11 +641,8 @@ export function channelOption(
 	return channel;
 }
 
-export function roleOption(interaction: CommandInput, name: string, required = false): Role | null {
-	const picked = interaction.options.getRole(name, required);
-	if (!picked) return null;
-
-	const role = interaction.guild?.roles.cache.get(picked.id);
+export function roleOption(interaction: CommandInput, name: string): Role {
+	const role = interaction.guild?.roles.cache.get(interaction.options.getRole(name, true).id);
 	if (!role) throw new UserFacingError("I could not find that role in this server.");
 
 	return role;

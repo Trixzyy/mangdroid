@@ -4,6 +4,7 @@ import { defineMessageHandler } from "@core/message";
 import { getPrefix } from "@database/repositories/prefixRepository";
 import { projectLinkButtons } from "@lib/bot";
 import { canReplyWithEmbed, embed, row } from "@lib/discord";
+import { inlineCode } from "@lib/format";
 
 /** Replies when someone mentions the bot on its own, and nothing else. */
 export default defineMessageHandler({
@@ -23,7 +24,7 @@ export default defineMessageHandler({
 					category: "info",
 					icon: "mango",
 					title: `Hello, I am ${botName()}`,
-					description: `My prefix here is \`${prefix}\`.\n\nUse \`/help\` or \`${prefix}help\` to see everything I can do, or ask me how something works with \`/ask\`.`,
+					description: `My prefix here is ${inlineCode(prefix)}.\n\nUse \`/help\` or ${inlineCode(`${prefix}help`)} to see everything I can do, or ask me how something works with \`/ask\`.`,
 					thumbnail: client.user?.displayAvatarURL(),
 				}),
 			],
