@@ -45,6 +45,22 @@ describe("what the pages say", () => {
 	it("shows the prefix on the front page", () => {
 		expect(JSON.stringify(helpHome(clientWith(3), "slash", "!"))).toContain("!");
 	});
+
+	/** Somebody new met a count of commands and a list of categories, and nothing to press first. */
+	it("starts with a few things to try, leaving out what this bot does not have", () => {
+		const commands = new Collection(
+			["ask", "daily"].map((name) => [
+				name,
+				defineCommand({ name, description: "A.", category: "info", run: jest.fn() }),
+			]),
+		);
+		const page = JSON.stringify(helpHome(createMockClient({ commands }), "prefix", "!"));
+
+		expect(page).toContain("New here? Try these");
+		expect(page).toContain("`!ask` — ");
+		expect(page).not.toContain("`!gather`");
+		expect(JSON.stringify(helpHome(clientWith(3), "slash", "!"))).not.toContain("New here?");
+	});
 });
 
 describe("resolving what the user asked for", () => {

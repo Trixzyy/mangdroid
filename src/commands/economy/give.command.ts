@@ -6,6 +6,7 @@ import { adjustBank, adjustWallet } from "@database/repositories/economyReposito
 import { addXp } from "@database/repositories/levelRepository";
 import { reply, successEmbed } from "@lib/discord";
 import { formatMesos, formatNumber } from "@lib/format";
+import { recordStaffChange } from "@lib/settings";
 
 export default defineCommand({
 	name: "give",
@@ -43,6 +44,10 @@ export default defineCommand({
 					destination === "bank"
 						? await adjustBank(guild.id, target.id, amount)
 						: await adjustWallet(guild.id, target.id, amount);
+				await recordStaffChange(guild, interaction.user, {
+					action: "member.money",
+					summary: `Added ${formatNumber(amount)} to ${target.username}'s ${destination}`,
+				});
 
 				await reply(interaction, {
 					embeds: [
@@ -68,6 +73,10 @@ export default defineCommand({
 				if (target.bot) throw new UserFacingError(strings.economy.botTarget);
 
 				const updated = await addXp(guild.id, target.id, amount);
+				await recordStaffChange(guild, interaction.user, {
+					action: "member.level",
+					summary: `Gave ${target.username} ${formatNumber(amount)} XP`,
+				});
 				await reply(interaction, {
 					embeds: [
 						successEmbed(`Gave **${formatNumber(amount)}** XP to ${target}. They are now level **${updated.level}**.`),

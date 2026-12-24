@@ -41,6 +41,8 @@ export const ECONOMY = {
 	heistMinPlayers: 2,
 	heistMaxPlayers: 5,
 	heistJoinWindowMs: 60 * SECOND_MS,
+	/** A heist or raid still on record this long after its start was cut short, and its stakes go back. */
+	leftBehindMs: 10 * MINUTE_MS,
 	heistBaseChance: 0.3,
 	heistChancePerMember: 0.07,
 	heistChanceCap: 0.65,

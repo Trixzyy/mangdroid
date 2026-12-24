@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { forbidden } from "@api/errors";
-import { requirePermission } from "@api/middleware/reach";
+import { requirePermission, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { DEFAULT_REASON, readBans, revokeSoftban, unbanUser } from "@lib/moderation";
@@ -31,6 +31,7 @@ bans.post("/:userId/unban", banMembers, async (context) => {
 		throw forbidden("bot_missing_permission", "I need the Ban Members permission to lift a ban.");
 	}
 
+	await takeStaffTurn(context, "unban");
 	const actor = actorOf(context);
 	const softban = await revokeSoftban(guild, userId, actor);
 	const user = softban ? null : await unbanUser(guild, userId, actor, reason ?? DEFAULT_REASON);

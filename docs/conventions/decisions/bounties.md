@@ -8,7 +8,8 @@ about it are load-bearing:
   placed mid-raid meets the unique `{ guildId, targetId }` index and is handed back; the pot a raid plays for cannot
   move under it. `claimRaid` then moves the pot and its posters onto the raid before anything is paid.
 - **Every stake and share is taken off its list before it is paid** (`takeRaider`, `takeRaidPoster`), like a heist's
-  crew, so a second settler finds nobody to pay. A restart calls off a forming raid without counting it as the
+  crew, so a second settler finds nobody to pay. `sweepRaids`, and `sweepHeists` for heists, finish one still on record ten
+  minutes after its start, which a database outage leaves behind. A restart calls off a forming raid without counting it as the
   target's raid for the day, and finishes a pay-out cut short paying stakes only, since a win may already have taken
   from the bank.
 - **Posters and the target never ride in the crew**, checked in the update that adds a raider, and a Vault Lock is

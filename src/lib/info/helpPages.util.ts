@@ -60,6 +60,24 @@ function usage(command: Command, surface: Surface, prefix: string): string {
 	return surface === "slash" ? `/${command.name}` : `${prefix}${command.name}`;
 }
 
+/** What somebody new can do straight away; one a host switched off is left out. */
+const STARTERS = [
+	["ask", "Ask me how anything works."],
+	["daily", "Collect free mesos, once a day."],
+	["gather", "Go fishing, hunting or scouting."],
+	["game", "Play something in chat."],
+	["rank", "See your level."],
+	["profile", "Tell people a little about yourself."],
+] as const;
+
+function startersField(client: TestifyClient, surface: Surface, prefix: string): { name: string; value: string }[] {
+	const lines = STARTERS.flatMap(([name, what]) => {
+		const command = client.commands.get(name);
+		return command === undefined ? [] : [`> \`${usage(command, surface, prefix)}\` — ${what}`];
+	});
+	return lines.length === 0 ? [] : [{ name: "New here? Try these", value: lines.join("\n") }];
+}
+
 /** The front page: what the bot is, how many commands, and where to get help. */
 export function helpHome(client: TestifyClient, surface: Surface, prefix: string): EmbedBuilder {
 	const categories = populatedCategories(client);
@@ -76,6 +94,7 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 		].join("\n"),
 		thumbnail: client.user?.displayAvatarURL(),
 		fields: [
+			...startersField(client, surface, prefix),
 			{
 				name: "Commands",
 				value: `> **${visible.length}** commands and **${subcommands}** subcommands across **${categories.length}** categories.`,

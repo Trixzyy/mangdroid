@@ -12,6 +12,7 @@ import { deactivateSoftban, getActiveSoftban, getWarnings } from "@database/repo
 import { applyLevelRewards } from "@lib/levelling/levellingActions.util";
 import { type BoardPage, type MemberDetail } from "@testify/shared";
 
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@database/repositories/economyRepository", () => ({
 	getLeaderboard: jest.fn(() => Promise.resolve([])),
 	countAccounts: jest.fn(() => Promise.resolve(0)),
@@ -195,6 +196,7 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 		user: { id: BOT },
 		users: { fetch: jest.fn(() => Promise.resolve(target.user)) },
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
+		featuresOff: new Set(),
 		isOwner: () => false,
 		logger: { error: jest.fn() },
 	} as unknown as TestifyClient;

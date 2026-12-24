@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
 import { badRequest, featureOff, forbidden, notFound } from "@api/errors";
-import { holdsPermission, requireBotPermission, requirePermission } from "@api/middleware/reach";
+import { holdsPermission, requireBotPermission, requirePermission, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
@@ -184,6 +184,7 @@ members.post("/:userId/kick", requirePermission(PermissionFlagsBits.KickMembers)
 	const body = await parseBody(context, kickBody);
 	if (!confirmsName(body.confirm, current.username, current.userId)) throw badRequest(CONFIRM_REFUSED);
 
+	await takeStaffTurn(context, "kick");
 	const { notified } = await kickMember(guildOf(context), member, actorOf(context), body.reason);
 	await auditChange(context, {
 		action: "member.kick",
@@ -214,6 +215,7 @@ members.post(
 		if (user === null) throw notFound("user_not_found", "Discord does not know that account.");
 		if (!confirmsName(body.confirm, user.username, user.id)) throw badRequest(CONFIRM_REFUSED);
 
+		await takeStaffTurn(context, "ban");
 		const { notified } = await banUser(guild, user, member, actorOf(context), body.reason, body.deleteDays);
 		await auditChange(context, {
 			action: "member.ban",
@@ -233,6 +235,7 @@ members.delete(
 	async (context) => {
 		const guild = guildOf(context);
 		const { userId } = parseParams(context, memberParams);
+		await takeStaffTurn(context, "unban");
 		if (!(await revokeSoftban(guild, userId, actorOf(context)))) {
 			throw notFound("softban_not_found", "There is no active softban for them.");
 		}
@@ -247,6 +250,7 @@ members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateM
 	const body = await parseBody(context, timeoutBody);
 	if (!confirmsName(body.confirm, current.username, current.userId)) throw badRequest(CONFIRM_REFUSED);
 
+	await takeStaffTurn(context, "timeout");
 	const { notified } = await timeoutMember(
 		guildOf(context),
 		member,
@@ -266,6 +270,7 @@ members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateM
 members.delete("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
 	const { current, member } = await actOn(context);
 
+	await takeStaffTurn(context, "timeout");
 	await removeTimeout(guildOf(context), member, actorOf(context), "Lifted from the dashboard");
 	await auditChange(context, { action: "member.timeout.lift", summary: `Lifted ${current.username}'s timeout` });
 
@@ -285,6 +290,7 @@ members.patch(
 		if (!member.manageable)
 			throw forbidden("cannot_moderate", "Their highest role is at or above mine, so I cannot rename them.");
 
+		await takeStaffTurn(context, "nickname");
 		await member.setNickname(nickname, `Changed by ${actorOf(context).name}`);
 		await auditChange(context, {
 			action: "member.nickname",
@@ -310,6 +316,7 @@ members.put("/:userId/roles", manageRoles, async (context) => {
 	const { guild, member } = await scene(context);
 	if (member === null) throw notFound("member_not_found", "They are no longer in this server.");
 	const { roleIds } = await parseBody(context, memberRolesBody);
+	await takeStaffTurn(context, "roles");
 	const reader = readerOf(context);
 
 	const {

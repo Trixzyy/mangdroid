@@ -60,6 +60,7 @@ user:` shows somebody else.
 
 ### Commands
 
+- **`/help` starts with something to do.** A few commands to try come first for somebody new, with `/ask` at the top.
 - **Fewer commands that repeat each other.** `/user-info` has the avatar and banner, `/server-info` says how many joined lately,
   and `/feedback bug` and `/feedback idea` replace `/bug-report` and `/suggest`. `/bot-stats-channel` is now
   `/bot stats-channel`, and `/bot-notifications` is `/bot notices`. The old names still work after the prefix.
@@ -85,6 +86,10 @@ user:` shows somebody else.
   preview that is exactly what an applicant gets. The page warns when a form is getting long, and a server that is new
   to applications is walked through setting them up. They can only be turned on once there is a question to answer.
 
+- **Staff limits and suspensions count on the dashboard too.** Where staff levels are on, somebody who is suspended, or has
+  used up their ten minutes of bans, kicks, timeouts or role changes, is told so there as well.
+- **Handing out money or XP is written down.** `/give` and `/reset` show in the dashboard's Changes, with who ran them.
+
 ### Hosting
 
 - **The database can live on your own machine.** `npm run db:local` sets MongoDB up beside the bot with logins of its own,
@@ -98,6 +103,8 @@ user:` shows somebody else.
 
 ### Fixes
 
+- **A heist or raid cut short always gives the money back.** If the database went away as one played, it blocked the next
+  until the bot restarted. Now it is put right within twenty minutes.
 - **A database outage is no longer a mystery.** While the database is away every command, button and form says so at once
   instead of leaving "the application did not respond", the website and its status page still open, and the word and link
   filters go on working. The bot picks up again on its own when the database is back. A database that is full says that too.

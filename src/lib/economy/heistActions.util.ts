@@ -402,9 +402,18 @@ export async function playHeist(
 
 /** A heist's timer lives in memory, so after a restart every heist still recorded is called off and refunded. */
 export async function recoverHeists(client: TestifyClient): Promise<void> {
-	for (const record of await listHeists()) {
+	await refundAll(client, await listHeists(), "The bot restarted while it was forming.");
+}
+
+/** Refunds a heist long past its start, which the database going away as it played leaves holding the server's one place. */
+export async function sweepHeists(client: TestifyClient, now = Date.now()): Promise<void> {
+	const stuck = (await listHeists()).filter((record) => record.startsAt.getTime() < now - ECONOMY.leftBehindMs);
+	await refundAll(client, stuck, "It could not be finished.");
+}
+
+async function refundAll(client: TestifyClient, records: readonly HeistRecord[], reason: string): Promise<void> {
+	for (const record of records) {
 		await refundHeist(record.guildId);
-		const reason = "The bot restarted while it was forming.";
 		await closeWith(client, record, viewOf(record), `Called off. ${reason}`, calledOff(reason));
 	}
 }

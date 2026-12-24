@@ -17,6 +17,7 @@ import {
 	placeBounty,
 	playRaid,
 	recoverRaids,
+	sweepRaids,
 } from "@lib/economy/bountyActions.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
@@ -190,6 +191,17 @@ describeWithMongo("bounties", () => {
 		// A restart is not the target's raid for the day.
 		expect(await findBounty(GUILD, TARGET)).toMatchObject({ status: "open", pot: 20_000, lastRaidAt: null });
 		expect(await callOffRaid(client, GUILD, TARGET, "gone")).toBe(false);
+	});
+
+	it("gives back a raid the database went away under, and leaves one still forming alone", async () => {
+		await formed();
+		await sweepRaids(client);
+		expect((await findBounty(GUILD, TARGET))?.status).toBe("raiding");
+
+		await sweepRaids(client, Date.now() + 15 * 60_000);
+		expect(await wallet(LEADER)).toBe(10_000);
+		expect(await wallet(RAIDER)).toBe(10_000);
+		expect(await findBounty(GUILD, TARGET)).toMatchObject({ status: "open", pot: 20_000 });
 	});
 
 	it("refuses a raid on somebody raided in the last day", async () => {

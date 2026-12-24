@@ -3,7 +3,13 @@ import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
 import { badRequest, forbidden } from "@api/errors";
-import { demandPermission, holdsPermission, requireGrantable, requirePermission } from "@api/middleware/reach";
+import {
+	demandPermission,
+	holdsPermission,
+	requireGrantable,
+	requirePermission,
+	takeStaffTurn,
+} from "@api/middleware/reach";
 import { parseBody, parseQuery } from "@api/validate";
 import { actOnEach, banUser, type BulkActor, kickMember, readDirectory, timeoutMember } from "@lib/moderation";
 import {
@@ -125,6 +131,7 @@ directory.post("/bulk/roles", requirePermission(PermissionFlagsBits.ManageRoles)
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkRolesBody);
 	requireGrantable(context, [body.roleId]);
+	await takeStaffTurn(context, "roles", body.userIds.length);
 	const by = actorOf(context).name;
 	const role = guild.roles.cache.get(body.roleId)?.name ?? "a role";
 
@@ -151,6 +158,7 @@ directory.post("/bulk/timeout", requirePermission(PermissionFlagsBits.ModerateMe
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkTimeoutBody);
 	await requireConfirmed(guild, "timeout", body.userIds, body.confirm);
+	await takeStaffTurn(context, "timeout", body.userIds.length);
 	const moderator = actorOf(context);
 
 	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), true, async (member) => {
@@ -168,6 +176,7 @@ directory.post("/bulk/kick", requirePermission(PermissionFlagsBits.KickMembers),
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkKickBody);
 	await requireConfirmed(guild, "kick", body.userIds, body.confirm);
+	await takeStaffTurn(context, "kick", body.userIds.length);
 	const moderator = actorOf(context);
 
 	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), true, async (member) => {
@@ -182,6 +191,7 @@ directory.post("/bulk/ban", requirePermission(PermissionFlagsBits.BanMembers), a
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkBanBody);
 	await requireConfirmed(guild, "ban", body.userIds, body.confirm);
+	await takeStaffTurn(context, "ban", body.userIds.length);
 	const moderator = actorOf(context);
 
 	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), true, async (member) => {

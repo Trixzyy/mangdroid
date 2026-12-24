@@ -1,11 +1,14 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { type ApiBindings, readerOf } from "@api/context";
+import { type ApiBindings, guildOf, readerOf } from "@api/context";
 import { badRequest, forbidden, notInGuild } from "@api/errors";
 import { botName } from "@core/brand";
+import { say } from "@core/language";
 import { humanisePermission } from "@lib/format";
 import { grantProblem } from "@lib/roles";
+import { takeStaffTurn as countStaffTurn } from "@lib/staff";
+import { STAFF_LIMITS, type StaffAction } from "@testify/shared";
 
 /** Nothing on the web may reach further than its person could in Discord itself, whatever a request says. */
 
@@ -47,6 +50,26 @@ export function requireBotPermission(...flags: bigint[]): ReturnType<typeof crea
 		}
 		await next();
 	});
+}
+
+/**
+ * The suspension and the ten-minute limits the staff commands keep, asked right before the route acts so a refused form
+ * costs nobody a turn. Past the limit the web only refuses: a request for approval is a command run again, which a form
+ * is not.
+ */
+export async function takeStaffTurn(context: Context<ApiBindings>, action: StaffAction, times = 1): Promise<void> {
+	const member = readerOf(context);
+	if (member === undefined || context.get("client").featuresOff.has("anti-nuke")) return;
+
+	const turn = await countStaffTurn({ guild: guildOf(context), member, action, times });
+	if (turn.kind === "suspended") throw forbidden("staff_suspended", say("en", "staffSuspended"));
+	if (turn.kind !== "full") return;
+	throw forbidden(
+		"staff_limit",
+		turn.left === 0
+			? say("en", "staffLimitWait")
+			: `That is more than you may do in ${String(STAFF_LIMITS.windowMinutes)} minutes. You have ${String(turn.left)} left.`,
+	);
 }
 
 interface Named {

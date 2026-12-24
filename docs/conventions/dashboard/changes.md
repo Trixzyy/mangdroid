@@ -38,7 +38,8 @@ Four things about Put back are load-bearing:
 
 **A setting changed with a command or a panel in Discord is recorded the same way**, with `source: "command"` on the
 record, so the Changes page lists it, filters it under its own source and can put it back. A record with no source is
-the dashboard's, which is every record written before commands were. Four things about it are load-bearing:
+the dashboard's, which is every record written before commands were. `/give` and `/reset` change people's money and levels
+rather than a setting, so they write their own line with `recordStaffChange`. Four things about it are load-bearing:
 
 - **The handler is wrapped, not the write.** `recordsSettings(["starboard.update"], defineButton({…}))` in
   `src/lib/settings/settingsRecord.util.ts` reads the setting before a press or a run, runs it, and reads it again in a
