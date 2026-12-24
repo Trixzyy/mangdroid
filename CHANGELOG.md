@@ -20,6 +20,15 @@ What changed in each release of mangdroid. The newest release is first.
   cooling down, and an account opened again starts empty, with the achievements it was already paid for.
 - **Money moves in one step.** A shop purchase or sale can no longer take the money without the goods, or the other way
   round, when the bot restarts in between. A lottery prize is paid once, and changing a running lottery keeps its pot.
+- **A temporary ban and a permanent ban no longer affect each other**, and a temporary ban still ends when the bot
+  restarts at that moment.
+- **The link filter covers more of what members can post**, edited messages included.
+- A typed command says when it cannot find the person, channel or role it was given, and does nothing.
+- A command, button or suggestion asks for the same permission wherever it is used, and asks again on every press. A
+  command that posts in a channel asks that you can post there yourself.
+- Closing a ticket works even when its transcript cannot be drawn, and a very long transcript no longer slows the bot.
+- Delete my data finishes when one of the records is unusual.
+- **Security.** Sign-in, slow connections, downloads and what the bot writes in its logs are all stricter.
 - Heist buttons only ever act on the heist in the server they are pressed in.
 - A number too large for Discord is refused in typed commands too.
 - A member on a heist cooldown can join somebody else's heist again.
