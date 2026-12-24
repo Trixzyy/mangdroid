@@ -3,11 +3,13 @@ import {
 	type ApplicationQuestion,
 	type ApplicationSettings,
 	type ApplyForm,
+	type DraftBody,
 	DEFAULT_APPLICATION_CONFIG,
 	DEFAULT_RUBRIC,
 	DEFAULT_VOTING,
 	EMPTY_WEEK,
 	forApplicant,
+	type OwnApplication,
 	type ReviewableServer,
 	type ReviewInbox,
 } from "@testify/shared";
@@ -69,6 +71,7 @@ export const applyForm: ApplyForm = {
 	panelDescription: "Help keep the server friendly.",
 	questions: forApplicant(applicationQuestions),
 	version: 3,
+	draftDays: 14,
 	minAge: 16,
 	eligibility: {
 		eligible: true,
@@ -82,6 +85,24 @@ export const applyForm: ApplyForm = {
 	current: null,
 	history: [],
 };
+
+export const savedDraft = (body: Partial<DraftBody> = {}): OwnApplication => ({
+	id: "64b000000000000000000001",
+	reference: "APP-1",
+	status: "draft",
+	version: applyForm.version,
+	questions: applyForm.questions,
+	answers: {},
+	timezone: "Europe/London",
+	ageConfirmed: false,
+	createdAt: "2026-12-24T00:00:00.000Z",
+	updatedAt: "2026-12-24T00:00:00.000Z",
+	submittedAt: null,
+	decidedAt: null,
+	message: "",
+	againAt: null,
+	...body,
+});
 
 export const reviewableServers: ReviewableServer[] = [{ ...SERVER, waiting: 2 }];
 

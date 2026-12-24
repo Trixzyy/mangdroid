@@ -70,6 +70,14 @@ export function weekdayName(isoWeekday: number): string {
 	);
 }
 
+/** `13:45`, the time it is in another zone, so somebody can tell at a glance whether it is theirs. */
+export function timeInZone(timeZone: string, at = new Date()): string {
+	return made(
+		`hourMinute ${timeZone}`,
+		(locale) => new Intl.DateTimeFormat(locale, { ...HOUR_MINUTE, timeZone }),
+	).format(at);
+}
+
 export function readerTimeZone(): string {
 	return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }

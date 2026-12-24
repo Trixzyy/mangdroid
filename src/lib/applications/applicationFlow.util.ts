@@ -158,6 +158,7 @@ export async function readApplyForm(
 		panelDescription: config.panelDescription,
 		questions: forApplicant(config.questions),
 		version: config.version,
+		draftDays: config.draftDays,
 		minAge: config.eligibility.minAge,
 		eligibility,
 		current: current === null ? null : own(current, config),

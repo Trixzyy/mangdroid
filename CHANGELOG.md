@@ -10,6 +10,9 @@ What changed in each release of mangdroid. The newest release is first.
   may apply. Members apply on the website with saved drafts, their weekly availability in their own time zone and
   picture answers. Staff review by staff level: each scores a rubric, votes and leaves notes the applicant never
   sees, and an admin makes the final decision, which can hand out a role.
+- **Applying takes a few taps on a phone.** Tap the parts of the week you are around, or use "Weekday evenings",
+  "Weekends" and "Copy to every day"; exact times are still there. The page says how long the form is, guesses your time
+  zone, takes you to an answer that needs another look, and always says whether your draft is saved.
 
 ### Fixes
 

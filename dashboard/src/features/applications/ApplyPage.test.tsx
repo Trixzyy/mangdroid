@@ -1,10 +1,10 @@
-import { type Answers, type ApplicantQuestion, type OwnApplication } from "@testify/shared";
+import { type Answers, type ApplicantQuestion, EMPTY_WEEK, type OwnApplication } from "@testify/shared";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { ApplyPage } from "@/features/applications/ApplyPage";
 import { expectNoViolations } from "@/test/axe";
-import { applyForm } from "@/test/fixtures/applications";
+import { applyForm, savedDraft } from "@/test/fixtures/applications";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -53,6 +53,121 @@ describe("the apply page", () => {
 		});
 	});
 
+	it("says up front how long the form is and that the draft is kept", async () => {
+		renderPage();
+
+		expect(await screen.findByText(/^4 questions, about 5 minutes\./)).toHaveTextContent("kept for 14 days");
+	});
+
+	/** A refused answer three steps back was named nowhere on the page the reader was on. */
+	it("takes the reader to the answer the server refused", async () => {
+		const draft = savedDraft({
+			answers: { why: { text: "I want to help out." }, doxx: { choices: ["delete"] }, rules: { checked: true } },
+			ageConfirmed: true,
+		});
+		server.use(
+			http.get("/api/apply/:guildId", () => HttpResponse.json({ ...applyForm, current: draft })),
+			http.post("/api/apply/:guildId/submit", () =>
+				HttpResponse.json(
+					{
+						error: {
+							code: "answers",
+							message: "Some answers need another look.",
+							issues: [{ path: "why", message: "too_short:40" }],
+						},
+					},
+					{ status: 400 },
+				),
+			),
+		);
+		renderPage();
+
+		await userEvent.click(await screen.findByRole("button", { name: /Next/ }));
+		await userEvent.click(await screen.findByRole("button", { name: /Send application/ }));
+
+		expect(await screen.findByText("Write at least 40 characters.")).toBeInTheDocument();
+		expect(screen.getByLabelText(/Why do you want to join/)).toHaveFocus();
+	});
+
+	describe("the week somebody is around", () => {
+		const cell = (name: RegExp): HTMLElement => screen.getByRole("button", { name });
+
+		it("takes a tap for each part of a day and says what it adds up to", async () => {
+			const saved: Answers[] = [];
+			server.use(
+				http.put("/api/apply/:guildId/draft", async ({ request }) => {
+					saved.push(((await request.json()) as { answers: Answers }).answers);
+					return HttpResponse.json(savedDraft());
+				}),
+			);
+			renderPage();
+
+			await userEvent.click(await screen.findByRole("button", { name: "Weekday evenings" }));
+			await userEvent.click(cell(/^Friday, Late night/));
+
+			expect(cell(/^Monday, Evening/)).toHaveAttribute("aria-pressed", "true");
+			expect(screen.getByText("About 29 hours a week, mostly evenings")).toBeInTheDocument();
+			const evening = [{ start: "17:00", end: "22:00" }];
+			await waitFor(
+				() => {
+					expect(saved.at(-1)).toEqual({
+						available: {
+							availability: {
+								...EMPTY_WEEK,
+								mon: evening,
+								tue: evening,
+								wed: evening,
+								thu: evening,
+								fri: [{ start: "17:00", end: "02:00" }],
+							},
+						},
+					});
+				},
+				{ timeout: 4_000 },
+			);
+		});
+
+		it("is one stop for the keyboard, with the arrows moving between days and parts", async () => {
+			renderPage();
+			await screen.findByRole("button", { name: /^Monday, Morning/ });
+
+			cell(/^Monday, Morning/).focus();
+			await userEvent.keyboard("{ArrowDown}{ArrowRight} ");
+
+			expect(cell(/^Tuesday, Afternoon/)).toHaveFocus();
+			expect(cell(/^Tuesday, Afternoon/)).toHaveAttribute("aria-pressed", "true");
+			expect(
+				screen
+					.getAllByRole("button")
+					.filter(
+						(button) =>
+							/, (Morning|Afternoon|Evening|Late night),/.test(button.getAttribute("aria-label") ?? "") &&
+							button.tabIndex === 0,
+					),
+			).toHaveLength(1);
+		});
+
+		it("opens on exact times when the week holds some the grid cannot say", async () => {
+			const draft = savedDraft({
+				answers: { available: { availability: { ...EMPTY_WEEK, mon: [{ start: "18:30", end: "20:15" }] } } },
+			});
+			server.use(http.get("/api/apply/:guildId", () => HttpResponse.json({ ...applyForm, current: draft })));
+			renderPage();
+
+			expect(await screen.findByLabelText("Monday, time 1 starts")).toHaveValue("18:30");
+			await userEvent.click(screen.getByRole("button", { name: "Use the simple grid" }));
+			expect(cell(/^Monday, Evening/)).toHaveAttribute("aria-pressed", "mixed");
+		});
+
+		it("guesses the time zone and lets it be changed", async () => {
+			renderPage();
+
+			await userEvent.click(await screen.findByRole("button", { name: "Change" }));
+			await userEvent.selectOptions(screen.getByLabelText(/Time zone/), "Asia/Tokyo");
+			expect(screen.getByText(/Times are in Tokyo time/)).toBeInTheDocument();
+		});
+	});
+
 	/** Somebody who does not meet a rule sees which one, and no form to fill in. */
 	it("shows the rules not met instead of the form", async () => {
 		server.use(
@@ -71,22 +186,7 @@ describe("the apply page", () => {
 	});
 
 	describe("saving as it is typed", () => {
-		const stored: OwnApplication = {
-			id: "64b000000000000000000001",
-			reference: "APP-1",
-			status: "draft",
-			version: applyForm.version,
-			questions: applyForm.questions,
-			answers: {},
-			timezone: "UTC",
-			ageConfirmed: false,
-			createdAt: "2026-12-24T00:00:00.000Z",
-			updatedAt: "2026-12-24T00:00:00.000Z",
-			submittedAt: null,
-			decidedAt: null,
-			message: "",
-			againAt: null,
-		};
+		const stored = savedDraft({ timezone: "UTC" });
 		const info = { ...applyForm.questions[3], id: "part2", type: "info", title: "Part two" } as ApplicantQuestion;
 		const twoSteps = [...applyForm.questions, info, { ...applyForm.questions[0], id: "more", title: "Anything else?" }];
 
@@ -117,6 +217,13 @@ describe("the apply page", () => {
 			);
 			await userEvent.type(more, " and during");
 			release[0]?.();
+			await waitFor(
+				() => {
+					expect(release).toHaveLength(2);
+				},
+				{ timeout: 4_000 },
+			);
+			release[1]?.();
 			await screen.findByText("Saved");
 
 			expect(screen.getByLabelText(/Anything else/)).toHaveValue("Before and during");
@@ -161,7 +268,8 @@ describe("the apply page", () => {
 			);
 			renderPage();
 
-			await userEvent.click(await screen.findByRole("button", { name: "Add a time on Monday" }));
+			await userEvent.click(await screen.findByRole("button", { name: "Set exact times" }));
+			await userEvent.click(screen.getByRole("button", { name: "Add a time on Monday" }));
 			await userEvent.clear(screen.getByLabelText("Monday, time 1 ends"));
 			await waitFor(
 				() => {
@@ -172,6 +280,35 @@ describe("the apply page", () => {
 
 			await userEvent.click(screen.getByRole("button", { name: /Next/ }));
 			expect(screen.getByText("Fill in both ends of each time, or remove it.")).toBeInTheDocument();
+		});
+
+		/** The state used to be blank until the first save, so nobody could tell whether anything was being kept. */
+		it("says where the draft stands from the first moment", async () => {
+			renderPage();
+
+			expect(await screen.findByText("Saves as you go")).toBeInTheDocument();
+			await userEvent.type(screen.getByLabelText(/Why do you want to join/), "Hello");
+			expect(screen.getByText("Saving…")).toBeInTheDocument();
+			expect(await screen.findByText("Saved", {}, { timeout: 4_000 })).toBeInTheDocument();
+		});
+
+		/** The pause before a save lost whatever was typed just before somebody left. */
+		it("saves the last words when the page is left inside the pause", async () => {
+			const saved: Answers[] = [];
+			server.use(
+				http.put("/api/apply/:guildId/draft", async ({ request }) => {
+					saved.push(((await request.json()) as { answers: Answers }).answers);
+					return HttpResponse.json(stored);
+				}),
+			);
+			const { unmount } = renderPage();
+
+			await userEvent.type(await screen.findByLabelText(/Why do you want to join/), "Bye");
+			unmount();
+
+			await waitFor(() => {
+				expect(saved).toEqual([{ why: { text: "Bye" } }]);
+			});
 		});
 
 		it("starts afresh once the draft is deleted", async () => {
@@ -187,6 +324,7 @@ describe("the apply page", () => {
 
 			expect(await screen.findByLabelText(/Why do you want to join/)).toHaveValue("Old words");
 			await userEvent.click(screen.getByRole("button", { name: "Delete draft" }));
+			await userEvent.click(screen.getByRole("button", { name: "Yes, delete it" }));
 			await waitFor(() => {
 				expect(screen.getByLabelText(/Why do you want to join/)).toHaveValue("");
 			});

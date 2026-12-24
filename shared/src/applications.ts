@@ -619,8 +619,8 @@ function minutesOf(time: string): number {
 	return Number(hours) * 60 + Number(minutes);
 }
 
-const MINUTES_IN_DAY = 1_440;
-const MINUTES_IN_WEEK = 7 * MINUTES_IN_DAY;
+export const MINUTES_IN_DAY = 1_440;
+export const MINUTES_IN_WEEK = 7 * MINUTES_IN_DAY;
 
 /** Whether both ends are written; a time box somebody cleared holds an empty string. */
 export function isWholePeriod(period: TimePeriod): boolean {
@@ -960,6 +960,81 @@ export function shiftAvailability(
 	);
 }
 
+/** Minutes from Monday 00:00, inside one week. */
+export interface WeekSpan {
+	start: number;
+	end: number;
+}
+
+function joined(spans: readonly WeekSpan[]): WeekSpan[] {
+	const out: WeekSpan[] = [];
+	for (const span of [...spans].sort((a, b) => a.start - b.start)) {
+		const last = out.at(-1);
+		if (last !== undefined && span.start <= last.end) last.end = Math.max(last.end, span.end);
+		else if (span.end > span.start) out.push({ ...span });
+	}
+	return out;
+}
+
+/** Every whole time in the week as joined spans, Sunday night's hours after midnight counted at Monday's start. */
+export function weekSpans(week: WeeklyAvailability): WeekSpan[] {
+	return joined(
+		WEEKDAYS.flatMap((day) =>
+			week[day].filter(isWholePeriod).flatMap((period) => {
+				const { start, end } = spanOf(day, period);
+				return end <= MINUTES_IN_WEEK
+					? [{ start, end }]
+					: [
+							{ start, end: MINUTES_IN_WEEK },
+							{ start: 0, end: end - MINUTES_IN_WEEK },
+						];
+			}),
+		),
+	);
+}
+
+export function sharedMinutes(one: readonly WeekSpan[], other: readonly WeekSpan[]): number {
+	return one.reduce(
+		(sum, a) =>
+			sum + other.reduce((part, b) => part + Math.max(0, Math.min(a.end, b.end) - Math.max(a.start, b.start)), 0),
+		0,
+	);
+}
+
+export const minutesIn = (spans: readonly WeekSpan[]): number =>
+	spans.reduce((sum, { start, end }) => sum + end - start, 0);
+
+/** Spans written back as a stored week: each time belongs to the day it starts on and is never longer than a day. */
+export function weekFromSpans(spans: readonly WeekSpan[]): WeeklyAvailability {
+	const week: WeeklyAvailability = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
+	const held = joined(spans);
+	const first = held[0];
+	const last = held.at(-1);
+	// Sunday night running into Monday is one time, unless that would swallow the whole week.
+	if (
+		first !== undefined &&
+		last !== undefined &&
+		first !== last &&
+		first.start === 0 &&
+		last.end === MINUTES_IN_WEEK
+	) {
+		held.shift();
+		last.end += first.end;
+	}
+
+	for (const span of held) {
+		let { start } = span;
+		while (start < span.end) {
+			const midnight = start - (start % MINUTES_IN_DAY) + MINUTES_IN_DAY;
+			const end = span.end - start > MINUTES_IN_DAY ? midnight : span.end;
+			const day = WEEKDAYS[Math.floor(start / MINUTES_IN_DAY) % 7] ?? "mon";
+			week[day].push({ start: clock(start), end: clock(end) });
+			start = end;
+		}
+	}
+	return week;
+}
+
 export const EMPTY_WEEK: WeeklyAvailability = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
 
 /* ─── What the pages read ────────────────────────────────────────────────────────────────────────────────────────── */
@@ -998,6 +1073,8 @@ export interface ApplyForm {
 	panelDescription: string;
 	questions: ApplicantQuestion[];
 	version: number;
+	/** How long a draft nobody touches is kept. */
+	draftDays: number;
 	minAge: number | null;
 	eligibility: EligibilityResult;
 	/** A draft or an application waiting for a decision. */
