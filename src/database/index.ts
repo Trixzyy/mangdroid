@@ -1,7 +1,9 @@
 /** Mongoose models and the functions that read and write them. */
 
 export * from "./connection";
+export * from "./connectionState.util";
 export * from "./duplicateKey.util";
+export * from "./indexes.util";
 export * from "./readCache.util";
 export * from "./recordFilter.util";
 export * from "./models/afk.schema";

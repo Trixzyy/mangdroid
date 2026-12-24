@@ -37,6 +37,28 @@ their direct messages are shut to the bot, which is their setting), `notMember` 
 warning and softban stores it on its case (`dm`), so the case, its log post, the command's answer and the dashboard all
 say why a message did not arrive. A case written before the field existed reads `dm: null`.
 
+**An outside service that fails is a `ServiceError`.** One that did not answer, refused at a limit or answered 5xx is its
+own to put right, so it is a `warn` tagged `[SERVICE]`; any other answer, or one in a shape the bot does not know, means
+the bot's request is wrong and is an `error` tagged `[SERVICE_ERROR]`.
+
+## The database goes away
+
+**Nobody waits on a database that is not there.** The driver looks for one for ten seconds, and Discord closes an
+interaction after three. So the listeners ask first: `databaseBack()` gives a lost connection a second and a half to
+return, as it does while a cluster picks a new primary or a database on this machine restarts, and then answers every
+command, button, form and right-click action with `databaseDown`. Message handlers wait the same way, then do not run at
+all, except one that sets `withoutDatabase`. The API answers a signed-in request with a 503, `database_unreachable`, but
+the website's own public routes sit before the session and stay open. `ReadCache` goes on serving what it last read,
+which is how the word filter and the link filter carry on through an outage: a setting a filter needs is read through one.
+
+**An outage is one line, whatever fails with it.** Every place that catches a failure asks `reportDatabaseTrouble`
+(`src/core/databaseDown.ts`) first: it logs `[DATABASE_ERROR]` once every ten minutes with how much has failed since, and
+does the same for a database that is full, whether that is Atlas's quota or this machine's own disk. A full one still
+reads, so nothing that only reads may fail with it: the dashboard stays open and a write answers 503, `database_full`.
+
+**Shutting down is a list of steps, each on its own and each given `SHUTDOWN_STEP_MS` (three seconds), within
+`SHUTDOWN_MS` (seven) for them all**, because Docker kills a container ten seconds after asking it to stop.
+
 ## The process stays up
 
 **Nothing after startup may end the process.** A bot serving many servers must not go dark because one handler

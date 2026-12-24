@@ -29,6 +29,8 @@ const en = {
 	failure:
 		"Something broke on our side while {what} — nothing you did caused it. It has been reported, so try again in a moment.\n-# Still happening? Use `/feedback bug` and quote **{reference}**.",
 	serviceDown: "{service} is not answering right now, so that could not finish. Try again in a minute or two.",
+	databaseDown: "I cannot reach my database right now, so that could not finish. Try again in a few minutes.",
+	storageFull: "That could not be saved because the bot's database is full. Try again later.",
 	hiccup: "Discord did not answer in time, so that may not have gone through. Try again in a moment.",
 	formTooLate: "That took too long to open the form. Try again.",
 	blockedTitle: "You are blocked from {bot}",
@@ -83,6 +85,9 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Bei uns ist {what} etwas kaputtgegangen — es lag nicht an dir. Es wurde gemeldet, also versuch es gleich noch einmal.\n-# Passiert es weiter? Nutze `/feedback bug` und nenne **{reference}**.",
 		serviceDown:
 			"{service} antwortet gerade nicht, darum ließ sich das nicht abschließen. Versuch es in ein, zwei Minuten noch einmal.",
+		databaseDown:
+			"Ich erreiche meine Datenbank gerade nicht, darum ließ sich das nicht abschließen. Versuch es in ein paar Minuten noch einmal.",
+		storageFull: "Das ließ sich nicht speichern, weil die Datenbank des Bots voll ist. Versuch es später noch einmal.",
 		hiccup:
 			"Discord hat nicht rechtzeitig geantwortet, daher hat das vielleicht nicht geklappt. Versuche es gleich noch einmal.",
 		formTooLate: "Das Formular hat zu lange zum Öffnen gebraucht. Versuche es noch einmal.",
@@ -130,6 +135,9 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Algo falló por nuestra parte {what}; no fue por nada que hicieras. Ya se ha informado, así que inténtalo de nuevo en un momento.\n-# ¿Sigue pasando? Usa `/feedback bug` y cita **{reference}**.",
 		serviceDown:
 			"{service} no responde ahora mismo, así que no se pudo terminar. Inténtalo de nuevo en un par de minutos.",
+		databaseDown:
+			"Ahora mismo no puedo acceder a mi base de datos, así que no se pudo terminar. Inténtalo de nuevo en unos minutos.",
+		storageFull: "No se pudo guardar porque la base de datos del bot está llena. Inténtalo de nuevo más tarde.",
 		hiccup: "Discord no respondió a tiempo, así que puede que no haya funcionado. Inténtalo de nuevo en un momento.",
 		formTooLate: "El formulario tardó demasiado en abrirse. Inténtalo de nuevo.",
 		blockedTitle: "Estás bloqueado en {bot}",
@@ -177,6 +185,9 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Quelque chose a cassé de notre côté {what}, et vous n’y êtes pour rien. C’est signalé, alors réessayez dans un instant.\n-# Ça continue ? Utilisez `/feedback bug` en citant **{reference}**.",
 		serviceDown:
 			"{service} ne répond pas pour le moment, donc cela n’a pas pu aboutir. Réessayez dans une minute ou deux.",
+		databaseDown:
+			"Je n’arrive pas à joindre ma base de données pour le moment, donc cela n’a pas pu aboutir. Réessayez dans quelques minutes.",
+		storageFull: "Cela n’a pas pu être enregistré, car la base de données du bot est pleine. Réessayez plus tard.",
 		hiccup: "Discord n’a pas répondu à temps, cela n’est peut-être pas passé. Réessayez dans un instant.",
 		formTooLate: "Le formulaire a mis trop de temps à s’ouvrir. Réessayez.",
 		blockedTitle: "Vous êtes bloqué sur {bot}",
@@ -223,6 +234,9 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Qualcosa si è rotto da parte nostra {what}, e non per colpa tua. È stato segnalato, quindi riprova tra un momento.\n-# Succede ancora? Usa `/feedback bug` e cita **{reference}**.",
 		serviceDown:
 			"{service} non risponde al momento, quindi non è stato possibile finire. Riprova tra un paio di minuti.",
+		databaseDown:
+			"In questo momento non riesco a raggiungere il mio database, quindi non è stato possibile finire. Riprova tra qualche minuto.",
+		storageFull: "Non è stato possibile salvarlo perché il database del bot è pieno. Riprova più tardi.",
 		hiccup: "Discord non ha risposto in tempo, quindi potrebbe non essere andato a buon fine. Riprova tra un momento.",
 		formTooLate: "Il modulo ha impiegato troppo ad aprirsi. Riprova.",
 		blockedTitle: "Sei bloccato su {bot}",
@@ -266,6 +280,9 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failure:
 			"У нас что-то сломалось {what} — вы здесь ни при чём. Об этом уже сообщено, так что попробуйте ещё раз чуть позже.\n-# Повторяется? Используйте `/feedback bug` и укажите **{reference}**.",
 		serviceDown: "{service} сейчас не отвечает, поэтому это не удалось завершить. Попробуйте через пару минут.",
+		databaseDown:
+			"Сейчас у меня нет связи с базой данных, поэтому это не удалось завершить. Попробуйте через несколько минут.",
+		storageFull: "Не удалось сохранить: база данных бота заполнена. Попробуйте позже.",
 		hiccup: "Discord не ответил вовремя, поэтому действие могло не пройти. Попробуйте ещё раз чуть позже.",
 		formTooLate: "Форма открывалась слишком долго. Попробуйте ещё раз.",
 		blockedTitle: "Вы заблокированы в {bot}",
@@ -311,6 +328,9 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Er ging bij ons iets mis {what}, en niet door iets wat jij deed. Het is gemeld, dus probeer het zo opnieuw.\n-# Blijft het gebeuren? Gebruik `/feedback bug` en noem **{reference}**.",
 		serviceDown:
 			"{service} antwoordt nu niet, dus dat kon niet worden afgerond. Probeer het over een paar minuten opnieuw.",
+		databaseDown:
+			"Ik kan mijn database nu niet bereiken, dus dat kon niet worden afgerond. Probeer het over een paar minuten opnieuw.",
+		storageFull: "Dat kon niet worden opgeslagen, omdat de database van de bot vol is. Probeer het later opnieuw.",
 		hiccup: "Discord antwoordde niet op tijd, dus dat is misschien niet gelukt. Probeer het zo opnieuw.",
 		formTooLate: "Het formulier deed er te lang over om te openen. Probeer het opnieuw.",
 		blockedTitle: "Je bent geblokkeerd voor {bot}",
@@ -354,6 +374,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failure:
 			"{what}こちら側で問題が起きました。あなたの操作が原因ではありません。報告済みなので、少し待ってからもう一度お試しください。\n-# まだ起きる場合は `/feedback bug` で **{reference}** を伝えてください。",
 		serviceDown: "{service} が現在応答していないため、完了できませんでした。1〜2 分後にもう一度お試しください。",
+		databaseDown: "現在データベースに接続できないため、完了できませんでした。数分後にもう一度お試しください。",
+		storageFull: "ボットのデータベースがいっぱいのため、保存できませんでした。後でもう一度お試しください。",
 		hiccup:
 			"Discord が時間内に応答しなかったため、うまくいかなかった可能性があります。少ししてからもう一度お試しください。",
 		formTooLate: "フォームを開くのに時間がかかりすぎました。もう一度お試しください。",

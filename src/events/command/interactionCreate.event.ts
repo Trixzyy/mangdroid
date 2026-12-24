@@ -15,9 +15,10 @@ import { parseCustomId } from "@core/button";
 import { checkCommand, checkContextMenu, missingToRun } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { ackPlanOf } from "@core/command";
-import { runButton, runCommand, toError } from "@core/errors";
+import { answerFailure, runButton, runCommand, toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
+import { databaseBack } from "@database/connection";
 import { markEconomyActive } from "@database/repositories/economyRepository";
 import { logCommandUse, measured, recordCommandTime, recordRefusal } from "@lib/bot";
 import { errorEmbed, refusalEmbed } from "@lib/discord";
@@ -33,6 +34,17 @@ async function refuseSwitchedOff(interaction: Answerable): Promise<void> {
 		embeds: [refusalEmbed(say(readerLanguage(interaction), "featureOff", { bot: botName() }))],
 		flags: MessageFlags.Ephemeral,
 	});
+}
+
+/** What waits on a database that is away answers after the three seconds Discord gives, so it is not started. */
+async function refusedWithoutDatabase(interaction: Answerable): Promise<boolean> {
+	if (await databaseBack()) return false;
+
+	await interaction.reply({
+		embeds: [refusalEmbed(say(readerLanguage(interaction), "databaseDown"))],
+		flags: MessageFlags.Ephemeral,
+	});
+	return true;
 }
 
 async function runContextMenu(client: TestifyClient, received: ContextMenuCommandInteraction): Promise<void> {
@@ -52,8 +64,15 @@ async function answerContextMenu(client: TestifyClient, interaction: ContextMenu
 		return;
 	}
 	if (!interaction.inCachedGuild()) return;
+	if (await refusedWithoutDatabase(interaction)) return;
 
-	const refusal = await checkContextMenu(client, interaction, menu);
+	let refusal: Awaited<ReturnType<typeof checkContextMenu>>;
+	try {
+		refusal = await checkContextMenu(client, interaction, menu);
+	} catch (error) {
+		await answerFailure(interaction, error, client, menu.name);
+		return;
+	}
 	if (refusal !== null) {
 		await interaction.reply({ embeds: [refusalEmbed(refusal)], flags: MessageFlags.Ephemeral });
 		return;
@@ -77,6 +96,10 @@ export default defineEvent({
 		if (interaction.isAutocomplete()) {
 			const command = client.commands.get(interaction.commandName);
 			if (!command?.autocomplete) return;
+			if (!(await databaseBack())) {
+				await interaction.respond([]);
+				return;
+			}
 
 			try {
 				// A suggestion shows what the command would, such as a member's warnings, so it asks the same permission.
@@ -159,7 +182,15 @@ async function answerCommand(
 		return;
 	}
 
-	const refusal = await checkCommand(interaction, command, client);
+	if (await refusedWithoutDatabase(interaction)) return;
+
+	let refusal: Awaited<ReturnType<typeof checkCommand>>;
+	try {
+		refusal = await checkCommand(interaction, command, client);
+	} catch (error) {
+		await answerFailure(interaction, error, client, command.name, command);
+		return;
+	}
 	if (refusal !== null) {
 		recordRefusal(client, command.name, refusal.reason, "slash", interaction.guildId);
 		await interaction.reply({ embeds: [refusalEmbed(refusal.failure)], flags: MessageFlags.Ephemeral });
@@ -205,5 +236,6 @@ async function answerComponent(
 		return;
 	}
 
+	if (await refusedWithoutDatabase(interaction)) return;
 	await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
 }

@@ -1,4 +1,7 @@
+import { databaseLost } from "@database/connectionState.util";
 import { ReadCache } from "@database/readCache.util";
+
+jest.mock("@database/connectionState.util", () => ({ databaseLost: jest.fn(() => false) }));
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 	let resolve: (value: T) => void = () => undefined;
@@ -19,6 +22,21 @@ describe("ReadCache", () => {
 		jest.useRealTimers();
 
 		expect(load).toHaveBeenCalledTimes(2);
+	});
+
+	/** The word filter and the link filter read their settings here, so they go on working through an outage. */
+	it("goes on answering with what it last read while the database is away", async () => {
+		jest.useFakeTimers();
+		const cache = new ReadCache<string>(1_000);
+		await cache.read("guild", () => Promise.resolve("stored"));
+		jest.advanceTimersByTime(60_000);
+		jest.mocked(databaseLost).mockReturnValue(true);
+		const load = jest.fn(() => Promise.reject(new Error("away")));
+
+		expect(await cache.read("guild", load)).toBe("stored");
+		expect(load).not.toHaveBeenCalled();
+		jest.mocked(databaseLost).mockReturnValue(false);
+		jest.useRealTimers();
 	});
 
 	/** A read that left before a save and came back after it kept the old value, so the save looked undone for minutes. */

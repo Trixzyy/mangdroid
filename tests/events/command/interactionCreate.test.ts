@@ -11,6 +11,17 @@ jest.mock("@core/checks", () => ({
 	checkContextMenu: () => checkContextMenu(),
 }));
 
+let mockAway = false;
+jest.mock("@database/connection", () => ({
+	databaseBack: () => Promise.resolve(!mockAway),
+	databaseConnected: () => false,
+	databaseLost: () => mockAway,
+}));
+
+afterEach(() => {
+	mockAway = false;
+});
+
 /** How the autocomplete branch reports a failure, which is the one place a routine refusal looked like a bug. */
 
 const logger = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn(), trace: jest.fn() };
@@ -135,6 +146,26 @@ describe("a right-click action", () => {
 		await interactionCreate.run(client(), interaction as unknown as Interaction);
 
 		expect(run).toHaveBeenCalledWith(expect.objectContaining({ commandName: "Warn" }), expect.anything());
+	});
+
+	/** The driver looks for a database for ten seconds, and Discord closes the click after three. */
+	it("is told at once that the database is away, and never starts", async () => {
+		mockAway = true;
+		const interaction = rightClick();
+
+		await interactionCreate.run(client(), interaction as unknown as Interaction);
+
+		expect(JSON.stringify(interaction.reply.mock.calls)).toContain("I cannot reach my database");
+		expect(run).not.toHaveBeenCalled();
+	});
+
+	it("still answers when its own checks cannot be read", async () => {
+		checkContextMenu.mockRejectedValueOnce(Object.assign(new Error("gone"), { name: "MongoNetworkError" }));
+		const interaction = rightClick();
+
+		await interactionCreate.run(client(), interaction as unknown as Interaction);
+
+		expect(JSON.stringify(interaction.reply.mock.calls)).toContain("I cannot reach my database");
 	});
 
 	/** The refusal goes to the person who clicked, and the action never starts. */

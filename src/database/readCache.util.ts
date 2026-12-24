@@ -1,4 +1,5 @@
 import { CACHE } from "@config/constants";
+import { databaseLost } from "@database/connectionState.util";
 
 /**
  * What a repository read, kept a while because it is asked on every message or command; a read that a write overtook
@@ -33,7 +34,8 @@ export class ReadCache<T> {
 	async read(key: string, load: () => Promise<T>): Promise<T> {
 		const cached = this.entries.get(key);
 		const now = Date.now();
-		if (cached !== undefined && cached.expiresAt > now) return cached.value;
+		// While the database is away an old answer is worth more than waiting for none.
+		if (cached !== undefined && (cached.expiresAt > now || databaseLost())) return cached.value;
 
 		// Just past its time, the old answer is given while a fresh one is read, so no command waits on the database.
 		if (cached !== undefined && cached.expiresAt + this.ttlMs > now) {
