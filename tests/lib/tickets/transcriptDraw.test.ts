@@ -115,6 +115,17 @@ describe("drawing a transcript", () => {
 	});
 
 	/** Turning the page into plain HTML takes seconds for one message of short lines, all of it on the bot's own thread. */
+	/** The library turns `<scheme:/…>` into a live link, so a member could leave script for staff to click. */
+	it("keeps no script link somebody typed, in the page or in the file", async () => {
+		jest.spyOn(console, "error").mockImplementation(() => undefined);
+		const typed = channelOf(["logs <javascript://%0Aalert(1)> and <https://discord.com/terms>"]);
+
+		for (const html of [await drawPage(typed), textOf(await drawFile(typed, "ticket-7"))]) {
+			expect(html).not.toMatch(/(?:href|url|src)="\s*javascript:/i);
+			expect(html).toContain('href="https://discord.com/terms"');
+		}
+	});
+
 	it("goes on answering while the hosted page is finished, and gives up on one that takes too long", async () => {
 		let longest = 0;
 		let last = performance.now();
