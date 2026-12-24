@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                          | State                    |
-| ----- | ----------------------------------------------------------------------------- | ------------------------ |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85      |
-| 1     | Urgent fixes: the application form, money bugs, security                      | In review: #86, #87, #88 |
-| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Agreed, after phase 1    |
-| 2     | Moderator applications                                                        | Not started              |
-| 3     | Commands, replies and pictures                                                | Not started              |
-| 4     | Economy additions                                                             | Not started              |
-| 5     | Local database, backups, Tailscale                                            | Not started              |
-| 6     | Our own audit, then the member announcement                                   | Not started              |
+| Phase | What                                                                          | State                         |
+| ----- | ----------------------------------------------------------------------------- | ----------------------------- |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85           |
+| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88           |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | In review: #89, #90, #91, #92 |
+| 2     | Moderator applications                                                        | Not started                   |
+| 3     | Commands, replies and pictures                                                | Not started                   |
+| 4     | Economy additions                                                             | Not started                   |
+| 5     | Local database, backups, Tailscale                                            | Not started                   |
+| 6     | Our own audit, then the member announcement                                   | Not started                   |
 
 ## Rules that hold for every phase
 
@@ -58,6 +58,34 @@ Decisions in phase 1:
   `/bug-report`.
 
 At the end of the phase `npm run audit` passes: only moderate and low reports under Jest and ESLint are left.
+
+## Phase 1.5: what was done
+
+Four pull requests, each built on the one before, so they are merged in this order: #89, #90, #91, #92. Batches 5 to 9 are still in the
+port list below and wait for phase 6.
+
+| Batch | What                                                     | Commits taken |
+| ----- | -------------------------------------------------------- | ------------- |
+| 1     | Saves and signing in                                     | 19            |
+| 2     | Moderation, locks and verification                       | 24            |
+| 3     | Tickets, mod mail and forwarded messages                 | 8             |
+| 4     | Names and text, quiet failures, messages Discord refuses | 53            |
+
+What did not carry over as it was:
+
+- **The audit log.** Ours offered kinds of event that nothing wrote. Now all of them are written, so a server with
+  everything ticked sees more in its log: people joining and leaving voice, and changed channels, roles, members, emojis,
+  threads, invites and server settings. Untick the ones that are too noisy.
+- **A lock.** Four commits undo parts of each other. We took the end state: the bot gives itself Send Messages before it
+  locks. Their block on commands in channels the bot cannot answer in was left out, because ours has no such gate.
+- **Verification** keeps our design from #8. Only the code that lasts its own fifteen minutes and the set-up one choice at a
+  time were taken.
+- **Tickets and transcripts** keep our hosted pages. Turning tickets off now keeps the set-up, and
+  [transcripts.md](../conventions/decisions/transcripts.md) says what still works while they are off.
+- **`8df598cd`**, the count beside a warnings search, needs a part of their screens that batch 8 brings. It waits for that.
+- **The casino halves** of `da9deff1` and `5f6cfdef` were dropped.
+- **Added to theirs:** names are also shown as written in what only we have: staff approvals, anti-nuke alerts, the word
+  filter's log, bounties, ticket notes and application messages.
 
 ## The baseline
 
@@ -211,15 +239,15 @@ again in phase 6.
 
 Ours are the newer ones nearly everywhere (Mongoose, Vite, ESLint, React Router). Compared with v2.9.2:
 
-| Package                        | Ours        | Theirs                 | What to do                                                                               |
-| ------------------------------ | ----------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| `parse5`, under `@types/jsdom` | 7.3.0       | 8.1.1 or newer, pinned | Pin it as they do. Clears the 3 high reports and the failing audit                       |
-| `hono`                         | 4.13.23     | 4.13.27                | Update within 4.13. Clears the low report. Version 5 exists and is a job of its own      |
-| `fastify`, under Shardlens     | 5.12.8      | 5.12.10                | Update with it                                                                           |
-| `undici`, our pinned override  | 6.29.1      | 6.29.2                 | Update with it                                                                           |
-| `@hono/node-server`            | 2.1.11      |                        | Merge Dependabot's #79: 2.1.13 has security fixes for bots behind a proxy, which ours is |
-| `@shardlens/*`                 | 1.3 and 1.2 | 1.4 and 1.3            | Phase 5, with the change that stores less                                                |
-| `@types/node`                  | 26          | 24                     | Go back to 24, which is the Node version we run. Low priority                            |
+| Package                        | Ours        | Theirs                 | What to do                                                                          |
+| ------------------------------ | ----------- | ---------------------- | ----------------------------------------------------------------------------------- |
+| `parse5`, under `@types/jsdom` | 7.3.0       | 8.1.1 or newer, pinned | Pin it as they do. Clears the 3 high reports and the failing audit                  |
+| `hono`                         | 4.13.23     | 4.13.27                | Update within 4.13. Clears the low report. Version 5 exists and is a job of its own |
+| `fastify`, under Shardlens     | 5.12.8      | 5.12.10                | Update with it                                                                      |
+| `undici`, our pinned override  | 6.29.1      | 6.29.2                 | Update with it                                                                      |
+| `@hono/node-server`            | 2.1.11      |                        | Done in #79: 2.1.13 has security fixes for bots behind a proxy, which ours is       |
+| `@shardlens/*`                 | 1.3 and 1.2 | 1.4 and 1.3            | Phase 5, with the change that stores less                                           |
+| `@types/node`                  | 26          | 24                     | Go back to 24, which is the Node version we run. Low priority                       |
 
 The 17 moderate reports all come from `minimatch` deep inside Jest. They only run on a developer's machine, and the fix npm
 offers is an older Jest, so they stay until Jest moves.
@@ -232,6 +260,9 @@ offers is an older Jest, so they stay until Jest moves.
 - **Economy: nothing that changes a price or a payout is in the port list.** The lottery and shop rows are about how money
   moves, not how much.
 - **Their transcripts, audit tab and job levels are skipped** because we already have our own answer to each.
+
+- **Phase 1.5 was tested with a real MongoDB but never against Discord.** What only a live server can show is in the pull
+  requests.
 
 ## Open questions for Alber
 
