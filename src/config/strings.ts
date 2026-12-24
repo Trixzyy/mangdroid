@@ -10,6 +10,7 @@ export const strings = {
 		amountPositive: "The amount has to be a positive whole number.",
 		selfTarget: "You cannot target yourself with this command.",
 		botTarget: "Bots do not have economy accounts.",
+		notHere: "You can only send mesos to somebody in this server.",
 	},
 
 	ticket: {

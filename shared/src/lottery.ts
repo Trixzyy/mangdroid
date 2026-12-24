@@ -12,6 +12,8 @@ export const LOTTERY_LIMITS = {
 	maxWinners: 10,
 	minBasePool: 0,
 	maxBasePool: 10_000_000,
+	/** Above this the starting pot asks for Administrator, as `/give` does, since it is money from nowhere. */
+	openBasePool: 50_000,
 } as const;
 
 export interface LotteryDrawSummary {
@@ -48,6 +50,18 @@ export const lotteryPatch = z
 	.partial();
 
 export type LotteryPatch = z.infer<typeof lotteryPatch>;
+
+/** Whether a change makes a starting pot above the open limit larger, or pays it out more often. */
+export function lotteryNeedsAdmin(
+	before: Pick<LotterySettings, "basePrizePool" | "frequency">,
+	after: Pick<LotterySettings, "basePrizePool" | "frequency">,
+): boolean {
+	if (after.basePrizePool <= LOTTERY_LIMITS.openBasePool) return false;
+	return (
+		after.basePrizePool > before.basePrizePool ||
+		LOTTERY_FREQUENCIES.indexOf(after.frequency) < LOTTERY_FREQUENCIES.indexOf(before.frequency)
+	);
+}
 
 export function lotteryBlocked(draft: { announcementChannelId: string | null; entryFee: number }): Problem | null {
 	if (draft.announcementChannelId === null) return problem("lottery.channel");

@@ -3,7 +3,7 @@ import { ECONOMY, ECONOMY_COOLDOWNS, type EconomyCooldownKey, HOUR_MS, PETS, QUE
 import { expectedValue, scoutExpectedCoins, TOOLS } from "@lib/economy/gathering.util";
 import { heistChance, shiftPay } from "@lib/economy/rewards.util";
 import { findJob, findShopItem, HOUSES } from "@lib/economy/shop.util";
-import { atPace, atRate, TUNING_RATES } from "@testify/shared";
+import { atPace, atRate, LOTTERY_LIMITS, TREASURE_LIMITS, TUNING_RATES } from "@testify/shared";
 
 /** Page one of the guide: where to begin, every wait, the questions people ask most, and what an owner can change. */
 
@@ -77,7 +77,7 @@ function questions(): string {
 			["Do my mesos work in other servers?", "No. Each server has its own economy, and you start fresh in each."],
 			[
 				"Can I give mesos to a friend?",
-				"Yes, with `/transfer`. It comes out of your wallet, and nothing is taken off it.",
+				`Yes, with \`/transfer\`. It comes out of your wallet, and nothing is taken off it. In its first week, an account can send ${n(ECONOMY.newAccountDailySend)} mesos a day.`,
 			],
 			[
 				"Is there gambling?",
@@ -178,8 +178,16 @@ function owners(): string {
 			[
 				["`/economy server`", "How much money there is, and how the weekly goal is going", "Everybody"],
 				["`/economy shop-role`", "Sell a role in the shop", "Manage Roles"],
-				["`/lottery setup`", "Start a lottery", "Manage Server"],
-				["`/treasure configure`", "Hide mesos in chat", "Manage Server"],
+				[
+					"`/lottery setup`",
+					"Start a lottery",
+					`Manage Server. Administrator for a starting pot above ${n(LOTTERY_LIMITS.openBasePool)} mesos`,
+				],
+				[
+					"`/treasure configure`",
+					"Hide mesos in chat",
+					`Manage Server. Administrator for drops above ${n(TREASURE_LIMITS.openAmount)} mesos`,
+				],
 				["`/give currency`", "Give a member mesos", "Administrator"],
 				["`/reset user`", "Wipe one member's economy", "Administrator"],
 				["`/reset server`", "Wipe everybody's. There is no way back", "Administrator"],

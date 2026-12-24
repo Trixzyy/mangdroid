@@ -15,7 +15,9 @@ jest.mock("@database/repositories/tuningRepository", () => ({
 }));
 jest.mock("@database/repositories/lotteryRepository", () => ({
 	...jest.requireActual<object>("@database/repositories/lotteryRepository"),
-	getLottery: jest.fn(() => Promise.resolve({ isActive: true, isFrozen: false, entryFee: 100, entries: [] })),
+	getLottery: jest.fn(() =>
+		Promise.resolve({ isActive: true, isFrozen: false, entryFee: 100, entries: [], nextDrawTime: new Date() }),
+	),
 	addEntry: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@lib/economy/heistActions.util", () => ({

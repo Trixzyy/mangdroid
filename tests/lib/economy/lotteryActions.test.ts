@@ -72,7 +72,7 @@ describe("normaliseLottery", () => {
 
 describe("applyLottery", () => {
 	it("refuses before a channel is chosen", async () => {
-		const result = await applyLottery(GUILD, { entryFee: 100 }, ACTOR);
+		const result = await applyLottery(GUILD, { entryFee: 100 }, ACTOR, false);
 
 		expect(result).toEqual({ problem: expect.stringMatching(/announced/i) });
 		expect(saved).not.toHaveBeenCalled();
@@ -81,7 +81,7 @@ describe("applyLottery", () => {
 	it("keeps the fields the patch did not mention", async () => {
 		running();
 
-		await applyLottery(GUILD, { entryFee: 250 }, ACTOR);
+		await applyLottery(GUILD, { entryFee: 250 }, ACTOR, false);
 
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ entryFee: 250, maxWinners: 2 }));
 	});
@@ -91,7 +91,7 @@ describe("applyLottery", () => {
 		running();
 		const before = Date.now();
 
-		await applyLottery(GUILD, { frequency: "daily" }, ACTOR);
+		await applyLottery(GUILD, { frequency: "daily" }, ACTOR, false);
 
 		const [, fields] = saved.mock.calls[0] as [string, { nextDrawTime: Date }];
 		expect(fields.nextDrawTime.getTime()).toBeGreaterThanOrEqual(before + DAY_MS);
@@ -102,7 +102,7 @@ describe("applyLottery", () => {
 	it("schedules the first draw when the lottery is being created", async () => {
 		const before = Date.now();
 
-		await applyLottery(GUILD, { announcementChannelId: CHANNEL, entryFee: 100 }, ACTOR);
+		await applyLottery(GUILD, { announcementChannelId: CHANNEL, entryFee: 100 }, ACTOR, false);
 
 		const [, fields] = saved.mock.calls[0] as [string, { nextDrawTime: Date }];
 		expect(fields.nextDrawTime.getTime()).toBeGreaterThanOrEqual(before + WEEK_MS);

@@ -50,7 +50,7 @@ describe("applyTreasure", () => {
 	it("keeps the fields the patch did not mention", async () => {
 		configured();
 
-		await applyTreasure(GUILD, { minAmount: 75 }, ACTOR);
+		await applyTreasure(GUILD, { minAmount: 75 }, ACTOR, false);
 
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ minAmount: 75, maxAmount: 900 }));
 	});
@@ -59,7 +59,7 @@ describe("applyTreasure", () => {
 	it("refuses a half-pair that makes the merged range impossible", async () => {
 		configured();
 
-		const result = await applyTreasure(GUILD, { minMessages: 90 }, ACTOR);
+		const result = await applyTreasure(GUILD, { minMessages: 90 }, ACTOR, false);
 
 		expect(result).toEqual({ problem: expect.stringMatching(/fewest messages/i) });
 		expect(saved).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe("applyTreasure", () => {
 
 	/** The answer is what the page renders next, so it has to say the record now exists. */
 	it("answers as configured even when there was no record before", async () => {
-		const result = await applyTreasure(GUILD, { enabled: true }, ACTOR);
+		const result = await applyTreasure(GUILD, { enabled: true }, ACTOR, false);
 
 		expect(result).toEqual({ settings: expect.objectContaining({ configured: true, enabled: true }) });
 	});

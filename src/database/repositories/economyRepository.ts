@@ -251,9 +251,58 @@ export async function withdraw(guildId: string, userId: string, amount: number):
 		.exec();
 }
 
-/** The credit only happens once the debit has landed. */
-export async function transfer(guildId: string, fromId: string, toId: string, amount: number): Promise<boolean> {
-	const debited = await debitWallet(guildId, fromId, amount);
+/** What an account may still send on one UTC day. */
+export interface DailySend {
+	day: string;
+	limit: number;
+}
+
+/** The day's total is checked in the update that takes the money, so two transfers at once cannot both fit under it. */
+async function debitWithin(
+	guildId: string,
+	userId: string,
+	amount: number,
+	{ day, limit }: DailySend,
+): Promise<EconomyAccount | null> {
+	refuseNegative(amount);
+	if (amount > limit) return null;
+
+	return Economy.findOneAndUpdate(
+		{
+			guildId,
+			userId,
+			wallet: { $gte: amount },
+			$or: [{ "sent.day": { $ne: day } }, { "sent.total": { $lte: limit - amount } }],
+		},
+		[
+			{
+				$set: {
+					wallet: { $subtract: ["$wallet", amount] },
+					sent: {
+						day,
+						total: { $add: [{ $cond: [{ $eq: ["$sent.day", day] }, "$sent.total", 0] }, amount] },
+					},
+				},
+			},
+		],
+		{ ...LEAN, updatePipeline: true },
+	)
+		.lean<EconomyAccount>()
+		.exec();
+}
+
+/** The credit only happens once the debit has landed; `daily` holds the sender to a day's limit. */
+export async function transfer(
+	guildId: string,
+	fromId: string,
+	toId: string,
+	amount: number,
+	daily?: DailySend,
+): Promise<boolean> {
+	const debited =
+		daily === undefined
+			? await debitWallet(guildId, fromId, amount)
+			: await debitWithin(guildId, fromId, amount, daily);
 	if (!debited) return false;
 
 	try {
@@ -262,6 +311,12 @@ export async function transfer(guildId: string, fromId: string, toId: string, am
 	} catch (error) {
 		// Put the money back rather than letting it vanish mid-transfer.
 		await adjustWallet(guildId, fromId, amount);
+		if (daily) {
+			await Economy.updateOne(
+				{ guildId, userId: fromId, "sent.day": daily.day },
+				{ $inc: { "sent.total": -amount } },
+			).exec();
+		}
 		throw error;
 	}
 }

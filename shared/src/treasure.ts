@@ -6,6 +6,8 @@ export const TREASURE_LIMITS = {
 	maxMessages: 1_000,
 	minAmount: 1,
 	maxAmount: 100_000,
+	/** Above this the largest drop asks for Administrator, as `/give` does, since it is money from nowhere. */
+	openAmount: 5_000,
 	minCooldownMinutes: 1,
 	maxCooldownMinutes: 1_440,
 } as const;
@@ -48,6 +50,20 @@ export const treasurePatch = z
 	.partial();
 
 export type TreasurePatch = z.infer<typeof treasurePatch>;
+
+type DropRate = Pick<TreasureSettings, "minMessages" | "maxMessages" | "minAmount" | "maxAmount" | "cooldownMs">;
+
+/** Whether a change makes drops above the open limit larger, or makes them fall more often. */
+export function treasureNeedsAdmin(before: DropRate, after: DropRate): boolean {
+	if (after.maxAmount <= TREASURE_LIMITS.openAmount) return false;
+	return (
+		after.maxAmount > before.maxAmount ||
+		after.minAmount > before.minAmount ||
+		after.minMessages < before.minMessages ||
+		after.maxMessages < before.maxMessages ||
+		after.cooldownMs < before.cooldownMs
+	);
+}
 
 /** The pair rules, checked against the merged record because a patch can carry one half of a pair. */
 export function treasureProblem(

@@ -1,7 +1,9 @@
+import { PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
 import { type ApiBindings, guildIdOf } from "@api/context";
-import { badRequest } from "@api/errors";
+import { badRequest, forbidden } from "@api/errors";
+import { holdsPermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { applyTreasure, readTreasure, resetTreasure } from "@lib/economy";
@@ -22,7 +24,13 @@ treasure.patch("/", async (context) => {
 	const body = await parseBody(context, treasurePatch);
 	const before = await readTreasure(guildId);
 
-	const result = await applyTreasure(guildId, body, actorIdOf(context));
+	const result = await applyTreasure(
+		guildId,
+		body,
+		actorIdOf(context),
+		holdsPermission(context, PermissionFlagsBits.Administrator),
+	);
+	if ("refused" in result) throw forbidden("missing_permission", result.refused);
 	if ("problem" in result) throw badRequest(result.problem);
 
 	await auditSettings(context, { action: "treasure.update", summary: summaryOf(body), before, after: result.settings });

@@ -18,6 +18,6 @@ The lottery is a pot that members buy tickets into, drawn on a schedule.
 - `/lottery freeze` pauses ticket sales, and `/lottery delete` removes the lottery.
 - On the dashboard, open your server, then **Lottery** under Economy.
 
-Setting up, freezing and deleting need **Manage Server**. The pot is shared equally between up to {fact:lottery.maxWinners} winners.
+Setting up, freezing and deleting need **Manage Server**, and a starting pot above {fact:lottery.openPot} mesos needs **Administrator**. The pot is shared equally between up to {fact:lottery.maxWinners} winners.
 
 How your chances are worked out is in the [economy guide](/docs/economy-together#the-lottery).

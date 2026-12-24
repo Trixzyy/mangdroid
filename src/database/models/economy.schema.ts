@@ -83,6 +83,12 @@ export interface GoalShare {
 	paid: boolean;
 }
 
+/** What an account sent with `/transfer` on one UTC day; kept only while the account is new. */
+export interface SentDay {
+	day: string;
+	total: number;
+}
+
 export interface EconomyAccount {
 	guildId: string;
 	userId: string;
@@ -151,6 +157,7 @@ export interface EconomyAccount {
 	/** The title and style they chose to wear. */
 	title?: string | null;
 	style?: string | null;
+	sent?: SentDay | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -242,6 +249,14 @@ const luckBoostSchema = new Schema<LuckBoost>(
 	{ _id: false },
 );
 
+const sentDaySchema = new Schema<SentDay>(
+	{
+		day: { type: String, required: true },
+		total: { type: Number, required: true, default: 0 },
+	},
+	{ _id: false },
+);
+
 const goalShareSchema = new Schema<GoalShare>(
 	{
 		week: { type: String, required: true },
@@ -303,6 +318,7 @@ const economySchema = new Schema<EconomyAccount>(
 		cosmetics: { type: [String], default: [] },
 		title: { type: String, default: null },
 		style: { type: String, default: null },
+		sent: { type: sentDaySchema, default: null },
 	},
 	{ timestamps: true },
 );

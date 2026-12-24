@@ -92,6 +92,20 @@ describeWithMongo("economyRepository", () => {
 		expect((await findAccount(GUILD, BOB))?.wallet).toBe(600);
 	});
 
+	/** Two at once would both fit if the day's total were read first and written after. */
+	it("holds a new account to its limit for the day, however many transfers arrive together", async () => {
+		await adjustWallet(GUILD, ALICE, 10_000);
+		const today = { day: "2026-12-24", limit: 1_000 };
+
+		const sent = await Promise.all([1, 2, 3].map(async () => transfer(GUILD, ALICE, BOB, 400, today)));
+		expect(sent.filter(Boolean)).toHaveLength(2);
+		expect((await findAccount(GUILD, ALICE))?.sent).toEqual({ day: "2026-12-24", total: 800 });
+
+		expect(await transfer(GUILD, ALICE, BOB, 1_001, { ...today, day: "2026-12-25" })).toBe(false);
+		expect(await transfer(GUILD, ALICE, BOB, 1_000, { ...today, day: "2026-12-25" })).toBe(true);
+		expect((await findAccount(GUILD, ALICE))?.sent).toEqual({ day: "2026-12-25", total: 1_000 });
+	});
+
 	it("ranks the leaderboard by the requested field", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		await getOrCreateAccount(GUILD, BOB);

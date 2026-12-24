@@ -1,5 +1,6 @@
 import { type TreasureConfigSettings } from "@database/models/treasure.schema";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
+import { treasureRefusal } from "@lib/economy/prizeLimits.util";
 import { problemText } from "@lib/format/problemText.util";
 import { TREASURE_DEFAULTS, type TreasurePatch, type TreasureSettings, treasureProblem } from "@testify/shared";
 
@@ -27,7 +28,8 @@ export async function applyTreasure(
 	guildId: string,
 	patch: TreasurePatch,
 	actorId: string,
-): Promise<{ settings: TreasureSettings } | { problem: string }> {
+	isAdmin: boolean,
+): Promise<{ settings: TreasureSettings } | { problem: string } | { refused: string }> {
 	const current = await readTreasure(guildId);
 	const next: TreasureSettings = {
 		enabled: patch.enabled ?? current.enabled,
@@ -41,6 +43,9 @@ export async function applyTreasure(
 
 	const problem = treasureProblem(next);
 	if (problem !== null) return { problem: problemText(problem) };
+
+	const refused = treasureRefusal(current, next, isAdmin);
+	if (refused !== null) return { refused };
 
 	await saveTreasureConfig(guildId, {
 		isEnabled: next.enabled,

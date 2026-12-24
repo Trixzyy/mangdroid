@@ -19,6 +19,7 @@ import {
 } from "@/features/treasure/treasure.utils";
 import { useResetTreasure, useSaveTreasure, useTreasure } from "@/features/treasure/useTreasure";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { formatNumber } from "@/lib/intl";
 
 export function TreasurePage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -116,6 +117,7 @@ export function TreasurePage(): React.JSX.Element {
 				<NumberField
 					id="treasure-max-amount"
 					label={t("treasure.largest")}
+					hint={t("treasure.largestHint", { amount: formatNumber(TREASURE_LIMITS.openAmount) })}
 					value={draft.maxAmount}
 					min={TREASURE_LIMITS.minAmount}
 					max={TREASURE_LIMITS.maxAmount}

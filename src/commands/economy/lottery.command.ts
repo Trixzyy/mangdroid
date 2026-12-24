@@ -11,7 +11,7 @@ import {
 	saveLottery,
 } from "@database/repositories/lotteryRepository";
 import { reply, requirePostable, successEmbed } from "@lib/discord";
-import { buyTickets, lotteryCard, NO_LOTTERY } from "@lib/economy";
+import { buyTickets, lotteryCard, lotteryRefusal, NO_LOTTERY, readLottery } from "@lib/economy";
 import { discordTime } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 import { LOTTERY_LIMITS } from "@testify/shared";
@@ -96,6 +96,9 @@ export default recordsSettings(
 					const typed = interaction.options.getString("frequency");
 					const frequency = FREQUENCIES.find((one) => one === typed) ?? "weekly";
 					const basePrizePool = interaction.options.getInteger("base-pool") ?? 0;
+					const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true;
+					const refusal = lotteryRefusal(await readLottery(guild.id), { basePrizePool, frequency }, isAdmin);
+					if (refusal !== null) throw new UserFacingError(refusal);
 
 					await saveLottery(guild.id, {
 						isActive: true,
