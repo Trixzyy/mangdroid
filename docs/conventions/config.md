@@ -14,6 +14,9 @@ IDs) and its default.
 - **One source of truth for ownership:** `DISCORD_OWNER_IDS`. The original had two competing ones.
 - **One list of what is secret:** `secretValues(env)`, which `/eval`, the logs (`hideInLogs`) and the support
   assistant all hide. A variable holding a secret is added to it in the same change, and `env.test.ts` lists them.
+- **A dependency that reads a variable of its own is handed it instead.** Shardlens's collector reads
+  `SHARDLENS_SETTINGS_KEY` when it is not given one, so the schema declares it, the bot passes it, and `loadEnv`
+  deletes it from `process.env` once read; nothing behind the schema can then pick it up.
 - **The constants modules read zero environment variables.** `constants.ts` / `theme.ts` / `strings.ts` /
   `categories.ts` hold only values identical for every deployment, exported `as const` so `embedColor` is the
   literal `"Blurple"` and not `string`.

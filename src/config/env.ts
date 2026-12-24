@@ -109,6 +109,8 @@ export const envFields = z.object({
 	AUDIT_MEDIA_MAX_MB: z.coerce.number().int().min(0).max(16_384).default(512),
 	// Days the collector inside the bot keeps single events, 7 to 90; blank leaves it to Shardlens's own Settings.
 	SHARDLENS_RAW_RETENTION_DAYS: z.string().optional(),
+	// 32 random bytes in base64 that encrypt the collector's alert and report webhooks; blank keeps the one it stored.
+	SHARDLENS_SETTINGS_KEY: z.string().optional(),
 	// Where `testify.config.json` is, when it is not beside `.env`. Only docker-compose.yml sets it.
 	TESTIFY_CONFIG: z.string().min(1).optional(),
 });
@@ -158,6 +160,7 @@ export function secretValues(env: Env): string[] {
 		env.SHARDLENS_READ_KEY,
 		env.SHARDLENS_ACTIVITY_KEY,
 		env.SHARDLENS_AUDIT_KEY,
+		env.SHARDLENS_SETTINGS_KEY,
 		...credentialsIn(env.MONGODB_URI),
 	];
 
@@ -228,6 +231,9 @@ export function loadEnv(): Env {
 		throw new EnvError(file, [...once.values()]);
 	}
 
+	// The Shardlens collector reads this itself when it is not handed it, so a key the bot warned about and left out
+	// would stop it starting.
+	delete process.env.SHARDLENS_SETTINGS_KEY;
 	cached = Object.freeze(result.data);
 	return cached;
 }

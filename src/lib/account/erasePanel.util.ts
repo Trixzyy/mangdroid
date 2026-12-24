@@ -11,6 +11,7 @@ import { botName } from "@core/brand";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
 import { ERASE_CONFIRM_FIELD, ERASE_PANEL_ID } from "@lib/account/account.constants";
+import { type AnalyticsErasure } from "@lib/bot/analyticsChoice.util";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -63,15 +64,18 @@ export function eraseCancelled(): ContainerMessage {
 	);
 }
 
-export function eraseDone(): ContainerMessage {
+/** Never says everything is gone while the usage analytics still hold something about them. */
+export function eraseDone(analytics: AnalyticsErasure): ContainerMessage {
+	const kept = "Warnings, cases and blocks against you stay with the servers they protect.";
+	const said =
+		analytics === "failed"
+			? `## ${theme.emoji.warning} Your data has been deleted, except the usage analytics\nEverything else ${botName()} kept about you is gone, in every server, and you have been signed out of the dashboard everywhere. The usage analytics couldn’t be reached, so what they hold about you is still there: run \`/privacy erase\` later to delete it. ${kept}`
+			: `## ${theme.emoji.success} Your data has been deleted\nEverything ${botName()} kept about you is gone, in every server, and you have been signed out of the dashboard everywhere. ${kept}`;
+
 	return containerMessage(
 		container({
-			accent: theme.colours.success,
-			parts: [
-				text(
-					`## ${theme.emoji.success} Your data has been deleted\nEverything ${botName()} kept about you is gone, in every server, and you have been signed out of the dashboard everywhere. Warnings, cases and blocks against you stay with the servers they protect.`,
-				),
-			],
+			accent: analytics === "failed" ? theme.colours.warning : theme.colours.success,
+			parts: [text(said)],
 		}),
 	);
 }
