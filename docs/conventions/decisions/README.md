@@ -27,6 +27,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [applications.md](applications.md)                 | Moderator applications: reviewers are staff levels, votes, pictures, what expires    |
 | [modmail.md](modmail.md)                           | One open conversation per person, nothing written is stored, relays                  |
 | [invites.md](invites.md)                           | Telling which invite was used, counts in memory, the board                           |
+| [transcripts.md](transcripts.md)                   | How a closed ticket is drawn without holding the bot up                              |
 | [tuning.md](tuning.md)                             | Pay and XP rates scale the bot's numbers rather than replacing them                  |
 | [bounties.md](bounties.md)                         | Raiding a bank: where every coin is held, who may join, restarts                     |
 | [shop-roles.md](shop-roles.md)                     | Roles for sale: Manage Roles, nothing that moderates, debit then add                 |

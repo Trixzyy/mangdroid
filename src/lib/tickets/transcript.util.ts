@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { type ExportReturnType } from "discord-html-transcripts";
 import { type TextChannel } from "discord.js";
 import { imageSize } from "image-size";
 import { DAY_MS } from "@config/constants";
@@ -12,6 +11,7 @@ import {
 	type StoredImage,
 } from "@database/repositories/ticketTranscriptRepository";
 import { readUpTo } from "@lib/canvas/canvas.util";
+import { drawPage } from "@lib/tickets/transcriptDraw.util";
 import { TRANSCRIPT_LIMITS, type TranscriptList, type TranscriptSettings } from "@testify/shared";
 
 /** Hosted transcripts: the page, the images it keeps, the link's token and who may read it. */
@@ -109,19 +109,6 @@ export async function copyImages(
 	return { html: page, images };
 }
 
-/** Rendered on the server, so the page needs no script; the library's two inline ones are stopped by the sandbox. */
-export async function renderTranscriptPage(channel: TextChannel): Promise<string> {
-	// Loaded on first use: the renderer takes half a second to load, and only a closing ticket needs it.
-	const { createTranscript } = await import("discord-html-transcripts");
-	return createTranscript(channel, {
-		returnType: "string" as ExportReturnType.String,
-		hydrate: true,
-		poweredBy: false,
-		saveImages: false,
-		limit: -1,
-	});
-}
-
 export interface HostingInput {
 	channel: TextChannel;
 	settings: Pick<TranscriptSettings, "copyImages" | "keepDays">;
@@ -132,7 +119,7 @@ export interface HostingInput {
 /** Stores the closing ticket's page and answers with the link's token, or null when it is too large to keep. */
 export async function hostTranscript(
 	input: HostingInput,
-	render: (channel: TextChannel) => Promise<string> = renderTranscriptPage,
+	render: (channel: TextChannel) => Promise<string> = drawPage,
 	fetchImage?: (url: string) => Promise<Buffer | null>,
 ): Promise<string | null> {
 	const rendered = await render(input.channel);
