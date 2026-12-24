@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                          | State                 |
-| ----- | ----------------------------------------------------------------------------- | --------------------- |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85   |
-| 1     | Urgent fixes: the application form, money bugs, security                      | In review: PRSTATE    |
-| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Agreed, after phase 1 |
-| 2     | Moderator applications                                                        | Not started           |
-| 3     | Commands, replies and pictures                                                | Not started           |
-| 4     | Economy additions                                                             | Not started           |
-| 5     | Local database, backups, Tailscale                                            | Not started           |
-| 6     | Our own audit, then the member announcement                                   | Not started           |
+| Phase | What                                                                          | State                    |
+| ----- | ----------------------------------------------------------------------------- | ------------------------ |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85      |
+| 1     | Urgent fixes: the application form, money bugs, security                      | In review: #86, #87, #88 |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Agreed, after phase 1    |
+| 2     | Moderator applications                                                        | Not started              |
+| 3     | Commands, replies and pictures                                                | Not started              |
+| 4     | Economy additions                                                             | Not started              |
+| 5     | Local database, backups, Tailscale                                            | Not started              |
+| 6     | Our own audit, then the member announcement                                   | Not started              |
 
 ## Rules that hold for every phase
 
@@ -28,7 +28,7 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Phase 1: what was done
 
-Three pull requests, each built on the one before, so they are merged in this order: PR09, PR10, PR11.
+Three pull requests, each built on the one before, so they are merged in this order: #86, #87, #88.
 
 | Part | What                                                                                                                       | Tests that failed before the fix                 |
 | ---- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
