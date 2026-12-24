@@ -10,8 +10,9 @@ import {
 	setWarningCase,
 	setWarningStep,
 } from "@database/repositories/moderationRepository";
+import { appealFields } from "@lib/appeals/appealLink.util";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDurationLong } from "@lib/format/format.util";
+import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, dmOutcomeText, sendNotice } from "@lib/moderation/moderationActions.util";
 import {
@@ -202,7 +203,7 @@ export async function issueWarning(options: {
 			: await sendNotice(
 					user,
 					dmEmbed({
-						action: `warned in ${guild.name}`,
+						action: `warned in ${escapeMarkdown(guild.name)}`,
 						icon: "warning",
 						guild,
 						moderator: { username: moderator.tag },
@@ -220,6 +221,7 @@ export async function issueWarning(options: {
 							...(step === null || step.action === "warn"
 								? []
 								: [{ name: "Consequence", value: stepLabel(step), inline: true }]),
+							...(step?.action === "ban" ? await appealFields(guild) : []),
 						],
 					}),
 				);

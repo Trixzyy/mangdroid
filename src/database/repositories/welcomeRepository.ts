@@ -43,8 +43,8 @@ export async function saveWelcome(
 	return withBuffer(saved)!;
 }
 
-export async function disableWelcome(guildId: string): Promise<boolean> {
-	return (await Welcome.deleteOne({ guildId }).exec()).deletedCount > 0;
+export async function disableWelcome(guildId: string): Promise<void> {
+	await Welcome.deleteOne({ guildId }).exec();
 }
 
 export async function purgeWelcome(guildId: string): Promise<void> {

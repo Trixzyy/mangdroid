@@ -1252,6 +1252,7 @@
 		"permissionBanMembers": "Ban Members",
 		"permissionChangeNickname": "Change Nickname",
 		"permissionConnect": "Connect",
+		"permissionCreateGuildExpressions": "Create Expressions",
 		"permissionEmbedLinks": "Embed Links",
 		"permissionKickMembers": "Kick Members",
 		"permissionManageChannels": "Manage Channels",

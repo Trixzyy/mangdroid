@@ -28,6 +28,18 @@ What changed in each release of mangdroid. The newest release is first.
   command that posts in a channel asks that you can post there yourself.
 - Closing a ticket works even when its transcript cannot be drawn, and a very long transcript no longer slows the bot.
 - Delete my data finishes when one of the records is unusual.
+- **The dashboard keeps what you typed.** A refused save, a page that could not be read again or a sign-in that ran out no
+  longer empties the form, and leaving with unsaved changes asks first. Two people saving at once both keep their change.
+- When Discord is the one that is down, the dashboard says so instead of asking you to sign in again.
+- **The audit log writes every kind of event it offers**: changed channels, roles, members, emojis and server settings,
+  threads, invites and people joining or leaving voice. Before, ticking those did nothing.
+- **`/lock` no longer locks the bot out**, so a typed `/unlock` or `/clear` still gets an answer in that channel.
+- A moderation action says what really happened: when somebody else got there first, when the bot may not lift a ban, and
+  when there was no warning to remove. A ban given by a warning tells the member where to appeal.
+- A young account that leaves and rejoins keeps the longer timeout a moderator gave it.
+- Picking from a one-role menu always swaps the old role out, and an old open menu no longer removes a newer role.
+- `/add` asks for Create Expressions, as Discord does, and says when the server has no room or the file is too big.
+- Verification can be set up one choice at a time on the website, and a second code lasts its own fifteen minutes.
 - **Security.** Sign-in, slow connections, downloads and what the bot writes in its logs are all stricter.
 - Heist buttons only ever act on the heist in the server they are pressed in.
 - A number too large for Discord is refused in typed commands too.
