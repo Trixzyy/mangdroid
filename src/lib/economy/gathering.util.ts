@@ -1,4 +1,6 @@
+import { PLANTATION } from "@config/constants";
 import { type BagStack, type InventoryItem } from "@database/models/economy.schema";
+import { luckFactor } from "@lib/economy/luck.util";
 import { atRate } from "@testify/shared";
 
 /** Fishing, hunting and scouting as pure data: the tables, the tools and the rolls, with the random number passed in. */
@@ -14,6 +16,9 @@ export interface Catch {
 	rarity: Rarity;
 	/** What one sells for before the server's gather rate. */
 	price: number;
+	/** The smallest and biggest one can be, in `unit`. */
+	size: readonly [number, number];
+	unit: "cm" | "kg";
 }
 
 interface TableRow {
@@ -22,21 +27,21 @@ interface TableRow {
 }
 
 export const CATCHES: readonly Catch[] = [
-	{ id: "old_boot", name: "Old Boot", emoji: "🥾", rarity: "junk", price: 5 },
-	{ id: "tin_can", name: "Tin Can", emoji: "🥫", rarity: "junk", price: 8 },
-	{ id: "sardine", name: "Sardine", emoji: "🐟", rarity: "common", price: 60 },
-	{ id: "mackerel", name: "Mackerel", emoji: "🐟", rarity: "common", price: 90 },
-	{ id: "salmon", name: "Salmon", emoji: "🐠", rarity: "uncommon", price: 150 },
-	{ id: "tuna", name: "Tuna", emoji: "🐡", rarity: "rare", price: 350 },
-	{ id: "swordfish", name: "Swordfish", emoji: "🗡️", rarity: "epic", price: 700 },
-	{ id: "golden_koi", name: "Golden Koi", emoji: "✨", rarity: "legendary", price: 1_500 },
-	{ id: "broken_antler", name: "Broken Antler", emoji: "🦴", rarity: "junk", price: 20 },
-	{ id: "rabbit", name: "Rabbit", emoji: "🐇", rarity: "common", price: 180 },
-	{ id: "pheasant", name: "Pheasant", emoji: "🐦", rarity: "common", price: 250 },
-	{ id: "wild_boar", name: "Wild Boar", emoji: "🐗", rarity: "uncommon", price: 450 },
-	{ id: "deer", name: "Deer", emoji: "🦌", rarity: "rare", price: 700 },
-	{ id: "elk", name: "Elk", emoji: "🫎", rarity: "epic", price: 1_000 },
-	{ id: "white_stag", name: "White Stag", emoji: "🤍", rarity: "legendary", price: 2_500 },
+	{ id: "old_boot", name: "Old Boot", emoji: "🥾", rarity: "junk", price: 5, size: [24, 48], unit: "cm" },
+	{ id: "tin_can", name: "Tin Can", emoji: "🥫", rarity: "junk", price: 8, size: [6, 18], unit: "cm" },
+	{ id: "sardine", name: "Sardine", emoji: "🐟", rarity: "common", price: 60, size: [12, 26], unit: "cm" },
+	{ id: "mackerel", name: "Mackerel", emoji: "🐟", rarity: "common", price: 90, size: [25, 60], unit: "cm" },
+	{ id: "salmon", name: "Salmon", emoji: "🐠", rarity: "uncommon", price: 150, size: [45, 150], unit: "cm" },
+	{ id: "tuna", name: "Tuna", emoji: "🐡", rarity: "rare", price: 350, size: [80, 300], unit: "cm" },
+	{ id: "swordfish", name: "Swordfish", emoji: "🗡️", rarity: "epic", price: 700, size: [150, 430], unit: "cm" },
+	{ id: "golden_koi", name: "Golden Koi", emoji: "✨", rarity: "legendary", price: 1_500, size: [30, 110], unit: "cm" },
+	{ id: "broken_antler", name: "Broken Antler", emoji: "🦴", rarity: "junk", price: 20, size: [10, 90], unit: "cm" },
+	{ id: "rabbit", name: "Rabbit", emoji: "🐇", rarity: "common", price: 180, size: [1, 5], unit: "kg" },
+	{ id: "pheasant", name: "Pheasant", emoji: "🐦", rarity: "common", price: 250, size: [1, 3], unit: "kg" },
+	{ id: "wild_boar", name: "Wild Boar", emoji: "🐗", rarity: "uncommon", price: 450, size: [50, 200], unit: "kg" },
+	{ id: "deer", name: "Deer", emoji: "🦌", rarity: "rare", price: 700, size: [40, 160], unit: "kg" },
+	{ id: "elk", name: "Elk", emoji: "🫎", rarity: "epic", price: 1_000, size: [200, 600], unit: "kg" },
+	{ id: "white_stag", name: "White Stag", emoji: "🤍", rarity: "legendary", price: 2_500, size: [90, 300], unit: "kg" },
 ];
 
 const BY_ID = new Map(CATCHES.map((entry) => [entry.id, entry]));
@@ -112,15 +117,24 @@ export function usesLeft(item: Pick<InventoryItem, "itemId" | "uses">): number |
 	return typeof item.uses === "number" && item.uses > 0 ? item.uses : tool.uses;
 }
 
-/** The rows a cast rolls on; bait leaves the junk out. */
-export function rowsOf(table: LootTable, baited = false): readonly TableRow[] {
+/** What luck makes likelier. */
+const LUCKY_RARITIES: ReadonlySet<Rarity> = new Set(["uncommon", "rare", "epic", "legendary"]);
+
+/** The rows a cast rolls on; bait leaves the junk out, and luck weighs the better catches up. */
+export function rowsOf(table: LootTable, baited = false, luck = 0): readonly TableRow[] {
 	const rows: readonly TableRow[] = LOOT_TABLES[table];
-	return baited ? rows.filter((row) => findCatch(row.id)?.rarity !== "junk") : rows;
+	const left = baited ? rows.filter((row) => findCatch(row.id)?.rarity !== "junk") : rows;
+	if (luck <= 0) return left;
+	return left.map((row) =>
+		LUCKY_RARITIES.has(findCatch(row.id)?.rarity ?? "junk")
+			? { id: row.id, weight: row.weight * luckFactor(luck) }
+			: row,
+	);
 }
 
 /** Picks a row by weight from `roll` in [0, 1). */
-export function rollCatch(table: LootTable, roll: number, baited = false): Catch {
-	const rows = rowsOf(table, baited);
+export function rollCatch(table: LootTable, roll: number, baited = false, luck = 0): Catch {
+	const rows = rowsOf(table, baited, luck);
 	const total = rows.reduce((sum, row) => sum + row.weight, 0);
 	let left = Math.min(Math.max(roll, 0), 0.999_999) * total;
 
@@ -132,8 +146,8 @@ export function rollCatch(table: LootTable, roll: number, baited = false): Catch
 }
 
 /** What one use of a table is worth on average, before the gather rate. */
-export function expectedValue(table: LootTable, baited = false): number {
-	const rows = rowsOf(table, baited);
+export function expectedValue(table: LootTable, baited = false, luck = 0): number {
+	const rows = rowsOf(table, baited, luck);
 	const total = rows.reduce((sum, row) => sum + row.weight, 0);
 	return rows.reduce((sum, row) => sum + ((findCatch(row.id)?.price ?? 0) * row.weight) / total, 0);
 }
@@ -163,10 +177,13 @@ export interface ScoutPlace {
 	id: string;
 	name: string;
 	emoji: string;
-	risk: ScoutRisk;
+	/** `secret` is the plantation, which has odds of its own. */
+	risk: ScoutRisk | "secret";
 }
 
-export const SCOUT_PLACES: readonly ScoutPlace[] = [
+type OrdinaryPlace = ScoutPlace & { risk: ScoutRisk };
+
+export const SCOUT_PLACES: readonly OrdinaryPlace[] = [
 	{ id: "park", name: "the park", emoji: "🌳", risk: "safe" },
 	{ id: "market", name: "the market square", emoji: "🧺", risk: "safe" },
 	{ id: "riverbank", name: "the riverbank", emoji: "🏞️", risk: "steady" },
@@ -174,6 +191,14 @@ export const SCOUT_PLACES: readonly ScoutPlace[] = [
 	{ id: "pier", name: "the old pier", emoji: "⚓", risk: "wild" },
 	{ id: "mine", name: "an abandoned mine", emoji: "⛏️", risk: "wild" },
 ];
+
+/** The very rare fourth place, which no trip offers without its own roll. */
+export const PLANTATION_PLACE: ScoutPlace = {
+	id: "plantation",
+	name: PLANTATION.name,
+	emoji: "🥭",
+	risk: "secret",
+};
 
 export type ScoutFind = "padlock" | "bait";
 
@@ -189,10 +214,10 @@ const SCOUT_ODDS: Record<ScoutRisk, { nothing: number; min: number; max: number;
 	wild: { nothing: 0.4, min: 40, max: 160, find: 0.18 },
 };
 
-/** One place of each risk, in an order the roll decides. */
+/** One place of each risk, in an order the roll decides, and once in a hundred trips the plantation after them. */
 export function scoutOffer(roll: () => number): ScoutPlace[] {
 	const risks: ScoutRisk[] = ["safe", "steady", "wild"];
-	const picks = risks.map((risk) => {
+	const picks: ScoutPlace[] = risks.map((risk) => {
 		const options = SCOUT_PLACES.filter((place) => place.risk === risk);
 		return options[Math.floor(roll() * options.length) % options.length]!;
 	});
@@ -200,11 +225,11 @@ export function scoutOffer(roll: () => number): ScoutPlace[] {
 		const other = Math.floor(roll() * (index + 1)) % (index + 1);
 		[picks[index], picks[other]] = [picks[other]!, picks[index]!];
 	}
-	return picks;
+	return roll() < PLANTATION.chance ? [...picks, PLANTATION_PLACE] : picks;
 }
 
 export function findPlace(id: string): ScoutPlace | undefined {
-	return SCOUT_PLACES.find((place) => place.id === id);
+	return [...SCOUT_PLACES, PLANTATION_PLACE].find((place) => place.id === id);
 }
 
 /** What a trip turns up, from three rolls in [0, 1): whether it pays, how much, and whether it finds something. */

@@ -21,8 +21,8 @@ describeWithMongo("claimDaily", () => {
 		expect(await wallet()).toBe(before + reward(1));
 	});
 
-	/** A legendary pet's lucky perk is the one thing that makes the daily bigger. */
-	it("adds a lucky pet's share and says so", async () => {
+	/** A legendary pet's generous perk is the one thing that makes the daily bigger. */
+	it("adds a generous pet's share and says so", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		const fed = new Date(START);
 		await fillSlot(GUILD, ALICE, "pet", {
@@ -39,8 +39,8 @@ describeWithMongo("claimDaily", () => {
 
 		const result = await claimDaily(GUILD, ALICE, START);
 
-		expect(result.reward).toBe(Math.floor(reward(1) * (1 + PETS.luckyShare)));
-		expect(result.message).toContain("lucky pet");
+		expect(result.reward).toBe(Math.floor(reward(1) * (1 + PETS.generousShare)));
+		expect(result.message).toContain("generous pet");
 	});
 
 	it("refuses a second claim the same day and pays nothing for it", async () => {

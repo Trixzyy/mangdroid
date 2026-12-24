@@ -148,7 +148,7 @@
 "gather": "Vis, jaag en verken om dingen te verkopen.",
 "gather fish": "Werpt een lijn uit. Heeft een hengel nodig.",
 "gather hunt": "Gaat op jacht. Heeft een geweer nodig.",
-"gather scout": "Kiest een van drie plekken om te zoeken. Geen gereedschap nodig.",
+"gather scout": "Kies een van een paar plekken om te doorzoeken. Geen gereedschap nodig.",
 "gather bag": "Toont wat je hebt gevangen, om per soort te verkopen.",
 "gather sell": "Verkoopt alles in je tas.",
 "give": "Geeft een lid geld of XP.",
@@ -462,5 +462,6 @@
 "menu: Add to starboard": "Op het sterrenbord zetten",
 "menu: Report message": "Bericht melden",
 "menu: Time out": "Time-out geven",
-"menu: Warn": "Waarschuwen"
+"menu: Warn": "Waarschuwen",
+"gather collection": "Elke vangst die je hebt gevonden, je grootste van elk en wat er nog mist."
 }

@@ -2,7 +2,7 @@
 id: pets
 title: Pets
 topic: community
-keywords: pet, pets, adopt, feed pet, walk pet, rename pet, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, lucky, allowance, protogen, dragon, fennec, kitsune
+keywords: pet, pets, adopt, feed pet, walk pet, rename pet, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
 questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist?
 commands: pet
 related: shop, gathering, earning-money
@@ -16,7 +16,7 @@ Adopt a pet from the **Pets** section of `/shop`, or browse them with `/pet shop
 - **Finder** (uncommon): a {fact:pets.finder} chance of a second catch.
 - **Guard** (rare): stops {fact:pets.guard} of every robbery of your wallet.
 - **Swift** (epic): fishing, hunting and scouting cooldowns {fact:pets.swift} shorter.
-- **Lucky** (legendary): a daily {fact:pets.lucky} bigger.
+- **Generous** (legendary): a daily {fact:pets.generous} bigger.
 - **An allowance**: epic and legendary pets pay up to {fact:pets.allowanceMax} an hour into your bank, counted as passive income.
 
 `/pet view` shows exactly what yours is doing right now, with buttons to feed and walk it.

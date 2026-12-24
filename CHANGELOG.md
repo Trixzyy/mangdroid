@@ -17,6 +17,16 @@ user:` shows somebody else.
 - **Nobody is told they have no account.** Balance, the shop, the inventory and the bank show zeros and where to start, and
   the first thing that pays you opens your account. `/economy create` and `/economy status` are gone.
 
+- **Mango's Plantation.** Once in a very long while, `/gather scout` offers a fourth place. What happens there depends on
+  Mango, who may send you home rich or with lighter pockets. What he takes goes into **Mango's Stash**, whose size is on
+  `/economy server`, and somebody will find it.
+- **Luck.** A Mango Smoothie from the shop makes better catches likelier for your next 10 casts or hunts. Luck changes
+  fishing and hunting and nothing else.
+- **A collection to fill.** `/gather collection` keeps every catch you have found and your biggest of each. Finishing a set
+  gives a little luck for good. It starts with your next catch.
+- **The legendary pet perk called Lucky is now Generous**, since it makes your daily bigger and has nothing to do with luck.
+  What it pays is the same.
+
 ### Replies
 
 - **Every answer looks like mangdroid.** They all take after `/balance`: the bot's own icon before the title, the one thing

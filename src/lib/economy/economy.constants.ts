@@ -7,7 +7,7 @@ export const MONEY_PANEL_ID = "money";
 
 export const INVENTORY_PANEL_ID = "inv";
 
-/** The bag of catches and the scouting choice. */
+/** The bag of catches, the collection log and the scouting choice. */
 export const GATHER_PANEL_ID = "gather";
 
 export const BOARD_KINDS = ["economy", "levels"] as const;

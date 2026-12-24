@@ -1,7 +1,14 @@
 import { type PipelineStage } from "mongoose";
 import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
-import { Economy, type EconomyAccount, type InventoryItem, type Pet } from "@database/models/economy.schema";
+import {
+	Economy,
+	type EconomyAccount,
+	type InventoryItem,
+	type LuckBoost,
+	type Pet,
+} from "@database/models/economy.schema";
 import { type EconomyClosure, EconomyClosureEntry } from "@database/models/economyClosure.schema";
+import { purgeStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
@@ -646,6 +653,7 @@ export async function claimDailySlot(
 export async function resetGuild(guildId: string): Promise<number> {
 	const result = await Economy.deleteMany({ guildId }).exec();
 	await EconomyClosureEntry.deleteMany({ guildId }).exec();
+	await purgeStash(guildId);
 	return result.deletedCount;
 }
 
@@ -742,18 +750,102 @@ export async function addBait(guildId: string, userId: string, amount: number): 
 	await Economy.updateOne({ guildId, userId }, { $inc: { bait: amount } }).exec();
 }
 
-/** Marks a scouting trip as offered, at the moment its cooldown was claimed. */
-export async function offerScout(guildId: string, userId: string, at: Date): Promise<void> {
-	await Economy.updateOne({ guildId, userId }, { $set: { scoutOffered: at } }).exec();
+/** Marks a scouting trip as offered with its places, at the moment its cooldown was claimed. */
+export async function offerScout(guildId: string, userId: string, at: Date, placeIds: string[]): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { scoutOffered: at, scoutPlaces: placeIds } }).exec();
 }
 
-/** Claims the trip offered at `at`; only the first press on it gets true. */
-export async function claimScout(guildId: string, userId: string, at: Date): Promise<boolean> {
+/** Claims the trip offered at `at`, to a place it offered; only the first press on it gets true. */
+export async function claimScout(guildId: string, userId: string, at: Date, placeId: string): Promise<boolean> {
 	const result = await Economy.updateOne(
-		{ guildId, userId, scoutOffered: at },
-		{ $set: { scoutOffered: null } },
+		{ guildId, userId, scoutOffered: at, scoutPlaces: placeId },
+		{ $set: { scoutOffered: null, scoutPlaces: [] } },
 	).exec();
 	return result.modifiedCount === 1;
+}
+
+/** Takes `share` of the wallet, at most `cap`, worked out in the update that takes it; answers how much that was. */
+export async function takeWalletShare(guildId: string, userId: string, share: number, cap: number): Promise<number> {
+	const taken = { $min: [{ $floor: { $multiply: ["$wallet", share] } }, cap] };
+	const before = await Economy.findOneAndUpdate(
+		{ guildId, userId, wallet: { $gt: 0 } },
+		[{ $set: { wallet: { $subtract: ["$wallet", taken] } } }],
+		{ returnDocument: "before", updatePipeline: true, projection: { wallet: 1 } },
+	)
+		.lean<Pick<EconomyAccount, "wallet">>()
+		.exec();
+	return before === null ? 0 : Math.min(Math.floor(before.wallet * share), cap);
+}
+
+/** Takes some of one kind of catch out of the bag; false when it no longer holds that many. */
+export async function takeCatches(guildId: string, userId: string, itemId: string, quantity: number): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, bag: { $elemMatch: { itemId, quantity: { $gte: quantity } } } },
+		{ $inc: { "bag.$.quantity": -quantity } },
+	).exec();
+	if (result.modifiedCount !== 1) return false;
+	await Economy.updateOne({ guildId, userId }, { $pull: { bag: { quantity: { $lte: 0 } } } }).exec();
+	return true;
+}
+
+/** Writes catches in the collection log and answers the log as it was before them. */
+export async function logCatch(
+	guildId: string,
+	userId: string,
+	itemId: string,
+	count: number,
+	size: number,
+): Promise<EconomyAccount["catchLog"]> {
+	const before = await Economy.findOneAndUpdate(
+		{ guildId, userId },
+		{ $inc: { [`catchLog.${itemId}.count`]: count }, $max: { [`catchLog.${itemId}.best`]: size } },
+		{ returnDocument: "before", projection: { catchLog: 1 } },
+	)
+		.lean<Pick<EconomyAccount, "catchLog">>()
+		.exec();
+	return before?.catchLog;
+}
+
+/**
+ * Uses up one luck item and starts what it does, in one update. More of the same adds to the uses left, up to
+ * `maxUses`; false when none is held or another drink is still working.
+ */
+export async function drinkLuck(
+	guildId: string,
+	userId: string,
+	item: { itemId: string; luck: number; uses: number },
+	maxUses: number,
+): Promise<boolean> {
+	const held = { guildId, userId, inventory: { $elemMatch: { itemId: item.itemId, quantity: { $gte: 1 } } } };
+	const fresh = await Economy.updateOne(
+		{ ...held, $or: [{ luckBoost: null }, { "luckBoost.left": { $lte: 0 } }] },
+		{
+			$inc: { "inventory.$.quantity": -1 },
+			$set: { luckBoost: { itemId: item.itemId, luck: item.luck, left: item.uses } },
+		},
+	).exec();
+	const drunk =
+		fresh.modifiedCount === 1 ||
+		(
+			await Economy.updateOne(
+				{ ...held, "luckBoost.itemId": item.itemId, "luckBoost.left": { $gt: 0, $lte: maxUses - item.uses } },
+				{ $inc: { "inventory.$.quantity": -1, "luckBoost.left": item.uses } },
+			).exec()
+		).modifiedCount === 1;
+	if (drunk) await Economy.updateOne({ guildId, userId }, { $pull: { inventory: { quantity: { $lte: 0 } } } }).exec();
+	return drunk;
+}
+
+/** Uses one cast's worth of a drink, answering it as it stands after, or null when none is working. */
+export async function useLuck(guildId: string, userId: string): Promise<LuckBoost | null> {
+	const after = await Economy.findOneAndUpdate(
+		{ guildId, userId, "luckBoost.left": { $gte: 1 } },
+		{ $inc: { "luckBoost.left": -1 } },
+		{ ...LEAN, projection: { luckBoost: 1 } },
+	)
+		.lean<Pick<EconomyAccount, "luckBoost">>()
+		.exec();
+	return after?.luckBoost ?? null;
 }
 
 /**

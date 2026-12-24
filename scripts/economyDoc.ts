@@ -278,7 +278,7 @@ function nerdView(): string[] {
 				["Finder", PERK_TEXT.finder.does, pct(PETS.finderChance)],
 				["Guard", PERK_TEXT.guard.does, `${pct(PETS.guardShare)} of a robbery`],
 				["Swift", PERK_TEXT.swift.does, `${pct(PETS.swiftShare)} shorter`],
-				["Lucky", PERK_TEXT.lucky.does, `${pct(PETS.luckyShare)} more`],
+				["Generous", PERK_TEXT.generous.does, `${pct(PETS.generousShare)} more`],
 			],
 		),
 		"",

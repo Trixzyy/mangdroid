@@ -8,6 +8,7 @@ import {
 	ACTIVITY_EMOJI,
 	type Activity,
 	bagScreen,
+	collectionScreen,
 	gather,
 	gatherText,
 	scoutScreen,
@@ -62,7 +63,7 @@ export default defineCommand({
 		},
 		{
 			name: "scout",
-			description: "Picks one of three places to search. No tool needed.",
+			description: "Picks one of a few places to search. No tool needed.",
 			aliases: ["scout", "explore"],
 			async run(interaction) {
 				const guild = inGuild(interaction);
@@ -82,6 +83,16 @@ export default defineCommand({
 					interaction,
 					bagScreen(account.bag, gatherRate, interaction.user.id, 0, undefined, account.bait ?? 0),
 				);
+			},
+		},
+		{
+			name: "collection",
+			description: "Every catch you have found, your record size of each, and what is missing.",
+			aliases: ["collection"],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
+				await reply(interaction, collectionScreen(account, interaction.user.id));
 			},
 		},
 		{

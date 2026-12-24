@@ -44,7 +44,7 @@ export function closeAccountPanel(account: Pick<EconomyAccount, "wallet" | "bank
 				text(
 					[
 						"### What goes",
-						"Your wallet, bank, items, house, businesses, pet, job level, daily streak and prestige.",
+						"Your wallet, bank, items, house, businesses, pet, job level, daily streak, prestige and collection.",
 						"### If you open one again",
 						"It starts with nothing in it. The starting money, and any achievement or quest you were already paid for, are only paid once.",
 					].join("\n"),

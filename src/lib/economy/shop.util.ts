@@ -1,9 +1,11 @@
+import { LUCK } from "@config/constants";
+
 interface ShopItem {
 	id: string;
 	name: string;
 	description: string;
 	price: number;
-	category: "tools" | "protection";
+	category: "tools" | "protection" | "luck";
 	emoji: string;
 	usable: boolean;
 	/** The most one member can hold at once. */
@@ -92,6 +94,26 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		emoji: "🛡️",
 		usable: false,
 		maxHeld: 2,
+	},
+	{
+		id: "mango_smoothie",
+		name: "Mango Smoothie",
+		description: `+${String(LUCK.smoothie.luck)} luck for your next ${String(LUCK.smoothie.uses)} casts or hunts`,
+		price: LUCK.smoothie.price,
+		category: "luck",
+		emoji: "🥤",
+		usable: true,
+	},
+];
+
+/** Things the shop never sells: they are only found. */
+export const FOUND_ITEMS: readonly Omit<ShopItem, "price" | "category">[] = [
+	{
+		id: "golden_mango",
+		name: "Golden Mango",
+		description: `+${String(LUCK.goldenMango.luck)} luck for your next ${String(LUCK.goldenMango.uses)} casts or hunts. No shop sells it.`,
+		emoji: "🥭",
+		usable: true,
 	},
 ];
 
@@ -202,6 +224,11 @@ export const JOBS: readonly JobItem[] = [
 
 export function findShopItem(id: string): ShopItem | undefined {
 	return SHOP_ITEMS.find((item) => item.id === id);
+}
+
+/** Any item somebody can hold, sold or only found. */
+export function findItem(id: string): Omit<ShopItem, "price" | "category"> | undefined {
+	return findShopItem(id) ?? FOUND_ITEMS.find((item) => item.id === id);
 }
 
 export function findHouse(id: string): HouseItem | undefined {

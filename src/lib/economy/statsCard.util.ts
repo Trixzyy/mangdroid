@@ -1,5 +1,5 @@
 import { ButtonStyle } from "discord.js";
-import { type EconomyCooldownKey, ECONOMY } from "@config/constants";
+import { type EconomyCooldownKey, ECONOMY, PLANTATION } from "@config/constants";
 import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon, inlineIcon } from "@core/emoji";
@@ -229,6 +229,8 @@ export function cooldownsCard(view: Pick<StatsView, "account" | "tuning" | "now"
 }
 
 interface ServerTotals {
+	/** What Mango is holding, which is in nobody's wallet. */
+	stash?: number;
 	accounts: number;
 	wallet: number;
 	bank: number;
@@ -271,6 +273,12 @@ export function serverEconomyCard(
 												`${mentionOf(richest.userId)} with ${mesosText(richest.wallet + richest.bank)}`,
 											),
 								],
+				},
+				{
+					lines: [
+						(totals.stash ?? 0) > 0 &&
+							`${icon("mango")} **${PLANTATION.owner}'s Stash** ${mesosText(totals.stash ?? 0)}\n-# He took it from people who found his plantation. Somebody will find where he keeps it.`,
+					],
 				},
 			],
 			hint: totals.accounts === 0 ? undefined : "`/leaderboard economy` ranks everybody.",

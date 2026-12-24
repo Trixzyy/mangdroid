@@ -146,6 +146,14 @@ describe("/economy server", () => {
 		expect(card).toMatchObject({ allowedMentions: { parse: [] } });
 	});
 
+	it("shows how much Mango is holding, and nothing while he holds nothing", () => {
+		const totals = { accounts: 1, wallet: 100, bank: 0, richest: null };
+		const shown = (stash: number) => textOf(serverEconomyCard({ name: "Mango", iconUrl: null }, { ...totals, stash }));
+
+		expect(shown(12_500)).toContain("**Mango's Stash** 12,500 mesos");
+		expect(shown(0)).not.toContain("Stash");
+	});
+
 	it("says where to start in a server nobody has earned in", () => {
 		const card = serverEconomyCard(
 			{ name: "Mango", iconUrl: null },
