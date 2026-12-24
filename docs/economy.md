@@ -45,7 +45,7 @@ Each topic starts in plain words, then answers what people ask, and ends with **
 
 **Do my mesos work in other servers?** No. Each server has its own economy, and you start fresh in each.
 
-**Can I give mesos to a friend?** Yes, with `/transfer`. It comes out of your wallet, and nothing is taken off it.
+**Can I give mesos to a friend?** Yes, with `/transfer`. It comes out of your wallet, and nothing is taken off it. In its first week, an account can send 100,000 mesos a day, unless your server changed that.
 
 **Is there gambling?** No. There are no casino games. The lottery is the nearest thing, and it only runs if your server sets it up.
 
@@ -110,12 +110,12 @@ Each one goes from 25% to 300% of the bot's own numbers.
 
 ### Everything else you can run
 
-| Command               | What it is for                                            | Who can       |
-| --------------------- | --------------------------------------------------------- | ------------- |
-| `/economy server`     | How much money there is, and how the weekly goal is going | Everybody     |
-| `/economy shop-role`  | Sell a role in the shop                                   | Manage Roles  |
-| `/lottery setup`      | Start a lottery                                           | Manage Server |
-| `/treasure configure` | Hide mesos in chat                                        | Manage Server |
-| `/give currency`      | Give a member mesos                                       | Administrator |
-| `/reset user`         | Wipe one member's economy                                 | Administrator |
-| `/reset server`       | Wipe everybody's. There is no way back                    | Administrator |
+| Command               | What it is for                                            | Who can                                                            |
+| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| `/economy server`     | How much money there is, and how the weekly goal is going | Everybody                                                          |
+| `/economy shop-role`  | Sell a role in the shop                                   | Manage Roles                                                       |
+| `/lottery setup`      | Start a lottery                                           | Manage Server. Administrator for a starting pot above 50,000 mesos |
+| `/treasure configure` | Hide mesos in chat                                        | Manage Server. Administrator for drops above 5,000 mesos           |
+| `/give currency`      | Give a member mesos                                       | Administrator                                                      |
+| `/reset user`         | Wipe one member's economy                                 | Administrator                                                      |
+| `/reset server`       | Wipe everybody's. There is no way back                    | Administrator                                                      |

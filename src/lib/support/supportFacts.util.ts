@@ -27,6 +27,7 @@ import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
 import { SCHEDULE_TIMING } from "@lib/scheduledMessages/scheduledMessages.constants";
 import { MAKE_PAUSE_MS } from "@lib/tempVoice/tempVoice.constants";
 import {
+	DEFAULT_TUNING,
 	AUTO_RESPONDER_LIMITS,
 	BIRTHDAY_LIMITS,
 	DIRECTORY_LIMITS,
@@ -173,6 +174,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"giveaway.maxDuration": formatDurationLong(GIVEAWAY_LIMITS.maxDurationMs),
 
 	"lottery.maxWinners": formatNumber(LOTTERY_LIMITS.maxWinners),
+	"lottery.openPot": formatNumber(LOTTERY_LIMITS.openBasePool),
 
 	"reminder.min": formatDurationLong(REMINDER_LIMITS.minMs),
 	"reminder.max": formatDurationLong(REMINDER_LIMITS.maxMs),
@@ -194,6 +196,8 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"treasure.maxAmount": formatNumber(TREASURE_DEFAULTS.maxAmount),
 	"treasure.cooldown": formatDurationLong(TREASURE_DEFAULTS.cooldownMs),
 	"treasure.maxAmountLimit": formatNumber(TREASURE_LIMITS.maxAmount),
+	"treasure.openAmount": formatNumber(TREASURE_LIMITS.openAmount),
+	"economy.newAccountDailySend": formatNumber(DEFAULT_TUNING.newAccountSend),
 
 	"ticket.closeDelay": formatDurationLong(TICKET.closeDelayMs),
 

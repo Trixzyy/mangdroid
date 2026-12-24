@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineMessageHandler } from "@core/message";
-import { bumpSticky, swapStickyMessageId } from "@database/repositories/stickyRepository";
+import { bumpSticky, hasSticky, swapStickyMessageId } from "@database/repositories/stickyRepository";
 import { canPostNow, embed } from "@lib/discord";
 
 export default defineMessageHandler({
@@ -8,6 +8,8 @@ export default defineMessageHandler({
 	order: 60,
 	async run(message, _client) {
 		if (!message.guild || !message.channel.isSendable()) return;
+
+		if (!(await hasSticky(message.guild.id, message.channelId))) return;
 
 		const due = await bumpSticky(message.guild.id, message.channelId);
 		if (!due) return;

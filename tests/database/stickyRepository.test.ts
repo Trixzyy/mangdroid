@@ -1,5 +1,5 @@
 import { describeWithMongo } from "../helpers/mongo";
-import { bumpSticky, listSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
+import { bumpSticky, hasSticky, listSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
 
 const GUILD = "900000000000000001";
 const CHANNEL = "400000000000000001";
@@ -26,6 +26,14 @@ describeWithMongo("stickyRepository", () => {
 		}
 
 		expect(reposts).toEqual([1, 1, 1, 1]);
+	});
+
+	it("knows at once when a channel gains or loses its sticky", async () => {
+		expect(await hasSticky(GUILD, CHANNEL)).toBe(false);
+		await setSticky(GUILD, CHANNEL, "Read the rules", 3);
+		expect(await hasSticky(GUILD, CHANNEL)).toBe(true);
+		await removeSticky(GUILD, CHANNEL);
+		expect(await hasSticky(GUILD, CHANNEL)).toBe(false);
 	});
 
 	it("does nothing in a channel with no sticky", async () => {

@@ -14,7 +14,7 @@ Your money sits in two places.
 
 ### Moving money
 - `/bank deposit` moves money into the bank, and `/bank withdraw` moves it back. Give an amount or `all`, or leave it out and pick from buttons.
-- `/transfer` sends money from your wallet to another member.
+- `/transfer` sends money from your wallet to somebody in the same server. In its first week, an account can send {fact:economy.newAccountDailySend} mesos a day, unless your server set another limit or none.
 
 `/balance` shows both, for you or for someone else.
 

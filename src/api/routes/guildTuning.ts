@@ -21,6 +21,7 @@ const SCREEN_OF: Record<keyof ServerTuning, AccessArea> = {
 	petStrength: "economy",
 	questRate: "economy",
 	bounties: "economy",
+	newAccountSend: "economy",
 	xpRate: "levelling",
 	xpCooldownSeconds: "levelling",
 };

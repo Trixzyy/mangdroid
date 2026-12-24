@@ -1,5 +1,6 @@
 import { type LotteryRecord } from "@database/models/lottery.schema";
 import { getLottery, intervalFor, saveLottery } from "@database/repositories/lotteryRepository";
+import { lotteryRefusal } from "@lib/economy/prizeLimits.util";
 import { problemText } from "@lib/format/problemText.util";
 import { type LotteryPatch, type LotterySettings, lotteryBlocked } from "@testify/shared";
 
@@ -41,7 +42,8 @@ export async function applyLottery(
 	guildId: string,
 	patch: LotteryPatch,
 	actorId: string,
-): Promise<{ settings: LotterySettings } | { problem: string }> {
+	isAdmin: boolean,
+): Promise<{ settings: LotterySettings } | { problem: string } | { refused: string }> {
 	const current = await readLottery(guildId);
 	const next: LotterySettings = {
 		...current,
@@ -55,6 +57,9 @@ export async function applyLottery(
 
 	const problem = lotteryBlocked(next);
 	if (problem !== null) return { problem: problemText(problem) };
+
+	const refused = lotteryRefusal(current, next, isAdmin);
+	if (refused !== null) return { refused };
 
 	const rescheduled = patch.frequency !== undefined && patch.frequency !== current.frequency;
 	const nextDrawTime =

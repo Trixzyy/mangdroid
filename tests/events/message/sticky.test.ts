@@ -1,14 +1,24 @@
 import { PermissionsBitField } from "discord.js";
-import { bumpSticky, swapStickyMessageId } from "@database/repositories/stickyRepository";
+import { bumpSticky, hasSticky, swapStickyMessageId } from "@database/repositories/stickyRepository";
 import handler from "@events/message/sticky.event";
 import { createMockChannel, createMockClient, createMockMessage } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/stickyRepository", () => ({
+	hasSticky: jest.fn(() => Promise.resolve(true)),
 	bumpSticky: jest.fn(() => Promise.resolve({ lastMessageId: "old", message: "Read the rules" })),
 	swapStickyMessageId: jest.fn(() => Promise.resolve({ lastMessageId: "newer" })),
 }));
 
 describe("reposting a sticky", () => {
+	it("writes nothing for a message in a channel without one", async () => {
+		jest.mocked(bumpSticky).mockClear();
+		jest.mocked(hasSticky).mockResolvedValueOnce(false);
+
+		await handler.run(createMockMessage(), createMockClient());
+
+		expect(bumpSticky).not.toHaveBeenCalled();
+	});
+
 	/** The old one was deleted before the new one was refused, so the channel was left with neither. */
 	it("keeps the old one where the bot may not post the new one", async () => {
 		const remove = jest.fn(() => Promise.resolve());

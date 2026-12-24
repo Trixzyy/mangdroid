@@ -56,6 +56,8 @@ export const ECONOMY = {
 	fullSellBackMs: 30 * DAY_MS,
 	bankUpgradeRefund: 10_000,
 	transferMin: 1,
+	/** An account this young may send only so much a day, so a second account is a poor way to feed a first one. */
+	newAccountMs: 7 * DAY_MS,
 } as const;
 
 /** What a pet does for its owner, all scaled by how well it is looked after and the server's pet strength. */

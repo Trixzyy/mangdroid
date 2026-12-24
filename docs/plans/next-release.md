@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                          | State                             |
-| ----- | ----------------------------------------------------------------------------- | --------------------------------- |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85               |
-| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88               |
-| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92          |
-| 2     | Moderator applications                                                        | Done: #93, #94, #95               |
-| 3     | Commands, replies and pictures                                                | Done: #96, #97, #98, #100         |
-| 4     | Economy additions                                                             | Done: #101, #102, #103, #104      |
-| 5     | Local database, backups, Tailscale                                            | Done: #105, #106, #107            |
-| 6     | Our own audit, then the member announcement                                   | In review: #108, #109, #110, #111 |
+| Phase | What                                                                          | State                                   |
+| ----- | ----------------------------------------------------------------------------- | --------------------------------------- |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85                     |
+| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88                     |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92                |
+| 2     | Moderator applications                                                        | Done: #93, #94, #95                     |
+| 3     | Commands, replies and pictures                                                | Done: #96, #97, #98, #100               |
+| 4     | Economy additions                                                             | Done: #101, #102, #103, #104            |
+| 5     | Local database, backups, Tailscale                                            | Done: #105, #106, #107                  |
+| 6     | Our own audit, then the member announcement                                   | In review: #108, #109, #110, #111, #112 |
 
 ## Rules that hold for every phase
 
@@ -224,6 +224,7 @@ Four pull requests, each built on the one before, so they are merged in this ord
 | #109 | Testify's music fixes                                                                                            |
 | #110 | Testify's typed commands and hardening                                                                           |
 | #111 | 44 of Testify's dashboard, phone, keyboard, backup, owner console and help desk fixes, and this file             |
+| #112 | What Alber picked from the audit: new accounts' transfers, large prizes, fewer database reads a message          |
 
 What was read: every dashboard route and button, everything that moves money, every index beside the query it serves, the
 timers, what a new member meets from joining to asking for help, and every command, path and script the docs name.
@@ -233,16 +234,16 @@ batches (about 104 commits) the 44 that fit our code are in. The rest are left: 
 `07da867f`, restyle over 60 files each for a small gain, would undo our own screens, and are cheaper to redo by hand
 where somebody complains.
 
-What is left, in the order I would do it. The first three are named by theme, since they are open:
+What is left, in the order I would do it. Alber answered on 24 December 2026:
 
-| #   | What                                                        | Risk   | Effort | Recommendation                                                |
-| --- | ----------------------------------------------------------- | ------ | ------ | ------------------------------------------------------------- |
-| 1   | Heists: how often the same crew can play                    | Medium | Small  | Change the rule. Needs Alber's yes, since it changes the game |
-| 2   | Second accounts and `/transfer`                             | Medium | Small  | A daily limit for new accounts. Needs Alber's yes             |
-| 3   | `/impersonate` and `/say`                                   | Medium | Small  | Remove the first, record the second. Needs Alber's yes        |
-| 4   | Lottery and treasure amounts a manager can set              | Low    | Small  | Ask for Administrator above a sensible amount                 |
-| 5   | A tool in the owner console to correct one member's balance | Low    | Medium | Build it. Today the only way is editing the database by hand  |
-| 6   | Four database reads for each chat message                   | Low    | Small  | Only if the bot stays on Atlas                                |
+| #   | What                                                        | Risk   | Effort | What happened                                                                                                                       |
+| --- | ----------------------------------------------------------- | ------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Heists: joining while on cooldown                           | Low    | Small  | Stays. Alber made it so on purpose                                                                                                  |
+| 2   | Second accounts and `/transfer`                             | Medium | Small  | Done: a server setting, 100,000 mesos a day in an account's first week, and only to people in the server. Alber found 5,000 too low |
+| 3   | `/impersonate` and `/say`                                   | Medium | Small  | Stay as they are, Alber's choice                                                                                                    |
+| 4   | Lottery and treasure amounts a manager can set              | Low    | Small  | Done: Administrator above 50,000 for a starting pot and 5,000 for a drop                                                            |
+| 5   | A tool in the owner console to correct one member's balance | Low    | Medium | Open, and what I would build next                                                                                                   |
+| 6   | Four database reads for each chat message                   | Low    | Small  | Done: the settings behind them are remembered, so an ordinary message only writes its XP                                            |
 
 Decisions in phase 6:
 
@@ -250,7 +251,7 @@ Decisions in phase 6:
   that the command offers needs a channel to post in.
 - **A bot owner is exempt**, as in Discord.
 - **A heist or raid left behind is refunded rather than played**, because nobody is watching it any more.
-- **Nothing was removed.** `/impersonate` is the only command I would drop. The rest of `/fun` costs nothing to keep.
+- **Nothing was removed.**
 
 Measured here, not on the Pi: every command and button loads in 1.1 to 1.7 seconds and takes 212 MB. The bot and dashboard tests
 number 4,285 and 1,336.
@@ -436,12 +437,9 @@ offers is an older Jest, so they stay until Jest moves.
 
 ## Open questions for Alber
 
-1. Should the same people be able to play heists back to back? (1 in the phase 6 list)
-2. May new accounts have a daily limit on `/transfer`?
-3. May `/impersonate` go?
-4. Would a tool to correct a member's balance help?
-5. Should anybody be able to look up an avatar in public again?
-6. Did this bot ever run on the old JavaScript version of Testify? I assumed not, and skipped the commits that repair its
+1. Would a tool to correct a member's balance help?
+2. Should anybody be able to look up an avatar in public again?
+3. Did this bot ever run on the old JavaScript version of Testify? I assumed not, and skipped the commits that repair its
    records.
 
 The [economy ideas](economy-ideas.md) are set aside, as Alber asked on 24 December 2026.

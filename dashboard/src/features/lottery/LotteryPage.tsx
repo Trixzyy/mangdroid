@@ -159,7 +159,11 @@ export function LotteryPage(): React.JSX.Element {
 					/>
 				</Field>
 
-				<Field label={t("lottery.startingPot")} htmlFor="lottery-base" hint={t("lottery.startingPotHint")}>
+				<Field
+					label={t("lottery.startingPot")}
+					htmlFor="lottery-base"
+					hint={t("lottery.startingPotHint", { amount: formatNumber(LOTTERY_LIMITS.openBasePool) })}
+				>
 					<input
 						id="lottery-base"
 						type="number"

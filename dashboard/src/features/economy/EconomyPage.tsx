@@ -105,11 +105,26 @@ export function EconomyPage(): React.JSX.Element {
 						save.mutate({ questRate });
 					}}
 				/>
-				<WalletField
-					key={current.startingWallet}
+				<AmountField
+					key={`wallet-${String(current.startingWallet)}`}
+					id="starting-wallet"
+					label={t("economy.startingWallet")}
+					hint={t("economy.startingWalletHint")}
+					max={TUNING_LIMITS.maxStartingWallet}
 					stored={current.startingWallet}
 					onSave={(startingWallet) => {
 						save.mutate({ startingWallet });
+					}}
+				/>
+				<AmountField
+					key={`send-${String(current.newAccountSend)}`}
+					id="new-account-send"
+					label={t("economy.newAccountSend")}
+					hint={t("economy.newAccountSendHint")}
+					max={TUNING_LIMITS.maxNewAccountSend}
+					stored={current.newAccountSend}
+					onSave={(newAccountSend) => {
+						save.mutate({ newAccountSend });
 					}}
 				/>
 				<Toggle
@@ -138,15 +153,29 @@ export function EconomyPage(): React.JSX.Element {
 	);
 }
 
-function WalletField({ stored, onSave }: { stored: number; onSave: (value: number) => void }): React.JSX.Element {
+function AmountField({
+	id,
+	label,
+	hint,
+	max,
+	stored,
+	onSave,
+}: {
+	id: string;
+	label: string;
+	hint: string;
+	max: number;
+	stored: number;
+	onSave: (value: number) => void;
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const [text, setText] = useState(String(stored));
-	const value = numberIn(text, 0, TUNING_LIMITS.maxStartingWallet);
+	const value = numberIn(text, 0, max);
 
 	return (
-		<Field label={t("economy.startingWallet")} htmlFor="starting-wallet" hint={t("economy.startingWalletHint")}>
+		<Field label={label} htmlFor={id} hint={hint}>
 			<input
-				id="starting-wallet"
+				id={id}
 				inputMode="numeric"
 				value={text}
 				aria-invalid={value === null}
@@ -158,9 +187,7 @@ function WalletField({ stored, onSave }: { stored: number; onSave: (value: numbe
 				}}
 				className={cn(FIELD, "max-w-40 font-mono tabular-nums", value === null && "border-destructive")}
 			/>
-			{value === null && (
-				<Warning>{t("economy.walletRange", { max: formatNumber(TUNING_LIMITS.maxStartingWallet) })}</Warning>
-			)}
+			{value === null && <Warning>{t("economy.walletRange", { max: formatNumber(max) })}</Warning>}
 		</Field>
 	);
 }

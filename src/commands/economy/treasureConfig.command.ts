@@ -6,6 +6,7 @@ import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { embed, groupsOf, reply, successEmbed } from "@lib/discord";
+import { treasureRefusal } from "@lib/economy";
 import { formatDuration, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 
@@ -57,6 +58,14 @@ export default recordsSettings(
 					if (minMessages > maxMessages)
 						throw new UserFacingError("The minimum message count cannot exceed the maximum.");
 					if (minAmount > maxAmount) throw new UserFacingError("The minimum amount cannot exceed the maximum.");
+
+					const before = settingsOf(existing);
+					const refusal = treasureRefusal(
+						before,
+						{ ...before, minMessages, maxMessages, minAmount, maxAmount },
+						interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true,
+					);
+					if (refusal !== null) throw new UserFacingError(refusal);
 
 					await saveTreasureConfig(guild.id, {
 						isEnabled: interaction.options.getBoolean("enabled", true),

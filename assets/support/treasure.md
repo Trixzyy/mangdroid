@@ -11,7 +11,7 @@ Treasure hands out money at random while people chat. Every so often, whoever se
 
 ### What you control
 - How many messages pass between drops: by default a random number from {fact:treasure.minMessages} to {fact:treasure.maxMessages}.
-- How much a drop is worth: by default {fact:treasure.minAmount} to {fact:treasure.maxAmount}.
+- How much a drop is worth: by default {fact:treasure.minAmount} to {fact:treasure.maxAmount}. More than {fact:treasure.openAmount} needs **Administrator**.
 - The shortest time between two drops: by default {fact:treasure.cooldown}.
 
 ### Setting it up
