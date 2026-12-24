@@ -4,6 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
 import { readCookie, SESSION_COOKIE } from "@api/cookies";
 import { databaseAway, forbidden, notFound, notInGuild, unauthorised } from "@api/errors";
+import { memberOrNull } from "@api/guildCache";
 import { accessOpens } from "@api/middleware/access";
 import { requireOauth } from "@api/oauth";
 import { reportStorageFull } from "@core/storageFull";
@@ -46,7 +47,13 @@ export const requireGuild = createMiddleware<ApiBindings>(async (context, next) 
 	const guildId = context.req.param("guildId") ?? "";
 	if (!/^\d{17,20}$/.test(guildId)) throw notFound("bad_guild_id", "That is not a server ID.");
 
-	// Not being in the guild is not a secret, and "here is an invite" is the right answer to it.
+	// A sub-app guards itself as well as sitting under `guilds`, so a second pass on one request has nothing to add.
+	if (context.get("guild")?.id === guildId) {
+		await next();
+		return;
+	}
+
+	// Whether the bot is in a guild is not a secret, so the refusal offers an invite.
 	const guild = context.get("client").guilds.cache.get(guildId);
 	if (guild === undefined) throw notInGuild();
 
@@ -54,7 +61,7 @@ export const requireGuild = createMiddleware<ApiBindings>(async (context, next) 
 
 	if (!isOwner) {
 		// Live on every request, so somebody demoted since signing in loses access on their next click.
-		const member = await guild.members.fetch(session.userId).catch(() => null);
+		const member = await memberOrNull(guild, session.userId);
 		if (member === null) throw forbidden("not_a_member", "You are not in that server.");
 
 		if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {

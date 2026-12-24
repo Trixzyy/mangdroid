@@ -65,7 +65,10 @@ reads, so nothing that only reads may fail with it: the dashboard stays open and
 threw, and the dashboard must not disappear because one request did. `uncaughtException`, `unhandledRejection`,
 the client's own `error` and `shardError` events, and every scheduled job all route into
 `reportSurvivable()` in `src/core/resilience.ts`, which writes the failure down and returns. Only a signal, or
-the owner console's Shut down, calls `shutdown()`.
+the owner console's Shut down, calls `shutdown()`. **Shutting down is a list of steps, each on its own and each given
+`SHUTDOWN_STEP_MS` (three seconds)**, so one that throws or never settles is logged as `[SHUTDOWN_ERROR]` and the rest
+still run: `server.close()` waits for every open request, so a single slow one could hold the dashboard step until Docker's
+kill ten seconds later, leaving the database open and the command log and audit trail unwritten.
 
 Node's warning about `uncaughtException` — that the process may be left holding state nothing can vouch for —
 is real, and this is a deliberate trade: for a bot, an instance that is mostly working beats one that is off.
