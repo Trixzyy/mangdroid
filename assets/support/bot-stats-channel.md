@@ -4,12 +4,12 @@ title: A self-updating statistics message
 topic: setup
 keywords: bot stats channel, statistics message, stats message, bot statistics, live stats
 questions: How do I post the bot's statistics in a channel?
-commands: bot-stats-channel
+commands: bot
 related: voice-stats
 ---
-`/bot-stats-channel set` posts a message about the bot, such as its servers and uptime, that keeps itself up to date.
+`/bot stats-channel` posts a message about the bot, such as its servers and uptime, that keeps itself up to date.
 
-- `/bot-stats-channel set` chooses the channel.
-- `/bot-stats-channel remove` stops it.
+- Pick `set` and a channel to start it.
+- Pick `remove` to stop it.
 
 It needs **Manage Server**.

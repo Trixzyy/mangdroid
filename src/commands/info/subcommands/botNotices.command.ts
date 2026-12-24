@@ -3,10 +3,10 @@ import { reply } from "@lib/discord";
 import { allNotices, noticeBoard, readNoticeFeed } from "@lib/notices";
 
 export default defineCommand({
-	name: "bot-notifications",
+	name: "notices",
 	description: "Shows what the bot's owners want everybody to know, such as a feature being down.",
 	category: "info",
-	aliases: ["notifications", "notices"],
+	aliases: ["bot-notifications", "notifications"],
 	private: true,
 
 	async run(interaction, client) {

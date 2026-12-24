@@ -1,6 +1,6 @@
 # The owners' notifications are mentioned once, and only the owners change them
 
-`/bot-notifications` and the dashboard's **Notifications** page show what the bot's owners want everybody to know —
+`/bot notices` and the dashboard's **Notifications** page show what the bot's owners want everybody to know —
 music being down, say. The owners post, edit and remove them from the same command's panel and from the owner
 console's Notifications tab (`/owner?tab=notifications`), both through `src/lib/notices/`. Five things about it are load-bearing:
 

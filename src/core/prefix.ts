@@ -294,6 +294,7 @@ export class PrefixInteraction implements CommandInput {
 		private readonly message: Message,
 		command: Command,
 		args: string[],
+		readonly typedAs?: string,
 	) {
 		this.options = new PrefixOptions(message, command, args);
 		this.user = message.author;

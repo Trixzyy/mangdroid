@@ -47,7 +47,7 @@ export function processLines(): string {
 	);
 }
 
-/** Shared by the `/bot-stats-channel` command and the interval that refreshes it. */
+/** Shared by the `/bot stats-channel` command and the interval that refreshes it. */
 export function botStatsEmbed(client: TestifyClient): EmbedBuilder {
 	return embed({
 		category: "info",

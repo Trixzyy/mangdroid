@@ -120,6 +120,6 @@ export function ideaSettingsPanel(settings: IdeaSettings, ownerId: string, note?
 		],
 		actions: [switchAction(settings.enabled, settings.channelId !== null)],
 		footer:
-			"Members post with `/idea submit`. Staff with Manage Server accept or decline them. `/suggest` is different: it goes to the bot's developers.",
+			"Members post with `/idea submit`. Staff with Manage Server accept or decline them. `/feedback idea` is different: it goes to the bot's developers.",
 	});
 }

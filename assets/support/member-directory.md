@@ -2,7 +2,7 @@
 id: member-directory
 title: Finding members and acting on several at once
 topic: dashboard
-keywords: member directory, find a member, search members, filter members, members list, bulk kick, kick several, ban several, time out several, give a role to several, mass ban, tick members
+keywords: member directory, find a member, search members, filter members, members list, bulk kick, mass kick, kick a bunch of people, kick several, ban several, time out several, give a role to several, mass ban, tick members
 questions: How do I find a member on the dashboard? | How do I kick or ban several members at once? | How do I give a role to several members? | Can I see everybody in my server on the dashboard?
 related: dashboard-members, bans, timeouts, warnings
 ---

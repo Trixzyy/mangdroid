@@ -1,7 +1,7 @@
-# The idea board is the server's own, and is not `/suggest`
+# The idea board is the server's own, and is not `/feedback idea`
 
 `/idea submit` posts to a channel a manager chose with `/idea settings`; members vote 👍 or 👎 on the post and
-staff with Manage Server accept, decline or reopen it with a reason, which is DMed to its author. `/suggest` is a
+staff with Manage Server accept, decline or reopen it with a reason, which is DMed to its author. `/feedback idea` is a
 different thing — it goes to the bot's developers — and the article and both panels say so. Four things about it
 are load-bearing:
 

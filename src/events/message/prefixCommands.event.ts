@@ -50,7 +50,7 @@ export default defineMessageHandler({
 
 		client.logger.debug({ command: command.name, user: message.author.id }, "[PREFIX] Running a prefix command.");
 
-		const interaction = new PrefixInteraction(message, command, args);
+		const interaction = new PrefixInteraction(message, command, args, parsed.name);
 		await interaction.options.prepare();
 
 		const refusal = await checkCommand(interaction, command, client);
