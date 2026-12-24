@@ -2589,7 +2589,7 @@
 		"storedP1": "Elke functie die een server aanzet, houdt eigen gegevens bij, gekoppeld aan die server:",
 		"storedL1": "Instellingen: het prefix, welke functies en commando’s aanstaan, de kanalen en rollen die ze gebruiken, en de tekst van welkomst-, sticky-, ticketpaneel- en rolmenuberichten.",
 		"storedL2": "Levels: je XP, je level en wanneer je voor het laatst XP verdiende.",
-		"storedL3": "Economie: je saldi, voorwerpen, huizen, bedrijven en huisdieren, en wanneer je elke getimede beloning voor het laatst ophaalde. Als je een rekening sluit, onthoudt de bot dat en voor welke prestaties en opdrachten hij je heeft betaald, zodat niets twee keer wordt uitbetaald.",
+		"storedL3": "Economie: je saldi, voorwerpen, huizen, bedrijven en huisdieren, je vangstverzameling, je titels en stijlen, je tochten voor het weekdoel van de server, en wanneer je elke getimede beloning voor het laatst ophaalde. Als je een rekening sluit, onthoudt de bot dat en voor welke prestaties, opdrachten en weekdoelen hij je heeft betaald, zodat niets twee keer wordt uitbetaald.",
 		"storedL4": "Moderatie: waarschuwingen met hun reden en wie ze gaf, en tijdelijke bans totdat ze aflopen.",
 		"storedL5": "Tickets, giveaways, loterijen en verificatie: wie een ticket opende, eraan deelnam of het oppakte, de host en winnaars van elke giveaway, loterijdeelnames en -winnaars, en wie zich heeft geverifieerd.",
 		"storedL6": "Tellen: wie het laatst telde, zodat niemand twee keer achter elkaar telt.",

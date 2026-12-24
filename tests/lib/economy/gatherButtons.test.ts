@@ -138,7 +138,7 @@ describe("a scouting choice", () => {
 
 describe("the inventory's tool button", () => {
 	it("casts with the rod and shows the catch on the inventory", async () => {
-		jest.mocked(useItem).mockResolvedValue("🐟 You caught **Sardine**");
+		jest.mocked(useItem).mockResolvedValue({ note: "🐟 You caught **Sardine**" });
 		const interaction = pressed();
 
 		await inventory.run(interaction as never, { client, action: "use", args: ["fishing_rod", "0", OWNER] });

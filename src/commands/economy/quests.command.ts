@@ -3,23 +3,24 @@ import { type CommandInput } from "@core/command";
 import { icon } from "@core/emoji";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { reply } from "@lib/discord";
-import { openQuests, type QuestTab, questScreen } from "@lib/economy";
+import { openQuests, type QuestTab, questScreen, readGoal } from "@lib/economy";
 
 async function showTab(interaction: CommandInput, tab: QuestTab): Promise<void> {
 	const guild = inGuild(interaction);
 	const now = Date.now();
 	const { account, granted } = await openQuests(guild.id, interaction.user.id, now);
 	const { questRate } = await getTuning(guild.id);
+	const goal = tab === "goal" ? { goal: await readGoal(guild.id, account, now) } : {};
 	const note = granted.map((entry) => `${icon("trophy")} Achievement: **${entry.name}**.`).join("\n");
 	await reply(
 		interaction,
-		questScreen({ account, tab, questRate, now, ...(note !== "" ? { note } : {}) }, interaction.user.id),
+		questScreen({ account, tab, questRate, now, ...goal, ...(note !== "" ? { note } : {}) }, interaction.user.id),
 	);
 }
 
 export default defineCommand({
 	name: "quests",
-	description: "Today's quests, your achievements and prestige.",
+	description: "Today's quests, the server's weekly goal, your achievements and prestige.",
 	category: "economy",
 	private: true,
 	guildOnly: true,
@@ -31,6 +32,14 @@ export default defineCommand({
 			aliases: ["quest"],
 			async run(interaction) {
 				await showTab(interaction, "today");
+			},
+		},
+		{
+			name: "goal",
+			description: "Shows how close the server is to this week's shared goal, to claim your part.",
+			aliases: ["goal"],
+			async run(interaction) {
+				await showTab(interaction, "goal");
 			},
 		},
 		{

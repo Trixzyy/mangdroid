@@ -150,6 +150,7 @@
 "gather hunt": "Gaat op jacht. Heeft een geweer nodig.",
 "gather scout": "Kies een van een paar plekken om te doorzoeken. Geen gereedschap nodig.",
 "gather bag": "Toont wat je hebt gevangen, om per soort te verkopen.",
+"gather collection": "Elke vangst die je hebt gevonden, je grootste van elk en wat er nog mist.",
 "gather sell": "Verkoopt alles in je tas.",
 "give": "Geeft een lid geld of XP.",
 "give currency": "Voeg geld toe aan het saldo van een lid.",
@@ -315,8 +316,9 @@
 "profile set --hobbies": "Wat je graag doet.",
 "profile set --birthday": "Je verjaardag als JJJJ-MM-DD.",
 "profile delete": "Verwijder je profiel.",
-"quests": "De opdrachten van vandaag, je prestaties en prestige.",
+"quests": "De opdrachten van vandaag, het weekdoel van de server, je prestaties en prestige.",
 "quests today": "Toont de drie opdrachten van vandaag, om te innen als ze klaar zijn.",
+"quests goal": "Toont hoe dicht de server bij het gezamenlijke weekdoel is, om je deel te innen.",
 "quests achievements": "Toont elke prestatie en hoe dichtbij je bent.",
 "quests prestige": "Ruilt je geld en bezittingen in voor een blijvende bonus.",
 "raid-protection": "Houdt gloednieuwe accounts tegen en waarschuwt het team als er veel tegelijk binnenkomen.",
@@ -462,6 +464,5 @@
 "menu: Add to starboard": "Op het sterrenbord zetten",
 "menu: Report message": "Bericht melden",
 "menu: Time out": "Time-out geven",
-"menu: Warn": "Waarschuwen",
-"gather collection": "Elke vangst die je hebt gevonden, je grootste van elk en wat er nog mist."
+"menu: Warn": "Waarschuwen"
 }

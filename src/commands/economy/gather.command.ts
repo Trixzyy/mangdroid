@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { type TestifyClient } from "@core/client";
 import { defineCommand, inGuild } from "@core/command";
 import { type CommandInput } from "@core/command";
 import { lookAtAccount } from "@database/repositories/economyRepository";
@@ -7,6 +8,7 @@ import { embed, reply } from "@lib/discord";
 import {
 	ACTIVITY_EMOJI,
 	type Activity,
+	announceGoal,
 	bagScreen,
 	collectionScreen,
 	gather,
@@ -21,7 +23,7 @@ const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
 const TITLES: Record<Activity, string> = { fish: "Fishing", hunt: "Hunting" };
 
-async function goGathering(interaction: CommandInput, activity: Activity): Promise<void> {
+async function goGathering(interaction: CommandInput, client: TestifyClient, activity: Activity): Promise<void> {
 	const guild = inGuild(interaction);
 	const result = await gather(guild.id, interaction.user.id, activity, roll);
 	const { gatherRate } = await getTuning(guild.id);
@@ -36,6 +38,7 @@ async function goGathering(interaction: CommandInput, activity: Activity): Promi
 			}),
 		],
 	});
+	await announceGoal(client, interaction.channel, result.news?.goalReached);
 }
 
 export default defineCommand({
@@ -49,16 +52,16 @@ export default defineCommand({
 			name: "fish",
 			description: "Casts a line. Needs a rod.",
 			aliases: ["fish", "cast"],
-			async run(interaction) {
-				await goGathering(interaction, "fish");
+			async run(interaction, client) {
+				await goGathering(interaction, client, "fish");
 			},
 		},
 		{
 			name: "hunt",
 			description: "Goes hunting. Needs a rifle.",
 			aliases: ["hunt"],
-			async run(interaction) {
-				await goGathering(interaction, "hunt");
+			async run(interaction, client) {
+				await goGathering(interaction, client, "hunt");
 			},
 		},
 		{

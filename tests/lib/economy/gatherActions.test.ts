@@ -116,7 +116,7 @@ describe("gather", () => {
 	});
 
 	it("runs a tool's own action from the inventory, and refuses anything else", async () => {
-		expect(await useItem(GUILD, ALICE, "fishing_rod", () => 0.5)).toContain("You caught");
+		expect((await useItem(GUILD, ALICE, "fishing_rod", () => 0.5)).note).toContain("You caught");
 		await expect(useItem(GUILD, ALICE, "laptop", () => 0.5)).rejects.toThrow(/not something you can use/);
 	});
 });
@@ -218,7 +218,7 @@ describe("luck on a cast", () => {
 
 	it("drinks from the inventory, and says why when it cannot", async () => {
 		repo.drinkLuck.mockResolvedValueOnce(true);
-		expect(await useItem(GUILD, ALICE, "mango_smoothie", () => 0)).toContain("**+20 luck**");
+		expect((await useItem(GUILD, ALICE, "mango_smoothie", () => 0)).note).toContain("**+20 luck**");
 
 		repo.drinkLuck.mockResolvedValue(false);
 		await expect(useItem(GUILD, ALICE, "mango_smoothie", () => 0)).rejects.toThrow(/no Mango Smoothie left/);

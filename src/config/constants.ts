@@ -168,6 +168,18 @@ export const QUESTS = {
 	careBelow: 90,
 } as const;
 
+/** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */
+export const GOAL = {
+	/** The smallest goal, which a handful of regulars can reach. */
+	minTarget: 100,
+	/** Each week asks for this much of the trips made the week before. */
+	growth: 1.1,
+	/** Trips of their own somebody needs that week to claim a share. */
+	minTrips: 10,
+	/** Paid to each of them, at the server's quest rate. */
+	reward: 1_000,
+} as const;
+
 export const LEVELLING = {
 	xpPerMessageMin: 5,
 	xpPerMessageMax: 15,

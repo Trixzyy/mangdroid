@@ -9,6 +9,7 @@ import {
 } from "@database/models/economy.schema";
 import { type EconomyClosure, EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { purgeStash } from "@database/repositories/mangoStashRepository";
+import { purgeGoals } from "@database/repositories/serverGoalRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
@@ -87,7 +88,14 @@ export async function getOrCreateAccount(guildId: string, userId: string): Promi
 				bank: ECONOMY.startingBank,
 				economyVersion: ECONOMY_VERSION,
 				convertedAt: new Date(),
-				...(closure === null ? {} : { achievements: closure.achievements, quests: closure.quests }),
+				...(closure === null
+					? {}
+					: {
+							achievements: closure.achievements,
+							quests: closure.quests,
+							goal: closure.goal ?? null,
+							lastGoal: closure.lastGoal ?? null,
+						}),
 			},
 		},
 		{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
@@ -138,13 +146,12 @@ export async function deleteAccount(guildId: string, userId: string): Promise<bo
 	return result.deletedCount > 0;
 }
 
-async function findClosure(
-	guildId: string,
-	userId: string,
-): Promise<Pick<EconomyClosure, "achievements" | "quests"> | null> {
+type PaidOnce = Pick<EconomyClosure, "achievements" | "quests" | "goal" | "lastGoal">;
+
+async function findClosure(guildId: string, userId: string): Promise<PaidOnce | null> {
 	return EconomyClosureEntry.findOne({ guildId, userId })
-		.select("achievements quests")
-		.lean<Pick<EconomyClosure, "achievements" | "quests">>()
+		.select("achievements quests goal lastGoal")
+		.lean<PaidOnce>()
 		.exec();
 }
 
@@ -156,7 +163,14 @@ export async function closeAccount(account: EconomyAccount): Promise<boolean> {
 	const { guildId, userId } = account;
 	await EconomyClosureEntry.updateOne(
 		{ guildId, userId },
-		{ $set: { achievements: account.achievements ?? [], quests: account.quests ?? null } },
+		{
+			$set: {
+				achievements: account.achievements ?? [],
+				quests: account.quests ?? null,
+				goal: account.goal ?? null,
+				lastGoal: account.lastGoal ?? null,
+			},
+		},
 		{ upsert: true },
 	).exec();
 	const result = await Economy.deleteOne({ guildId, userId, updatedAt: account.updatedAt }).exec();
@@ -654,6 +668,7 @@ export async function resetGuild(guildId: string): Promise<number> {
 	const result = await Economy.deleteMany({ guildId }).exec();
 	await EconomyClosureEntry.deleteMany({ guildId }).exec();
 	await purgeStash(guildId);
+	await purgeGoals(guildId);
 	return result.deletedCount;
 }
 
@@ -918,6 +933,75 @@ export async function claimQuestBonus(
 		{ $set: { "quests.bonus": true }, $inc: { wallet: bonus } },
 	).exec();
 	return result.modifiedCount === 1;
+}
+
+/** Counts one trip towards somebody's part in the week's goal, putting the week before aside when a new one begins. */
+export async function countOwnTrip(guildId: string, userId: string, week: string): Promise<void> {
+	const count = async (): Promise<boolean> =>
+		(await Economy.updateOne({ guildId, userId, "goal.week": week }, { $inc: { "goal.trips": 1 } }).exec())
+			.matchedCount === 1;
+	if (await count()) return;
+
+	const begun = await Economy.updateOne(
+		{ guildId, userId, "goal.week": { $ne: week } },
+		[{ $set: { lastGoal: { $ifNull: ["$goal", null] }, goal: { $literal: { week, trips: 1, paid: false } } } }],
+		{ updatePipeline: true },
+	).exec();
+	// Another trip began the week in between, so this one is counted onto it.
+	if (begun.matchedCount === 0) await count();
+}
+
+/** Pays a share of a reached goal and hands over its title in one update, so it can never be paid twice. */
+export async function claimGoalShare(
+	guildId: string,
+	userId: string,
+	week: string,
+	minTrips: number,
+	reward: number,
+	titleId: string,
+): Promise<boolean> {
+	for (const field of ["goal", "lastGoal"] as const) {
+		const result = await Economy.updateOne(
+			{
+				guildId,
+				userId,
+				[`${field}.week`]: week,
+				[`${field}.trips`]: { $gte: minTrips },
+				[`${field}.paid`]: { $ne: true },
+			},
+			{ $set: { [`${field}.paid`]: true }, $inc: { wallet: reward }, $addToSet: { cosmetics: titleId } },
+		).exec();
+		if (result.modifiedCount === 1) return true;
+	}
+	return false;
+}
+
+/** Sells a title or style and puts it on, taking its price in the same update; false when owned or too dear. */
+export async function buyCosmetic(
+	guildId: string,
+	userId: string,
+	cosmetic: { id: string; slot: "title" | "style" },
+	price: number,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, ...paying(price), cosmetics: { $ne: cosmetic.id } },
+		{ $push: { cosmetics: cosmetic.id }, $set: { [cosmetic.slot]: cosmetic.id }, $inc: { wallet: -price } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Puts a title or style on, or takes it off with null; the caller has checked that it is theirs. */
+export async function wearCosmetic(
+	guildId: string,
+	userId: string,
+	slot: "title" | "style",
+	id: string | null,
+): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { [slot]: id } }).exec();
+}
+
+export async function grantCosmetic(guildId: string, userId: string, id: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $addToSet: { cosmetics: id } }).exec();
 }
 
 /** Records an achievement and pays it in one update, so it can never be paid twice. */

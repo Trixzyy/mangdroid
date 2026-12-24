@@ -1,8 +1,10 @@
 import { strings } from "@config/strings";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { findAccount } from "@database/repositories/economyRepository";
 import { deleteProfile, getProfile } from "@database/repositories/profileRepository";
 import { embed, groupsOf, iconFact, linesOf, reply, successEmbed } from "@lib/discord";
+import { wornLook } from "@lib/economy";
 import { discordTime, escapeMarkdown } from "@lib/format";
 import { type ProfileProblem, profileProblem, saveOwnProfile } from "@lib/info";
 import { PROFILE_LIMITS, profileBody } from "@testify/shared";
@@ -33,15 +35,20 @@ export default defineCommand({
 				const profile = await getProfile(target.id);
 				if (!profile) throw new UserFacingError(`${escapeMarkdown(target.username)} has not set up a profile yet.`);
 
+				const account = interaction.guild === null ? null : await findAccount(interaction.guild.id, target.id);
+				const look = account === null ? {} : wornLook(account);
+
 				await reply(interaction, {
 					embeds: [
 						embed({
 							category: "info",
+							colour: look.colour,
 							title: `${escapeMarkdown(target.displayName)}'s profile`,
 							icon: "pencil",
 							description: groupsOf(
 								profile.about,
 								linesOf(
+									iconFact(look.icon ?? "star", "Title", look.title),
 									iconFact("music", "Favourite song", orNotSet(profile.favouriteSong)),
 									iconFact("controller", "Favourite game", orNotSet(profile.favouriteGame)),
 									iconFact("star", "Hobbies", orNotSet(profile.hobbies)),

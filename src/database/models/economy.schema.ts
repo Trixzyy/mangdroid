@@ -75,6 +75,14 @@ export interface LuckBoost {
 	left: number;
 }
 
+/** One member's trips towards a week's server goal, and whether their share of it was paid. */
+export interface GoalShare {
+	/** The Monday the week starts on, as `YYYY-MM-DD`. */
+	week: string;
+	trips: number;
+	paid: boolean;
+}
+
 export interface EconomyAccount {
 	guildId: string;
 	userId: string;
@@ -134,6 +142,15 @@ export interface EconomyAccount {
 	achievements?: EarnedAchievement[];
 	/** Times they gave up their money and properties for a lasting boost. */
 	prestige?: number;
+	/** Their part in the server's goal, for the week they last made a trip in; added later, like everything below. */
+	goal?: GoalShare | null;
+	/** The week before that one, so a share can still be claimed once a new week has begun. */
+	lastGoal?: GoalShare | null;
+	/** Titles and styles bought, or earned in a way the rest of the account does not show. */
+	cosmetics?: string[];
+	/** The title and style they chose to wear. */
+	title?: string | null;
+	style?: string | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -225,6 +242,15 @@ const luckBoostSchema = new Schema<LuckBoost>(
 	{ _id: false },
 );
 
+const goalShareSchema = new Schema<GoalShare>(
+	{
+		week: { type: String, required: true },
+		trips: { type: Number, required: true, default: 0 },
+		paid: { type: Boolean, required: true, default: false },
+	},
+	{ _id: false },
+);
+
 const economySchema = new Schema<EconomyAccount>(
 	{
 		guildId: { type: String, required: true },
@@ -272,6 +298,11 @@ const economySchema = new Schema<EconomyAccount>(
 		deeds: { type: Schema.Types.Mixed },
 		achievements: { type: [achievementSchema], default: [] },
 		prestige: { type: Number, default: 0 },
+		goal: { type: goalShareSchema, default: null },
+		lastGoal: { type: goalShareSchema, default: null },
+		cosmetics: { type: [String], default: [] },
+		title: { type: String, default: null },
+		style: { type: String, default: null },
 	},
 	{ timestamps: true },
 );

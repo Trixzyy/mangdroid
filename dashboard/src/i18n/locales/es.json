@@ -2662,7 +2662,7 @@
 		"storedP1": "Cada función que activa un servidor guarda sus propios registros, ligados a ese servidor:",
 		"storedL1": "Ajustes: el prefijo, qué funciones y comandos están activos, los canales y roles que usan, y el texto de los mensajes de bienvenida, fijos, del panel de tickets y de los menús de roles.",
 		"storedL2": "Niveles: tu XP, tu nivel y cuándo ganaste XP por última vez.",
-		"storedL3": "Economía: tus saldos, objetos, casas, negocios y mascotas, y cuándo reclamaste por última vez cada recompensa periódica. Si cierras una cuenta, el bot recuerda que lo hiciste y qué logros y misiones te pagó, para no pagar nada dos veces.",
+		"storedL3": "Economía: tus saldos, objetos, casas, negocios y mascotas, tu colección de capturas, tus títulos y estilos, tus salidas para la meta semanal del servidor, y cuándo reclamaste por última vez cada recompensa periódica. Si cierras una cuenta, el bot recuerda que lo hiciste y qué logros, misiones y metas semanales te pagó, para no pagar nada dos veces.",
 		"storedL4": "Moderación: las advertencias con su motivo y quién las puso, y los baneos temporales hasta que caducan.",
 		"storedL5": "Tickets, sorteos, loterías y verificación: quién abrió, se unió o reclamó un ticket, el anfitrión y los ganadores de cada sorteo, las participaciones y ganadores de la lotería, y quién se ha verificado.",
 		"storedL6": "Conteo: quién contó el último, para que nadie cuente dos veces seguidas.",

@@ -286,6 +286,7 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/discord/components.util.ts",
+			"src/lib/economy/collectionScreen.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts",
@@ -301,6 +302,7 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/discord/components.util.ts",
+			"src/lib/economy/collectionScreen.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts",
@@ -491,7 +493,9 @@
 			"src/config/theme.ts",
 			"src/events/message/mentionReply.event.ts",
 			"src/lib/bot/inviterGreeting.util.ts",
-			"src/lib/economy/questScreen.util.ts"
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/statsCard.util.ts"
 		]
 	},
 	{
@@ -508,7 +512,9 @@
 			"src/config/theme.ts",
 			"src/events/message/mentionReply.event.ts",
 			"src/lib/bot/inviterGreeting.util.ts",
-			"src/lib/economy/questScreen.util.ts"
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/statsCard.util.ts"
 		]
 	},
 	{
@@ -779,7 +785,9 @@
 		"version": "tile",
 		"meaning": "Verified",
 		"colour": "cyan",
-		"usedBy": []
+		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts"
+		]
 	},
 	{
 		"name": "md_star",
@@ -791,6 +799,8 @@
 		"usedBy": [
 			"src/buttons/quests.ts",
 			"src/buttons/starboardSettings.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
@@ -808,6 +818,8 @@
 		"usedBy": [
 			"src/buttons/quests.ts",
 			"src/buttons/starboardSettings.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
@@ -825,6 +837,8 @@
 		"usedBy": [
 			"src/buttons/quests.ts",
 			"src/buttons/starboardSettings.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
@@ -842,6 +856,8 @@
 		"usedBy": [
 			"src/buttons/quests.ts",
 			"src/buttons/starboardSettings.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
@@ -897,6 +913,10 @@
 			"src/commands/economy/quests.command.ts",
 			"src/commands/games/subcommands/fastType.command.ts",
 			"src/events/message/counting.event.ts",
+			"src/lib/economy/collectionScreen.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
@@ -914,6 +934,10 @@
 			"src/commands/economy/quests.command.ts",
 			"src/commands/games/subcommands/fastType.command.ts",
 			"src/events/message/counting.event.ts",
+			"src/lib/economy/collectionScreen.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
@@ -931,6 +955,10 @@
 			"src/commands/economy/quests.command.ts",
 			"src/commands/games/subcommands/fastType.command.ts",
 			"src/events/message/counting.event.ts",
+			"src/lib/economy/collectionScreen.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
@@ -948,6 +976,10 @@
 			"src/commands/economy/quests.command.ts",
 			"src/commands/games/subcommands/fastType.command.ts",
 			"src/events/message/counting.event.ts",
+			"src/lib/economy/collectionScreen.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
@@ -1053,6 +1085,7 @@
 			"src/events/message/treasureDrops.event.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
@@ -1076,6 +1109,7 @@
 			"src/events/message/treasureDrops.event.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
@@ -1099,6 +1133,7 @@
 			"src/events/message/treasureDrops.event.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
@@ -1198,6 +1233,7 @@
 			"src/lib/antiNuke/antiNukePanel.util.ts",
 			"src/lib/antiNuke/healthPanel.util.ts",
 			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/moderation/antiLinkPanel.util.ts",
@@ -1234,6 +1270,7 @@
 			"src/lib/antiNuke/antiNukePanel.util.ts",
 			"src/lib/antiNuke/healthPanel.util.ts",
 			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/moderation/antiLinkPanel.util.ts",
@@ -1270,6 +1307,7 @@
 			"src/lib/antiNuke/antiNukePanel.util.ts",
 			"src/lib/antiNuke/healthPanel.util.ts",
 			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/moderation/antiLinkPanel.util.ts",
@@ -1497,7 +1535,8 @@
 		"meaning": "The bot's owners",
 		"colour": "amber",
 		"usedBy": [
-			"src/config/categories.ts"
+			"src/config/categories.ts",
+			"src/lib/economy/cosmetics.util.ts"
 		]
 	},
 	{
@@ -1508,7 +1547,8 @@
 		"meaning": "The bot's owners",
 		"colour": "amber",
 		"usedBy": [
-			"src/config/categories.ts"
+			"src/config/categories.ts",
+			"src/lib/economy/cosmetics.util.ts"
 		]
 	},
 	{
@@ -1603,6 +1643,7 @@
 		"meaning": "Pause, frozen",
 		"colour": "grey",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
@@ -1615,6 +1656,7 @@
 		"meaning": "Pause, frozen",
 		"colour": "grey",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
@@ -1627,6 +1669,7 @@
 		"meaning": "Pause, frozen",
 		"colour": "grey",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
@@ -1684,6 +1727,7 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
 	},
@@ -1696,6 +1740,7 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
 	},
@@ -1708,6 +1753,7 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
 	},
@@ -1769,6 +1815,7 @@
 		"usedBy": [
 			"src/lib/account/erasePanel.util.ts",
 			"src/lib/economy/closeAccount.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/moderation/warnLadderPanel.util.ts"
 		]
 	},
@@ -1782,6 +1829,7 @@
 		"usedBy": [
 			"src/lib/account/erasePanel.util.ts",
 			"src/lib/economy/closeAccount.util.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/moderation/warnLadderPanel.util.ts"
 		]
 	},
@@ -1793,6 +1841,7 @@
 		"meaning": "Search, look closer",
 		"colour": "grey",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/games/hackReport.util.ts",
@@ -1807,6 +1856,7 @@
 		"meaning": "Search, look closer",
 		"colour": "grey",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/games/hackReport.util.ts",
@@ -1889,7 +1939,8 @@
 		"colour": "pink",
 		"usedBy": [
 			"src/commands/community/birthday.command.ts",
-			"src/lib/birthdays/birthdayPanel.util.ts"
+			"src/lib/birthdays/birthdayPanel.util.ts",
+			"src/lib/economy/cosmetics.util.ts"
 		]
 	},
 	{
@@ -1901,7 +1952,8 @@
 		"colour": "pink",
 		"usedBy": [
 			"src/commands/community/birthday.command.ts",
-			"src/lib/birthdays/birthdayPanel.util.ts"
+			"src/lib/birthdays/birthdayPanel.util.ts",
+			"src/lib/economy/cosmetics.util.ts"
 		]
 	},
 	{
@@ -2044,6 +2096,7 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
@@ -2057,6 +2110,7 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
@@ -2114,7 +2168,8 @@
 		"colour": "red",
 		"usedBy": [
 			"src/commands/economy/bounty.command.ts",
-			"src/lib/economy/bountyActions.util.ts"
+			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/cosmetics.util.ts"
 		]
 	},
 	{
@@ -2126,7 +2181,8 @@
 		"colour": "red",
 		"usedBy": [
 			"src/commands/economy/bounty.command.ts",
-			"src/lib/economy/bountyActions.util.ts"
+			"src/lib/economy/bountyActions.util.ts",
+			"src/lib/economy/cosmetics.util.ts"
 		]
 	},
 	{
@@ -2171,6 +2227,7 @@
 		"meaning": "Not done yet",
 		"colour": "grey",
 		"usedBy": [
+			"src/lib/economy/collectionScreen.util.ts",
 			"src/lib/economy/questScreen.util.ts"
 		]
 	},
@@ -2203,10 +2260,28 @@
 		"file": "md_flag.png",
 		"animated": false,
 		"version": "tile",
-		"meaning": "Reports and bugs",
+		"meaning": "Reports and bugs, and the weekly goal",
 		"colour": "red",
 		"usedBy": [
 			"src/commands/developer/bugReport.command.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/goalActions.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/modmail/messageReport.util.ts"
+		]
+	},
+	{
+		"name": "md_flag_g",
+		"file": "md_flag_g.png",
+		"animated": false,
+		"version": "glyph",
+		"meaning": "Reports and bugs, and the weekly goal",
+		"colour": "red",
+		"usedBy": [
+			"src/commands/developer/bugReport.command.ts",
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/goalActions.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/modmail/messageReport.util.ts"
 		]
 	},

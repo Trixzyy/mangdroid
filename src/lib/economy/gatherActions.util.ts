@@ -11,6 +11,7 @@ import {
 	claimScout,
 	drinkLuck,
 	getOrCreateAccount,
+	grantCosmetic,
 	logCatch,
 	offerScout,
 	takeBait,
@@ -24,6 +25,7 @@ import {
 import { addToStash, takeFromStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { collectionLuck, type LogNews, logNews, sizeOf, sizeText } from "@lib/economy/collection.util";
+import { STASH_TITLE } from "@lib/economy/cosmetics.util";
 import {
 	type Activity,
 	BAG_STACKS,
@@ -277,6 +279,7 @@ async function digUpStash(guildId: string, userId: string, roll: number, gatherR
 		if (share !== null) await addToStash(guildId, share);
 		throw error;
 	}
+	await grantCosmetic(guildId, userId, STASH_TITLE);
 	const mango = findItem("golden_mango");
 	if (mango) {
 		await addInventoryItem(guildId, userId, { itemId: mango.id, name: mango.name, emoji: mango.emoji, quantity: 1 });
@@ -362,13 +365,18 @@ function tripLines(result: ScoutResult): string[] {
 	return lines;
 }
 
+export interface ItemUse {
+	note: string;
+	news?: ProgressNews | undefined;
+}
+
 /** The inventory's button beside an item: a cast with a rod, a hunt with a rifle, or a drink of something lucky. */
-export async function useItem(guildId: string, userId: string, itemId: string, roll: () => number): Promise<string> {
-	if (findLuckItem(itemId) !== undefined) return drink(guildId, userId, itemId);
+export async function useItem(guildId: string, userId: string, itemId: string, roll: () => number): Promise<ItemUse> {
+	if (findLuckItem(itemId) !== undefined) return { note: await drink(guildId, userId, itemId) };
 	const tool = findTool(itemId);
 	if (!tool) throw new UserFacingError("That is not something you can use.");
 	const result = await gather(guildId, userId, tool.activity, roll);
-	return gatherText(result, (await getTuning(guildId)).gatherRate);
+	return { note: gatherText(result, (await getTuning(guildId)).gatherRate), news: result.news };
 }
 
 async function drink(guildId: string, userId: string, itemId: string): Promise<string> {

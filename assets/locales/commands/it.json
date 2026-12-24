@@ -150,6 +150,7 @@
 	"gather hunt": "Va a caccia. Serve un fucile.",
 	"gather scout": "Scegli uno tra alcuni posti da esplorare. Nessun attrezzo necessario.",
 	"gather bag": "Mostra ciò che hai catturato, da vendere un tipo alla volta.",
+	"gather collection": "Tutte le prede che hai trovato, la più grande di ognuna e quelle che mancano.",
 	"gather sell": "Vende tutto ciò che hai nella borsa.",
 	"give": "Dà denaro o XP a un membro.",
 	"give currency": "Aggiungi denaro al saldo di un membro.",
@@ -315,8 +316,9 @@
 	"profile set --hobbies": "Cosa fai per divertirti.",
 	"profile set --birthday": "Il tuo compleanno, come AAAA-MM-GG.",
 	"profile delete": "Elimina il tuo profilo.",
-	"quests": "Le missioni di oggi, i tuoi obiettivi e il prestigio.",
+	"quests": "Le missioni di oggi, l'obiettivo settimanale del server, i tuoi traguardi e il prestigio.",
 	"quests today": "Mostra le tre missioni di oggi, da riscuotere una volta completate.",
+	"quests goal": "Mostra quanto manca al server per l'obiettivo della settimana, per riscuotere la tua parte.",
 	"quests achievements": "Mostra ogni obiettivo e quanto ti manca.",
 	"quests prestige": "Scambia i tuoi soldi e le tue proprietà con un bonus permanente.",
 	"raid-protection": "Trattiene gli account nuovissimi e avvisa lo staff quando gli ingressi schizzano.",
@@ -462,6 +464,5 @@
 	"menu: Add to starboard": "Aggiungi alla bacheca stelle",
 	"menu: Report message": "Segnala messaggio",
 	"menu: Time out": "Metti in timeout",
-	"menu: Warn": "Avverti",
-	"gather collection": "Tutte le prede che hai trovato, la più grande di ognuna e quelle che mancano."
+	"menu: Warn": "Avverti"
 }

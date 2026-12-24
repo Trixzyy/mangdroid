@@ -7,6 +7,7 @@ import { lookAtAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { sayInPublic } from "@lib/discord";
 import {
+	announceGoal,
 	bagScreen,
 	collectionScreen,
 	finishScout,
@@ -58,6 +59,7 @@ export default defineButton({
 				if (result.visit !== undefined) {
 					await sayInPublic(context.client, interaction.channel, visitNews(nameOf(interaction), result.visit));
 				}
+				await announceGoal(context.client, interaction.channel, result.news?.goalReached);
 				return;
 			}
 

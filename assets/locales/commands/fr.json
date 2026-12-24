@@ -150,6 +150,7 @@
 "gather hunt": "Part à la chasse. Il faut un fusil.",
 "gather scout": "Choisis un lieu à fouiller parmi quelques-uns. Aucun outil requis.",
 "gather bag": "Montre ce que tu as attrapé, pour le vendre sorte par sorte.",
+"gather collection": "Toutes tes prises, la plus grosse de chacune et celles qui manquent.",
 "gather sell": "Vend tout ce qu’il y a dans ton sac.",
 "give": "Donne de l’argent ou de l’XP à un membre.",
 "give currency": "Ajoutez de l’argent au solde d’un membre.",
@@ -315,8 +316,9 @@
 "profile set --hobbies": "Ce que vous faites pour vous amuser.",
 "profile set --birthday": "Votre anniversaire, au format AAAA-MM-JJ.",
 "profile delete": "Supprimez votre profil.",
-"quests": "Les quêtes du jour, tes succès et le prestige.",
+"quests": "Les quêtes du jour, l'objectif de la semaine du serveur, tes succès et le prestige.",
 "quests today": "Affiche les trois quêtes du jour, à réclamer une fois terminées.",
+"quests goal": "Montre où en est le serveur dans son objectif de la semaine, pour réclamer ta part.",
 "quests achievements": "Affiche chaque succès et ce qu'il te reste à faire.",
 "quests prestige": "Échange ton argent et tes biens contre un bonus permanent.",
 "raid-protection": "Retient les comptes tout neufs et alerte l’équipe quand les arrivées s’emballent.",
@@ -462,6 +464,5 @@
 "menu: Add to starboard": "Ajouter au tableau des étoiles",
 "menu: Report message": "Signaler le message",
 "menu: Time out": "Exclure temporairement",
-"menu: Warn": "Avertir",
-"gather collection": "Toutes tes prises, la plus grosse de chacune et celles qui manquent."
+"menu: Warn": "Avertir"
 }
