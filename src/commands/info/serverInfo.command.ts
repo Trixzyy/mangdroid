@@ -2,6 +2,7 @@ import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificat
 import { defineCommand, inGuild } from "@core/command";
 import { card, fact, iconFact, reply, withoutPings } from "@lib/discord";
 import { capitalise, discordTime, escapeMarkdown, formatNumber, titleCase } from "@lib/format";
+import { readMemberCounts } from "@lib/info";
 
 const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildForum];
 const VOICE_TYPES = [ChannelType.GuildVoice, ChannelType.GuildStageVoice];
@@ -28,17 +29,14 @@ export default defineCommand({
 	description: "Displays information about this server.",
 	category: "info",
 	private: true,
-	aliases: ["server", "guildinfo"],
+	aliases: ["server", "guildinfo", "member-count"],
 	guildOnly: true,
 
 	async run(interaction) {
 		const guild = inGuild(interaction);
 
 		await interaction.deferReply();
-		await guild.members.fetch().catch(() => null);
-
-		const bots = guild.members.cache.filter((member) => member.user.bot).size;
-		const humans = guild.memberCount - bots;
+		const { total, people, bots, joinedDay, joinedWeek } = await readMemberCounts(guild);
 
 		const count = (types: ChannelType[]): number =>
 			guild.channels.cache.filter((channel) => types.includes(channel.type)).size;
@@ -89,7 +87,12 @@ export default defineCommand({
 								iconFact(
 									"community",
 									"Members",
-									`${formatNumber(guild.memberCount)} · ${formatNumber(humans)} people, ${formatNumber(bots)} bots`,
+									`${formatNumber(total)} · ${formatNumber(people)} people, ${formatNumber(bots)} bots`,
+								),
+								iconFact(
+									"plus",
+									"Joined",
+									`${formatNumber(joinedDay)} in the last 24 hours, ${formatNumber(joinedWeek)} in the last 7 days`,
 								),
 								iconFact("star", "Boosts", `${formatNumber(boosts)} · level ${String(guild.premiumTier)}`),
 								iconFact(

@@ -15,8 +15,6 @@ const METERS: Meter[] = [
 	{ name: "sus", label: "sus", emoji: "🤨", description: "Shows how sus someone is." },
 	{ name: "stupid", label: "stupid", emoji: "🤓", description: "Shows how stupid someone is." },
 	{ name: "simp", label: "of a simp", emoji: "🥺", description: "Shows how much of a simp someone is." },
-	{ name: "drunk", label: "drunk", emoji: "🍺", description: "Shows how drunk someone is." },
-	{ name: "high", label: "high", emoji: "🍁", description: "Shows how high someone is." },
 ];
 
 async function renderMeter(interaction: CommandInput, meter: Meter): Promise<void> {

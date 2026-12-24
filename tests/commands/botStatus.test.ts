@@ -40,7 +40,7 @@ describe("/bot status", () => {
 	/** `/ping` and `/bot uptime` were folded into this, so their prefix forms have to keep working. */
 	it("keeps t?ping, t?latency and t?uptime, and drops the separate uptime subcommand", () => {
 		const names = bot.subcommands?.map((sub) => sub.name);
-		expect(names).toEqual(["info", "status", "specs"]);
+		expect(names).toEqual(["info", "status", "specs", "notices", "stats-channel"]);
 		expect(bot.subcommands?.find((sub) => sub.name === "status")?.aliases).toEqual(["ping", "latency", "uptime"]);
 	});
 });

@@ -43,6 +43,14 @@ user:` shows somebody else.
 - **Pictures speak.** Rank cards, welcome cards, leaderboards and the joke pictures carry a description for people who use
   a screen reader, and a very long word wraps onto the next line of a picture instead of being cut off.
 
+### Commands
+
+- **Fewer commands that repeat each other.** `/user-info` has the avatar and banner, `/server-info` says how many joined lately,
+  and `/feedback bug` and `/feedback idea` replace `/bug-report` and `/suggest`. `/bot-stats-channel` is now
+  `/bot stats-channel`, and `/bot-notifications` is `/bot notices`. The old names still work after the prefix.
+- **`/member-count` no longer draws a chart**, so nothing about a server is sent to an outside chart service.
+- **`/how drunk` and `/how high` are gone**, and so is `/verify edit`: `/verify setup` opens the same panel.
+
 ### Moderation
 
 - **Moderator applications.** A server writes its own questions, or picks them from a suggested bank, and says who

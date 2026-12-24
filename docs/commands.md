@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 92](https://img.shields.io/badge/commands-92-8b5cf6?style=for-the-badge) ![subcommands: 161](https://img.shields.io/badge/subcommands-161-0ea5e9?style=for-the-badge) ![prefix aliases: 119](https://img.shields.io/badge/prefix%20aliases-119-16a34a?style=for-the-badge)
+![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 160](https://img.shields.io/badge/subcommands-160-0ea5e9?style=for-the-badge) ![prefix aliases: 125](https://img.shields.io/badge/prefix%20aliases-125-16a34a?style=for-the-badge)
 
 </div>
 
@@ -16,16 +16,16 @@
 | ----------------------------- | :------: | :---------: |
 | [👥 Community](#-community)   |    11    |     17      |
 | [💰 Economy](#-economy)       |    20    |     40      |
-| [🎮 Fun](#-fun)               |    2     |     15      |
+| [🎮 Fun](#-fun)               |    2     |     13      |
 | [🎲 Games](#-games)           |    1     |      6      |
-| [📚 Info](#-info)             |    14    |     12      |
+| [📚 Info](#-info)             |    10    |     12      |
 | [📈 Levelling](#-levelling)   |    2     |      6      |
 | [🛡️ Moderation](#️-moderation) |    22    |     23      |
 | [🎵 Music](#-music)           |    2     |     14      |
-| [⚙️ Settings](#️-settings)     |    14    |     18      |
+| [⚙️ Settings](#️-settings)     |    14    |     17      |
 | [🎫 Tickets](#-tickets)       |    1     |      6      |
 | [🎁 Giveaways](#-giveaways)   |    1     |      4      |
-| [💬 Feedback](#-feedback)     |    2     |      0      |
+| [💬 Feedback](#-feedback)     |    1     |      2      |
 
 ## 👥 Community
 
@@ -73,7 +73,7 @@
 | Command | Description                                                                | Subcommands                                                                                            | Prefix aliases                                                                                                                                                                                                | Needs |
 | ------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | `/fun`  | Jokes, generators and other nonsense.                                      | `ascii`, `dad-joke`, `fake-tweet`, `hack`, `iq`, `nitro`, `master-oogway`, `pepe-sign`, `relationship` | `t?ascii`, `t?dad-joke`, `t?dadjoke`, `t?fake-tweet`, `t?faketweet`, `t?tweet`, `t?hack`, `t?iq`, `t?nitro`, `t?master-oogway`, `t?oogway`, `t?pepe-sign`, `t?sign`, `t?pepesign`, `t?relationship`, `t?ship` | —     |
-| `/how`  | Calculates how much of something you are. Results are definitely accurate. | `gay`, `sus`, `stupid`, `simp`, `drunk`, `high`                                                        | —                                                                                                                                                                                                             | —     |
+| `/how`  | Calculates how much of something you are. Results are definitely accurate. | `gay`, `sus`, `stupid`, `simp`                                                                         | —                                                                                                                                                                                                             | —     |
 
 ## 🎲 Games
 
@@ -83,22 +83,18 @@
 
 ## 📚 Info
 
-| Command              | Description                                                                       | Subcommands                          | Prefix aliases                    | Needs         |
-| -------------------- | --------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------- | ------------- |
-| `/ask`               | Answers questions about the bot, its dashboard, and setting it up.                | —                                    | `t?support`, `t?faq`              | —             |
-| `/avatar`            | Shows a user's avatar and banner.                                                 | —                                    | `t?av`, `t?pfp`                   | —             |
-| `/bot`               | Information about the bot itself.                                                 | `info`, `status`, `specs`            | `t?ping`, `t?latency`, `t?uptime` | —             |
-| `/bot-notifications` | Shows what the bot's owners want everybody to know, such as a feature being down. | —                                    | `t?notifications`, `t?notices`    | —             |
-| `/bot-stats-channel` | Posts a self-updating bot statistics message in a channel.                        | `set`, `remove`                      | —                                 | Manage server |
-| `/delete-my-data`    | Deletes everything the bot keeps about you, in every server. It can't be undone.  | —                                    | `t?deletemydata`                  | —             |
-| `/help`              | Everything the bot can do, category by category.                                  | —                                    | `t?commands`, `t?h`               | —             |
-| `/member-count`      | Charts the member breakdown for this server.                                      | —                                    | —                                 | —             |
-| `/permissions`       | Lists the permissions a member has in this server.                                | —                                    | —                                 | —             |
-| `/privacy`           | Shows what the bot's usage analytics record about you, and lets you opt out.      | `info`, `opt-out`, `opt-in`, `erase` | —                                 | —             |
-| `/profile`           | Views and edits your public profile.                                              | `view`, `set`, `delete`              | —                                 | —             |
-| `/role-info`         | Shows information about a role.                                                   | —                                    | —                                 | —             |
-| `/server-info`       | Displays information about this server.                                           | —                                    | `t?server`, `t?guildinfo`         | —             |
-| `/user-info`         | Shows information about a user.                                                   | —                                    | `t?whois`, `t?ui`                 | —             |
+| Command           | Description                                                                      | Subcommands                                           | Prefix aliases                                                                                                  | Needs         |
+| ----------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------- |
+| `/ask`            | Answers questions about the bot, its dashboard, and setting it up.               | —                                                     | `t?support`, `t?faq`                                                                                            | —             |
+| `/bot`            | Information about the bot itself.                                                | `info`, `status`, `specs`, `notices`, `stats-channel` | `t?ping`, `t?latency`, `t?uptime`, `t?notices`, `t?bot-notifications`, `t?notifications`, `t?bot-stats-channel` | Manage server |
+| `/delete-my-data` | Deletes everything the bot keeps about you, in every server. It can't be undone. | —                                                     | `t?deletemydata`                                                                                                | —             |
+| `/help`           | Everything the bot can do, category by category.                                 | —                                                     | `t?commands`, `t?h`                                                                                             | —             |
+| `/permissions`    | Lists the permissions a member has in this server.                               | —                                                     | —                                                                                                               | —             |
+| `/privacy`        | Shows what the bot's usage analytics record about you, and lets you opt out.     | `info`, `opt-out`, `opt-in`, `erase`                  | —                                                                                                               | —             |
+| `/profile`        | Views and edits your public profile.                                             | `view`, `set`, `delete`                               | —                                                                                                               | —             |
+| `/role-info`      | Shows information about a role.                                                  | —                                                     | —                                                                                                               | —             |
+| `/server-info`    | Displays information about this server.                                          | —                                                     | `t?server`, `t?guildinfo`, `t?member-count`                                                                     | —             |
+| `/user-info`      | Shows information about a user, with their avatar and banner.                    | —                                                     | `t?whois`, `t?ui`, `t?avatar`, `t?av`, `t?pfp`                                                                  | —             |
 
 ## 📈 Levelling
 
@@ -156,7 +152,7 @@
 | `/role-menu`       | Posts menus members pick their own roles from.                       | —                                                                    | `t?rolemenu`, `t?self-roles`, `t?selfroles`      | Manage roles                    |
 | `/schedule`        | Posts a message later, once or every day or week.                    | `add`, `list`                                                        | `t?schedules`                                    | Manage server                   |
 | `/sticky-message`  | Keeps a message pinned to the bottom of a channel.                   | `setup`, `disable`, `check`                                          | —                                                | Manage server                   |
-| `/verify`          | Configures the verification system.                                  | `setup`, `edit`, `disable`                                           | `t?verification`                                 | Manage server                   |
+| `/verify`          | Configures the verification system.                                  | `setup`, `disable`                                                   | `t?verification`                                 | Manage server                   |
 | `/voice-stats`     | Shows live member and bot counts in voice channel names.             | —                                                                    | `t?voicestats`, `t?counters`                     | Manage server                   |
 | `/welcome`         | Greets new members when they join, and says goodbye when they leave. | `setup`, `background`, `goodbye`, `test`                             | `t?welcome-system`, `t?greet`, `t?goodbye`       | Manage server                   |
 
@@ -174,10 +170,9 @@
 
 ## 💬 Feedback
 
-| Command       | Description                           | Subcommands | Prefix aliases | Needs |
-| ------------- | ------------------------------------- | ----------- | -------------- | ----- |
-| `/bug-report` | Reports a bug to the developers.      | —           | —              | —     |
-| `/suggest`    | Sends a suggestion to the developers. | —           | —              | —     |
+| Command     | Description                                        | Subcommands   | Prefix aliases              | Needs |
+| ----------- | -------------------------------------------------- | ------------- | --------------------------- | ----- |
+| `/feedback` | Tells the bot's developers about a bug or an idea. | `bug`, `idea` | `t?bug-report`, `t?suggest` | —     |
 
 ## 🖱️ Right-click actions
 

@@ -7,7 +7,7 @@ import { requirePostable } from "@lib/discord/channels.util";
 import { botStatsEmbed } from "@lib/info/statsEmbed.util";
 import { type BotStatsSettings } from "@testify/shared";
 
-/** Where the statistics message lives, shared by `/bot-stats-channel` and the dashboard. */
+/** Where the statistics message lives, shared by `/bot stats-channel` and the dashboard. */
 
 export async function readBotStats(guildId: string): Promise<BotStatsSettings> {
 	return { channelId: (await getFixedStats(guildId))?.channelId ?? null };

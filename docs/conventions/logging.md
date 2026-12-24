@@ -55,7 +55,7 @@ script draws with the same `painter`, `box`, `badge` and `stepLine`. Three thing
 **Log channels are the third job: posts the operator reads in Discord.** Each `CHANNEL_*_LOG` is optional and off
 while blank. `CHANNEL_ERROR_LOG` gets command failures with their reference, `CHANNEL_GUILD_LOG` servers the bot
 joins and leaves, `CHANNEL_DM_LOG` direct messages to the bot (never one in an open mod mail conversation), and `CHANNEL_BUG_REPORT_LOG` and
-`CHANNEL_SUGGESTION_LOG` what `/bug-report` and `/suggest` send. Each is a channel ID, posted to through
+`CHANNEL_SUGGESTION_LOG` what `/feedback bug` and `/feedback idea` send. Each is a channel ID, posted to through
 `postToLogChannel`; both feedback commands once handed that ID to `WebhookClient` as a URL, which refused it, so
 neither had ever delivered, and `feedback.test.ts` now pins the channel each one uses.
 **The DM log's buttons belong to the bot's owners.** `dmLogMessage` in `dmLog.util.ts` draws the post, and

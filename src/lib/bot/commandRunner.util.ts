@@ -30,7 +30,6 @@ import { type CommandRunRequest, type RunOutput } from "@testify/shared";
 export const ALLOWED_IN_DASHBOARD: readonly string[] = [
 	"bot",
 	"guild-list",
-	"member-count",
 	"permissions",
 	"role-info",
 	"server-info",
@@ -42,6 +41,18 @@ export const NEVER_IN_DASHBOARD: readonly string[] = ["eval", "dm", "flush-logs"
 
 export function runnableInDashboard(name: string): boolean {
 	return ALLOWED_IN_DASHBOARD.includes(name) && !NEVER_IN_DASHBOARD.includes(name);
+}
+
+/** The parts of a listed command the runner has, for one whose other parts change something or draw a panel. */
+const ALLOWED_PARTS: Partial<Record<string, readonly string[]>> = { bot: ["info", "status", "specs"] };
+
+/** A command as the runner sees it, without the parts it may not run; null for one it may not run at all. */
+export function dashboardVersionOf(command: Command): Command | null {
+	if (!runnableInDashboard(command.name)) return null;
+
+	const allowed = ALLOWED_PARTS[command.name];
+	if (allowed === undefined || command.subcommands === undefined) return command;
+	return { ...command, subcommands: command.subcommands.filter((part) => allowed.includes(part.name)) };
 }
 
 /** The options a command declares for the subcommand being run, or its top-level ones. */

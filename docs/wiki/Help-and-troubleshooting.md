@@ -6,7 +6,7 @@
 2. **Check the status page.** [bot.mangospaws.com/status](https://bot.mangospaws.com/status) says whether the public bot is up, and
    shows 30 days of history.
 3. **Ask a person** in the [support server](https://discord.gg/mangospaws).
-4. **Report a bug or ask for a feature** with `/bug-report` or `/suggest` in Discord, or
+4. **Report a bug or ask for a feature** with `/feedback bug` or `/feedback idea` in Discord, or
    [open an issue](https://github.com/Trixzyy/mangdroid/issues/new/choose) on GitHub.
 5. **Found a security problem?** Report it privately, as
    [`docs/security.md`](https://github.com/Trixzyy/mangdroid/blob/main/docs/security.md) describes, never in a public

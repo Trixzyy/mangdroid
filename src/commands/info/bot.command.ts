@@ -1,7 +1,9 @@
+import botNotices from "@commands/info/subcommands/botNotices.command";
+import botStatsChannel from "@commands/info/subcommands/botStatsChannel.command";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
-import { defineCommand, type CommandInput } from "@core/command";
+import { asSubcommand, defineCommand, type CommandInput } from "@core/command";
 import { projectLinkButtons } from "@lib/bot";
 import { card, type ContainerMessage, iconFact, reply, row } from "@lib/discord";
 import { discordTime, formatUptime } from "@lib/format";
@@ -86,5 +88,7 @@ export default defineCommand({
 			run: showStatus,
 		},
 		{ name: "specs", description: "Hardware and runtime details.", run: showSpecs },
+		asSubcommand(botNotices),
+		botStatsChannel,
 	],
 });
