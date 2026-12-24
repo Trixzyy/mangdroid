@@ -20,4 +20,4 @@ Run `/idea settings`, pick the channel ideas go to, and turn it on. You need **M
 ### Deciding
 Staff with **Manage Server** press **Accept** or **Decline** on the post and can give a reason. Voting closes, the post shows the decision, and the author is told by DM. **Reopen** undoes it. The dashboard does the same, and can delete an idea.
 
-> **Tip:** `/idea` is for your own server. `/suggest` is different: it sends a suggestion about {bot} itself to its developers.
+> **Tip:** `/idea` is for your own server. `/feedback idea` is different: it sends a suggestion about {bot} itself to its developers.

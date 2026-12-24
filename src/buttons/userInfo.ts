@@ -1,8 +1,6 @@
-import { ButtonStyle } from "discord.js";
-import { customId, defineButton } from "@core/button";
+import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { button, row } from "@lib/discord";
-import { avatarEmbed, bannerEmbed, userInfoEmbed } from "@lib/info";
+import { avatarEmbed, bannerEmbed, userInfoControls, userInfoEmbed } from "@lib/info";
 
 export default defineButton({
 	id: "userinfo",
@@ -19,34 +17,14 @@ export default defineButton({
 
 		const member = interaction.guild ? await interaction.guild.members.fetch(targetId).catch(() => null) : null;
 
-		const controls = row(
-			button({
-				id: customId("userinfo", "avatar", targetId, ownerId),
-				label: "Avatar",
-				style: ButtonStyle.Primary,
-				disabled: context.action === "avatar",
-			}),
-			button({
-				id: customId("userinfo", "banner", targetId, ownerId),
-				label: "Banner",
-				style: ButtonStyle.Secondary,
-				disabled: context.action === "banner",
-			}),
-			button({
-				id: customId("userinfo", "info", targetId, ownerId),
-				label: "User info",
-				style: ButtonStyle.Secondary,
-				disabled: context.action === "info",
-			}),
-		);
-
+		const shown = context.action === "banner" || context.action === "info" ? context.action : "avatar";
 		const embeds =
-			context.action === "banner"
+			shown === "banner"
 				? [await bannerEmbed(target)]
-				: context.action === "info"
+				: shown === "info"
 					? [userInfoEmbed(target, member)]
 					: [avatarEmbed(target)];
 
-		await interaction.update({ embeds, components: [controls] });
+		await interaction.update({ embeds, components: [userInfoControls(shown, targetId, ownerId)] });
 	},
 });

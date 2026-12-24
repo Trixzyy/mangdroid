@@ -91,7 +91,7 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 			...dashboardField(client),
 			{
 				name: "Feedback",
-				value: "> Use `/suggest` or `/bug-report` to tell me what to fix next.",
+				value: "> Use `/feedback idea` or `/feedback bug` to tell me what to fix next.",
 			},
 		],
 		footer: `Showing ${surface === "slash" ? "slash" : "prefix"} commands`,

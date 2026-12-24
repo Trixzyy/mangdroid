@@ -1,6 +1,17 @@
-import { Collection, type EmbedBuilder, type GuildMember, type Role, type User } from "discord.js";
+import {
+	type ActionRowBuilder,
+	ButtonStyle,
+	Collection,
+	type EmbedBuilder,
+	type GuildMember,
+	type MessageActionRowComponentBuilder,
+	type Role,
+	type User,
+} from "discord.js";
+import { customId } from "@core/button";
 import { icon } from "@core/emoji";
 import { groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
+import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
@@ -74,4 +85,24 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 		thumbnail: user.displayAvatarURL({ size: 512 }),
 		footer: `User ID: ${user.id}`,
 	});
+}
+
+const VIEWS = { info: "User info", avatar: "Avatar", banner: "Banner" } as const;
+
+/** The three views of one person, with the one on show lit and out of reach. */
+export function userInfoControls(
+	shown: keyof typeof VIEWS,
+	targetId: string,
+	ownerId: string,
+): ActionRowBuilder<MessageActionRowComponentBuilder> {
+	return row(
+		...(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((view) =>
+			button({
+				id: customId("userinfo", view, targetId, ownerId),
+				label: VIEWS[view],
+				style: view === shown ? ButtonStyle.Primary : ButtonStyle.Secondary,
+				disabled: view === shown,
+			}),
+		),
+	);
 }

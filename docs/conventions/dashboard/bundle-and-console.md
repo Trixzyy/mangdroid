@@ -13,7 +13,7 @@ chunk beside Zod, because the shared schemas are built in a chunk that loads bef
 `verify:bundle` fails if the setting leaves that chunk, and was proved to.
 
 **The console greets, then warns.** `greetTheConsole` in `lib/consoleGreeting.ts` prints a welcome naming the bot, a
-pointer to `/bug-report`, and a self-XSS warning: code pasted into DevTools runs with the reader's session and can
+pointer to `/feedback bug`, and a self-XSS warning: code pasted into DevTools runs with the reader's session and can
 change their servers in their name. Three things about it are load-bearing:
 
 - **It waits for i18next's `initialized`**, so a German reader is warned in German rather than in the fallback.

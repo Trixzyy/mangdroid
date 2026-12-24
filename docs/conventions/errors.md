@@ -25,7 +25,7 @@ refusals use `replyBriefly`, a reply that deletes itself.
 
 **An unexpected failure tells the reader it was not their doing and gives them a reference.** `errorReference()`
 is six characters, written into the log line and the error channel post beside the stack, and shown to the reader
-with a pointer to `/bug-report` — so a report can be matched to the failure it describes.
+with a pointer to `/feedback bug` — so a report can be matched to the failure it describes.
 
 **Discord's own hiccups are not our bugs.** `discordHiccup` names an interaction that expired (10062), one already
 answered (40060), Discord answering 5xx and a request that timed out. Those are logged at `warn`, once a minute per kind

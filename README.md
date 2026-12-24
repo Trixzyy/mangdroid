@@ -340,8 +340,8 @@ will not let you skip them. Prefer doing it by hand? Copy `.env.development.exam
 | `CHANNEL_DM_LOG`             |    —     | Where DMs to the bot are logged, with a button to reply as the bot                                    |
 | `CHANNEL_SLASH_COMMAND_LOG`  |    —     | Where every slash command is logged: which one, by whom, where, and whether it worked                 |
 | `CHANNEL_PREFIX_COMMAND_LOG` |    —     | The same for every prefix command                                                                     |
-| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/bug-report` lands                                                                             |
-| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/suggest` lands                                                                                |
+| `CHANNEL_BUG_REPORT_LOG`     |    —     | Where `/feedback bug` lands                                                                           |
+| `CHANNEL_SUGGESTION_LOG`     |    —     | Where `/feedback idea` lands                                                                          |
 | `CHANNEL_EVAL_LOG`           |    —     | Every `/eval` run with its code, and anyone else trying an owner command. Else the error channel      |
 | `SUPPORT_AI_API_KEY`         |    —     | Lets `/ask` use Claude to pick the right help article. Without it, search alone answers               |
 | `SHARDLENS_MONGODB`          |    —     | `true` runs [Shardlens](docs/analytics.md) analytics inside the bot, kept in its own MongoDB          |

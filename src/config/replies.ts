@@ -27,7 +27,7 @@ const en = {
 	failureDoing: "doing that",
 	failureRunning: "running {command}",
 	failure:
-		"Something broke on our side while {what} — nothing you did caused it. It has been reported, so try again in a moment.\n-# Still happening? Use `/bug-report` and quote **{reference}**.",
+		"Something broke on our side while {what} — nothing you did caused it. It has been reported, so try again in a moment.\n-# Still happening? Use `/feedback bug` and quote **{reference}**.",
 	serviceDown: "{service} is not answering right now, so that could not finish. Try again in a minute or two.",
 	hiccup: "Discord did not answer in time, so that may not have gone through. Try again in a moment.",
 	formTooLate: "That took too long to open the form. Try again.",
@@ -80,7 +80,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failureDoing: "dabei",
 		failureRunning: "bei {command}",
 		failure:
-			"Bei uns ist {what} etwas kaputtgegangen — es lag nicht an dir. Es wurde gemeldet, also versuch es gleich noch einmal.\n-# Passiert es weiter? Nutze `/bug-report` und nenne **{reference}**.",
+			"Bei uns ist {what} etwas kaputtgegangen — es lag nicht an dir. Es wurde gemeldet, also versuch es gleich noch einmal.\n-# Passiert es weiter? Nutze `/feedback bug` und nenne **{reference}**.",
 		serviceDown:
 			"{service} antwortet gerade nicht, darum ließ sich das nicht abschließen. Versuch es in ein, zwei Minuten noch einmal.",
 		hiccup:
@@ -127,7 +127,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failureDoing: "al hacerlo",
 		failureRunning: "al ejecutar {command}",
 		failure:
-			"Algo falló por nuestra parte {what}; no fue por nada que hicieras. Ya se ha informado, así que inténtalo de nuevo en un momento.\n-# ¿Sigue pasando? Usa `/bug-report` y cita **{reference}**.",
+			"Algo falló por nuestra parte {what}; no fue por nada que hicieras. Ya se ha informado, así que inténtalo de nuevo en un momento.\n-# ¿Sigue pasando? Usa `/feedback bug` y cita **{reference}**.",
 		serviceDown:
 			"{service} no responde ahora mismo, así que no se pudo terminar. Inténtalo de nuevo en un par de minutos.",
 		hiccup: "Discord no respondió a tiempo, así que puede que no haya funcionado. Inténtalo de nuevo en un momento.",
@@ -174,7 +174,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failureDoing: "pendant l’opération",
 		failureRunning: "pendant {command}",
 		failure:
-			"Quelque chose a cassé de notre côté {what}, et vous n’y êtes pour rien. C’est signalé, alors réessayez dans un instant.\n-# Ça continue ? Utilisez `/bug-report` en citant **{reference}**.",
+			"Quelque chose a cassé de notre côté {what}, et vous n’y êtes pour rien. C’est signalé, alors réessayez dans un instant.\n-# Ça continue ? Utilisez `/feedback bug` en citant **{reference}**.",
 		serviceDown:
 			"{service} ne répond pas pour le moment, donc cela n’a pas pu aboutir. Réessayez dans une minute ou deux.",
 		hiccup: "Discord n’a pas répondu à temps, cela n’est peut-être pas passé. Réessayez dans un instant.",
@@ -220,7 +220,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failureDoing: "durante l’operazione",
 		failureRunning: "durante {command}",
 		failure:
-			"Qualcosa si è rotto da parte nostra {what}, e non per colpa tua. È stato segnalato, quindi riprova tra un momento.\n-# Succede ancora? Usa `/bug-report` e cita **{reference}**.",
+			"Qualcosa si è rotto da parte nostra {what}, e non per colpa tua. È stato segnalato, quindi riprova tra un momento.\n-# Succede ancora? Usa `/feedback bug` e cita **{reference}**.",
 		serviceDown:
 			"{service} non risponde al momento, quindi non è stato possibile finire. Riprova tra un paio di minuti.",
 		hiccup: "Discord non ha risposto in tempo, quindi potrebbe non essere andato a buon fine. Riprova tra un momento.",
@@ -264,7 +264,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failureDoing: "при этом",
 		failureRunning: "при выполнении {command}",
 		failure:
-			"У нас что-то сломалось {what} — вы здесь ни при чём. Об этом уже сообщено, так что попробуйте ещё раз чуть позже.\n-# Повторяется? Используйте `/bug-report` и укажите **{reference}**.",
+			"У нас что-то сломалось {what} — вы здесь ни при чём. Об этом уже сообщено, так что попробуйте ещё раз чуть позже.\n-# Повторяется? Используйте `/feedback bug` и укажите **{reference}**.",
 		serviceDown: "{service} сейчас не отвечает, поэтому это не удалось завершить. Попробуйте через пару минут.",
 		hiccup: "Discord не ответил вовремя, поэтому действие могло не пройти. Попробуйте ещё раз чуть позже.",
 		formTooLate: "Форма открывалась слишком долго. Попробуйте ещё раз.",
@@ -308,7 +308,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failureDoing: "daarbij",
 		failureRunning: "bij {command}",
 		failure:
-			"Er ging bij ons iets mis {what}, en niet door iets wat jij deed. Het is gemeld, dus probeer het zo opnieuw.\n-# Blijft het gebeuren? Gebruik `/bug-report` en noem **{reference}**.",
+			"Er ging bij ons iets mis {what}, en niet door iets wat jij deed. Het is gemeld, dus probeer het zo opnieuw.\n-# Blijft het gebeuren? Gebruik `/feedback bug` en noem **{reference}**.",
 		serviceDown:
 			"{service} antwoordt nu niet, dus dat kon niet worden afgerond. Probeer het over een paar minuten opnieuw.",
 		hiccup: "Discord antwoordde niet op tijd, dus dat is misschien niet gelukt. Probeer het zo opnieuw.",
@@ -352,7 +352,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failureDoing: "処理中に",
 		failureRunning: "{command} の実行中に",
 		failure:
-			"{what}こちら側で問題が起きました。あなたの操作が原因ではありません。報告済みなので、少し待ってからもう一度お試しください。\n-# まだ起きる場合は `/bug-report` で **{reference}** を伝えてください。",
+			"{what}こちら側で問題が起きました。あなたの操作が原因ではありません。報告済みなので、少し待ってからもう一度お試しください。\n-# まだ起きる場合は `/feedback bug` で **{reference}** を伝えてください。",
 		serviceDown: "{service} が現在応答していないため、完了できませんでした。1〜2 分後にもう一度お試しください。",
 		hiccup:
 			"Discord が時間内に応答しなかったため、うまくいかなかった可能性があります。少ししてからもう一度お試しください。",

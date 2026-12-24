@@ -29,17 +29,18 @@ plain, **C** had a wall of fields, empty rows or no headline. Every C was redraw
 
 ## Commands worth folding
 
-Nothing here was removed: these wait for Alber's answer. A prefix name would keep working wherever a command moved.
+Alber answered on 24 December 2026: do the list, but keep `/how gay` and `/how stupid`. Every old prefix name still works, except
+`drunk` and `high`.
 
-| Command                                      | Recommendation                                                     | Why                                                                                          |
-| -------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `/avatar`                                    | Fold into `/user-info`                                             | `/user-info` already has Avatar and Banner buttons that show the same pictures               |
-| `/member-count`                              | Fold into `/server-info`                                           | The same counts plus a chart, drawn by an outside service that is sent the server's name     |
-| `/bug-report` and `/suggest`                 | One `/feedback`, with `bug` and `idea`                             | Both write to the developers, and `/suggest` is easily mistaken for the server's own `/idea` |
-| `/bot-stats-channel`, `/bot-notifications`   | Move under `/bot`, as `stats-channel` and `notices`                | Long names for things about the bot. `/bot specs` can go into `/bot info` as well            |
-| `/how gay`, `drunk`, `high`, `stupid`        | Remove these four, keep `sus` and `simp`, or move them into `/fun` | They rate members on things that do not belong in a child-friendly server                    |
-| `/verify edit`                               | Remove, `/verify setup` opens the same panel                       | Two names for one screen                                                                     |
-| `/privacy` and `/delete-my-data`             | Leave                                                              | They overlap a little, but somebody looking for either should find it by name                |
-| `/lock` and `/unlock`, `/mute` and `/unmute` | Leave                                                              | Staff type these in a hurry                                                                  |
+| Command                                      | Recommendation                                      | Why                                                                                          |
+| -------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `/avatar`                                    | Fold into `/user-info`                              | `/user-info` already has Avatar and Banner buttons that show the same pictures               |
+| `/member-count`                              | Fold into `/server-info`                            | The same counts plus a chart, drawn by an outside service that is sent the server's name     |
+| `/bug-report` and `/suggest`                 | One `/feedback`, with `bug` and `idea`              | Both write to the developers, and `/suggest` is easily mistaken for the server's own `/idea` |
+| `/bot-stats-channel`, `/bot-notifications`   | Move under `/bot`, as `stats-channel` and `notices` | Long names for things about the bot. `/bot specs` stays: Alber likes the screen              |
+| `/how gay`, `drunk`, `high`, `stupid`        | `drunk` and `high` removed, the other four kept     | Alber's choice; the server is child-friendly                                                 |
+| `/verify edit`                               | Remove, `/verify setup` opens the same panel        | Two names for one screen                                                                     |
+| `/privacy` and `/delete-my-data`             | Leave                                               | They overlap a little, but somebody looking for either should find it by name                |
+| `/lock` and `/unlock`, `/mute` and `/unmute` | Leave                                               | Staff type these in a hurry                                                                  |
 
-All of it together would leave 93 of 100 places used.
+93 of 100 command places are used.

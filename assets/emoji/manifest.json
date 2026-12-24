@@ -1926,7 +1926,7 @@
 		"meaning": "Ideas and suggestions",
 		"colour": "amber",
 		"usedBy": [
-			"src/commands/developer/suggest.command.ts",
+			"src/commands/developer/feedback.command.ts",
 			"src/lib/ideas/ideaPanel.util.ts"
 		]
 	},
@@ -2070,7 +2070,6 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
-			"src/commands/info/memberCount.command.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2083,7 +2082,6 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
-			"src/commands/info/memberCount.command.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2263,7 +2261,7 @@
 		"meaning": "Reports and bugs, and the weekly goal",
 		"colour": "red",
 		"usedBy": [
-			"src/commands/developer/bugReport.command.ts",
+			"src/commands/developer/feedback.command.ts",
 			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/goalActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
@@ -2278,7 +2276,7 @@
 		"meaning": "Reports and bugs, and the weekly goal",
 		"colour": "red",
 		"usedBy": [
-			"src/commands/developer/bugReport.command.ts",
+			"src/commands/developer/feedback.command.ts",
 			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/goalActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",

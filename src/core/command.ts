@@ -46,6 +46,8 @@ export interface CommandInput {
 	readonly channel: TextBasedChannel | null;
 	readonly client: Client;
 	readonly commandName: string;
+	/** The name or alias a prefix command was typed as; a slash command has none. */
+	readonly typedAs?: string | undefined;
 	/** The reader's own Discord language, which only an interaction carries; a prefix command has none. */
 	readonly locale?: string;
 	readonly deferred: boolean;

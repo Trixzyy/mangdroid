@@ -13,7 +13,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [casino.md](casino.md)                             | The casino was removed: the refund of what it held, and its name still accepted      |
 | [role-menus.md](role-menus.md)                     | What a menu may offer, the grant rule, roles the bot hands out by itself             |
 | [reminders.md](reminders.md)                       | Lease and delivery, the DM fallback, unlogged text                                   |
-| [ideas.md](ideas.md)                               | The idea board: votes, numbering, staff decisions; not `/suggest`                    |
+| [ideas.md](ideas.md)                               | The idea board: votes, numbering, staff decisions; not `/feedback idea`              |
 | [starboard.md](starboard.md)                       | Claiming a repost, no pings, who starred is never kept                               |
 | [right-click-actions.md](right-click-actions.md)   | Warn, Time out, Report message, Add to starboard: gates and the five-per-kind cap    |
 | [languages.md](languages.md)                       | Translated menus and shared refusals, `readerLanguage`, `say`                        |

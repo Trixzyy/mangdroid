@@ -40,13 +40,7 @@ export default recordsSettings(
 			{
 				name: "setup",
 				description: "Open the verification panel.",
-				async run(interaction) {
-					await openPanel(interaction);
-				},
-			},
-			{
-				name: "edit",
-				description: "Change the verification configuration.",
+				formerly: ["edit"],
 				async run(interaction) {
 					await openPanel(interaction);
 				},
