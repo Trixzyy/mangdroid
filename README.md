@@ -454,14 +454,7 @@ t?ban @someone spamming
 ```
 
 The default prefix is `t?`, it matches in any case (so a phone's `T?help` works), and prefix commands are **on by
-default**. Server admins can change either:
-
-| Command                | What it does                               |
-| ---------------------- | ------------------------------------------ |
-| `/prefix show`         | Show the current prefix                    |
-| `/prefix set <prefix>` | Change it                                  |
-| `/prefix enable`       | Turn prefix commands on                    |
-| `/prefix disable`      | Turn them off, leaving slash commands only |
+default**. Server admins open `/prefix` to change it or to turn prefix commands off.
 
 There are **107 prefix aliases** — `t?bal`, `t?lb`, `t?np`, `t?gamble` and the rest — listed beside each command
 in [`docs/commands.md`](docs/commands.md).
@@ -777,14 +770,14 @@ If Discord is showing commands that no longer exist, run `npm run commands:clear
 
 Check **Message Content Intent** is enabled in the Developer Portal. Without it Discord sends the bot empty
 message content, so it cannot see any prefix at all — the bot warns about this on start-up if it notices.
-Then check `/prefix show`, and that prefix commands have not been switched off with `/prefix disable`.
+Then open `/prefix`, which shows the prefix here and whether prefix commands are switched off.
 
 </details>
 
 <details>
 <summary><strong>Can I use only slash commands?</strong></summary>
 
-Yes — run `/prefix disable` in each server. Nothing else changes.
+Yes — press the switch in `/prefix` in each server. Nothing else changes.
 
 </details>
 

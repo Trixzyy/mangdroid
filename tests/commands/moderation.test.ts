@@ -1,4 +1,5 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import clear from "@commands/moderation/clear.command";
 import lock from "@commands/moderation/lock.command";
 import nickname from "@commands/moderation/nickname.command";
 import role from "@commands/moderation/role.command";
@@ -7,12 +8,14 @@ import unmute from "@commands/moderation/unmute.command";
 import automod from "@commands/settings/automod.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { PrefixInteraction } from "@core/prefix";
 import { listAutomodRules, removeTimeout } from "@lib/moderation";
 import {
 	createMockClient,
 	createMockGuild,
 	createMockInteraction,
 	createMockMember,
+	createMockMessage,
 	createMockUser,
 	mockCollection,
 } from "@tests/helpers/mocks";
@@ -186,4 +189,25 @@ it("changes only a channel the person can manage themselves", async () => {
 	// A staff level opens the command to somebody without the permission anywhere, who then acts wherever they can see.
 	await run("400000000000000001", 0n);
 	expect(edit).toHaveBeenCalledTimes(2);
+});
+
+/** `t?clear 2` counted, then deleted, its own message, so the reply to it failed and nobody was told what went. */
+it("clears the messages before a prefix run's own, and still answers it", async () => {
+	const older = ["100000000000000013", "100000000000000012", "100000000000000011"];
+	const bulkDelete = jest.fn((picked: { id: string }[]) =>
+		Promise.resolve(new Map(picked.map((message) => [message.id, message]))),
+	);
+	const typed = createMockMessage({ overrides: { id: "100000000000000014" } });
+	const history = [typed.id, ...older].map((id) => ({ id, pinned: false, author: { id: "1" } }));
+	Object.assign(typed.channel, {
+		guild: typed.guild,
+		messages: { fetch: jest.fn(() => Promise.resolve(new Map(history.map((message) => [message.id, message])))) },
+		bulkDelete,
+	});
+
+	await clear.run?.(new PrefixInteraction(typed, clear, ["2"]), createMockClient());
+
+	const picked = (bulkDelete.mock.calls[0] as unknown as [{ id: string }[]])[0].map((message) => message.id);
+	expect(picked).toEqual(older.slice(0, 2));
+	expect(typed.reply).toHaveBeenCalledWith(expect.objectContaining({ failIfNotExists: false }));
 });

@@ -10,7 +10,7 @@ import {
 	refusalText,
 	runChecks,
 } from "@core/checks";
-import { type Command, defineCommand } from "@core/command";
+import { type Command, defineCommand, dispatch } from "@core/command";
 import { PrefixInteraction } from "@core/prefix";
 import { refusalEmbed } from "@lib/discord/embeds.util";
 import {
@@ -554,6 +554,19 @@ describe("a prefix run that names no subcommand the command has", () => {
 		);
 		expect(await runChecks(typed(role, []), role, client)).toContain("`add` or `remove`");
 		expect(await runChecks(typed(role, ["add", `<@${USER_ID}>`]), role, client)).toBeNull();
+	});
+
+	/** `t?welcome` was refused, so the panel its own `run` opens was out of reach on the prefix. */
+	it("runs a command's own run when nothing follows its name", async () => {
+		const panel = jest.fn();
+		const welcome = defineCommand({ ...role, name: "welcome", run: panel });
+		const client = createMockClient();
+
+		const bare = typed(welcome, []);
+		expect(await runChecks(bare, welcome, client)).toBeNull();
+		await dispatch(bare, welcome, client);
+		expect(panel).toHaveBeenCalledTimes(1);
+		expect(await runChecks(typed(welcome, ["nonsense"]), welcome, client)).toContain("`add` or `remove`");
 	});
 
 	/** The music gate reads the subcommand before the permissions do, and threw there first. */

@@ -59,6 +59,11 @@ docs page, `/source-code`, `/terms` and `/privacy` (`indexable`), and `robots.tx
 GitHub's to be found by, not this copy's. `serveDashboard` answers a path with a file extension under
 `/source-code/` with the page rather than a 404, because `src/core/loader.ts` is a route there, not an asset.
 
+**The bot gzips what it serves of the website itself**, because the first load is over a megabyte unpacked and a proxy in
+front compresses nothing unless told to. A script, stylesheet or text file is packed once and held; a page is packed as
+it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote. `/index.html`
+is sent to `/`: the file itself has no name or preview filled in, and would be cached past its release.
+
 **The language is chosen on the site and kept through sign-in.** `LanguageSelect` sits in the site's header and on
 `/sign-in`, and writes the same `testify:locale` the Appearance screen does, so somebody who picks German on the
 landing page signs in to a dashboard already in German. Everything the site draws is translated; the docs' bodies

@@ -9,6 +9,8 @@ const en = {
 	youNeed: "You need these permissions: {permissions}",
 	iNeed: "I need these permissions: {permissions}",
 	iNeedIn: "I need these permissions in {channel}: {permissions}",
+	cannotAnswerIn:
+		"I did not run that, because I could not answer you in {channel}. I need these permissions there: {permissions}",
 	pickSubcommand: "That command needs one of these after its name: {subcommands}.",
 	paused: "{bot} is paused right now. The bot owner can resume it from the dashboard.",
 	offHere: "That command is switched off in this server. Anybody with Manage Server can turn it back on.",
@@ -60,6 +62,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Dir fehlen diese Berechtigungen: {permissions}",
 		iNeed: "Mir fehlen diese Berechtigungen: {permissions}",
 		iNeedIn: "In {channel} fehlen mir diese Berechtigungen: {permissions}",
+		cannotAnswerIn:
+			"Ich habe das nicht ausgeführt, weil ich dir in {channel} nicht antworten könnte. Dort fehlen mir diese Berechtigungen: {permissions}",
 		pickSubcommand: "Dieser Befehl braucht nach seinem Namen eines davon: {subcommands}.",
 		paused: "{bot} ist gerade pausiert. Der Bot-Betreiber kann ihn im Dashboard fortsetzen.",
 		offHere:
@@ -112,6 +116,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Necesitas estos permisos: {permissions}",
 		iNeed: "Necesito estos permisos: {permissions}",
 		iNeedIn: "Necesito estos permisos en {channel}: {permissions}",
+		cannotAnswerIn:
+			"No lo he ejecutado porque no podría responderte en {channel}. Allí necesito estos permisos: {permissions}",
 		pickSubcommand: "Ese comando necesita una de estas opciones después de su nombre: {subcommands}.",
 		paused: "{bot} está en pausa ahora mismo. El dueño del bot puede reanudarlo desde el panel.",
 		offHere:
@@ -162,6 +168,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Il vous faut ces permissions : {permissions}",
 		iNeed: "Il me faut ces permissions : {permissions}",
 		iNeedIn: "Il me faut ces permissions dans {channel} : {permissions}",
+		cannotAnswerIn:
+			"Je ne l’ai pas exécutée, car je ne pourrais pas vous répondre dans {channel}. Il m’y faut ces permissions : {permissions}",
 		pickSubcommand: "Cette commande attend l’une de ces options après son nom : {subcommands}.",
 		paused: "{bot} est en pause pour le moment. Le propriétaire du bot peut le relancer depuis le tableau de bord.",
 		offHere: "Cette commande est désactivée sur ce serveur. Toute personne ayant Gérer le serveur peut la réactiver.",
@@ -212,6 +220,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Ti servono questi permessi: {permissions}",
 		iNeed: "Mi servono questi permessi: {permissions}",
 		iNeedIn: "Mi servono questi permessi in {channel}: {permissions}",
+		cannotAnswerIn:
+			"Non l'ho eseguito perché non potrei risponderti in {channel}. Lì mi servono questi permessi: {permissions}",
 		pickSubcommand: "Quel comando richiede una di queste opzioni dopo il nome: {subcommands}.",
 		paused: "{bot} è in pausa al momento. Il proprietario del bot può riprenderlo dalla dashboard.",
 		offHere: "Quel comando è disattivato in questo server. Chiunque abbia Gestisci server può riattivarlo.",
@@ -261,6 +271,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Вам нужны эти права: {permissions}",
 		iNeed: "Мне нужны эти права: {permissions}",
 		iNeedIn: "Мне нужны эти права в {channel}: {permissions}",
+		cannotAnswerIn:
+			"Я не выполнил эту команду, потому что не смог бы ответить вам в {channel}. Там мне нужны эти права: {permissions}",
 		pickSubcommand: "После названия этой команды нужно указать одно из: {subcommands}.",
 		paused: "{bot} сейчас на паузе. Владелец бота может возобновить его в панели.",
 		offHere: "Эта команда выключена на этом сервере. Любой с правом «Управлять сервером» может включить её снова.",
@@ -306,6 +318,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Je hebt deze rechten nodig: {permissions}",
 		iNeed: "Ik heb deze rechten nodig: {permissions}",
 		iNeedIn: "Ik heb deze rechten nodig in {channel}: {permissions}",
+		cannotAnswerIn:
+			"Ik heb dat niet uitgevoerd, omdat ik je niet kan antwoorden in {channel}. Daar heb ik deze rechten nodig: {permissions}",
 		pickSubcommand: "Die opdracht heeft na de naam een van deze nodig: {subcommands}.",
 		paused: "{bot} is nu gepauzeerd. De eigenaar van de bot kan hem in het dashboard hervatten.",
 		offHere: "Die opdracht staat uit in deze server. Iedereen met Server beheren kan hem weer aanzetten.",
@@ -354,6 +368,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "次の権限が必要です：{permissions}",
 		iNeed: "ボットに次の権限が必要です：{permissions}",
 		iNeedIn: "{channel} でボットに次の権限が必要です：{permissions}",
+		cannotAnswerIn:
+			"{channel} では返信できないため、このコマンドは実行していません。そのチャンネルでボットに次の権限が必要です：{permissions}",
 		pickSubcommand: "このコマンドの名前の後に、次のいずれかを付けてください：{subcommands}",
 		paused: "{bot} は現在一時停止中です。ボットのオーナーがダッシュボードから再開できます。",
 		offHere: "このコマンドはこのサーバーでオフになっています。「サーバー管理」の権限があれば誰でもオンに戻せます。",

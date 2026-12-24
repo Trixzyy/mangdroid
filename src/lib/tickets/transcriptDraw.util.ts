@@ -3,6 +3,7 @@ import { type ExportReturnType } from "discord-html-transcripts";
 import { AttachmentBuilder, type Message, type TextChannel } from "discord.js";
 import { SECOND_MS } from "@config/constants";
 import { shownIn } from "@lib/discord/forwards.util";
+import { withSafeLinks } from "@lib/tickets/transcriptLinks.util";
 
 const PAGE = 100;
 
@@ -126,7 +127,7 @@ async function finish(html: string, profiles: string, timeoutMs: number): Promis
 export async function drawPage(channel: TextChannel, timeoutMs = FINISH_TIMEOUT_MS): Promise<string> {
 	const { html, profiles } = await draw(await readMessages(channel), channel);
 	const markup = html.replace(profilesScript(profiles), "").replace(BROWSER_COMPONENTS, "");
-	return finish(markup, profiles, timeoutMs);
+	return withSafeLinks(await finish(markup, profiles, timeoutMs));
 }
 
 function plainLine(message: Message): string {
@@ -139,7 +140,7 @@ function plainLine(message: Message): string {
 export async function drawFile(channel: TextChannel, name: string): Promise<AttachmentBuilder> {
 	const messages = await readMessages(channel);
 	const page = await draw(messages, channel).then(
-		({ html }) => Buffer.from(html),
+		({ html }) => Buffer.from(withSafeLinks(html)),
 		() => null,
 	);
 	if (page !== null && page.length <= MAX_FILE_BYTES) return new AttachmentBuilder(page, { name: `${name}.html` });
