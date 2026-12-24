@@ -1,7 +1,8 @@
-import bugReport from "@commands/developer/bugReport.command";
-import suggest from "@commands/developer/suggest.command";
+import feedback from "@commands/developer/feedback.command";
 import { SetupError } from "@core/errors";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
+
+const [bugReport, suggest] = feedback.subcommands ?? [];
 
 const BUG_CHANNEL = "700000000000000011";
 const SUGGESTION_CHANNEL = "700000000000000012";
@@ -32,16 +33,16 @@ function clientWith(env: Record<string, string>, reachable = true) {
 
 const both = { CHANNEL_BUG_REPORT_LOG: BUG_CHANNEL, CHANNEL_SUGGESTION_LOG: SUGGESTION_CHANNEL };
 
-describe("/bug-report and /suggest", () => {
+describe("/feedback bug and /feedback idea", () => {
 	/** Both passed a channel ID to Discord's webhook client, which refused it, so neither ever delivered. */
 	it("each post to their own channel", async () => {
 		const { client, posted } = clientWith(both);
 
-		await bugReport.run?.(
+		await bugReport?.run(
 			createMockInteraction({ options: { summary: "Deposit broke", details: "Pressed it." } }),
 			client,
 		);
-		await suggest.run?.(createMockInteraction({ options: { suggestion: "Add a back button" } }), client);
+		await suggest?.run(createMockInteraction({ options: { suggestion: "Add a back button" } }), client);
 
 		expect(posted).toEqual([
 			{ channelId: BUG_CHANNEL, title: "## 🚩 Bug report" },
@@ -53,9 +54,9 @@ describe("/bug-report and /suggest", () => {
 		const { client } = clientWith({});
 
 		await expect(
-			bugReport.run?.(createMockInteraction({ options: { summary: "a", details: "b" } }), client),
+			bugReport?.run(createMockInteraction({ options: { summary: "a", details: "b" } }), client),
 		).rejects.toBeInstanceOf(SetupError);
-		await expect(suggest.run?.(createMockInteraction({ options: { suggestion: "c" } }), client)).rejects.toBeInstanceOf(
+		await expect(suggest?.run(createMockInteraction({ options: { suggestion: "c" } }), client)).rejects.toBeInstanceOf(
 			SetupError,
 		);
 	});
@@ -64,7 +65,7 @@ describe("/bug-report and /suggest", () => {
 		const { client } = clientWith(both, false);
 		const interaction = createMockInteraction({ options: { suggestion: "c" } });
 
-		await expect(suggest.run?.(interaction, client)).rejects.toBeInstanceOf(SetupError);
+		await expect(suggest?.run(interaction, client)).rejects.toBeInstanceOf(SetupError);
 		expect(interaction.reply).not.toHaveBeenCalled();
 	});
 });

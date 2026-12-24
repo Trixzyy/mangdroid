@@ -101,7 +101,7 @@ union type, so a mistyped category is a **compile error**. Adding a category the
 | Add or change an icon (emoji)              | `src/config/icons.ts` + `assets/emoji/` — see its README                               |
 | Add a scheduled job                        | `src/jobs/*.util.ts` + `events/ready/scheduleJobs.event.ts`                            |
 | Change what the status page checks         | `src/lib/bot/status.util.ts`, thresholds in `shared/src/status.ts`                     |
-| Change how the owners' notifications work  | `src/lib/notices/` — `/bot-notifications`, the hint and the web share it               |
+| Change how the owners' notifications work  | `src/lib/notices/` — `/bot notices`, the hint and the web share it                     |
 | Share logic between a command and a button | `src/lib/<domain>/*Actions.util.ts` (e.g. `economyActions.util.ts`)                    |
 | Change what a music control does or says   | `src/lib/music/musicControls.util.ts` — `/music` and the buttons share it              |
 | Change how a ticket opens or closes        | `src/lib/tickets/ticketFlow.util.ts` — the button handler only answers                 |

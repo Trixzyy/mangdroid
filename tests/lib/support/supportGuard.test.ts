@@ -80,6 +80,6 @@ describe("the real help corpus", () => {
 
 		expect(ids).not.toContain("command-eval");
 		expect(ids).not.toContain("command-blacklist");
-		expect(ids).toContain("command-bug-report");
+		expect(ids).toContain("command-feedback");
 	});
 });
