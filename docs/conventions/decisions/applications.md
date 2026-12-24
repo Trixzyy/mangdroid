@@ -59,3 +59,11 @@ and schemas both surfaces read. These things about it are load-bearing:
   without Manage Server never get a link to `/guilds/:id/*`, which would refuse them.
 - **Cover hours are the server's setting, not the applicant's concern.** They are drawn over each applicant's week for
   staff, and `applyForm` never sends them.
+- **Turning on needs a form and a review channel**, on the server as well as on the screen. `SetupSteps` puts the steps in
+  order on the Applications tab while applications are off, and stays for the visit that turns them on, because telling
+  members is the last step.
+- **Reordering has three ways in**: the handle dragged by mouse or finger, the arrow keys on the handle, and the up and
+  down buttons inside the question, for somebody who can do neither. Nothing moves until the drop, and the handle keeps
+  focus and says where the question went. Only the handle takes `touch-none`, or the page could not be scrolled.
+- **The ready-made set has to pass its own warning.** `isLongForm` warns past 12 questions or 15 minutes, and a test holds
+  the set under both. Its knowledge check comes with its right answer, or it could not be scored.

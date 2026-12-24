@@ -252,6 +252,8 @@ interface BankEntry {
 	description?: TranslationKey;
 	rubric?: TranslationKey;
 	options?: readonly TranslationKey[];
+	/** Which option is right, by its place, for a knowledge check. */
+	right?: number;
 }
 
 /** Suggestions a manager adds and then edits; every word is translated at the moment it is added. */
@@ -274,11 +276,26 @@ export const QUESTION_BANK: readonly BankEntry[] = [
 		type: "knowledge",
 		title: "applications.bankDoxx",
 		options: ["applications.bankDoxxIgnore", "applications.bankDoxxDelete", "applications.bankDoxxReply"],
+		right: 1,
 	},
 	{ key: "strength", type: "short", title: "applications.bankStrength" },
 	{ key: "rules", type: "checkbox", title: "applications.bankRules" },
 	{ key: "privacy", type: "info", title: "applications.bankPrivacy", description: "applications.bankPrivacyBody" },
 ];
+
+const READY_SET = ["privacy", "why", "experience", "available", "argument", "friend", "doxx", "rules"];
+
+/** A whole form to start from: long enough to choose by, short enough to finish on a phone. */
+export function readySet(t: TFunction): ApplicationQuestion[] {
+	const ids: string[] = [];
+	return READY_SET.flatMap((key) => QUESTION_BANK.filter((entry) => entry.key === key)).map((entry) => {
+		const id = freshId(ids);
+		ids.push(id);
+		return fromBank(entry, id, t);
+	});
+}
+
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
 export function fromBank(entry: BankEntry, id: string, t: TFunction): ApplicationQuestion {
 	const question = blankQuestion(entry.type, id, t(entry.title));
@@ -289,8 +306,19 @@ export function fromBank(entry: BankEntry, id: string, t: TFunction): Applicatio
 		options:
 			entry.options === undefined
 				? question.options
-				: entry.options.map((label, index) => ({ id: String.fromCharCode(97 + index), label: t(label) })),
+				: entry.options.map((label, index) => ({ id: LETTERS.charAt(index), label: t(label) })),
+		correct: entry.right === undefined ? [] : [LETTERS.charAt(entry.right)],
 	};
+}
+
+const LONG_QUESTIONS = 12;
+const LONG_MINUTES = 15;
+
+/** Past this most people on a phone give up, so whoever is writing the form is told. */
+export function isLongForm(questions: readonly { type: QuestionType }[]): boolean {
+	return (
+		questions.filter(({ type }) => type !== "info").length > LONG_QUESTIONS || minutesToFill(questions) > LONG_MINUTES
+	);
 }
 
 /* ─── Availability ──────────────────────────────────────────────────────────────────────────────────────────────── */

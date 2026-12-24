@@ -5,16 +5,16 @@ before it ends. The brief itself is in the project chat; this file holds the ord
 
 ## Where things stand
 
-| Phase | What                                                                          | State                         |
-| ----- | ----------------------------------------------------------------------------- | ----------------------------- |
-| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85           |
-| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88           |
-| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | In review: #89, #90, #91, #92 |
-| 2     | Moderator applications                                                        | Not started                   |
-| 3     | Commands, replies and pictures                                                | Not started                   |
-| 4     | Economy additions                                                             | Not started                   |
-| 5     | Local database, backups, Tailscale                                            | Not started                   |
-| 6     | Our own audit, then the member announcement                                   | Not started                   |
+| Phase | What                                                                          | State                    |
+| ----- | ----------------------------------------------------------------------------- | ------------------------ |
+| 0     | Decide what to take from Testify, split `AGENTS.md`                           | Done: #83, #84, #85      |
+| 1     | Urgent fixes: the application form, money bugs, security                      | Done: #86, #87, #88      |
+| 1.5   | Testify's other fixes, batches 1 to 4 (see [below](#phase-15-is-my-addition)) | Done: #89, #90, #91, #92 |
+| 2     | Moderator applications                                                        | In review: PRS           |
+| 3     | Commands, replies and pictures                                                | Not started              |
+| 4     | Economy additions                                                             | Not started              |
+| 5     | Local database, backups, Tailscale                                            | Not started              |
+| 6     | Our own audit, then the member announcement                                   | Not started              |
 
 ## Rules that hold for every phase
 
@@ -86,6 +86,25 @@ What did not carry over as it was:
 - **The casino halves** of `da9deff1` and `5f6cfdef` were dropped.
 - **Added to theirs:** names are also shown as written in what only we have: staff approvals, anti-nuke alerts, the word
   filter's log, bounties, ticket notes and application messages.
+
+## Phase 2: what was done
+
+Three pull requests, each built on the one before: applying, then reviewing, then building the form. What must not be
+undone about them is in [applications.md](../conventions/decisions/applications.md).
+
+- **The back end's design is kept**: levels read live, nobody reviews their own, every step a conditional update. The
+  mistakes found in it were fixed with a test first: "ready to decide" counted after one vote, an interview vote was
+  offered where the server holds none, and a changed vote lost what was said with the first.
+- **Availability is still stored as exact times.** The tap grid only reads and writes them, so no record was converted.
+- **Live updates are polling**, as the brief asked, each through the usual permission check.
+- **Reviewing and managing share one list.** The settings page opens on it, because reviewing is the everyday job.
+- **Added to the brief:** hours that need cover, set by the server and drawn over an applicant's week; a warning before
+  leaving with an unsaved note; one step list for a server setting up for the first time.
+- **The ready-made set has eight parts, not all twelve.** The raid question was left out of it because the whole then took
+  over 15 minutes, which is where the page starts to warn. It is still among the suggested questions.
+- **Recommended next:** watch where applicants stop. A count of drafts started against applications sent, with nobody
+  named, would show whether a form is too long. Nothing else, until real people have used this.
+- **Not checked:** a real phone (only a phone-sized browser), a screen reader read aloud, live Discord, and the Pi.
 
 ## The baseline
 

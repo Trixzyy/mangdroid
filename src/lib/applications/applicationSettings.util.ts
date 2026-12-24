@@ -216,6 +216,9 @@ export async function applyApplicationSettings(
 	if (patch.enabled === true && !takesApplications(client)) {
 		throw new UserFacingError("Applications are written on the web dashboard, and this bot does not run one.");
 	}
+	if (patch.enabled === true && current.questions.length === 0) {
+		throw new UserFacingError("Write at least one question before turning applications on.");
+	}
 	if (next.enabled && next.reviewChannelId === null) {
 		throw new UserFacingError("Pick a channel where staff are told about new applications before turning them on.");
 	}

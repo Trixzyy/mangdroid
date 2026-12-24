@@ -19,6 +19,9 @@ What changed in each release of mangdroid. The newest release is first.
 - **Applications are where the work is.** They count in the server's inbox, the menu shows them only to people who review,
   with how many wait, and a server's Applications page opens on the list. Mark the hours your team needs cover, and
   each application says how much of them that person covers.
+- **Building the form is quicker.** Start with a ready-made set, drag questions into order (or use the arrow keys), and see a
+  preview that is exactly what an applicant gets. The page warns when a form is getting long, and a server that is new
+  to applications is walked through setting them up. They can only be turned on once there is a question to answer.
 
 ### Fixes
 

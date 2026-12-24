@@ -9,7 +9,7 @@ related: staff-levels, moderation
 Moderator applications let members apply to join your staff on the web, and let your staff read, vote on and decide each one.
 
 ### Setting it up
-On the dashboard, open **Applications** under Moderation. You need **Manage Server**. Pick a channel where staff are told about new applications, write your questions or start from the suggested ones, set who may apply, and turn applications on. **Post the panel** puts a message with an **Apply** button in a channel you choose. Applications are written on the dashboard, so they only work while {bot} runs one.
+On the dashboard, open **Applications** under Moderation. You need **Manage Server**. The page lists what is left to do: write the form, pick a channel where staff are told, and turn it on. **Start with a ready-made set** fills in the form for you to change, questions move by their handle, and **Preview** shows what an applicant sees. **Post the panel** puts a message with an **Apply** button in a channel you choose. Applications are written on the dashboard, so they only work while {bot} runs one.
 
 ### Who may apply
 You can ask for a server level, days in the server, an account age, two-factor sign-in on their Discord account, and a minimum age the applicant confirms. {bot} never asks for a date of birth. Each rule is checked again when the application is sent, and somebody refused has to wait before applying again.
