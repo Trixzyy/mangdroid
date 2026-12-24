@@ -119,7 +119,7 @@ export function FormSteps({
 	const problemFor = (questionId: string): AnswerProblem | undefined =>
 		[...problems, ...unsaved].find((problem) => problem.questionId === questionId);
 	const ageProblem = problemFor("age");
-	const percent = Math.round((at / reviewStep) * 100);
+	const percent = reviewStep === 0 ? 100 : Math.round((at / reviewStep) * 100);
 
 	return (
 		<section aria-labelledby={headingId} className="flex flex-col gap-4">

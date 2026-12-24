@@ -1,12 +1,14 @@
 import { type ApplicationSettings, type ApplicationSettingsPatch } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { ClipboardList, Gavel, ListChecks, Settings2, ShieldCheck } from "lucide-react";
+import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import { Refusal, SavingIndicator, savingStateOf } from "@/components/form";
 import { PageHeader, Skeleton, Summary, TabBar, TabContent, type TabDefinition } from "@/components/primitives";
 import { ReviewList } from "@/features/applications/components/ReviewList";
+import { SetupSteps } from "@/features/applications/components/SetupSteps";
 import { EligibilityTab } from "@/features/applications/settings/EligibilityTab";
 import { GeneralTab } from "@/features/applications/settings/GeneralTab";
 import { QuestionsTab } from "@/features/applications/settings/QuestionsTab";
@@ -36,6 +38,19 @@ export function applicationsSummary(settings: ApplicationSettings, t: TFunction)
 	if (!settings.enabled) return t("applications.summaryOff");
 	if (settings.closed) return t("applications.summaryClosed", { count: settings.waiting });
 	return t("applications.summaryOn", { questions: settings.questions.length, count: settings.waiting });
+}
+
+/** The list, after the steps to getting anybody on it; those stay for the visit that finished them. */
+function ReviewingTab(props: ComponentProps<typeof SetupSteps>): React.JSX.Element {
+	const { settings, guildId } = props;
+	const [offAtFirst] = useState(!settings.enabled);
+
+	return (
+		<div className="flex flex-col gap-6">
+			{(offAtFirst || !settings.enabled) && <SetupSteps {...props} />}
+			{(settings.enabled || settings.waiting > 0) && <ReviewList guildId={guildId} />}
+		</div>
+	);
 }
 
 export function ApplicationSettingsPage(): React.JSX.Element {
@@ -83,7 +98,7 @@ export function ApplicationSettingsPage(): React.JSX.Element {
 			<Refusal error={save.error} />
 
 			<TabContent label={t("applications.tabsLabel")} active={tab}>
-				{tab === "applications" && <ReviewList guildId={guildId} />}
+				{tab === "applications" && <ReviewingTab {...shared} channels={channels.data ?? []} write={write} />}
 				{tab === "general" && (
 					<GeneralTab {...shared} channels={channels.data ?? []} roles={roles.data ?? []} write={write} />
 				)}
