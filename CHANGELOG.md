@@ -2,6 +2,22 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+### Giveaways
+
+- **Enter with a button.** Press **Enter** on the post and only you see that you are in, with a button to leave again. The
+  post shows how many people have entered and catches up every few seconds, so a rush of hundreds costs it one edit.
+- **Change a giveaway while it runs.** `/giveaway edit` and the dashboard change the prize, the details, how many win and
+  when it ends. Add 10 minutes or an hour with one press.
+- **Schedule one for later.** `/giveaway start` takes `starts-in`, up to 90 days ahead, and the dashboard takes a date and time.
+- **A fairer draw.** Everybody who entered and is still in the server has exactly the same chance, and nobody is passed over
+  because Discord was slow to answer. A restart in the middle of a draw keeps the winners it picked.
+- **Replace one winner.** `/giveaway reroll` can draw somebody new for one winner and leave the others, for 30 days after
+  the draw, and never picks somebody it already drew.
+- **Giveaways that were running keep going.** Everybody who reacted to one is still in, and it gains the button.
+- `/giveaway end`, `reroll` and `delete` now call their option `giveaway` rather than `message-id`.
+
 ## 3.1.0
 
 ### Economy

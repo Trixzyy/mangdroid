@@ -1,4 +1,4 @@
-/** One edit in flight per heist message; presses that land meanwhile ask for one more edit with whatever is newest. */
+/** One edit in flight per message; presses that land meanwhile ask for one more edit with whatever is newest. */
 
 const drawing = new Map<string, { again: boolean }>();
 
@@ -28,6 +28,6 @@ function asked(slot: { again: boolean }): boolean {
 	return slot.again;
 }
 
-export function resetHeistRedraws(): void {
+export function resetRedraws(): void {
 	drawing.clear();
 }

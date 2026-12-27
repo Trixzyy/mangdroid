@@ -1,139 +1,335 @@
-import { type GiveawaysManager } from "discord-giveaways";
-import { type Guild, PermissionFlagsBits, type User } from "discord.js";
-import { SECOND_MS } from "@config/constants";
+import { type Guild } from "discord.js";
 import { type TestifyClient } from "@core/client";
-import { animatedIcon } from "@core/emoji";
-import { UserFacingError } from "@core/errors";
-import { Giveaway, type GiveawayRecord } from "@database/models/giveaway.schema";
+import { toError, UserFacingError } from "@core/errors";
+import {
+	changeRunning,
+	changeScheduled,
+	countEntriesOf,
+	countOpenGiveaways,
+	createGiveaway,
+	findGiveaway,
+	findGiveawayByMessage,
+	listGuildGiveaways,
+	removeGiveaway,
+	type StoredGiveaway,
+} from "@database/repositories/giveawayRepository";
 import { requireSendable } from "@lib/discord/channelPick.util";
-import { requirePostable } from "@lib/discord/channels.util";
-import { giveaways } from "@lib/giveaways/giveaways.util";
-import { GIVEAWAY_POST, type GiveawayRow } from "@testify/shared";
+import { parseDuration } from "@lib/format/duration.util";
+import { problemText } from "@lib/format/problemText.util";
+import { refreshPost } from "@lib/giveaways/giveawayEntries.util";
+import { drawNow, postGiveaway, redrawWinners } from "@lib/giveaways/giveawayRun.util";
+import { GIVEAWAY_TIMING } from "@lib/giveaways/giveaways.constants";
+import {
+	containsMarkup,
+	GIVEAWAY_LIMITS,
+	giveawayLengthProblem,
+	type GiveawayRow,
+	giveawayStartProblem,
+	giveawayTextProblem,
+	type Problem,
+	sanitiseLine,
+	sanitiseText,
+} from "@testify/shared";
 
-/** The post carries an embed and the reaction people enter with, which Discord refuses without the message history. */
-export const GIVEAWAY_PERMISSIONS = [
-	PermissionFlagsBits.EmbedLinks,
-	PermissionFlagsBits.AddReactions,
-	PermissionFlagsBits.ReadMessageHistory,
-] as const;
+/** What staff do to a giveaway: the one path the command, its panel and the dashboard take. */
 
-const ANSWER_WITHIN_MS = 15 * SECOND_MS;
+const GONE = "There is no giveaway like that in this server. It may have been deleted.";
+const TOO_LATE = "That giveaway has just ended, so it can no longer be changed.";
+const STARTED = "That giveaway has just started. Open it again to change it.";
 
-/** `discord-giveaways` never settles when a call to Discord fails part-way, so waiting for it has to end here. */
-async function answered<T>(work: Promise<T>): Promise<T> {
-	let timer: NodeJS.Timeout | undefined;
-	const late = new Promise<never>((_, reject) => {
-		timer = setTimeout(() => {
-			reject(new UserFacingError("Discord did not finish that. Look at the giveaway’s channel, then try again."));
-		}, ANSWER_WITHIN_MS);
-	});
-
-	return Promise.race([work, late]).finally(() => {
-		clearTimeout(timer);
-	});
+function refuse(blocked: Problem | null): void {
+	if (blocked !== null) throw new UserFacingError(problemText(blocked));
 }
 
-function loadedManager(client: TestifyClient): GiveawaysManager {
-	const manager = giveaways(client);
-	if (!manager.ready) throw new UserFacingError("Giveaways are still loading after a restart. Try again in a moment.");
-	return manager;
-}
-
-interface StartGiveaway {
-	channelId: string;
+interface Words {
 	prize: string;
+	description: string;
 	winnerCount: number;
-	durationMs: number;
-	hostedBy: User;
 }
 
-export async function startGiveaway(client: TestifyClient, guild: Guild, draft: StartGiveaway): Promise<void> {
-	const channel = await requireSendable(guild, draft.channelId);
-	requirePostable(channel, "en", GIVEAWAY_PERMISSIONS);
-
-	await answered(
-		loadedManager(client).start(channel, {
-			prize: draft.prize,
-			winnerCount: draft.winnerCount,
-			duration: draft.durationMs,
-			hostedBy: draft.hostedBy,
-			messages: { ...GIVEAWAY_POST, winMessage: `${animatedIcon("gift")} ${GIVEAWAY_POST.winMessage}` },
-			// The prize is typed by whoever started it, so its win message pings people and never a role or everyone.
-			allowedMentions: { parse: ["users"] },
-		}),
-	);
-}
-
-/** `discord-giveaways` finds a giveaway by message id in every server, so each action first checks it is this one's. */
-function managerFor(client: TestifyClient, guildId: string, messageId: string, missing: string): GiveawaysManager {
-	const manager = loadedManager(client);
-	if (!manager.giveaways.some((giveaway) => giveaway.messageId === messageId && giveaway.guildId === guildId)) {
-		throw new UserFacingError(missing);
+function checkedWords(words: Words): Words {
+	const clean = { ...words, prize: sanitiseLine(words.prize), description: sanitiseText(words.description) };
+	refuse(giveawayTextProblem(clean));
+	if (containsMarkup(clean.prize) || containsMarkup(clean.description)) {
+		throw new UserFacingError("Leave HTML tags out of the prize and the details.");
 	}
-	return manager;
+	return clean;
 }
 
-export async function endGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
-	const missing = "I could not find a running giveaway with that message id.";
-	await answered(
-		managerFor(client, guildId, messageId, missing)
-			.end(messageId)
-			.catch(() => {
-				throw new UserFacingError(missing);
-			}),
-	);
+export async function requireGiveaway(guildId: string, id: string): Promise<StoredGiveaway> {
+	const giveaway = await findGiveaway(guildId, id);
+	if (giveaway === null) throw new UserFacingError(GONE);
+	return giveaway;
 }
 
-export async function rerollGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
-	const missing = "I could not reroll that giveaway. Check the message id.";
-	await answered(
-		managerFor(client, guildId, messageId, missing)
-			.reroll(messageId)
-			.catch(() => {
-				throw new UserFacingError(missing);
-			}),
-	);
+/** What `/giveaway` was given: one offered in its menu, a message ID, or a link to the message. */
+export async function giveawayFrom(guildId: string, given: string): Promise<StoredGiveaway> {
+	const trimmed = given.trim();
+	const messageId = /(\d{17,20})\/?$/.exec(trimmed)?.[1];
+	const found =
+		messageId === undefined ? await findGiveaway(guildId, trimmed) : await findGiveawayByMessage(guildId, messageId);
+	if (found === null) throw new UserFacingError(GONE);
+	return found;
 }
 
-export async function deleteGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
-	const missing = "I could not find a giveaway with that message id.";
-	await answered(
-		managerFor(client, guildId, messageId, missing)
-			.delete(messageId)
-			.catch(() => {
-				throw new UserFacingError(missing);
-			}),
-	);
+/** How far off a typed length such as `2h` is; also what `/schedule` takes. */
+export function lengthFrom(typed: string): number {
+	const length = parseDuration(typed);
+	if (length === null || length <= 0) {
+		throw new UserFacingError("That length of time is not valid. Try `30m`, `12h` or `3d`.");
+	}
+	return length;
 }
 
-/** Newest first: a manager opening the screen wants whatever is running now, not the oldest thing they ever ran. */
-export async function listGiveaways(client: TestifyClient, guildId: string): Promise<GiveawayRow[]> {
-	const rows = await Giveaway.find({ guildId }).sort({ startAt: -1 }).limit(50).lean<GiveawayRecord[]>().exec();
-
-	return rows.map((record) => toRow(record, client));
+/** `2h` is two hours from now, `+2h` two hours later than it is, and `-30m` half an hour sooner. */
+export function endFrom(typed: string, endAt: Date, now: Date = new Date()): Date {
+	const [, sign = "", length = ""] = /^\s*([+\-−–]?)\s*(.*)$/s.exec(typed) ?? [];
+	const ms = lengthFrom(length);
+	if (sign === "") return new Date(now.getTime() + ms);
+	return new Date(endAt.getTime() + (sign === "+" ? ms : -ms));
 }
 
-/** One giveaway of this server's by its message, however long ago it ran. */
-export async function findGiveaway(
+interface StartGiveaway extends Words {
+	channelId: string;
+	durationMs: number;
+	/** Null posts it now. */
+	startAt: Date | null;
+	hostedBy: string;
+}
+
+export async function startGiveaway(
 	client: TestifyClient,
-	guildId: string,
-	messageId: string,
-): Promise<GiveawayRow | null> {
-	const record = await Giveaway.findOne({ guildId, messageId }).lean<GiveawayRecord>().exec();
+	guild: Guild,
+	draft: StartGiveaway,
+): Promise<StoredGiveaway> {
+	const words = checkedWords(draft);
+	const now = new Date();
+	refuse(giveawayLengthProblem(draft.durationMs));
+	if (draft.startAt !== null) refuse(giveawayStartProblem(draft.startAt, now));
+	await requireSendable(guild, draft.channelId);
+	if ((await countOpenGiveaways(guild.id)) >= GIVEAWAY_LIMITS.maxOpen) {
+		throw new UserFacingError(
+			`A server can have ${String(GIVEAWAY_LIMITS.maxOpen)} giveaways running or scheduled at once. End or delete one first.`,
+		);
+	}
 
-	return record === null ? null : toRow(record, client);
+	const created = await createGiveaway({
+		guildId: guild.id,
+		channelId: draft.channelId,
+		prize: words.prize,
+		description: words.description,
+		winnerCount: words.winnerCount,
+		hostedBy: draft.hostedBy,
+		durationMs: draft.durationMs,
+		startAt: draft.startAt ?? now,
+		claimedUntil: draft.startAt === null ? new Date(now.getTime() + GIVEAWAY_TIMING.leaseMs) : null,
+	});
+	return draft.startAt === null ? postNow(client, created) : created;
 }
 
-function toRow(record: GiveawayRecord, client: TestifyClient): GiveawayRow {
-	return {
-		messageId: record.messageId,
-		channelId: record.channelId,
-		prize: record.prize,
-		winnerCount: record.winnerCount,
-		startAt: new Date(record.startAt).toISOString(),
-		endAt: new Date(record.endAt).toISOString(),
-		ended: record.ended,
-		winners: (record.winnerIds ?? []).map((id) => ({ id, tag: client.users.cache.get(id)?.tag ?? null })),
-		hostedBy: record.hostedBy ?? null,
+/** Posts one somebody is waiting on, and leaves nothing behind when it cannot be. */
+async function postNow(client: TestifyClient, claimed: StoredGiveaway): Promise<StoredGiveaway> {
+	try {
+		if ((await postGiveaway(client, claimed)) === "unreachable") {
+			throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
+		}
+	} catch (error) {
+		await removeGiveaway(claimed.guildId, claimed.id);
+		throw error;
+	}
+	return requireGiveaway(claimed.guildId, claimed.id);
+}
+
+export interface GiveawayChanges {
+	prize?: string | undefined;
+	description?: string | undefined;
+	winnerCount?: number | undefined;
+	/** For one that is running. */
+	endAt?: Date | undefined;
+	/** For one that has not started. */
+	startAt?: Date | undefined;
+	durationMs?: number | undefined;
+	channelId?: string | undefined;
+}
+
+/** Each field is saved on its own, so two people changing different things keep both. */
+export async function changeGiveaway(
+	client: TestifyClient,
+	guild: Guild,
+	id: string,
+	changes: GiveawayChanges,
+): Promise<StoredGiveaway> {
+	const current = await requireGiveaway(guild.id, id);
+	if (current.status === "ended") throw new UserFacingError("That giveaway has ended. You can only draw it again.");
+
+	const words = checkedWords({
+		prize: changes.prize ?? current.prize,
+		description: changes.description ?? current.description,
+		winnerCount: changes.winnerCount ?? current.winnerCount,
+	});
+	const changedWords = {
+		...(changes.prize === undefined ? {} : { prize: words.prize }),
+		...(changes.description === undefined ? {} : { description: words.description }),
+		...(changes.winnerCount === undefined ? {} : { winnerCount: words.winnerCount }),
 	};
+	const now = new Date();
+
+	if (current.status === "running") {
+		if (changes.startAt !== undefined || changes.durationMs !== undefined || changes.channelId !== undefined) {
+			throw new UserFacingError(STARTED);
+		}
+		if (changes.endAt !== undefined) refuse(giveawayLengthProblem(changes.endAt.getTime() - now.getTime()));
+		const saved = await changeRunning(
+			guild.id,
+			id,
+			{ ...changedWords, ...(changes.endAt === undefined ? {} : { endAt: changes.endAt }) },
+			now,
+		);
+		if (saved === null) throw new UserFacingError(TOO_LATE);
+		await refreshPost(client, guild.id, id);
+		return saved;
+	}
+
+	if (changes.endAt !== undefined) {
+		throw new UserFacingError("That giveaway has not started. Change when it starts and how long it runs instead.");
+	}
+	if (changes.startAt !== undefined) refuse(giveawayStartProblem(changes.startAt, now));
+	if (changes.durationMs !== undefined) refuse(giveawayLengthProblem(changes.durationMs));
+	if (changes.channelId !== undefined) await requireSendable(guild, changes.channelId);
+	const saved = await changeScheduled(
+		guild.id,
+		id,
+		{
+			...changedWords,
+			...(changes.startAt === undefined ? {} : { startAt: changes.startAt, status: "scheduled" as const }),
+			...(changes.durationMs === undefined ? {} : { durationMs: changes.durationMs }),
+			...(changes.channelId === undefined ? {} : { channelId: changes.channelId }),
+		},
+		now,
+	);
+	if (saved === null) throw new UserFacingError(STARTED);
+	return saved;
+}
+
+/** Moves the end by `byMs` from where it is stored now rather than from where a panel last showed it. */
+export async function extendGiveaway(
+	client: TestifyClient,
+	guild: Guild,
+	id: string,
+	byMs: number,
+): Promise<StoredGiveaway> {
+	const { endAt } = await requireGiveaway(guild.id, id);
+	if (endAt === null) throw new UserFacingError("That giveaway has not started yet.");
+	return changeGiveaway(client, guild, id, { endAt: new Date(endAt.getTime() + byMs) });
+}
+
+/** Posts a scheduled one now instead. */
+export async function startGiveawayNow(client: TestifyClient, guild: Guild, id: string): Promise<StoredGiveaway> {
+	const current = await requireGiveaway(guild.id, id);
+	await requireSendable(guild, current.channelId);
+
+	const now = new Date();
+	const claimed = await changeScheduled(
+		guild.id,
+		id,
+		{ status: "scheduled", startAt: now, claimedUntil: new Date(now.getTime() + GIVEAWAY_TIMING.leaseMs) },
+		now,
+	);
+	if (claimed === null) throw new UserFacingError("That giveaway has already started.");
+	if ((await postGiveaway(client, claimed)) === "unreachable") {
+		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
+	}
+	return requireGiveaway(guild.id, id);
+}
+
+/** Closes it at once and draws it; null when it was already being drawn, so its result is on the way. */
+export async function endGiveaway(client: TestifyClient, guildId: string, id: string): Promise<StoredGiveaway | null> {
+	const giveaway = await requireGiveaway(guildId, id);
+	if (giveaway.status !== "running") {
+		throw new UserFacingError(
+			giveaway.status === "ended" ? "That giveaway has already ended." : "That giveaway has not started yet.",
+		);
+	}
+	// Closed first, so nobody can enter while the winners are being picked.
+	const now = new Date();
+	await changeRunning(guildId, id, { endAt: now }, now);
+	try {
+		return await drawNow(client, id);
+	} catch (error) {
+		client.logger.warn(
+			{ err: toError(error), guildId, giveaway: id },
+			"[GIVEAWAY] A giveaway ended early could not be drawn at once. It will be tried again in a couple of minutes.",
+		);
+		throw new UserFacingError(
+			"The giveaway is closed, but Discord did not answer while I was drawing it. I will try again in a couple of minutes.",
+		);
+	}
+}
+
+export function canReroll(giveaway: StoredGiveaway, now: Date = new Date()): boolean {
+	if (giveaway.status !== "ended") return false;
+	if (giveaway.countsReactions) return true;
+	const kept = giveaway.endedAt !== null && now.getTime() - giveaway.endedAt.getTime() < GIVEAWAY_TIMING.keepEntriesMs;
+	return kept && (giveaway.entryCount ?? 0) > 0;
+}
+
+/** New winners for a finished one: all of them, or one in place of `replacing`. */
+export async function rerollGiveaway(
+	client: TestifyClient,
+	guild: Guild,
+	id: string,
+	replacing: string | null = null,
+): Promise<StoredGiveaway> {
+	const giveaway = await requireGiveaway(guild.id, id);
+	if (giveaway.status !== "ended") {
+		throw new UserFacingError("That giveaway has not ended yet, so there is nobody to draw again.");
+	}
+	if (giveaway.announcePending) throw new UserFacingError("The winners are being announced. Try again in a moment.");
+	if (!canReroll(giveaway)) {
+		throw new UserFacingError(
+			giveaway.entryCount === 0
+				? "Nobody entered that giveaway, so there is nobody to draw."
+				: `Who entered is only kept for ${String(GIVEAWAY_LIMITS.keepEntriesDays)} days, so that giveaway can no longer be drawn again.`,
+		);
+	}
+	if (replacing !== null && !giveaway.winnerIds.includes(replacing)) {
+		throw new UserFacingError("That person is not one of the winners.");
+	}
+	return redrawWinners(client, guild, giveaway, replacing);
+}
+
+export async function deleteGiveaway(client: TestifyClient, guildId: string, id: string): Promise<void> {
+	const giveaway = await removeGiveaway(guildId, id);
+	if (giveaway === null) throw new UserFacingError(GONE);
+	if (giveaway.messageId === null) return;
+
+	try {
+		const channel = await client.channels.fetch(giveaway.channelId);
+		if (channel?.isTextBased() === true) await channel.messages.delete(giveaway.messageId);
+	} catch (error) {
+		client.logger.debug({ err: toError(error), guildId }, "[GIVEAWAY] A deleted giveaway's post was already gone.");
+	}
+}
+
+/** Everything open first, then the newest finished ones: a manager wants what is happening now. */
+export async function listGiveaways(client: TestifyClient, guildId: string): Promise<GiveawayRow[]> {
+	const stored = await listGuildGiveaways(guildId, GIVEAWAY_TIMING.listEnded);
+	const running = await countEntriesOf(stored.filter((row) => row.entryCount === null).map((row) => row.id));
+
+	return stored.map((giveaway) => ({
+		id: giveaway.id,
+		messageId: giveaway.messageId,
+		channelId: giveaway.channelId,
+		prize: giveaway.prize,
+		description: giveaway.description,
+		winnerCount: giveaway.winnerCount,
+		status: giveaway.status,
+		startAt: giveaway.startAt.toISOString(),
+		endAt: (giveaway.endAt ?? new Date(giveaway.startAt.getTime() + giveaway.durationMs)).toISOString(),
+		durationMs: giveaway.durationMs,
+		entries: giveaway.entryCount ?? running.get(giveaway.id) ?? 0,
+		winners: giveaway.winnerIds.map((id) => ({ id, tag: client.users.cache.get(id)?.tag ?? null })),
+		canReroll: canReroll(giveaway),
+		hostedBy: giveaway.hostedBy,
+	}));
 }

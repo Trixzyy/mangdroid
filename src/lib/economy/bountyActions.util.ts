@@ -31,6 +31,7 @@ import { card, factsInline, groupsOf, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
+import { redrawOnce } from "@lib/discord/redrawOnce.util";
 import {
 	afterFee,
 	bountiesRefusal,
@@ -42,7 +43,6 @@ import {
 } from "@lib/economy/bounty.util";
 import { BOUNTY_ID } from "@lib/economy/economy.constants";
 import { guideLink, smallLink } from "@lib/economy/guide.util";
-import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
 import { netWorthOf } from "@lib/economy/quests.util";
 import { findShopItem } from "@lib/economy/shop.util";

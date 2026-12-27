@@ -1,4 +1,4 @@
-import { DiscordAPIError, type Guild, RESTJSONErrorCodes } from "discord.js";
+import { type Guild } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import {
@@ -11,7 +11,7 @@ import {
 	type StoredSchedule,
 	updateSchedule,
 } from "@database/repositories/scheduledMessageRepository";
-import { canPostIn } from "@lib/discord/channels.util";
+import { canPostIn, refusedForGood } from "@lib/discord/channels.util";
 import { parseDuration } from "@lib/format/duration.util";
 import { problemText } from "@lib/format/problemText.util";
 import {
@@ -133,13 +133,6 @@ export async function removeSchedule(guild: Guild, id: string): Promise<void> {
 	if (!(await deleteSchedule(guild.id, id))) throw new UserFacingError(GONE);
 }
 
-/** Discord's answers that mean the channel will never take this post, as opposed to failing for now. */
-const NEVER = new Set<number>([
-	RESTJSONErrorCodes.UnknownChannel,
-	RESTJSONErrorCodes.MissingAccess,
-	RESTJSONErrorCodes.MissingPermissions,
-]);
-
 /** Posts it without pinging anybody; `unreachable` when the server or channel is gone or will not take it. */
 export async function deliverSchedule(
 	client: TestifyClient,
@@ -148,7 +141,7 @@ export async function deliverSchedule(
 	const guild = client.guilds.cache.get(schedule.guildId);
 	// A fetch that fails for now is thrown to be retried, since `unreachable` drops a one-off post.
 	const channel = await guild?.channels.fetch(schedule.channelId).catch((error: unknown) => {
-		if (willNeverWork(error)) return null;
+		if (refusedForGood(error)) return null;
 		throw error;
 	});
 	if (channel?.isSendable() !== true) return "unreachable";
@@ -157,11 +150,7 @@ export async function deliverSchedule(
 		await channel.send({ content: schedule.message, allowedMentions: { parse: [] } });
 		return "sent";
 	} catch (error) {
-		if (willNeverWork(error)) return "unreachable";
+		if (refusedForGood(error)) return "unreachable";
 		throw error;
 	}
-}
-
-function willNeverWork(error: unknown): boolean {
-	return error instanceof DiscordAPIError && typeof error.code === "number" && NEVER.has(error.code);
 }

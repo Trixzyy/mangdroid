@@ -61,14 +61,15 @@ export async function readWeek(
 			})),
 		),
 		...giveaways
-			.filter((row) => !row.ended && within(new Date(row.endAt)))
-			.map<WeekEvent>((row) => ({
-				kind: "giveaway",
-				at: row.endAt,
-				messageId: row.messageId,
-				channelId: row.channelId,
-				prize: row.prize,
-			})),
+			.filter((row) => row.status === "scheduled" || row.status === "running")
+			.flatMap((row) => {
+				const about = { kind: "giveaway", id: row.id, channelId: row.channelId, prize: row.prize } as const;
+				return [
+					...(row.status === "scheduled" ? [{ ...about, at: row.startAt, starts: true }] : []),
+					{ ...about, at: row.endAt, starts: false },
+				];
+			})
+			.filter((event) => within(new Date(event.at))),
 	];
 
 	if (

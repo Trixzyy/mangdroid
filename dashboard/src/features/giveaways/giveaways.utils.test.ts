@@ -1,71 +1,118 @@
 import { type GiveawayRow } from "@testify/shared";
-import { canReroll, durationMsOf, giveawayPost, nextDraw, ordered } from "@/features/giveaways/giveaways.utils";
+import {
+	changesOf,
+	draftOf,
+	durationMsOf,
+	editProblem,
+	EMPTY_DRAFT,
+	giveawaySummary,
+	lengthParts,
+	newProblem,
+	startOf,
+} from "@/features/giveaways/giveaways.utils";
+import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
+import { i18next } from "@/i18n";
+import { dateAndTime } from "@/lib/datetime";
+
+const NOW = new Date("2026-08-01T12:00:00.000Z");
+const HOUR = 3_600_000;
+const at = (hours: number): string => new Date(NOW.getTime() + hours * HOUR + 12_345).toISOString();
 
 function row(overrides: Partial<GiveawayRow> = {}): GiveawayRow {
 	return {
+		id: "a".repeat(24),
 		messageId: "700000000000000001",
 		channelId: "400000000000000001",
 		prize: "A copy of the game",
+		description: "",
 		winnerCount: 1,
-		startAt: "2026-08-01T10:00:00.000Z",
-		endAt: "2026-08-02T10:00:00.000Z",
-		ended: false,
+		status: "running",
+		startAt: at(-2),
+		endAt: at(22),
+		durationMs: 24 * HOUR,
+		entries: 0,
 		winners: [],
+		canReroll: false,
 		hostedBy: "100000000000000001",
 		...overrides,
 	};
 }
 
-describe("durationMsOf", () => {
+describe("durationMsOf and lengthParts", () => {
 	/** A half-hour typed as 0.5 hours has to land on a whole millisecond, not a fraction the API would refuse. */
 	it("rounds to a whole millisecond", () => {
-		expect(Number.isInteger(durationMsOf(0.5, "hours"))).toBe(true);
+		expect(Number.isInteger(durationMsOf(0.35, "minutes"))).toBe(true);
+	});
+
+	it("shows a length in the largest unit that holds it exactly", () => {
+		expect(lengthParts(48 * HOUR)).toEqual({ amount: 2, unit: "days" });
+		expect(lengthParts(1.5 * HOUR)).toEqual({ amount: 90, unit: "minutes" });
 	});
 });
 
-describe("ordered", () => {
-	/** A finished giveaway is not what somebody opening the screen came to act on. */
-	it("puts running giveaways above finished ones", () => {
-		const rows = [
-			row({ messageId: "old-ended", ended: true, startAt: "2026-08-05T10:00:00.000Z" }),
-			row({ messageId: "running", ended: false, startAt: "2026-08-01T10:00:00.000Z" }),
-		];
+describe("startOf", () => {
+	const draft = { ...EMPTY_DRAFT, channelId: "1", prize: "Nitro", startsAt: "2026-08-02T10:00" };
 
-		expect(ordered(rows).map((entry) => entry.messageId)).toEqual(["running", "old-ended"]);
+	/** A time picked and then switched back to "now" must not schedule it. */
+	it("carries a start only when it is scheduled", () => {
+		expect(startOf(draft, false)?.startAt).toBeNull();
+		expect(startOf(draft, true)?.startAt).toBe(new Date("2026-08-02T10:00").toISOString());
+	});
+
+	it("needs a time that is still to come once it is scheduled", () => {
+		expect(newProblem({ ...draft, startsAt: "" }, false, NOW)).toBeNull();
+		expect(newProblem({ ...draft, startsAt: "" }, true, NOW)?.code).toBe("giveaway.startPast");
+		expect(newProblem({ ...draft, startsAt: toLocalInput(at(-1)) }, true, NOW)?.code).toBe("giveaway.startPast");
 	});
 });
 
-describe("canReroll", () => {
-	/** Rerolling a giveaway nobody entered would redraw from an empty pool, so the button must not be offered. */
-	it("is offered only once it has drawn somebody", () => {
-		expect(canReroll(row({ ended: false }))).toBe(false);
-		expect(canReroll(row({ ended: true, winners: [] }))).toBe(false);
-		expect(canReroll(row({ ended: true, winners: [{ id: "100000000000000002", tag: "winner#0001" }] }))).toBe(true);
+describe("changesOf", () => {
+	/** The box holds whole minutes, so an end nobody touched read as moved by its own seconds. */
+	it("sends nothing for a row nobody changed", () => {
+		for (const status of ["running", "scheduled", "failed"] as const) {
+			expect(changesOf(row({ status }), draftOf(row({ status })))).toEqual({});
+		}
+	});
+
+	it("sends an end for one that is running, and a start, length and channel for one that is not", () => {
+		const moved = {
+			...draftOf(row()),
+			winnerCount: 3,
+			endsAt: "2026-08-03T10:00",
+			startsAt: "2026-08-02T10:00",
+			amount: 2,
+			channelId: "9",
+		};
+
+		expect(changesOf(row(), moved)).toEqual({ winnerCount: 3, endAt: new Date("2026-08-03T10:00").toISOString() });
+		expect(changesOf(row({ status: "scheduled" }), moved)).toEqual({
+			winnerCount: 3,
+			startAt: new Date("2026-08-02T10:00").toISOString(),
+			durationMs: 48 * HOUR,
+			channelId: "9",
+		});
+	});
+
+	it("refuses an end that has gone, but not a wrong time nobody touched", () => {
+		const failed = row({ status: "failed", startAt: at(-5) });
+
+		expect(editProblem(row(), { ...draftOf(row()), endsAt: toLocalInput(at(-1)) }, NOW)?.code).toBe(
+			"giveaway.tooShort",
+		);
+		expect(editProblem(row(), { ...draftOf(row()), endsAt: "" }, NOW)?.code).toBe("giveaway.tooShort");
+		expect(editProblem(failed, { ...draftOf(failed), prize: "Better" }, NOW)).toBeNull();
 	});
 });
 
-describe("nextDraw", () => {
-	it("names the soonest running giveaway and ignores finished ones", () => {
-		const rows = [
-			row({ endAt: "2026-08-04T10:00:00.000Z" }),
-			row({ endAt: "2026-08-01T12:00:00.000Z", ended: true }),
-			row({ endAt: "2026-08-03T10:00:00.000Z" }),
-		];
+describe("giveawaySummary", () => {
+	it("names the next draw, then the next start, and ignores finished ones", () => {
+		const ended = row({ status: "ended", endAt: at(1) });
+		const scheduled = row({ status: "scheduled", startAt: at(3) });
+		const running = [row({ endAt: at(9) }), row({ endAt: at(5) })];
+		const { t } = i18next;
 
-		expect(nextDraw(rows)).toBe("2026-08-03T10:00:00.000Z");
-		expect(nextDraw([row({ ended: true })])).toBeNull();
-	});
-});
-
-describe("giveawayPost", () => {
-	/** Discord writes the timestamp as "in 3 hours", so a draw line saying "in" itself read "Drawing in in 3 hours". */
-	it("fills every placeholder and never doubles the word before the time", () => {
-		const post = giveawayPost({ winnerCount: 2, durationMs: 3 * 3_600_000 }, "someone");
-		const text = [post.content, ...post.lines, post.footer].join("\n");
-
-		expect(text).not.toContain("{");
-		expect(text).not.toMatch(/\bin in\b/);
-		expect(post.lines).toContain("Hosted by @someone");
-		expect(post.footer).toBe("2 winner(s)");
+		expect(giveawaySummary([ended, scheduled, ...running], t)).toContain(dateAndTime(at(5)));
+		expect(giveawaySummary([ended, scheduled], t)).toContain(dateAndTime(at(3)));
+		expect(giveawaySummary([ended], t)).toBe("No giveaway is running.");
 	});
 });

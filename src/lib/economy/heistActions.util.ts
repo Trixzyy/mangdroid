@@ -28,10 +28,10 @@ import { card, factsInline, groupsOf, iconFact, linesOf } from "@lib/discord/car
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
+import { redrawOnce } from "@lib/discord/redrawOnce.util";
 import { HEIST_ID } from "@lib/economy/economy.constants";
 import { type HeistView } from "@lib/economy/economy.types";
 import { guideLink } from "@lib/economy/guide.util";
-import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { gearFor, gearHold, heistChanceWithPets, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { recordProgress } from "@lib/economy/questActions.util";
 import { cooldownOf, heistChance, heistMultiplier } from "@lib/economy/rewards.util";

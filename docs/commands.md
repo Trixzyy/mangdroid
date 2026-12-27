@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 161](https://img.shields.io/badge/subcommands-161-0ea5e9?style=for-the-badge) ![prefix aliases: 126](https://img.shields.io/badge/prefix%20aliases-126-16a34a?style=for-the-badge)
+![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 162](https://img.shields.io/badge/subcommands-162-0ea5e9?style=for-the-badge) ![prefix aliases: 126](https://img.shields.io/badge/prefix%20aliases-126-16a34a?style=for-the-badge)
 
 </div>
 
@@ -24,7 +24,7 @@
 | [🎵 Music](#-music)           |    2     |     14      |
 | [⚙️ Settings](#️-settings)     |    14    |     17      |
 | [🎫 Tickets](#-tickets)       |    1     |      6      |
-| [🎁 Giveaways](#-giveaways)   |    1     |      4      |
+| [🎁 Giveaways](#-giveaways)   |    1     |      5      |
 | [💬 Feedback](#-feedback)     |    1     |      2      |
 
 ## 👥 Community
@@ -164,9 +164,9 @@
 
 ## 🎁 Giveaways
 
-| Command     | Description     | Subcommands                        | Prefix aliases | Needs         |
-| ----------- | --------------- | ---------------------------------- | -------------- | ------------- |
-| `/giveaway` | Runs giveaways. | `start`, `end`, `reroll`, `delete` | —              | Manage server |
+| Command     | Description     | Subcommands                                | Prefix aliases | Needs         |
+| ----------- | --------------- | ------------------------------------------ | -------------- | ------------- |
+| `/giveaway` | Runs giveaways. | `start`, `edit`, `end`, `reroll`, `delete` | —              | Manage server |
 
 ## 💬 Feedback
 

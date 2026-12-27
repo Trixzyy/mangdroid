@@ -5,29 +5,37 @@ import { type ApiBindings } from "@api/context";
 import { giveaways } from "@api/routes/giveaways";
 import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
-import { deleteGiveaway, endGiveaway, findGiveaway, rerollGiveaway, startGiveaway } from "@lib/giveaways";
+import { findGiveaway } from "@database/repositories/giveawayRepository";
+import {
+	changeGiveaway,
+	deleteGiveaway,
+	endGiveaway,
+	rerollGiveaway,
+	startGiveaway,
+	startGiveawayNow,
+} from "@lib/giveaways";
 
 const GUILD = "900000000000000001";
 const ACTOR = "100000000000000002";
-const THEIRS = "500000000000000099";
-const OURS = "500000000000000001";
+const THEIRS = "b".repeat(24);
+const OURS = "a".repeat(24);
 const CHANNEL = "400000000000000001";
 
 jest.mock("@lib/giveaways", () => ({
 	listGiveaways: jest.fn(() => Promise.resolve([])),
-	findGiveaway: jest.fn((_client: unknown, _guildId: string, messageId: string) =>
-		Promise.resolve(messageId === OURS ? { messageId } : null),
-	),
+	changeGiveaway: jest.fn(() => Promise.resolve()),
+	startGiveawayNow: jest.fn(() => Promise.resolve()),
 	startGiveaway: jest.fn(() => Promise.resolve()),
 	endGiveaway: jest.fn(() => Promise.resolve()),
 	rerollGiveaway: jest.fn(() => Promise.resolve()),
 	deleteGiveaway: jest.fn(() => Promise.resolve()),
 }));
+jest.mock("@database/repositories/giveawayRepository", () => ({
+	findGiveaway: jest.fn((_guildId: string, id: string) => Promise.resolve(id === OURS ? { id, prize: "Nitro" } : null)),
+}));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 
-const host = { id: ACTOR, username: "someone" };
-
-function app(fetchHost: () => Promise<unknown> = () => Promise.resolve(host)): Hono<ApiBindings> {
+function app(): Hono<ApiBindings> {
 	const actor = { id: ACTOR, permissions: { has: () => true } };
 	const guild = {
 		id: GUILD,
@@ -37,7 +45,6 @@ function app(fetchHost: () => Promise<unknown> = () => Promise.resolve(host)): H
 	} as unknown as Guild;
 	const client = {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
-		users: { fetch: jest.fn(fetchHost) },
 		isOwner: () => false,
 		logger: { error: jest.fn() },
 	} as unknown as TestifyClient;
@@ -63,8 +70,10 @@ beforeEach(() => {
 });
 
 describe("the giveaway routes", () => {
-	/** The giveaway library finds a message in any server, so a manager here must not reach one elsewhere by its id. */
+	/** A manager here must not reach another server's giveaway by its id. */
 	it.each([
+		["PUT", `/${THEIRS}`, changeGiveaway],
+		["POST", `/${THEIRS}/start`, startGiveawayNow],
 		["POST", `/${THEIRS}/end`, endGiveaway],
 		["POST", `/${THEIRS}/reroll`, rerollGiveaway],
 		["DELETE", `/${THEIRS}`, deleteGiveaway],
@@ -77,47 +86,61 @@ describe("the giveaway routes", () => {
 		expect(recordAudit).not.toHaveBeenCalled();
 	});
 
-	it("refuses an id that is not a message id before looking anything up", async () => {
+	it("refuses an id that is not a giveaway's before looking anything up", async () => {
 		expect((await send("POST", "/not-an-id/end")).status).toBe(400);
 		expect(findGiveaway).not.toHaveBeenCalled();
 	});
 
-	/** The check read only the server's fifty newest giveaways, so an older one could not be ended from here. */
-	it("ends a giveaway of this server's that is not among its newest", async () => {
-		expect((await send("POST", `/${OURS}/end`)).status).toBe(200);
-		expect(endGiveaway).toHaveBeenCalledWith(expect.anything(), GUILD, OURS);
-	});
+	const draft = { channelId: CHANNEL, prize: "A copy of the game", winnerCount: 1, durationMs: 3_600_000 };
 
-	it("starts a giveaway hosted by whoever is signed in", async () => {
-		const draft = { channelId: CHANNEL, prize: "A copy of the game", winnerCount: 1, durationMs: 3_600_000 };
-
+	it("starts a giveaway now, hosted by whoever is signed in", async () => {
 		expect((await send("POST", "", draft)).status).toBe(200);
-		expect(startGiveaway).toHaveBeenCalledWith(
-			expect.anything(),
-			expect.objectContaining({ id: GUILD }),
-			expect.objectContaining({ ...draft, hostedBy: host }),
-		);
+		expect(startGiveaway).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: GUILD }), {
+			...draft,
+			description: "",
+			startAt: null,
+			hostedBy: ACTOR,
+		});
 		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "giveaway.start" }));
 	});
 
-	/** A lookup of the host that Discord fails must be a refusal, not an unexpected 500. */
-	it("refuses rather than failing when Discord cannot say who the host is", async () => {
-		const draft = { channelId: CHANNEL, prize: "A copy of the game", winnerCount: 1, durationMs: 3_600_000 };
-		const response = await app(() => Promise.reject(new Error("503"))).request(`/guilds/${GUILD}/giveaways`, {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify(draft),
-		});
+	it("schedules one for the moment it was given, and says so in the audit log", async () => {
+		const startAt = "2027-01-02T18:00:00.000Z";
 
-		expect(response.status).toBe(404);
-		expect(await response.json()).toMatchObject({ error: { code: "user_not_found" } });
-		expect(startGiveaway).not.toHaveBeenCalled();
+		expect((await send("POST", "", { ...draft, startAt })).status).toBe(200);
+		expect(startGiveaway).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.anything(),
+			expect.objectContaining({ startAt: new Date(startAt) }),
+		);
+		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "giveaway.schedule" }));
 	});
 
-	it("refuses to start one in a channel that is not in this server", async () => {
-		const draft = { channelId: "400000000000000077", prize: "Nitro", winnerCount: 1, durationMs: 3_600_000 };
+	/** A field left out must stay left out, or saving the prize would put an old end back. */
+	it("passes on only what was changed", async () => {
+		expect((await send("PUT", `/${OURS}`, { winnerCount: 3 })).status).toBe(200);
+		expect(changeGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), OURS, { winnerCount: 3 });
 
-		expect((await send("POST", "", draft)).status).toBe(400);
+		const endAt = "2027-01-02T18:00:00.000Z";
+		expect((await send("PUT", `/${OURS}`, { endAt })).status).toBe(200);
+		expect(changeGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), OURS, {
+			endAt: new Date(endAt),
+		});
+	});
+
+	it("draws every winner again, or replaces the one it names", async () => {
+		await send("POST", `/${OURS}/reroll`, {});
+		await send("POST", `/${OURS}/reroll`, { winnerId: ACTOR });
+
+		expect(jest.mocked(rerollGiveaway).mock.calls.map((call) => call[3])).toEqual([null, ACTOR]);
+	});
+
+	it("refuses a channel that is not in this server, to start one or to move one", async () => {
+		const channelId = "400000000000000077";
+
+		expect((await send("POST", "", { ...draft, channelId })).status).toBe(400);
+		expect((await send("PUT", `/${OURS}`, { channelId })).status).toBe(400);
 		expect(startGiveaway).not.toHaveBeenCalled();
+		expect(changeGiveaway).not.toHaveBeenCalled();
 	});
 });

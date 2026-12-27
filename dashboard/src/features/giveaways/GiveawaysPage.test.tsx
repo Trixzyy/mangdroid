@@ -1,8 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { type BoundFunctions, fireEvent, type queries, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { GiveawaysPage } from "@/features/giveaways/GiveawaysPage";
+import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { expectNoViolations } from "@/test/axe";
+import { giveawayList } from "@/test/fixtures/entertainment";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -15,41 +17,100 @@ function renderPage() {
 	});
 }
 
+/** Records what the page sends to one endpoint. */
+function recordBodies(method: "post" | "put", path: string): unknown[] {
+	const sent: unknown[] = [];
+	server.use(
+		http[method](`/api/guilds/:guildId/giveaways${path}`, async ({ request }) => {
+			sent.push(await request.json());
+			return HttpResponse.json(giveawayList);
+		}),
+	);
+	return sent;
+}
+
+type Row = BoundFunctions<typeof queries>;
+
+async function rowOf(prize: string): Promise<Row> {
+	const row = (await screen.findByRole("heading", { name: prize })).closest("li");
+	return within(row as HTMLElement);
+}
+
 describe("the giveaways page", () => {
-	/** Discord makes you read a message id out of a channel and retype it. */
-	it("puts the actions beside the giveaway rather than asking for an id", async () => {
+	it("offers each giveaway only what can still be done to it", async () => {
 		renderPage();
+		const running = await rowOf("A copy of the game");
+		const scheduled = await rowOf("Nitro");
+		const ended = await rowOf("Server boost");
 
-		const running = (await screen.findByRole("heading", { name: "A copy of the game" })).closest("li");
-
-		expect(within(running as HTMLElement).getByRole("button", { name: /end now/i })).toBeInTheDocument();
-		expect(screen.queryByLabelText(/message id/i)).toBeNull();
+		expect(running.getByText("214 people")).toBeInTheDocument();
+		expect(running.getByRole("button", { name: /end now/i })).toBeInTheDocument();
+		expect(running.queryByRole("button", { name: /draw all again/i })).toBeNull();
+		expect(scheduled.getByRole("button", { name: /start now/i })).toBeInTheDocument();
+		expect(scheduled.queryByRole("button", { name: /end now/i })).toBeNull();
+		expect(ended.getByRole("button", { name: /draw all again/i })).toBeInTheDocument();
+		expect(ended.queryByRole("button", { name: /^edit/i })).toBeNull();
 	});
 
-	/** Rerolling redraws from the entrants, so it only makes sense once a giveaway has actually drawn. */
-	it("offers reroll only on a finished giveaway that drew somebody", async () => {
+	/** Sending every field back would undo a change somebody else made while the form was open. */
+	it("saves only what was changed on a running giveaway, then closes the form", async () => {
+		const user = userEvent.setup();
+		const sent = recordBodies("put", "/:giveawayId");
 		renderPage();
+		const running = await rowOf("A copy of the game");
 
-		const ended = (await screen.findByRole("heading", { name: "Server boost" })).closest("li");
-		const running = screen.getByRole("heading", { name: "A copy of the game" }).closest("li");
+		await user.click(running.getByRole("button", { name: "Edit" }));
+		fireEvent.change(running.getByLabelText("Winners"), { target: { value: "5" } });
+		await user.click(running.getByRole("button", { name: "Save" }));
 
-		expect(within(ended as HTMLElement).getByRole("button", { name: /reroll/i })).toBeInTheDocument();
-		expect(within(running as HTMLElement).queryByRole("button", { name: /reroll/i })).toBeNull();
+		await waitFor(() => expect(running.queryByLabelText("Winners")).toBeNull());
+		expect(sent).toEqual([{ winnerCount: 5 }]);
 	});
 
-	it("explains a refusal from the API", async () => {
+	it("schedules one for the time picked", async () => {
+		const user = userEvent.setup();
+		const sent = recordBodies("post", "");
+		const startsAt = toLocalInput(new Date(Date.now() + 86_400_000));
+		renderPage();
+
+		await user.type(await screen.findByLabelText("Prize"), "Mug");
+		await user.selectOptions(screen.getByRole("combobox", { name: "Channel" }), "400000000000000001");
+		await user.click(screen.getByRole("button", { name: "Later" }));
+		expect(screen.getByRole("button", { name: "Schedule it" })).toBeDisabled();
+		fireEvent.change(screen.getByLabelText("Starts at"), { target: { value: startsAt } });
+		await user.click(screen.getByRole("button", { name: "Schedule it" }));
+
+		await waitFor(() => expect(sent).toHaveLength(1));
+		expect(sent[0]).toMatchObject({ prize: "Mug", startAt: new Date(startsAt).toISOString() });
+	});
+
+	it("asks before replacing a winner, and replaces only the one named", async () => {
+		const user = userEvent.setup();
+		const sent = recordBodies("post", "/:giveawayId/reroll");
+		renderPage();
+		const ended = await rowOf("Server boost");
+
+		await user.click(ended.getByRole("button", { name: "Replace winner#0001" }));
+		expect(sent).toEqual([]);
+		await user.click(ended.getByRole("button", { name: "Draw again" }));
+
+		await waitFor(() => expect(sent).toEqual([{ winnerId: "100000000000000002" }]));
+	});
+
+	it("explains a refusal from the API on the giveaway it was about", async () => {
 		const user = userEvent.setup();
 		server.use(
-			http.post("/api/guilds/:guildId/giveaways/:messageId/end", () =>
+			http.post("/api/guilds/:guildId/giveaways/:giveawayId/end", () =>
 				HttpResponse.json({ error: { code: "bad_request", message: "That giveaway already ended." } }, { status: 400 }),
 			),
 		);
 
 		renderPage();
-		const running = (await screen.findByRole("heading", { name: "A copy of the game" })).closest("li");
-		await user.click(within(running as HTMLElement).getByRole("button", { name: /end now/i }));
+		const running = await rowOf("A copy of the game");
+		await user.click(running.getByRole("button", { name: /end now/i }));
+		await user.click(running.getByRole("button", { name: "End and draw" }));
 
-		expect(await within(running as HTMLElement).findByText("That giveaway already ended.")).toBeInTheDocument();
+		expect(await running.findByText("That giveaway already ended.")).toBeInTheDocument();
 		expect(screen.getAllByText("That giveaway already ended.")).toHaveLength(1);
 	});
 
@@ -67,7 +128,8 @@ describe("the giveaways page", () => {
 
 	it("has no automatically detectable accessibility violations", async () => {
 		const { container } = renderPage();
-		await screen.findByRole("heading", { name: "A copy of the game" });
+		await userEvent.click((await rowOf("A copy of the game")).getByRole("button", { name: "Edit" }));
+		await userEvent.click((await rowOf("Nitro")).getByRole("button", { name: "Edit" }));
 
 		await expectNoViolations(container);
 	});

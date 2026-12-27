@@ -1,68 +1,91 @@
 import giveaway from "@commands/giveaway/giveaway.command";
 import { UserFacingError } from "@core/errors";
-import { endGiveaway, findGiveaway, listGiveaways, rerollGiveaway } from "@lib/giveaways";
-import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
+import { findGiveaway, findGiveawayByMessage } from "@database/repositories/giveawayRepository";
+import { endGiveaway, listGiveaways, rerollGiveaway, startGiveaway } from "@lib/giveaways";
+import { type GiveawayRow, type GiveawayStatus } from "@testify/shared";
+import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
 
 jest.mock("@lib/giveaways", () => ({
 	...jest.requireActual<object>("@lib/giveaways"),
 	listGiveaways: jest.fn(),
-	findGiveaway: jest.fn(() => Promise.resolve(null)),
-	endGiveaway: jest.fn(() => Promise.resolve()),
+	startGiveaway: jest.fn(),
+	endGiveaway: jest.fn(() => Promise.resolve(null)),
 	rerollGiveaway: jest.fn(() => Promise.resolve()),
 }));
+jest.mock("@database/repositories/giveawayRepository", () => ({
+	...jest.requireActual<object>("@database/repositories/giveawayRepository"),
+	findGiveaway: jest.fn(() => Promise.resolve(null)),
+	findGiveawayByMessage: jest.fn(() => Promise.resolve(null)),
+}));
 
-const row = (messageId: string, prize: string, ended: boolean) => ({
-	messageId,
-	channelId: "500000000000000005",
-	prize,
-	winnerCount: 1,
-	startAt: new Date().toISOString(),
-	endAt: new Date().toISOString(),
-	ended,
-	winners: [],
-	hostedBy: null,
-});
+const ID = "a".repeat(24);
+const MESSAGE = "800000000000000999";
+
+const run = async (name: string, options: MockOptions): Promise<string> => {
+	const subcommand = giveaway.subcommands?.find((candidate) => candidate.name === name);
+	const interaction = createMockInteraction({ subcommand: name, options });
+	await subcommand?.run(interaction, createMockClient());
+	return interaction.guild?.id ?? "";
+};
 
 beforeEach(() => {
-	jest
-		.mocked(listGiveaways)
-		.mockResolvedValue([row("800000000000000001", "Nitro", false), row("800000000000000002", "Mug", true)]);
+	jest.clearAllMocks();
 });
 
-/** `discord-giveaways` looks a message up across every server, so a manager could end another server's giveaway by ID. */
+/** A manager could once end another server's giveaway by the id of its message. */
 it("refuses a giveaway that is not in this server", async () => {
-	const end = giveaway.subcommands?.find((subcommand) => subcommand.name === "end");
-	const interaction = createMockInteraction({ subcommand: "end", options: { "message-id": "999999999999999999" } });
-
-	await expect(end?.run(interaction, createMockClient())).rejects.toBeInstanceOf(UserFacingError);
+	await expect(run("end", { giveaway: "999999999999999999" })).rejects.toBeInstanceOf(UserFacingError);
+	await expect(run("end", { giveaway: ID })).rejects.toBeInstanceOf(UserFacingError);
 	expect(endGiveaway).not.toHaveBeenCalled();
 });
 
-/** The list stops at a server's fifty newest giveaways, so looking one up there refused to end or reroll an older one. */
-it("finds a giveaway by its message, however many newer ones the server has run", async () => {
-	jest
-		.mocked(listGiveaways)
-		.mockResolvedValue(
-			Array.from({ length: 50 }, (_, index) => row(`8000000000000001${String(index).padStart(2, "0")}`, "New", true)),
-		);
-	jest.mocked(findGiveaway).mockResolvedValue(row("800000000000000999", "Old mug", true));
-	const reroll = giveaway.subcommands?.find((subcommand) => subcommand.name === "reroll");
-	const interaction = createMockInteraction({ subcommand: "reroll", options: { "message-id": "800000000000000999" } });
+it("finds one by a link to its message as well as by picking it, and replaces only the winner named", async () => {
+	const found = { id: ID, prize: "Mug" } as never;
+	jest.mocked(findGiveawayByMessage).mockResolvedValue(found);
+	jest.mocked(findGiveaway).mockResolvedValue(found);
 
-	await reroll?.run(interaction, createMockClient());
+	const guildId = await run("reroll", { giveaway: `https://discord.com/channels/9/4/${MESSAGE}` });
+	expect(findGiveawayByMessage).toHaveBeenCalledWith(guildId, MESSAGE);
+	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, null);
 
-	expect(rerollGiveaway).toHaveBeenCalledWith(expect.anything(), interaction.guild?.id, "800000000000000999");
+	await run("reroll", { giveaway: ID, replace: createMockUser({ id: "100000000000000009" }) });
+	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, "100000000000000009");
+});
+
+it("refuses a length it cannot read before starting anything", async () => {
+	await expect(run("start", { prize: "Nitro", duration: "soon" })).rejects.toThrow(/length of time/);
+	expect(startGiveaway).not.toHaveBeenCalled();
 });
 
 it("offers this server's giveaways by prize, only the running ones to end", async () => {
-	const respond = jest.fn();
-	const interaction = {
-		guildId: "400000000000000004",
-		options: { getSubcommand: () => "end", getFocused: () => "" },
-		respond,
+	const row = (id: string, prize: string, status: GiveawayStatus): GiveawayRow => ({
+		id,
+		messageId: null,
+		channelId: "500000000000000005",
+		prize,
+		description: "",
+		winnerCount: 1,
+		status,
+		startAt: new Date().toISOString(),
+		endAt: new Date().toISOString(),
+		durationMs: 60_000,
+		entries: 0,
+		winners: [],
+		canReroll: false,
+		hostedBy: null,
+	});
+	jest.mocked(listGiveaways).mockResolvedValue([row("1", "Nitro", "running"), row("2", "Mug", "ended")]);
+	const offered = async (subcommand: string): Promise<unknown> => {
+		const respond = jest.fn();
+		const interaction = {
+			guildId: "400000000000000004",
+			options: { getSubcommand: () => subcommand, getFocused: () => "" },
+			respond,
+		};
+		await giveaway.autocomplete?.(interaction as never, createMockClient());
+		return respond.mock.calls[0]?.[0];
 	};
 
-	await giveaway.autocomplete?.(interaction as never, createMockClient());
-
-	expect(respond).toHaveBeenCalledWith([{ name: "Nitro · running", value: "800000000000000001" }]);
+	expect(await offered("end")).toEqual([{ name: "Nitro · running", value: "1" }]);
+	expect(await offered("delete")).toHaveLength(2);
 });

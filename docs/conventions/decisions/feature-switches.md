@@ -32,9 +32,3 @@ timer name, API routes, dashboard screens, help articles and overview rows. Six 
 an article only about one feature is listed under it, a part that imports a feature's own `src/lib` folder is declared
 under it, switching each feature off removes exactly its parts and nothing else, and every declared route answers 404.
 `navigation.test.ts` does the same for screens. Each was proved to go red.
-
-**The giveaways manager starts with the bot.** `discord-giveaways` only ends a giveaway on a timer its manager starts
-when something creates it, and only `/giveaway` and its route did, so a giveaway running across a restart never ended
-until somebody touched one. The `giveaways` job creates it five seconds after start-up. **It finds a giveaway by
-message id in every server**, so `endGiveaway`, `rerollGiveaway` and `deleteGiveaway` take the guild and refuse a
-giveaway from another one, and `/giveaway` offers this server's giveaways by prize rather than asking for an id.

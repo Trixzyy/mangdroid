@@ -49,8 +49,8 @@ describe("readWeek", () => {
 				{ id: "s1", guildId: guild.id, channelId: "c1", message: "Hello", repeat: "once", nextAt: hours(5) },
 			]);
 		jest.mocked(listGiveaways).mockResolvedValue([
-			{ messageId: "g1", channelId: "c1", prize: "Nitro", endAt: hours(2).toISOString(), ended: false },
-			{ messageId: "g2", channelId: "c1", prize: "Old", endAt: hours(3).toISOString(), ended: true },
+			{ id: "g1", channelId: "c1", prize: "Nitro", endAt: hours(2).toISOString(), status: "running" },
+			{ id: "g2", channelId: "c1", prize: "Old", endAt: hours(3).toISOString(), status: "ended" },
 		] as never);
 		jest.mocked(listBirthdays).mockResolvedValue([{ userId: "u1", username: "kate", day: 4, month: 8 }] as never);
 	});
@@ -81,7 +81,24 @@ describe("readWeek", () => {
 		expect(week.events.map((event) => event.kind)).toEqual(["giveaway", "lottery", "scheduled", "birthday"]);
 	});
 
-	/** Listing giveaways starts their manager, so a switched-off feature is not even asked. */
+	it("shows a scheduled giveaway when it starts and again when it ends, if both are this week", async () => {
+		const scheduled = { channelId: "c1", prize: "Nitro", status: "scheduled", startAt: hours(1).toISOString() };
+		jest.mocked(listGiveaways).mockResolvedValue([
+			{ ...scheduled, id: "short", endAt: hours(3).toISOString() },
+			{ ...scheduled, id: "long", endAt: hours(400).toISOString() },
+		] as never);
+		jest.mocked(readLottery).mockResolvedValue({ enabled: false } as never);
+		jest.mocked(readBirthdaySettings).mockResolvedValue({ enabled: false } as never);
+
+		const { events } = await readWeek({} as TestifyClient, guild, NOW);
+
+		expect(events.flatMap((event) => (event.kind === "giveaway" ? [[event.id, event.starts]] : []))).toEqual([
+			["short", true],
+			["long", true],
+			["short", false],
+		]);
+	});
+
 	it("leaves out, and never reads, what a switched-off feature would have done", async () => {
 		jest.mocked(listGiveaways).mockClear();
 		jest.mocked(readLottery).mockResolvedValue({ enabled: true, frozen: false, nextDrawAt: hours(4) } as never);

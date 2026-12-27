@@ -1,5 +1,5 @@
-import { GIVEAWAY_LIMITS, giveawayProblem } from "@testify/shared";
-import { Gift, Plus } from "lucide-react";
+import { GIVEAWAY_LIMITS, GIVEAWAY_POST } from "@testify/shared";
+import { CalendarClock, Gift, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
@@ -7,46 +7,52 @@ import { ErrorState } from "@/app/ErrorState";
 import { LeaveGuard } from "@/app/LeaveGuard";
 import { useUndo } from "@/app/undo";
 import {
-	ChannelPicker,
-	Field,
-	FIELD,
 	FieldGroup,
 	Refusal,
 	RowActions,
 	SavingIndicator,
 	savingStateOf,
-	SELECT,
 	SettingRows,
 	Warning,
 } from "@/components/form";
-import { Button, Card, EmptyState, PageHeader, SectionHeading, Skeleton, Summary } from "@/components/primitives";
+import {
+	Button,
+	Card,
+	DiscordPreview,
+	EmptyState,
+	PageHeader,
+	SectionHeading,
+	Skeleton,
+	Summary,
+} from "@/components/primitives";
+import { useBotLook } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
+import { GiveawayFields } from "@/features/giveaways/components/GiveawayFields";
 import { GiveawayRow } from "@/features/giveaways/components/GiveawayRow";
 import {
-	DURATION_UNITS,
-	type DurationUnit,
 	durationMsOf,
-	giveawayPost,
-	nextDraw,
-	ordered,
-	runningCount,
+	EMPTY_DRAFT,
+	giveawaySummary,
+	type GiveawayDraft,
+	newProblem,
+	openCount,
+	startOf,
 } from "@/features/giveaways/giveaways.utils";
 import {
 	useDeleteGiveaway,
-	useEndGiveaway,
+	useGiveawayAction,
 	useGiveaways,
-	useRerollGiveaway,
 	useStartGiveaway,
 } from "@/features/giveaways/useGiveaways";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useChannels } from "@/features/levelling/useLevelling";
-import { PostPreview } from "@/features/welcome/components/PostPreview";
+import { MarkedText } from "@/features/welcome/components/PostPreview";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
-import { dateAndTime } from "@/lib/datetime";
-import { oneOf } from "@/lib/oneOf";
+import { ahead } from "@/lib/datetime";
 import { problemText } from "@/lib/problemText";
-import { sanitiseInput } from "@/lib/sanitise";
+import { markupWarning } from "@/lib/sanitise";
 
 export function GiveawaysPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -56,142 +62,69 @@ export function GiveawaysPage(): React.JSX.Element {
 	const list = useGiveaways(guildId);
 	const channels = useChannels(guildId);
 	const start = useStartGiveaway(guildId);
-	const end = useEndGiveaway(guildId);
-	const reroll = useRerollGiveaway(guildId);
+	const action = useGiveawayAction(guildId);
 	const remove = useDeleteGiveaway(guildId);
 	const undo = useUndo();
-	const me = useMe();
 
-	const [channelId, setChannelId] = useState<string | null>(null);
-	const [prize, setPrize] = useState("");
-	const [winners, setWinners] = useState(1);
-	const [amount, setAmount] = useState(24);
-	const [unit, setUnit] = useState<DurationUnit>("hours");
+	const [draft, setDraft] = useState<GiveawayDraft>(EMPTY_DRAFT);
+	const [later, setLater] = useState(false);
 
 	if (list.isPending) return <Skeleton className="h-96 w-full" />;
 	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 
-	const keyOf = (messageId: string): string => `giveaway:${guildId}:${messageId}`;
-	const rows = ordered(list.data.giveaways).filter((row) => !undo.isHidden(keyOf(row.messageId)));
-	const durationMs = durationMsOf(amount, unit);
-	const blocked = problemText(giveawayProblem({ channelId, prize, winnerCount: winners, durationMs }), t);
-	const busy = start.isPending || end.isPending || reroll.isPending || remove.isPending;
-	const next = nextDraw(rows);
-	const post = giveawayPost({ winnerCount: winners, durationMs }, me.data?.user.username ?? null);
+	const keyOf = (id: string): string => `giveaway:${guildId}:${id}`;
+	const rows = list.data.giveaways.filter((row) => !undo.isHidden(keyOf(row.id)));
+	const open = openCount(list.data.giveaways);
+	const full = open >= GIVEAWAY_LIMITS.maxOpen;
+	const blocked =
+		problemText(newProblem(draft, later, new Date()), t) ??
+		markupWarning(draft.prize) ??
+		markupWarning(draft.description);
+	const busy = start.isPending || action.isPending || remove.isPending;
+	const typed = draft.prize !== "" || draft.description !== "";
 
 	function create(): void {
-		if (blocked !== null || channelId === null) return;
-		start.mutate(
-			{ channelId, prize: sanitiseInput(prize), winnerCount: winners, durationMs },
-			{ onSuccess: () => setPrize("") },
-		);
+		const body = startOf(draft, later);
+		if (blocked !== null || full || body === null) return;
+		start.mutate(body, {
+			onSuccess: () => setDraft((was) => ({ ...was, prize: "", description: "", startsAt: "" })),
+		});
 	}
 
 	return (
 		<>
-			<LeaveGuard when={prize !== "" && !start.isPending} />
+			<LeaveGuard when={typed && !start.isPending} />
 			<PageHeader
 				server={overview.data}
 				title={t("giveaways.title")}
 				subtitle={t("giveaways.subtitle")}
-				action={<SavingIndicator state={savingStateOf(busy, start.isSuccess)} />}
+				action={<SavingIndicator state={savingStateOf(busy, start.isSuccess || action.isSuccess)} />}
 			/>
 
-			<Summary>
-				{next === null
-					? t("giveaways.summaryNone")
-					: t("giveaways.summaryRunning", { count: runningCount(rows), when: dateAndTime(next) })}
-			</Summary>
+			<Summary>{giveawaySummary(rows, t)}</Summary>
 
 			<SettingRows title={t("giveaways.start")} description={t("giveaways.startBody")}>
-				<ChannelPicker
-					label={t("giveaways.channel")}
+				<GiveawayFields
+					id="giveaway"
+					value={draft}
 					channels={channels.data ?? []}
-					value={channelId}
-					onChange={setChannelId}
-					allowNone={false}
+					onChange={setDraft}
+					later={later}
+					onLater={setLater}
 				/>
 
-				<Field htmlFor="giveaway-prize" label={t("giveaways.prize")}>
-					<input
-						id="giveaway-prize"
-						value={prize}
-						maxLength={GIVEAWAY_LIMITS.maxPrize}
-						autoComplete="off"
-						placeholder={t("giveaways.prizePlaceholder")}
-						onChange={(event) => setPrize(event.target.value)}
-						className={FIELD}
-					/>
-				</Field>
-
-				<Field htmlFor="giveaway-winners" label={t("giveaways.winners")}>
-					<input
-						id="giveaway-winners"
-						type="number"
-						inputMode="numeric"
-						min={GIVEAWAY_LIMITS.minWinners}
-						max={GIVEAWAY_LIMITS.maxWinners}
-						value={winners}
-						onChange={(event) => setWinners(Number(event.target.value))}
-						className={cn(FIELD, "max-w-32 tabular-nums")}
-					/>
-				</Field>
-
-				<Field htmlFor="giveaway-amount" label={t("giveaways.runsFor")}>
-					<div className="flex max-w-80 gap-2">
-						<input
-							id="giveaway-amount"
-							type="number"
-							inputMode="numeric"
-							min={1}
-							value={amount}
-							onChange={(event) => setAmount(Number(event.target.value))}
-							className={cn(FIELD, "tabular-nums")}
-						/>
-						<select
-							aria-label={t("giveaways.durationUnit")}
-							value={unit}
-							onChange={(event) =>
-								setUnit(
-									oneOf(
-										DURATION_UNITS.map((entry) => entry.value),
-										event.target.value,
-										"hours",
-									),
-								)
-							}
-							className={SELECT}
-						>
-							{DURATION_UNITS.map((entry) => (
-								<option key={entry.value} value={entry.value}>
-									{t(entry.labelKey)}
-								</option>
-							))}
-						</select>
-					</div>
-				</Field>
-
 				<FieldGroup label={t("common.preview")}>
-					<PostPreview text={post.content}>
-						<div className="border-primary bg-card rounded-r-field mt-2 flex flex-col gap-1 border-l-4 p-3">
-							<p className={cn("font-semibold", prize.trim() === "" && "text-muted-foreground")}>
-								{prize.trim() === "" ? t("giveaways.prizePlaceholder") : prize}
-							</p>
-							{post.lines.map((line) => (
-								<p key={line}>{line}</p>
-							))}
-							<p className="text-muted-foreground mt-1 text-xs">{post.footer}</p>
-						</div>
-					</PostPreview>
+					<Preview draft={draft} />
 				</FieldGroup>
 
-				{blocked !== null && prize !== "" && <Warning>{blocked}</Warning>}
+				{full && <Warning>{t("giveaways.full", { limit: GIVEAWAY_LIMITS.maxOpen })}</Warning>}
+				{blocked !== null && typed && <Warning>{blocked}</Warning>}
 				<Refusal error={start.error} />
 
 				<RowActions>
-					<Button disabled={blocked !== null || busy} onClick={create}>
-						<Plus size={15} aria-hidden="true" />
-						{t("giveaways.startIt")}
+					<Button disabled={blocked !== null || full || busy} onClick={create}>
+						{later ? <CalendarClock size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+						{t(later ? "giveaways.scheduleIt" : "giveaways.startIt")}
 					</Button>
 				</RowActions>
 			</SettingRows>
@@ -200,7 +133,7 @@ export function GiveawaysPage(): React.JSX.Element {
 				<SectionHeading
 					as="h2"
 					id="giveaways-heading"
-					count={t("giveaways.runningCount", { count: runningCount(rows) })}
+					count={t("giveaways.openCount", { used: open, limit: GIVEAWAY_LIMITS.maxOpen })}
 				>
 					{t("giveaways.inThisServer")}
 				</SectionHeading>
@@ -213,21 +146,20 @@ export function GiveawaysPage(): React.JSX.Element {
 					<ul className="flex flex-col gap-3">
 						{rows.map((row) => (
 							<GiveawayRow
-								key={row.messageId}
+								key={row.id}
 								row={row}
 								channels={channels.data ?? []}
 								busy={busy}
 								error={
-									(end.variables === row.messageId ? end.error : null) ??
-									(reroll.variables === row.messageId ? reroll.error : null)
+									(action.variables?.id === row.id ? action.error : null) ??
+									(remove.variables === row.id ? remove.error : null)
 								}
-								onEnd={() => end.mutate(row.messageId)}
-								onReroll={() => reroll.mutate(row.messageId)}
+								onAct={(next, onSuccess) => action.mutate(next, onSuccess === undefined ? {} : { onSuccess })}
 								onDelete={() => {
 									undo.schedule({
-										key: keyOf(row.messageId),
+										key: keyOf(row.id),
 										label: t("undo.giveaway", { prize: row.prize }),
-										commit: () => remove.mutateAsync(row.messageId),
+										commit: () => remove.mutateAsync(row.id),
 									});
 								}}
 							/>
@@ -236,5 +168,43 @@ export function GiveawaysPage(): React.JSX.Element {
 				)}
 			</section>
 		</>
+	);
+}
+
+/** The post as members see it, in the words the bot sends whatever language this page is in. */
+function Preview({ draft }: { draft: GiveawayDraft }): React.JSX.Element {
+	const { t } = useTranslation();
+	const bot = useBotLook();
+	const me = useMe();
+	const host = me.data?.user.username;
+	const facts = [
+		[GIVEAWAY_POST.ends, ahead(durationMsOf(draft.amount, draft.unit))],
+		[GIVEAWAY_POST.winners, String(draft.winnerCount)],
+		[GIVEAWAY_POST.entries, "0"],
+		...(host === undefined ? [] : [[GIVEAWAY_POST.hostedBy, `@${host}`]]),
+	];
+
+	return (
+		<DiscordPreview name={bot.name ?? BUILT_IN_BOT_NAME} avatarUrl={bot.avatarUrl}>
+			<div className="border-primary bg-card rounded-r-field mt-2 flex flex-col gap-3 border-l-4 p-3 text-sm wrap-anywhere">
+				<p className={cn("font-semibold", draft.prize.trim() === "" && "text-muted-foreground")}>
+					{draft.prize.trim() === "" ? t("giveaways.prizePlaceholder") : draft.prize}
+				</p>
+				<p className="whitespace-pre-wrap">
+					<MarkedText text={draft.description.trim() === "" ? GIVEAWAY_POST.invite : draft.description} />
+				</p>
+				<ul className="flex flex-col gap-1">
+					{facts.map(([label, value]) => (
+						<li key={label}>
+							<strong>{label}</strong> {value}
+						</li>
+					))}
+				</ul>
+				<span className="bg-success/15 text-success rounded-field inline-flex w-fit items-center gap-2 px-3 py-1.5 font-medium">
+					<Gift size={15} aria-hidden="true" />
+					{GIVEAWAY_POST.enter}
+				</span>
+			</div>
+		</DiscordPreview>
 	);
 }

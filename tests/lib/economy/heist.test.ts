@@ -5,8 +5,8 @@ import { UserFacingError } from "@core/errors";
 import { type HeistRecord } from "@database/models/heist.schema";
 import { setCooldown } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord";
+import { redrawOnce } from "@lib/discord/redrawOnce.util";
 import { beginHeist, callOffHeist, playHeist, recoverHeists, sweepHeists } from "@lib/economy/heistActions.util";
-import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { gearFor, gearHold } from "@lib/economy/petEffects.util";
 import { createMockClient } from "@tests/helpers/mocks";
 

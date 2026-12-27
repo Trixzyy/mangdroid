@@ -1,5 +1,5 @@
 import { problemText } from "@lib/format/problemText.util";
-import { GIVEAWAY_LIMITS, giveawayProblem, giveawayStart } from "@testify/shared";
+import { GIVEAWAY_LIMITS, giveawayProblem, giveawayStart, giveawayStartProblem } from "@testify/shared";
 
 /** The rules the form and the API share; mounting is covered by `server.test.ts`. */
 
@@ -41,8 +41,20 @@ describe("giveawayStart", () => {
 	});
 });
 
+describe("giveawayStartProblem", () => {
+	const now = new Date("2026-12-27T12:00:00Z");
+	const ahead = (days: number) => problemText(giveawayStartProblem(new Date(now.getTime() + days * 86_400_000), now));
+
+	it("takes a start within 90 days, and refuses one that has gone, is further off or is not a date", () => {
+		expect(ahead(90)).toBeNull();
+		expect(ahead(0)).not.toBeNull();
+		expect(ahead(91)).toMatch(/90 days/);
+		expect(giveawayStartProblem(new Date(Number.NaN), now)).not.toBeNull();
+	});
+});
+
 describe("giveawayProblem", () => {
-	const draft = { channelId, prize: "A copy of the game", winnerCount: 1, durationMs: 3_600_000 };
+	const draft = { channelId, prize: "A copy of the game", description: "", winnerCount: 1, durationMs: 3_600_000 };
 
 	it("refuses what the schema refuses", () => {
 		expect(problemText(giveawayProblem({ ...draft, prize: "  " }))).toMatch(/what is being given away/i);
