@@ -20,7 +20,10 @@ jest.mock("@database/repositories/scheduledMessageRepository", () => ({
 	listSchedules: jest.fn(() => Promise.resolve([])),
 	updateSchedule: jest.fn(),
 }));
-jest.mock("@lib/discord/channels.util", () => ({ canPostIn: jest.fn(() => true) }));
+jest.mock("@lib/discord/channels.util", () => ({
+	...jest.requireActual<object>("@lib/discord/channels.util"),
+	canPostIn: jest.fn(() => true),
+}));
 
 const GUILD = "900000000000000001";
 const CHANNEL = "400000000000000001";

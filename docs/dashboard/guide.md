@@ -796,7 +796,7 @@ a gap; jsdom computes no styles, so it pins the class and a browser measurement 
 | `/guilds/:id/treasure`            | Random money drops; ranges validated as pairs                                               |
 | `/guilds/:id/tickets`             | Destinations, panel wording, explicit publish, and every open ticket                        |
 | `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                  |
-| `/guilds/:id/giveaways`           | Start, end early, reroll and delete — each keyed to its own row                             |
+| `/guilds/:id/giveaways`           | Start or schedule, change one while it runs, end it early, draw again or replace one winner |
 | `/guilds/:id/members`             | Everybody, searched and filtered, acted on one at a time or 25 at once; the boards a tab    |
 | `…/members/:userId`               | One member: standing, roles, nickname, warnings, timeout, softban, kick, ban                |
 | `/guilds/:id/settings`            | Prefix, nickname, link filtering, roles on join, verification, counting, voice stats        |

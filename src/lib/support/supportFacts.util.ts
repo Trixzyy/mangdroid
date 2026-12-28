@@ -172,6 +172,9 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"giveaway.maxWinners": formatNumber(GIVEAWAY_LIMITS.maxWinners),
 	"giveaway.minDuration": formatDurationLong(GIVEAWAY_LIMITS.minDurationMs),
 	"giveaway.maxDuration": formatDurationLong(GIVEAWAY_LIMITS.maxDurationMs),
+	"giveaway.maxAhead": formatDurationLong(GIVEAWAY_LIMITS.maxAheadDays * DAY_MS),
+	"giveaway.maxOpen": formatNumber(GIVEAWAY_LIMITS.maxOpen),
+	"giveaway.keepEntries": formatDurationLong(GIVEAWAY_LIMITS.keepEntriesDays * DAY_MS),
 
 	"lottery.maxWinners": formatNumber(LOTTERY_LIMITS.maxWinners),
 	"lottery.openPot": formatNumber(LOTTERY_LIMITS.openBasePool),

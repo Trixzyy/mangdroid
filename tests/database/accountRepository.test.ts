@@ -15,11 +15,12 @@ import { DashboardAccess } from "@database/models/dashboardAccess.schema";
 import { DashboardAudits } from "@database/models/dashboardAudit.schema";
 import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
-import { Giveaway } from "@database/models/giveaway.schema";
+import { Giveaway, GiveawayEntry } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
 import { Idea, IdeaSettingsConfig } from "@database/models/idea.schema";
 import { MemberDays, MemberMoves } from "@database/models/insights.schema";
 import { InviteJoin, InviteSettingsConfig } from "@database/models/invite.schema";
+import { LegacyGiveaway } from "@database/models/legacyGiveaway.schema";
 import { UserLevel } from "@database/models/levelling.schema";
 import { Lottery } from "@database/models/lottery.schema";
 import { ModCaseEntry, ModCaseSettings } from "@database/models/modCase.schema";
@@ -73,6 +74,7 @@ const NOT_A_PERSON = new Set([
 	"everyoneRoleId",
 	"exemptChannelIds",
 	"exemptRoleIds",
+	"giveawayId",
 	"guildId",
 	"handlerRoleId",
 	"houseId",
@@ -294,6 +296,16 @@ describeWithMongo("eraseUserData", () => {
 			}),
 			VerifyConfig.collection.insertOne({ guildId: GUILD, verifiedIds: [PERSON, OTHER] }),
 			Giveaway.collection.insertOne({
+				messageId: "6",
+				guildId: GUILD,
+				winnerIds: [PERSON, OTHER],
+				drawnIds: [PERSON, OTHER],
+				hostedBy: PERSON,
+			}),
+			GiveawayEntry.collection.insertMany(
+				[PERSON, OTHER].map((userId) => ({ giveawayId: "g", guildId: GUILD, userId, enteredAt: new Date() })),
+			),
+			LegacyGiveaway.collection.insertOne({
 				messageId: "5",
 				guildId: GUILD,
 				winnerIds: [PERSON, OTHER],
@@ -411,9 +423,15 @@ describeWithMongo("eraseUserData", () => {
 		});
 		expect(await VerifyConfig.collection.findOne({ guildId: GUILD })).toMatchObject({ verifiedIds: [OTHER] });
 
-		const giveaway = await Giveaway.collection.findOne({ messageId: "5" });
-		expect(giveaway).toMatchObject({ winnerIds: [DELETED_USER_ID, OTHER] });
-		expect(giveaway).not.toHaveProperty("hostedBy");
+		expect(await Giveaway.collection.findOne({ messageId: "6" })).toMatchObject({
+			winnerIds: [DELETED_USER_ID, OTHER],
+			drawnIds: [OTHER],
+			hostedBy: null,
+		});
+		expect(await GiveawayEntry.collection.distinct("userId")).toEqual([OTHER]);
+		const legacyGiveaway = await LegacyGiveaway.collection.findOne({ messageId: "5" });
+		expect(legacyGiveaway).toMatchObject({ winnerIds: [DELETED_USER_ID, OTHER] });
+		expect(legacyGiveaway).not.toHaveProperty("hostedBy");
 
 		const round = await retired("rouletterounds").collection.findOne({ guildId: GUILD });
 		expect(round).toMatchObject({ hostId: DELETED_USER_ID, hostName: DELETED_USER_NAME });

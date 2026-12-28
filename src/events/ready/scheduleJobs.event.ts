@@ -18,7 +18,7 @@ import { takeAntiNukeSnapshots } from "@lib/antiNuke";
 import { expireDueApplications } from "@lib/applications";
 import { flushCommandLog, startEventLoopMonitor, warnAboutBackups, watchDiscordApi } from "@lib/bot";
 import { recoverHeists, recoverRaids, sweepHeists, sweepRaids } from "@lib/economy";
-import { giveaways } from "@lib/giveaways";
+import { GIVEAWAY_TIMING, resumeGiveaways, runDueGiveaways } from "@lib/giveaways";
 import { flushActivity } from "@lib/info";
 import { partIsOff, STATUS_LIMITS } from "@testify/shared";
 
@@ -57,7 +57,6 @@ export default defineEvent({
 		every("temp-voice", INTERVALS.tempVoiceSweepMs, () => sweepTempVoice(client));
 		// Once, because only a run that died mid-track leaves a download folder behind.
 		after("music-scratch", 30 * SECOND_MS, () => sweepMusicScratch(client));
-		// The manager ends giveaways on its own timer, which only starts once something creates it.
 		// A heist's timer dies with the process, so whatever was forming is refunded once the bot is back.
 		after("heists", 5 * SECOND_MS, () => recoverHeists(client));
 		// So is a raid's: a forming one is called off, and a pay-out cut short is finished.
@@ -68,9 +67,8 @@ export default defineEvent({
 		});
 		// The casino is gone, so a stake one of its hands or tables still held goes back to its player.
 		after("casino-refunds", 10 * SECOND_MS, () => refundCasino(client));
-		after("giveaways", 5 * SECOND_MS, () => {
-			giveaways(client);
-		});
+		after("giveaways-first", 5 * SECOND_MS, () => resumeGiveaways(client));
+		every("giveaways", GIVEAWAY_TIMING.checkMs, () => runDueGiveaways(client));
 
 		startEventLoopMonitor();
 		watchDiscordApi(client);

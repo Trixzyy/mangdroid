@@ -22,12 +22,13 @@ import { DashboardAudits } from "@database/models/dashboardAudit.schema";
 import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
-import { Giveaway } from "@database/models/giveaway.schema";
+import { Giveaway, GiveawayEntry } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
 import { Heist } from "@database/models/heist.schema";
 import { Idea, IdeaSettingsConfig } from "@database/models/idea.schema";
 import { MemberDays, MemberMoves } from "@database/models/insights.schema";
 import { InviteJoin, InviteSettingsConfig } from "@database/models/invite.schema";
+import { LegacyGiveaway } from "@database/models/legacyGiveaway.schema";
 import { UserLevel } from "@database/models/levelling.schema";
 import { Lottery } from "@database/models/lottery.schema";
 import { ModCaseEntry, ModCaseSettings } from "@database/models/modCase.schema";
@@ -103,6 +104,8 @@ export const ERASURE = {
 		"raid.crew.userId": "remove",
 		"raid.posters.userId": "remove",
 	},
+	giveaways: { hostedBy: "anonymise", winnerIds: "anonymise", drawnIds: "remove" },
+	giveawayentries: { userId: "delete" },
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
 	goodbyesettings: { updatedBy: "anonymise" },
 	guildChannelSchema: { userId: "anonymise" },
@@ -207,6 +210,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		DmLog.deleteMany({ authorId: userId }).exec(),
 		Economy.deleteMany({ userId }).exec(),
 		EconomyClosureEntry.deleteMany({ userId }).exec(),
+		GiveawayEntry.deleteMany({ userId }).exec(),
 		Idea.deleteMany({ authorId: userId }).exec(),
 		InviteJoin.deleteMany({ memberId: userId }).exec(),
 		MemberDays.deleteMany({ userId }).exec(),
@@ -292,7 +296,10 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Ticket.updateMany({ memberIds: userId }, { $pull: { memberIds: userId } }).exec(),
 		VerifyConfig.updateMany({ verifiedIds: userId }, { $pull: { verifiedIds: userId } }).exec(),
 		Giveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
-		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
+		Giveaway.updateMany({ drawnIds: userId }, { $pull: { drawnIds: userId } }).exec(),
+		Giveaway.updateMany({ hostedBy: userId }, { $set: { hostedBy: null } }).exec(),
+		LegacyGiveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
+		LegacyGiveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
 		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
 		Heist.updateMany({ "gear.userId": userId }, { $set: { gear: null } }).exec(),
 		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),

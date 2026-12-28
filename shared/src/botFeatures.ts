@@ -167,7 +167,8 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 	giveaways: {
 		label: "Giveaways",
 		commands: ["giveaway"],
-		jobs: ["giveaways"],
+		buttons: ["giveaway", "giveawayedit"],
+		jobs: ["giveaways", "giveaways-first"],
 		routes: [guild("giveaways")],
 		screens: [guild("giveaways")],
 		articles: ["giveaways"],
