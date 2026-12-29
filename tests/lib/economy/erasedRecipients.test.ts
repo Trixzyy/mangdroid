@@ -10,6 +10,7 @@ import {
 	addToBounty,
 	claimRaid,
 	dropBountiesOn,
+	joinRaid,
 	openRaid,
 	payDefender,
 	payRaider,
@@ -403,6 +404,75 @@ describeWithMongo("a bounty handed back while a raid on its target settles", () 
 		second.restore();
 		await finish();
 		await everybodyRefundedOnce();
+	});
+
+	it.each(["before", "after"] as const)(
+		"belongs to the refund from the first raider on, when the raid was won %s that",
+		async (won) => {
+			const EVE = "100000000000000006";
+			for (const [poster, amount] of [
+				[BOB, 5000],
+				[DAVE, 3000],
+			] as const) {
+				await fund(poster, amount);
+				await debitWallet(GUILD, poster, amount, "bounty-posted");
+				await addToBounty(GUILD, ALICE, poster, amount);
+			}
+			for (const raider of [RAIDER, EVE]) {
+				await fund(raider, 700);
+				await debitWallet(GUILD, raider, 700, "raid-stake");
+			}
+			await openRaid(GUILD, ALICE, { channelId: "1", leaderId: RAIDER, stake: 700, startsAt: new Date() }, new Date());
+			await joinRaid(GUILD, ALICE, EVE, 700, 5);
+			const claim = () => claimRaid(GUILD, ALICE, "won", 0.5, new Date());
+			const early = won === "before" ? await claim() : null;
+
+			// The first raider is off the bounty and owed their stake, which has not reached them.
+			const credit = holdBack("economies", ([, update]) => JSON.stringify(update).includes('"$push":{"settled"'));
+			const erased = eraseUserData(ALICE);
+			await credit.reached;
+			const [bounty] = await raw("bounties").find({}).toArray();
+			expect(bounty).toMatchObject({
+				raid: { crew: [{ userId: EVE }], outcome: "calledOff" },
+				owed: [{ toId: RAIDER, amount: 700 }],
+			});
+
+			const record = early ?? (await claim());
+			if (record === null) throw new Error("the raid was not claimed");
+			expect(await addLoot(GUILD, ALICE, 0, 4000)).toBe(false);
+			if (won === "before") expect((await settleRaid(record, () => 0.5)).outcome).toBe("calledOff");
+			credit.release();
+			await erased;
+			credit.restore();
+			await recovered();
+
+			const check = async (): Promise<void> => {
+				expect([...(await paid()), await paidTo(EVE)]).toEqual([5000, 3000, 700, 700]);
+				const { money, held } = await booksOf(GUILD);
+				expect(money["bounty-back"]).toEqual({ amount: 8000, count: 2 });
+				expect(money["raid-stake-back"]).toEqual({ amount: 1400, count: 2 });
+				expect(money["raid-won"]).toBeUndefined();
+				for (const source of ["held-closed", "pot-left", "bounty-fee"] as const) expect(held[source]).toBeUndefined();
+				await nothingLeft();
+			};
+			await check();
+			await settleRaid(record, () => 0.5);
+			await dropBountiesOn(ALICE);
+			await eraseUserData(ALICE);
+			await recovered();
+			await check();
+		},
+	);
+
+	it("shares nothing out when nobody is left in the crew to share with", async () => {
+		await raidOn(ALICE, BOB, RAIDER);
+		await claimRaid(GUILD, ALICE, "won", 0.5, new Date());
+		await eraseUserData(RAIDER);
+		expect(await addLoot(GUILD, ALICE, 0, 0)).toBe(false);
+		await dropBountiesOn(ALICE);
+		await recovered();
+		expect(await paidTo(BOB)).toBe(5000);
+		expect(await gapsIn(GUILD)).toEqual(NO_GAPS);
 	});
 
 	it("pays the crew their share, and no poster, once the pot was shared out", async () => {

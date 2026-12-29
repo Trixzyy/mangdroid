@@ -17,8 +17,9 @@ about it are load-bearing:
   raid: [money-record.md](money-record.md#still-open-money-on-its-way-in-can-be-lost).
 - **A bounty is handed back while its raid may be settling**, when its target deletes their data or the bot leaves. It ends
   only once nobody is left in the crew or in **either** list of posters, asked of the record itself, unless the pot was
-  already shared out and is the crew's. `addLoot` shares nothing once the refunds have begun, and no poster is refunded
-  once it has (`raid.share`), so the same pot is never paid out both ways.
+  already shared out and is the crew's. The first raider refunded calls the raid off in the same update (`REFUNDED`), and
+  `addLoot` shares out only a raid that is still won, however many raiders are left; once it has (`raid.share`), nobody is
+  refunded. So whichever comes first has the whole pot. A raid claimed after its refund began stays called off.
 - **A bounty that ended while somebody on it cannot be paid yet stays as `closing`, without its target's id**, so neither
   Delete my data nor the next bounty on them waits for it.
 - **Posters and the target never ride in the crew**, checked in the update that adds a raider, and a Vault Lock is

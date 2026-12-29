@@ -181,7 +181,16 @@ export async function claimRaid(
 					pot: 0,
 					posters: [],
 					raid: {
-						$mergeObjects: ["$raid", { outcome, odds, pot: "$pot", posters: { $ifNull: ["$posters", []] } }],
+						// One that is being refunded was called off already, and stays so.
+						$mergeObjects: [
+							"$raid",
+							{
+								outcome: { $ifNull: ["$raid.outcome", outcome] },
+								odds,
+								pot: "$pot",
+								posters: { $ifNull: ["$posters", []] },
+							},
+						],
 					},
 					...(raidedAt !== null ? { lastRaidAt: raidedAt } : {}),
 				},
@@ -194,8 +203,8 @@ export async function claimRaid(
 }
 
 /**
- * Adds a won raid's loot and each raider's share in one update; false when somebody else finished it meanwhile, or is
- * handing its money back, which starts with the crew: a pot that posters are being refunded from is not shared out.
+ * Adds a won raid's loot and each raider's share in one update; false when somebody else finished it meanwhile, when a
+ * refund has called it off (`REFUNDED`), or when nobody is left in the crew to share with.
  */
 export async function addLoot(guildId: string, targetId: string, loot: number, share: number): Promise<boolean> {
 	const book = heldAs({ "raid-loot-lost": loot });
@@ -238,9 +247,12 @@ async function payFrom(where: object, note: OwedNote, change: BountyChange): Pro
 }
 
 /**
- * Takes one raider off the raid and pays them their stake and `share` of the pot; true only for the call that did it.
- * Nobody is paid without the share the raid has given them meanwhile.
+ * What a refund of a raid sets in the update that takes the first payout off it: called off, so the pot goes back to its
+ * posters. Only a won raid is shared out, and only one not shared out is refunded, so whichever comes first has the pot.
  */
+const REFUNDED = { "raid.outcome": "calledOff" satisfies RaidOutcome } as const;
+
+/** Takes one raider off the raid and pays them their stake and `share` of the pot; true only for the call that did it. */
 export async function payRaider(
 	guildId: string,
 	targetId: string,
@@ -248,14 +260,18 @@ export async function payRaider(
 	share = 0,
 ): Promise<boolean> {
 	return payFrom(
-		{
-			guildId,
-			targetId,
-			"raid.crew": { $elemMatch: { userId, stake } },
-			"raid.share": share === 0 ? { $in: [null, 0] } : share,
-		},
+		{ guildId, targetId, "raid.crew": { $elemMatch: { userId, stake } } },
 		owing(userId, { "raid-stake-back": stake, "raid-won": share }),
 		{ $pull: { "raid.crew": { userId } }, $inc: { "raid.pot": -share } },
+	);
+}
+
+/** Takes one raider off a raid whose pot was not shared out and pays them their stake, which calls the raid off. */
+async function refundRaider(guildId: string, targetId: string, { userId, stake }: BountyRaider): Promise<boolean> {
+	return payFrom(
+		{ guildId, targetId, "raid.crew": { $elemMatch: { userId, stake } }, "raid.share": null },
+		owing(userId, { "raid-stake-back": stake }),
+		{ $pull: { "raid.crew": { userId } }, $set: REFUNDED },
 	);
 }
 
@@ -335,7 +351,10 @@ async function refundAndDrop(guildId: string, targetId: string): Promise<void> {
 		if (!(await economyLocked(guildId))) {
 			// Once a won raid has its shares, the pot is the crew's, and some of it may be paid out already.
 			const shared = record.raid?.share ?? null;
-			for (const raider of record.raid?.crew ?? []) await payRaider(guildId, targetId, raider, shared ?? 0);
+			for (const raider of record.raid?.crew ?? []) {
+				if (shared === null) await refundRaider(guildId, targetId, raider);
+				else await payRaider(guildId, targetId, raider, shared);
+			}
 			for (const poster of shared === null ? (record.raid?.posters ?? []) : []) {
 				await payRaidPoster(guildId, targetId, poster, poster.amount);
 			}
