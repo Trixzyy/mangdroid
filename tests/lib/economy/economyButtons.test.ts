@@ -20,6 +20,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	removeBusiness: jest.fn(() => Promise.resolve(true)),
 	addInventoryItem: jest.fn(),
 	setFields: jest.fn(),
+	setJob: jest.fn(() => Promise.resolve()),
 	getOrCreateAccount: jest.fn(() => Promise.resolve({})),
 	buyCosmetic: jest.fn(() => Promise.resolve(true)),
 	wearCosmetic: jest.fn(() => Promise.resolve()),
@@ -156,6 +157,18 @@ describe("the shop", () => {
 			[GUILD, USER_ID, "title", null],
 		]);
 		await expect(shopPress("wear", "titles", "mango_royalty")).rejects.toThrow(/do not have that one/);
+	});
+
+	it("gives the Doctor's job to somebody with a Laptop and ten shifts, and never sells a retired one", async () => {
+		const laptop = { itemId: "laptop", name: "Laptop", emoji: "💻", quantity: 1 };
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, inventory: [laptop], worked: 9 });
+		await expect(shopPress("buy", "jobs", "doctor")).rejects.toThrow(/10 shifts/);
+		await expect(shopPress("buy", "jobs", "cashier")).rejects.toThrow(/no longer going/);
+		expect(repository.setJob).not.toHaveBeenCalled();
+
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, inventory: [laptop], worked: 10 });
+		await shopPress("buy", "jobs", "doctor");
+		expect(repository.setJob).toHaveBeenCalledWith(GUILD, USER_ID, "Doctor");
 	});
 
 	/** Pressing Sell twice paid the half price back twice for one house. */

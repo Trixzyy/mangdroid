@@ -24,7 +24,7 @@ import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
 import { BUSINESSES, findBusiness, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
 import { startHint } from "@lib/economy/starting.util";
-import { capitalise, escapeMarkdown, formatMesos, mesosText } from "@lib/format/format.util";
+import { capitalise, escapeMarkdown, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 
 /** The shop, as a drill-down rather than a list of IDs to copy. */
 
@@ -186,6 +186,22 @@ export function itemNames(ids: readonly string[]): string {
 	return ids.map((id) => findShopItem(id)?.name ?? id).join(", ");
 }
 
+/** What somebody still needs before they can take a job; null when nothing is missing. */
+export function jobNeeds(
+	job: Pick<(typeof JOBS)[number], "requirements" | "shifts">,
+	ownedItemIds: readonly string[],
+	shifts: number,
+): string | null {
+	const missing = job.requirements.filter((id) => !ownedItemIds.includes(id));
+	const needs = [
+		...(missing.length > 0 ? [`a ${itemNames(missing)}`] : []),
+		...(shifts < (job.shifts ?? 0)
+			? [`${String(job.shifts)} shifts worked in any job, and you have ${formatNumber(shifts)}`]
+			: []),
+	];
+	return needs.length > 0 ? `You need ${needs.join(", and ")}.` : null;
+}
+
 function cosmeticEntries(slot: "title" | "style", balances: Balances): Entry[] {
 	const { owned = [], worn = [] } = balances.cosmetics ?? {};
 	return COSMETICS.filter((cosmetic) => cosmetic.slot === slot).map((cosmetic) => {
@@ -240,8 +256,8 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 			}));
 
 		case "jobs": {
-			return JOBS.map((job) => {
-				const missing = job.requirements.filter((id) => !balances.ownedItemIds.includes(id));
+			return JOBS.filter((job) => job.retired !== true).map((job) => {
+				const missing = jobNeeds(job, balances.ownedItemIds, balances.shifts ?? 0);
 
 				return {
 					id: job.id,
@@ -252,8 +268,8 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 					detail: `Pays ${formatMesos(job.basePay)} per shift`,
 					...(balances.job === job.name
 						? { blocked: "This is already your job." }
-						: missing.length > 0
-							? { blocked: `You need to own: ${itemNames(missing)}` }
+						: missing !== null
+							? { blocked: missing }
 							: {}),
 				};
 			});
@@ -556,6 +572,7 @@ export function balancesOf(
 		ownedBusinessIds: account.businesses.map((business) => business.businessId),
 		ownedItemIds: account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId),
 		job: account.job,
+		shifts: account.worked,
 		hasPet: account.pet !== null,
 		rolesForSale,
 		sellBack: sellBacks,

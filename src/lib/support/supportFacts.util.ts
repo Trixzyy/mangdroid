@@ -132,6 +132,8 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"gather.baitPerFind": formatNumber(BAIT_PER_FIND),
 	"economy.robChance": `${String(Math.round(ECONOMY.robSuccessChance * 100))}%`,
 	"economy.robFine": `${String(Math.round(ECONOMY.robFinePercent * 100))}%`,
+	"economy.robFineLeast": formatNumber(ECONOMY.robFineLeast),
+	"economy.robProtection": formatDurationLong(ECONOMY.robProtectionMs),
 	"economy.robMinWallet": formatNumber(ECONOMY.robMinTargetWallet),
 	"economy.heistMin": formatNumber(ECONOMY.heistMinPlayers),
 	"economy.heistMax": formatNumber(ECONOMY.heistMaxPlayers),

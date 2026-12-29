@@ -14,6 +14,7 @@ const TOGETHER = "economy/together.md";
 function startHere(): string {
 	const doctor = findJob("doctor")!;
 	const driver = findJob("delivery_driver")!;
+	const programmer = findJob("programmer")!;
 	const laptop = findShopItem("laptop")!;
 	const rod = findShopItem("fishing_rod")!;
 	const home = HOUSES[0]!;
@@ -29,7 +30,7 @@ function startHere(): string {
 		].join("\n"),
 		"**What to save for**, in order:",
 		[
-			`1. A ${laptop.name} (${n(laptop.price)}), which lets you become a ${doctor.name} and earn ${n(doctor.basePay)} a shift.`,
+			`1. A ${laptop.name} (${n(laptop.price)}), which lets you become a ${programmer.name} and earn ${n(programmer.basePay)} a shift, then a ${doctor.name} on ${n(doctor.basePay)} once you have worked ${n(doctor.shifts ?? 0)} shifts.`,
 			`2. A ${rod.name} (${n(rod.price)}), for something to do between shifts.`,
 			`3. Any pet. It adds to nearly everything you earn.`,
 			`4. A ${home.name} (${n(home.price)}), which pays you every hour.`,

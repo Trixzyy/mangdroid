@@ -1,4 +1,13 @@
-import { BUSINESSES, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
+import {
+	BUSINESSES,
+	findBusiness,
+	findHouse,
+	findJob,
+	findShopItem,
+	HOUSES,
+	JOBS,
+	SHOP_ITEMS,
+} from "@lib/economy/shop.util";
 
 describe("the economy catalogues", () => {
 	const catalogues = {
@@ -16,6 +25,15 @@ describe("the economy catalogues", () => {
 		);
 
 		expect(faulty.map(([name]) => name)).toEqual([]);
+	});
+
+	it("pays what was approved for the two properties at the top", () => {
+		expect([findHouse("mansion")?.income, findBusiness("tech_company")?.income]).toEqual([700, 1_300]);
+	});
+
+	/** `/work` looks a job up by its name, so one that left the shop must still be found for whoever has it. */
+	it("keeps paying somebody whose job is no longer offered", () => {
+		expect(findJob("cashier")).toMatchObject({ basePay: 250, retired: true });
 	});
 
 	/** No job requires an item nobody can buy. */

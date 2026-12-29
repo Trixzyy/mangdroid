@@ -35,7 +35,12 @@ interface JobItem {
 	name: string;
 	description: string;
 	basePay: number;
+	/** Items that have to be held when the job is taken. */
 	requirements: string[];
+	/** Shifts worked in any job before this one can be taken. */
+	shifts?: number;
+	/** No longer offered; whoever has it keeps it and its pay until they take another. */
+	retired?: true;
 	emoji: string;
 }
 
@@ -147,7 +152,7 @@ export const HOUSES: readonly HouseItem[] = [
 		name: "Mansion",
 		description: "A luxury home with all amenities",
 		price: 500_000,
-		income: 900,
+		income: 700,
 		emoji: "🏰",
 	},
 ];
@@ -182,7 +187,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 		name: "Tech Company",
 		description: "A high-value business with significant passive income",
 		price: 1_000_000,
-		income: 1_700,
+		income: 1_300,
 		emoji: "📱",
 	},
 ];
@@ -193,6 +198,7 @@ export const JOBS: readonly JobItem[] = [
 		name: "Cashier",
 		description: "Entry level job with minimal requirements",
 		basePay: 250,
+		retired: true,
 		requirements: [],
 		emoji: "💰",
 	},
@@ -217,6 +223,7 @@ export const JOBS: readonly JobItem[] = [
 		name: "Doctor",
 		description: "Save lives, earn big",
 		basePay: 1500,
+		shifts: 10,
 		requirements: ["laptop"],
 		emoji: "👨‍⚕️",
 	},

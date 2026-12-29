@@ -16,7 +16,7 @@ Everything runs on **mesos**, and every server has its own economy. This is all 
 
 **What to save for**, in order:
 
-1. A Laptop (5,000), which lets you become a Doctor and earn 1,500 a shift.
+1. A Laptop (5,000), which lets you become a Programmer and earn 800 a shift, then a Doctor on 1,500 once you have worked 10 shifts.
 2. A Fishing Rod (2,500), for something to do between shifts.
 3. Any pet. It adds to nearly everything you earn.
 4. A Small Apartment (25,000), which pays you every hour.

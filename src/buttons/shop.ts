@@ -26,7 +26,7 @@ import {
 	findJob,
 	findPet,
 	findShopItem,
-	itemNames,
+	jobNeeds,
 	ownsCosmetic,
 	sellBack,
 	sellConfirmScreen,
@@ -107,11 +107,11 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 
 		case "jobs": {
 			const job = findJob(id);
-			if (!job) throw new UserFacingError("That job is no longer going.");
+			if (!job || job.retired === true) throw new UserFacingError("That job is no longer going.");
 
 			const owned = account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId);
-			const missing = job.requirements.filter((required) => !owned.includes(required));
-			if (missing.length > 0) throw new UserFacingError(`You still need: ${itemNames(missing)}.`);
+			const missing = jobNeeds(job, owned, account.worked);
+			if (missing !== null) throw new UserFacingError(missing);
 
 			await getOrCreateAccount(guildId, userId);
 			await setJob(guildId, userId, job.name);

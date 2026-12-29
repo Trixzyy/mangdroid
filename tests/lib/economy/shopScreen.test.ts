@@ -102,6 +102,24 @@ it("names the items a job still needs rather than their ids", () => {
 	expect(jobs.join()).not.toMatch(/laptop|_/);
 });
 
+describe("jobs in the shop", () => {
+	const jobs = (balances: Partial<Balances>) => entriesFor({ section: "jobs" }, { ...RICH, ...balances });
+	const blocked = (id: string, balances: Partial<Balances>) => jobs(balances).find((job) => job.id === id)?.blocked;
+
+	it("leaves out a job that is no longer offered, even for somebody who still has it", () => {
+		expect(jobs({ job: "Cashier" }).map((job) => job.id)).toEqual(["delivery_driver", "programmer", "doctor"]);
+	});
+
+	it("offers Doctor after ten shifts and a Laptop, and says what is missing", () => {
+		expect(blocked("doctor", { shifts: 10 })).toBeUndefined();
+		expect(blocked("doctor", { shifts: 9 })).toBe("You need 10 shifts worked in any job, and you have 9.");
+		expect(blocked("doctor", { ownedItemIds: [] })).toBe(
+			"You need a Laptop, and 10 shifts worked in any job, and you have 0.",
+		);
+		expect(blocked("programmer", {})).toBeUndefined();
+	});
+});
+
 describe("the catalogue screen", () => {
 	const screen = shopScreen({ section: "items" }, RICH, OWNER);
 

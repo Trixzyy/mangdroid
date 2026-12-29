@@ -120,7 +120,7 @@ export const ROBBERY_SCENES: readonly SceneRule[] = [
 
 interface RobberyPlan {
 	rule: SceneRule;
-	/** What was taken on a success, or lost on a failure; zero when nothing moved. */
+	/** What to take on a success, or the fine on a failure, which can be more than the robber has; zero for neither. */
 	amount: number;
 	/** The scene's line, with `{target}` and `{amount}` left for the caller to fill in. */
 	line: string;
@@ -149,5 +149,6 @@ export function planRobbery(wallets: { robber: number; target: number }, roll: R
 		return { rule, amount: least + roll(most - least + 1), line };
 	}
 
-	return { rule, amount: Math.floor(wallets.robber * (rule.fine ?? 0)), line };
+	if (rule.fine === undefined) return { rule, amount: 0, line };
+	return { rule, amount: Math.max(ECONOMY.robFineLeast, Math.floor(wallets.robber * rule.fine)), line };
 }

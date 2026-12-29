@@ -66,6 +66,8 @@ export interface Balances {
 	ownedBusinessIds: string[];
 	ownedItemIds: string[];
 	job: string;
+	/** Shifts worked in every job together. */
+	shifts?: number;
 	hasPet: boolean;
 	rolesForSale: RoleForSale[];
 	/** What each house or business they own sells back for, by its id. */

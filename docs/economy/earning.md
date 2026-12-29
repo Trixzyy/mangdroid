@@ -34,7 +34,7 @@ Your job level goes up as you work, every 10 shifts, and each level adds 10% to 
 
 ### Jobs: what people ask
 
-**Which job should I take?** Delivery Driver, straight away, since it needs nothing. Then buy a Laptop and become a Doctor. The Laptop costs 5,000, and the better pay earns that back in 5 shifts.
+**Which job should I take?** Delivery Driver, straight away, since it needs nothing. Then buy a Laptop and become a Programmer, and a Doctor once you have worked 10 shifts in any job. The Laptop costs 5,000, and a Doctor's better pay earns that back in 5 shifts.
 
 **Do I lose my level if I change job?** No. Your level is yours, whichever job you do.
 
@@ -42,13 +42,12 @@ Your job level goes up as you work, every 10 shifts, and each level adds 10% to 
 
 ### Jobs: nerdy details
 
-| Job                | Needs   | A shift at level 0 |  At level 10 |
-| ------------------ | ------- | -----------------: | -----------: |
-| Odd jobs           | Nothing |         150 to 600 | 300 to 1,200 |
-| 💰 Cashier         | Nothing |                250 |          500 |
-| 🚚 Delivery Driver | Nothing |                400 |          800 |
-| 💻 Programmer      | Laptop  |                800 |        1,600 |
-| 👨‍⚕️ Doctor          | Laptop  |              1,500 |        3,000 |
+| Job                | Needs                | A shift at level 0 |  At level 10 |
+| ------------------ | -------------------- | -----------------: | -----------: |
+| Odd jobs           | Nothing              |         150 to 600 | 300 to 1,200 |
+| 🚚 Delivery Driver | Nothing              |                400 |          800 |
+| 💻 Programmer      | Laptop               |                800 |        1,600 |
+| 👨‍⚕️ Doctor          | Laptop and 10 shifts |              1,500 |        3,000 |
 
 One level for every 10 shifts, up to level 10. A pet's boost and any prestige are added together, then put on top.
 
@@ -64,31 +63,31 @@ Your mesos are in two places. The **wallet** is what you spend from, and what ro
 
 ### Bank and robbing: what people ask
 
-**Can I lose money in the bank?** Not to `/rob`, ever. The one thing that can reach a bank is a [bounty raid](together.md#bounties), and only if you are rich enough for somebody to put a bounty on you.
+**Can I lose money in the bank?** Not to somebody robbing you, ever. A fine for a robbery of your own that fails can reach it, and so can a [bounty raid](together.md#bounties), but only if you are rich enough for somebody to put a bounty on you.
 
 **How do I stop people robbing me?** Bank your mesos. If you like to carry them, buy a Padlock for 1,000: it stops one robbery, then breaks. A Guard pet stops part of every robbery.
 
-**Is robbing worth it?** With an almost empty wallet, yes, since a fine is a share of what you carry. Bank first, then rob.
+**Is robbing worth it?** Only when they are carrying a lot. A fine is a share of what you carry, but never less than 250, and it comes out of your bank when your wallet is short.
 
-**Why can't I rob somebody?** They need at least 100 in their wallet. Some servers turn robbing off altogether.
+**Why can't I rob somebody?** They need at least 100 in their wallet, and nobody can be robbed again for 1 hour after losing money to a robbery. Some servers turn robbing off altogether.
 
 ### Bank and robbing: nerdy details
 
 A robbery works **40%** of the time. This is everything that can happen:
 
-| What happens       | Chance | Result                                       |
-| ------------------ | -----: | -------------------------------------------- |
-| A quick pickpocket |    18% | You take 5% to 15% of their wallet           |
-| A clean getaway    |    16% | You take 15% to 30% of their wallet          |
-| Jackpot            |     4% | You take 30% to 45% of their wallet          |
-| Loose change       |     2% | You take 1% to 5% of their wallet            |
-| Caught and fined   |    20% | You lose 15% of your wallet                  |
-| They fight back    |    12% | You lose 10% of your wallet, and they get it |
-| Chased by a dog    |     8% | You lose 8% of your wallet                   |
-| You slip up        |    12% | Nothing happens                              |
-| You drop it        |     8% | Nothing happens                              |
+| What happens       | Chance | Result                                                     |
+| ------------------ | -----: | ---------------------------------------------------------- |
+| A quick pickpocket |    18% | You take 5% to 15% of their wallet                         |
+| A clean getaway    |    16% | You take 15% to 30% of their wallet                        |
+| Jackpot            |     4% | You take 30% to 45% of their wallet                        |
+| Loose change       |     2% | You take 1% to 5% of their wallet                          |
+| Caught and fined   |    20% | You lose 15% of your wallet, at least 250                  |
+| They fight back    |    12% | You lose 10% of your wallet, at least 250, and they get it |
+| Chased by a dog    |     8% | You lose 8% of your wallet, at least 250                   |
+| You slip up        |    12% | Nothing happens                                            |
+| You drop it        |     8% | Nothing happens                                            |
 
-**Worked example.** You rob somebody carrying 5,000. When it works you take 17.4% on average, about 870. Over many tries that is 348 a try. The fines average 4.8% of your own wallet a try, so carrying more than about 7,190 yourself makes it a losing game.
+**Worked example.** You rob somebody carrying 5,000. When it works you take 17.4% on average, about 870. Over many tries that is 348 a try. The fines average 4.8% of your own wallet a try, so carrying more than about 7,190 yourself makes it a losing game. The smallest fines average 100 a try, so somebody carrying less than about 1,437 is not worth it even with an empty wallet.
 
 A Guard pet at full care stops 25% of what would have been taken.
 
@@ -113,11 +112,11 @@ They pay while you are around. After 1 day without an economy command they stop 
 | 🏢 Small Apartment |    25,000 |      60 |  1,440 |          17.4 days |    15,000 |
 | 🏡 Suburban House  |    75,000 |     160 |  3,840 |          19.5 days |    45,000 |
 | 🏖️ Beach House     |   150,000 |     300 |  7,200 |          20.8 days |    90,000 |
-| 🏰 Mansion         |   500,000 |     900 | 21,600 |          23.1 days |   300,000 |
+| 🏰 Mansion         |   500,000 |     700 | 16,800 |          29.8 days |   300,000 |
 | ☕ Coffee Shop     |    50,000 |     110 |  2,640 |          18.9 days |    30,000 |
 | 🍽️ Restaurant      |   150,000 |     300 |  7,200 |          20.8 days |    90,000 |
 | 🛒 Supermarket     |   300,000 |     550 | 13,200 |          22.7 days |   180,000 |
-| 📱 Tech Company    | 1,000,000 |   1,700 | 40,800 |          24.5 days |   600,000 |
+| 📱 Tech Company    | 1,000,000 |   1,300 | 31,200 |          32.1 days |   600,000 |
 
 **Worked example.** A Coffee Shop costs 50,000 and pays 110 an hour. Play once a day and it never stops, so it makes 2,640 a day. Sell it after 10 days and you have had 26,400 from it and get 30,000 back, 6,400 more than you paid.
 
