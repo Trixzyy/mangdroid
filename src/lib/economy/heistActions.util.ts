@@ -10,7 +10,6 @@ import {
 	findAccount,
 	incrementCounters,
 	setCooldown,
-	payWallet,
 } from "@database/repositories/economyRepository";
 import {
 	addGear,
@@ -19,10 +18,11 @@ import {
 	findHeist,
 	joinCrew,
 	listHeists,
+	loseStake,
 	openHeist,
+	payCrew,
 	refundHeist,
-	takeFromCrew,
-	takeGear,
+	settleGear,
 } from "@database/repositories/heistRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { card, factsInline, groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
@@ -241,13 +241,12 @@ export async function buyGear(guildId: string, userId: string): Promise<string> 
 }
 
 /** Settles what is held for gear once: the price for the points it really gave, and the rest back to the buyer. */
-async function settleGear(guildId: string, odds: number, stake: number, crewSize: number): Promise<GearUsed | null> {
+async function chargeGear(guildId: string, odds: number, stake: number, crewSize: number): Promise<GearUsed | null> {
 	const gear = (await findHeist(guildId))?.gear;
 	if (!gear) return null;
 	const { bonus, price } = gearFor(odds, stake, crewSize);
 	const paid = Math.min(price, gear.held);
-	if (!(await takeGear(guildId, gear, paid))) return null;
-	if (gear.held > paid) await adjustWallet(guildId, gear.userId, gear.held - paid, "heist-gear-back");
+	if (!(await settleGear(guildId, gear, paid))) return null;
 	return { userId: gear.userId, bonus, paid };
 }
 
@@ -356,18 +355,18 @@ export async function playHeist(
 
 	const crew = view.crew;
 	const chance = await crewChance(guildId, crew);
-	const gear = await settleGear(guildId, chance.odds, record.stake, crew.length);
+	const gear = await chargeGear(guildId, chance.odds, record.stake, crew.length);
 	const finalOdds = chance.odds + (gear?.bonus ?? 0);
 	const succeeded = roll() < finalOdds;
 	const payout = succeeded ? Math.floor(record.stake * heistMultiplier(roll())) : 0;
 
 	const settled: string[] = [];
 	for (const userId of crew) {
-		// Taken off before paying, so a restart mid-payout refunds only whoever was not paid yet.
-		if (!(await takeFromCrew(guildId, userId, succeeded ? "heist-stake-back" : "heist-lost"))) continue;
-		if (succeeded) {
-			await payWallet(guildId, userId, { "heist-stake-back": record.stake, "heist-won": payout - record.stake });
-		}
+		// Taken off as they are paid, so a restart mid-payout refunds only whoever was not settled yet.
+		const theirs = succeeded
+			? await payCrew(guildId, userId, record.stake, payout - record.stake)
+			: await loseStake(guildId, userId);
+		if (!theirs) continue;
 		await setCooldown(guildId, userId, "heist", new Date());
 		await incrementCounters(guildId, userId, succeeded ? { heistSuccess: 1 } : { heistFailed: 1 });
 		await recordProgress(guildId, userId, "heist");

@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { isDuplicateKey } from "@database/duplicateKey.util";
-import { heldAs, rebooked } from "@database/economyBook.util";
+import { DURABLE, heldAs, owing, rebooked } from "@database/economyBook.util";
 import {
 	Bounty,
 	type BountyPoster,
@@ -7,10 +8,11 @@ import {
 	type BountyRecord,
 	type RaidOutcome,
 } from "@database/models/bounty.schema";
+import { type OwedNote } from "@database/models/moneyBook.schema";
 import { HELD } from "@database/moneyHeld.util";
-import { bountyHolder, flushWaiting, NOTHING_WAITING } from "@database/repositories/economyDayRepository";
+import { bountyHolder } from "@database/repositories/economyDayRepository";
 import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
-import { adjustWallet, payWallet } from "@database/repositories/economyRepository";
+import { payOut, writeHolding } from "@database/repositories/moneyRepository";
 
 const LEAN = { returnDocument: "after" as const, lean: true as const };
 
@@ -200,38 +202,70 @@ export async function addLoot(guildId: string, targetId: string, loot: number, s
 	return result.modifiedCount === 1;
 }
 
+interface BountyChange {
+	$pull: Record<string, { userId: string }>;
+	$inc?: Record<string, number>;
+	$set?: object;
+}
+
 /**
- * Takes one raider's stake, and `share` of the pot, off the raid; true only for the call that did it, which is the one
- * that may pay them.
+ * Makes a change to a bounty that takes `note` off what it holds, and pays it. The payout is written on the bounty in the same
+ * update, so from then on it arrives whatever happens; true only for the call that made the change.
  */
-export async function takeRaider(
+async function payFrom(where: object, note: OwedNote, change: BountyChange): Promise<boolean> {
+	const { $set, ...rest } = change;
+	const taken = await Bounty.findOneAndUpdate(
+		where,
+		{ ...rest, $push: { owed: note }, $set: { unwritten: true, ...$set } },
+		{ ...LEAN, ...DURABLE, projection: { guildId: 1 } },
+	)
+		.lean<{ _id: unknown; guildId: string }>()
+		.exec();
+	if (taken === null) return false;
+	await payOut(bountyHolder(taken), note);
+	return true;
+}
+
+/** Takes one raider off the raid and pays them their stake and `share` of the pot; true only for the call that did it. */
+export async function payRaider(
 	guildId: string,
 	targetId: string,
 	{ userId, stake }: BountyRaider,
-	as: "raid-stake-back" | "raid-defended" | "held-closed",
 	share = 0,
 ): Promise<boolean> {
-	const book = heldAs({ [as]: -stake, "raid-won": -share });
-	const result = await Bounty.updateOne(
+	return payFrom(
 		{ guildId, targetId, "raid.crew": { $elemMatch: { userId, stake } } },
-		{ $pull: { "raid.crew": { userId } }, $inc: { "raid.pot": -share, ...book.$inc }, $set: book.$set },
-	).exec();
-	return result.modifiedCount === 1;
+		owing(userId, { "raid-stake-back": stake, "raid-won": share }),
+		{ $pull: { "raid.crew": { userId } }, $inc: { "raid.pot": -share } },
+	);
 }
 
-/** Takes one poster's money out of the raid's pot, `back` of it to pay them; true only for the call that did it. */
-export async function takeRaidPoster(
+/** Takes one raider off a raid that failed and pays their stake to its target; true only for the call that did it. */
+export async function payDefender(
+	guildId: string,
+	targetId: string,
+	{ userId, stake }: BountyRaider,
+): Promise<boolean> {
+	return payFrom(
+		{ guildId, targetId, "raid.crew": { $elemMatch: { userId, stake } } },
+		owing(targetId, { "raid-defended": stake }),
+		{ $pull: { "raid.crew": { userId } } },
+	);
+}
+
+/** Takes one poster's money out of the raid's pot and pays them `back` of it; true only for the call that did it. */
+export async function payRaidPoster(
 	guildId: string,
 	targetId: string,
 	{ userId, amount }: BountyPoster,
 	back: number,
 ): Promise<boolean> {
-	const book = heldAs({ "bounty-back": -back, "bounty-fee": back - amount });
-	const result = await Bounty.updateOne(
+	const book = heldAs({ "bounty-fee": back - amount });
+	return payFrom(
 		{ guildId, targetId, "raid.posters": { $elemMatch: { userId, amount } } },
+		owing(userId, { "bounty-back": back }),
 		{ $pull: { "raid.posters": { userId } }, $inc: { "raid.pot": -amount, ...book.$inc }, $set: book.$set },
-	).exec();
-	return result.modifiedCount === 1;
+	);
 }
 
 /** Ends a settling raid; with `keepPot`, what its posters put in goes back into the pot for the next one. */
@@ -246,60 +280,55 @@ export async function finishRaid(guildId: string, targetId: string, keepPot: boo
 	).exec();
 }
 
-async function takePoster(
-	guildId: string,
-	targetId: string,
-	{ userId, amount }: BountyPoster,
-	as: "bounty-back" | "held-closed",
-): Promise<boolean> {
-	const book = heldAs({ [as]: -amount });
-	const taken = await Bounty.updateOne(
+async function payPoster(guildId: string, targetId: string, { userId, amount }: BountyPoster): Promise<boolean> {
+	return payFrom(
 		{ guildId, targetId, posters: { $elemMatch: { userId, amount } } },
-		{ $pull: { posters: { userId } }, $inc: { pot: -amount, ...book.$inc }, $set: book.$set },
-	).exec();
-	return taken.modifiedCount === 1;
+		owing(userId, { "bounty-back": amount }),
+		{ $pull: { posters: { userId } }, $inc: { pot: -amount } },
+	);
 }
 
 const CLOSING_ROUNDS = 5;
 
-/** Hands every held stake and every share of the pot back in full, then forgets the record. */
+const NOBODY = { "raid.crew.0": { $exists: false }, "posters.0": { $exists: false } };
+
+/**
+ * Hands every held stake and every share of the pot back in full, then forgets the record. A payout that cannot arrive
+ * yet stays on it with the target's name taken off, so it stops neither Delete my data nor the next bounty on them.
+ */
 async function refundAndDrop(guildId: string, targetId: string): Promise<void> {
 	// Read again each round, so somebody who joined or paid in meanwhile gets theirs back too.
 	for (let round = 0; round < CLOSING_ROUNDS; round += 1) {
-		const record = await findBounty(guildId, targetId);
+		const record = await Bounty.findOne({ guildId, targetId }).lean<BountyRecord & { _id: unknown }>().exec();
 		if (record === null) return;
 		// Delete my data still ends the bounty in a server whose economy is shut, where nobody can be paid.
-		const pays = !(await economyLocked(guildId));
-		// Once a won raid has its shares, the pot is the crew's, and some of it may be paid out already.
-		const shared = record.raid?.share ?? null;
-		const share = pays ? (shared ?? 0) : 0;
-		for (const raider of record.raid?.crew ?? []) {
-			if (!(await takeRaider(guildId, targetId, raider, pays ? "raid-stake-back" : "held-closed", share))) continue;
-			if (pays) await payWallet(guildId, raider.userId, { "raid-stake-back": raider.stake, "raid-won": share });
+		if (!(await economyLocked(guildId))) {
+			// Once a won raid has its shares, the pot is the crew's, and some of it may be paid out already.
+			const shared = record.raid?.share ?? null;
+			for (const raider of record.raid?.crew ?? []) await payRaider(guildId, targetId, raider, shared ?? 0);
+			for (const poster of shared === null ? (record.raid?.posters ?? []) : []) {
+				await payRaidPoster(guildId, targetId, poster, poster.amount);
+			}
+			for (const poster of record.posters) await payPoster(guildId, targetId, poster);
+		} else {
+			await Bounty.updateOne(
+				{ guildId, targetId },
+				rebooked(HELD.bounty, "held-closed", { pot: 0, posters: [], status: "open", raid: null }),
+				{ updatePipeline: true },
+			).exec();
 		}
-		for (const poster of pays && shared === null ? (record.raid?.posters ?? []) : []) {
-			if (!(await takeRaidPoster(guildId, targetId, poster, poster.amount))) continue;
-			await adjustWallet(guildId, poster.userId, poster.amount, "bounty-back");
-		}
-		for (const poster of record.posters) {
-			if (!(await takePoster(guildId, targetId, poster, pays ? "bounty-back" : "held-closed"))) continue;
-			if (pays) await adjustWallet(guildId, poster.userId, poster.amount, "bounty-back");
-		}
-		const nobody = { "raid.crew.0": { $exists: false }, "posters.0": { $exists: false } };
 		await Bounty.updateOne(
-			{ guildId, targetId, ...nobody, $or: [{ pot: { $gt: 0 } }, { "raid.pot": { $gt: 0 } }] },
-			rebooked(HELD.bounty, "held-closed", { pot: 0, status: "open", raid: null }),
-			{ updatePipeline: true },
+			{ guildId, targetId, ...NOBODY },
+			rebooked(HELD.bounty, "held-closed", {
+				pot: 0,
+				status: "open",
+				raid: null,
+				closing: true,
+				targetId: `ended:${randomUUID()}`,
+			}),
+			{ updatePipeline: true, ...DURABLE },
 		).exec();
-		await flushWaiting(bountyHolder(guildId, targetId));
-		await Bounty.deleteOne({
-			guildId,
-			targetId,
-			...nobody,
-			pot: 0,
-			"raid.pot": { $in: [0, null] },
-			...NOTHING_WAITING,
-		}).exec();
+		await writeHolding(bountyHolder({ _id: record._id, guildId }));
 	}
 	if ((await findBounty(guildId, targetId)) !== null) {
 		throw new Error("A bounty could not be ended yet: money on it kept arriving.");
@@ -308,7 +337,8 @@ async function refundAndDrop(guildId: string, targetId: string): Promise<void> {
 
 /** Leaving a server hands every pot and stake back, since the economy records stay. */
 export async function purgeBounties(guildId: string): Promise<void> {
-	for (const targetId of await Bounty.distinct("targetId", { guildId }).exec()) await refundAndDrop(guildId, targetId);
+	const running = { guildId, closing: { $exists: false } };
+	for (const targetId of await Bounty.distinct("targetId", running).exec()) await refundAndDrop(guildId, targetId);
 }
 
 /** Delete my data ends every bounty on the person, giving the posters and any raiders their money back. */

@@ -100,11 +100,12 @@ jest.mock("@database/repositories/heistRepository", () => {
 			record.gear = gear;
 			return copy(record);
 		}),
-		takeGear: jest.fn(async (guildId: string) => {
+		settleGear: jest.fn(async (guildId: string, _gear: object, price: number) => {
 			await tick();
 			const record = heists.get(guildId);
 			const gear = record?.gear ?? null;
 			if (record !== undefined) record.gear = null;
+			if (gear !== null) wallets.set(gear.userId, (wallets.get(gear.userId) ?? 0) + gear.held - price);
 			return gear !== null;
 		}),
 		claimHeist: jest.fn(async (guildId: string) => {
@@ -114,7 +115,12 @@ jest.mock("@database/repositories/heistRepository", () => {
 			record.status = "playing";
 			return copy(record);
 		}),
-		takeFromCrew: jest.fn(take),
+		loseStake: jest.fn(take),
+		payCrew: jest.fn(async (guildId: string, userId: string, stake: number, won: number) => {
+			if (!(await take(guildId, userId))) return false;
+			wallets.set(userId, (wallets.get(userId) ?? 0) + stake + won);
+			return true;
+		}),
 		deleteHeist: jest.fn(async (guildId: string) => {
 			await tick();
 			heists.delete(guildId);

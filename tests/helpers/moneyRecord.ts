@@ -7,6 +7,7 @@ import { Heist, type HeistRecord } from "@database/models/heist.schema";
 import { Lottery, type LotteryRecord } from "@database/models/lottery.schema";
 import { MangoStashEntry } from "@database/models/mangoStash.schema";
 import { type Bookkeeping, type MoneySum, type WaitingTotals } from "@database/models/moneyBook.schema";
+import { CasinoHand, CasinoRound } from "@database/models/retiredCasino.schema";
 import { findBusiness } from "@lib/economy/shop.util";
 
 type Lines<S extends string> = Partial<Record<S, MoneySum>>;
@@ -82,10 +83,11 @@ export async function liquidIn(guildId: string): Promise<number> {
 export async function wealthIn(guildId: string): Promise<{ liquid: number; held: number; property: number }> {
 	const { accounts, heists, bounties, lotteries, stashes } = await holders(guildId);
 	const sum = (amounts: number[]): number => amounts.reduce((total, amount) => total + amount, 0);
+	const payers: Bookkeeping[] = [...accounts, ...heists, ...bounties, ...lotteries, ...stashes];
 	return {
 		liquid: sum(accounts.flatMap(({ wallet, bank }) => [wallet, bank])),
 		held: sum([
-			...accounts.flatMap(({ owed }) => (owed ?? []).map((note) => note.amount)),
+			...payers.flatMap(({ owed }) => (owed ?? []).map((note) => note.amount)),
 			...heists.flatMap(({ crew, stake, gear }) => [crew.length * stake, gear?.held ?? 0]),
 			...bounties.flatMap(({ pot, raid }) => [pot, raid?.pot ?? 0, ...(raid?.crew ?? []).map(({ stake }) => stake)]),
 			...lotteries.map(({ prizePool }) => prizePool),
@@ -120,10 +122,11 @@ export async function gapsIn(guildId: string): Promise<typeof NO_GAPS> {
 
 /** Left behind by nothing: no waiting totals, batches, payments or ids on any record or on any day. */
 export async function leftovers(): Promise<number> {
-	const books = ["waiting", "flushing", "unwritten", "closing"];
+	const books = ["waiting", "flushing", "unwritten", "closing", "owed"];
 	const having = (fields: string[]): object => ({ $or: fields.map((field) => ({ [field]: { $exists: true } })) });
-	let left = await Economy.countDocuments(having([...books, "owed", "settled", "shut"])).exec();
-	for (const { collection } of [Heist, Bounty, Lottery, MangoStashEntry]) {
+	let left = await Economy.countDocuments(having([...books, "settled", "shut"])).exec();
+	left += await Heist.countDocuments({ status: "done" }).exec();
+	for (const { collection } of [Heist, Bounty, Lottery, MangoStashEntry, CasinoHand, CasinoRound]) {
 		left += (await mongoose.connection.db?.collection(collection.name).countDocuments(having(books))) ?? 0;
 	}
 	const applied = { "applied.0": { $exists: true } };

@@ -7,18 +7,21 @@ const sumOf = (list: string, field: string): object => ({ $sum: { $ifNull: [`$${
 
 export const LIQUID = { $add: [{ $ifNull: ["$wallet", 0] }, { $ifNull: ["$bank", 0] }] };
 
+/** Payments that left a record and are not known to have arrived; every record that holds money can have some. */
+const OWED = sumOf("owed", "amount");
+
 export const HELD = {
-	/** Payments that left this account and are not known to have arrived. */
-	account: sumOf("owed", "amount"),
+	account: OWED,
 	heist: {
 		$add: [
 			{ $multiply: [{ $ifNull: ["$stake", 0] }, { $size: { $ifNull: ["$crew", []] } }] },
 			{ $ifNull: ["$gear.held", 0] },
+			OWED,
 		],
 	},
-	bounty: { $add: [{ $ifNull: ["$pot", 0] }, { $ifNull: ["$raid.pot", 0] }, sumOf("raid.crew", "stake")] },
-	lottery: { $ifNull: ["$prizePool", 0] },
-	stash: { $ifNull: ["$held", 0] },
+	bounty: { $add: [{ $ifNull: ["$pot", 0] }, { $ifNull: ["$raid.pot", 0] }, sumOf("raid.crew", "stake"), OWED] },
+	lottery: { $add: [{ $ifNull: ["$prizePool", 0] }, OWED] },
+	stash: { $add: [{ $ifNull: ["$held", 0] }, OWED] },
 } as const;
 
 /** A business bought before its price was stored counts at what the shop asks now; one no longer sold, at nothing. */

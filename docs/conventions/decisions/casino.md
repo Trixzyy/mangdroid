@@ -4,12 +4,13 @@ The casino was always switched off on this bot, so it was taken out whole: its c
 screen, help article and the canvas files only it drew with. Three things about the removal are load-bearing:
 
 - **A stake it was still holding goes back.** `refundRetiredCasino` in `retiredCasinoRepository.ts` runs once, ten
-  seconds after start-up (`casino-refunds`): each open hand is deleted and its `staked` paid back, and each round still
-  betting or spinning is settled with every player's bets refunded. Both claim the record in the update that refunds
-  it, so two starts cannot pay twice. The job belongs to the economy, since it pays into accounts: with the economy off
+  seconds after start-up (`casino-refunds`): each open hand's `staked` is paid back and the hand deleted, and each round still
+  betting or spinning is settled with every player's bets refunded. Both write what they owe on the record in the update
+  that ends it, so two starts cannot pay twice and a stop loses nothing. The job belongs to the economy, since it pays into accounts: with the economy off
   it waits for a start with it on.
 - **Its collections are left on disk**, untouched apart from that, so no data is lost. `purgeGuild` and Delete my
-  data still reach them by name (`purgeRetiredCasino`, `eraseRetiredCasino`), with no model.
+  data still reach them by name (`purgeRetiredCasino`, `eraseRetiredCasino`). `CasinoHand` and `CasinoRound` are models only for the refund
+  a record owes, and never create either collection.
 - **`DISABLED_FEATURES=casino` still starts.** `RETIRED_FEATURES` names it, so the setting is accepted and ignored
   rather than refused as an unknown feature.
 

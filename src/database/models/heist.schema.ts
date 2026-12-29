@@ -23,7 +23,8 @@ export interface HeistRecord extends Bookkeeping {
 	/** Whoever is still listed holds a stake in escrow: settling takes each one off before paying or refunding them. */
 	crew: HeistMember[];
 	gear?: HeistGear | null;
-	status: "forming" | "playing";
+	/** `done` holds nothing but payouts still on their way, and the next heist may take its place. */
+	status: "forming" | "playing" | "done";
 	startsAt: Date;
 	createdAt: Date;
 	updatedAt: Date;
@@ -47,7 +48,7 @@ const heistSchema = new Schema<HeistRecord>(
 			),
 			default: null,
 		},
-		status: { type: String, enum: ["forming", "playing"], default: "forming" },
+		status: { type: String, enum: ["forming", "playing", "done"], default: "forming" },
 		startsAt: { type: Date, required: true },
 		...bookFields(),
 	},

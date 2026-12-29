@@ -21,7 +21,8 @@ Rules:
 2. **Pay and deliver in one update.** The shop's purchases and sales pass their price or refund to the same write that
    moves the goods (`fillSlot`, `emptySlot`, `addBusiness`, `removeBusiness`, `addInventoryItem`), so a restart cannot
    land between the two. Where the goods are not in the account, as a role on Discord is not, debit first and hand the
-   price back if the delivery fails. A payout to several people records that it happened before it pays the first.
+   price back if the delivery fails. A payout out of anything the bot holds is written on that record as owed in the update that takes it off, then
+   paid from there: [money-record.md](decisions/money-record.md#a-payout-is-owed-until-it-has-arrived).
    **Closing an account leaves an `economyclosures` record**, because an account opened again must not be paid the
    starting money, an achievement or a quest twice. `getOrCreateAccount` is the one place that reads it. It is a member
    record, so it stays when the bot leaves; an administrator's reset and Delete my data remove it.

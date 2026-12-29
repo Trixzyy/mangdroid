@@ -13,7 +13,7 @@ import { findMoneyDay } from "@database/repositories/economyDayRepository";
 import { lockEconomy, unlockEconomy } from "@database/repositories/economyLockRepository";
 import { addBusiness, fillSlot, prestigeAccount, removeBusiness } from "@database/repositories/economyRepository";
 import { readWealth } from "@database/repositories/economySnapshotRepository";
-import { openHeist, takeFromCrew } from "@database/repositories/heistRepository";
+import { loseStake, openHeist, payCrew } from "@database/repositories/heistRepository";
 import { saveLottery } from "@database/repositories/lotteryRepository";
 import { addToStash } from "@database/repositories/mangoStashRepository";
 import {
@@ -144,7 +144,7 @@ describeWithMongo("the daily count of a server's money", () => {
 		expect(await snapshotOf(now - DAY_MS)).toMatchObject({ liquid: 6100, held: 1000, property: 2900 });
 
 		await removeBusiness(GUILD, ALICE, { ...CAFE, value: 2000 }, 1200);
-		await takeFromCrew(GUILD, ALICE, "heist-lost");
+		await loseStake(GUILD, ALICE);
 		await sendMoney({
 			guildId: GUILD,
 			fromId: ALICE,
@@ -208,14 +208,12 @@ describeWithMongo("the daily count of a server's money", () => {
 		await addsUp(OTHER);
 	});
 
-	/** The gap that is still open: a payout is taken off the record first, so a stop before paying it loses it. */
-	it("shows a payout a stop lost as undelivered, by its amount, with every balance still matching", async () => {
+	/** The gap that is still open: a stake leaves the wallet before the heist has it, so a stop in between loses it. */
+	it("shows a stake a stop lost as undelivered, by its amount, with every balance still matching", async () => {
 		await adjustWallet(GUILD, ALICE, 1000, "shift");
-		await debitWallet(GUILD, ALICE, 1000, "heist-stake");
-		await openHeist({ guildId: GUILD, channelId: "1", leaderId: ALICE, stake: 1000, startsAt: new Date(START) });
 		let now = await nextDay(START);
 
-		await takeFromCrew(GUILD, ALICE, "heist-stake-back");
+		await debitWallet(GUILD, ALICE, 1000, "heist-stake");
 		now = await nextDay(now);
 		expect(await snapshotOf(now - DAY_MS)).toMatchObject({ unreconciled: NONE, undelivered: 1000 });
 		expect(warned).toHaveBeenCalledTimes(1);
@@ -225,19 +223,40 @@ describeWithMongo("the daily count of a server's money", () => {
 		expect(await snapshotOf(now - DAY_MS)).toMatchObject({ unreconciled: NONE, undelivered: -1000 });
 	});
 
-	it("waits a moment for a payout that is only on its way", async () => {
+	it("waits a moment for a stake that is only on its way", async () => {
 		await adjustWallet(GUILD, ALICE, 1000, "shift");
-		await debitWallet(GUILD, ALICE, 1000, "heist-stake");
-		await openHeist({ guildId: GUILD, channelId: "1", leaderId: ALICE, stake: 1000, startsAt: new Date(START) });
 		const now = await nextDay(START);
-		await takeFromCrew(GUILD, ALICE, "heist-stake-back");
+		await debitWallet(GUILD, ALICE, 1000, "heist-stake");
 
 		at(now + DAY_MS);
 		const counting = takeEconomySnapshots(client, now + DAY_MS, 200);
 		await new Promise((resolve) => setTimeout(resolve, 100));
-		await adjustWallet(GUILD, ALICE, 1000, "heist-stake-back");
+		await openHeist({ guildId: GUILD, channelId: "1", leaderId: ALICE, stake: 1000, startsAt: new Date(START) });
 		await counting;
 		expect((await snapshotOf(now)).undelivered).toBe(0);
+	});
+
+	it("counts a payout that has not arrived as held, once, and names nobody on the day", async () => {
+		await adjustWallet(GUILD, ALICE, 1000, "shift");
+		await debitWallet(GUILD, ALICE, 1000, "heist-stake");
+		await openHeist({ guildId: GUILD, channelId: "1", leaderId: ALICE, stake: 1000, startsAt: new Date(START) });
+		let now = await nextDay(START);
+
+		// The payout is written, and the bot stops before anything of it arrives.
+		await stoppingAt(2, "before", () => payCrew(GUILD, ALICE, 1000, 400));
+		const waiting = await readWealth(GUILD, dayOf(now));
+		expect(waiting.closing).toMatchObject({ liquid: ECONOMY.startingBank, held: 1000 });
+
+		// It arrives after midnight, so the day that ended still holds it and only the next one has it paid.
+		for (const held of [1000, 0]) {
+			now = await nextDay(now);
+			expect(await snapshotOf(now - DAY_MS)).toMatchObject({ held, unreconciled: NONE, undelivered: 0 });
+		}
+		const days = await MoneyDay.find({ guildId: GUILD }).lean().exec();
+		expect(days.flatMap(({ sources }) => sources["heist-won"]?.amount ?? [])).toEqual([400]);
+		expect(JSON.stringify(days)).not.toContain(ALICE);
+		expect(JSON.stringify(days)).not.toMatch(/owed|toId/);
+		await addsUp();
 	});
 
 	it("covers every day the bot was away for with the next count, and says since when", async () => {

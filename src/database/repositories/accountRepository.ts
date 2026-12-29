@@ -98,7 +98,7 @@ export const ERASURE = {
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise", "owed.toId": "remove" },
 	economyclosures: { userId: "delete" },
-	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove" },
+	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove", "owed.toId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
 		targetId: "delete",
@@ -106,7 +106,12 @@ export const ERASURE = {
 		"raid.leaderId": "anonymise",
 		"raid.crew.userId": "remove",
 		"raid.posters.userId": "remove",
+		"owed.toId": "remove",
 	},
+	// The removed casino's other fields are not in a schema; `eraseRetiredCasino` sees to them.
+	casinohands: { "owed.toId": "remove" },
+	rouletterounds: { "owed.toId": "remove" },
+	mangostashes: { "owed.toId": "remove" },
 	giveaways: { hostedBy: "anonymise", winnerIds: "anonymise", drawnIds: "remove" },
 	giveawayentries: { userId: "delete" },
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
@@ -121,6 +126,7 @@ export const ERASURE = {
 		lastModifiedBy: "anonymise",
 		"entries.userId": "remove",
 		"history.winners.userId": "anonymise",
+		"owed.toId": "remove",
 	},
 	memberday: { userId: "delete" },
 	membermove: { userId: "delete" },
@@ -352,6 +358,9 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		WordFilterConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ShopRoleEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 	]);
+
+	// Again, for a payout or an account that a game finishing meanwhile made for them.
+	await eraseAccounts(userId);
 
 	// A record written before its post went up has neither field, and nothing to take down.
 	return [...ideas, ...appeals, ...applications].flatMap(({ channelId, messageId }) =>

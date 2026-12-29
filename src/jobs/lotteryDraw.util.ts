@@ -4,7 +4,6 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { withGuildTheme } from "@core/theme";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
-import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { canPostNow, embed, groupsOf, iconFact, linesOf } from "@lib/discord";
 import { discordTime, formatMesos, formatNumber } from "@lib/format";
@@ -69,7 +68,7 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		const sold = lottery.entries.reduce((total, entry) => total + entry.tickets, 0);
 		const winners = pickWinners(lottery);
 
-		// The pot and the drawn tickets go first, so a payout that fails part-way cannot leave them to be paid again.
+		// The prizes are paid from what this writes, so nobody hands one over by hand when it is late.
 		const recorded = await recordDraw(lottery, {
 			drawTime: new Date(),
 			totalPrizePool: lottery.prizePool,
@@ -77,16 +76,6 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 			winners,
 		});
 		if (!recorded) continue;
-		for (const winner of winners) {
-			await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount, "lottery-prize").catch(
-				(error: unknown) => {
-					client.logger.error(
-						{ err: toError(error), guildId: lottery.guildId, ...winner },
-						"[LOTTERY] Could not pay a winner. Hand the prize over with /give currency.",
-					);
-				},
-			);
-		}
 
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
 		if (channel?.isSendable() && canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) {

@@ -1,5 +1,4 @@
 import { model, Schema } from "mongoose";
-import { type MoneyIn } from "@config/moneySources";
 import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
 export interface InventoryItem {
@@ -93,17 +92,6 @@ export interface SentDay {
 	total: number;
 }
 
-/** Money that has left this account and is on its way to another, kept until it is known to have arrived. */
-export interface OwedNote {
-	id: string;
-	toId: string;
-	amount: number;
-	/** What the money is booked as when it arrives. */
-	into: MoneyIn;
-	/** Set once it is going back to its sender, after which it can no longer be delivered. */
-	returning?: boolean;
-}
-
 /**
  * Why an account's balance may not change: it was only just made and the server's lock is still to be checked, it is
  * being deleted once its last totals are written, or the server's economy is shut.
@@ -180,7 +168,6 @@ export interface EconomyAccount extends Bookkeeping {
 	style?: string | null;
 	sent?: SentDay | null;
 	/** Everything below is the money record's own bookkeeping, absent whenever nothing is on its way. */
-	owed?: OwedNote[];
 	/** Ids of owed notes paid in here whose sender still holds them, so none is paid in twice. */
 	settled?: string[];
 	/** A new random value whenever `settled` changes, so a payment worked out from an older read is refused. */
@@ -295,17 +282,6 @@ const goalShareSchema = new Schema<GoalShare>(
 	{ _id: false },
 );
 
-const owedNoteSchema = new Schema<OwedNote>(
-	{
-		id: { type: String, required: true },
-		toId: { type: String, required: true },
-		amount: { type: Number, required: true },
-		into: { type: String, required: true },
-		returning: { type: Boolean },
-	},
-	{ _id: false, id: false },
-);
-
 const economySchema = new Schema<EconomyAccount>(
 	{
 		guildId: { type: String, required: true },
@@ -359,7 +335,6 @@ const economySchema = new Schema<EconomyAccount>(
 		title: { type: String, default: null },
 		style: { type: String, default: null },
 		sent: { type: sentDaySchema, default: null },
-		owed: { type: [owedNoteSchema], default: undefined },
 		settled: { type: [String], default: undefined },
 		mark: { type: String },
 		shut: { type: String },
@@ -372,7 +347,5 @@ economySchema.index({ guildId: 1, userId: 1 }, { unique: true });
 economySchema.index({ guildId: 1, wallet: -1 });
 economySchema.index({ guildId: 1, bank: -1 });
 indexBook(economySchema);
-economySchema.index({ "owed.id": 1 }, { sparse: true });
-economySchema.index({ "owed.toId": 1 }, { sparse: true });
 
 export const Economy = model<EconomyAccount>("Economy", economySchema);

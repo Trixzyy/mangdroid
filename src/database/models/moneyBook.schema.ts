@@ -1,5 +1,11 @@
 import { Schema, type SchemaDefinitionProperty } from "mongoose";
-import { type Activity, type HeldSource, type MoneySource, type PropertySource } from "@config/moneySources";
+import {
+	type Activity,
+	type HeldSource,
+	type MoneyIn,
+	type MoneySource,
+	type PropertySource,
+} from "@config/moneySources";
 
 /** How much one source moved, below zero when it went out, and in how many changes. */
 export interface MoneySum {
@@ -27,22 +33,57 @@ export interface FlushingBatch {
 	totals: WaitingTotals;
 }
 
+/** Money that has left where it was and is on its way to an account, kept until it is known to have arrived. */
+export interface OwedNote {
+	id: string;
+	toId: string;
+	/** What is held until it arrives; a heist's winnings are new money, so they are only in `parts`. */
+	amount: number;
+	/** What the money is booked as when it arrives. */
+	into: MoneyIn;
+	/** Everything the account gets, for a payout made of several sources; otherwise it is `amount` as `into`. */
+	parts?: Partial<Record<MoneyIn, number>>;
+	/** Set once it is no longer to be delivered: it goes back to its sender, or ends when there is none. */
+	returning?: boolean;
+	/** How often the writer has failed to deliver it, and when it may try again. */
+	tries?: number;
+	retryAt?: number;
+}
+
 /** What every record that holds money carries: absent whenever nothing is on its way to the daily records. */
 export interface Bookkeeping {
 	waiting?: Record<string, WaitingTotals>;
 	flushing?: FlushingBatch;
 	/** Set while there is anything to write, which is how the writer finds the record. */
 	unwritten?: boolean;
+	owed?: OwedNote[];
 }
+
+const owedNoteSchema = new Schema<OwedNote>(
+	{
+		id: { type: String, required: true },
+		toId: { type: String, required: true },
+		amount: { type: Number, required: true },
+		into: { type: String, required: true },
+		parts: { type: Schema.Types.Mixed },
+		returning: { type: Boolean },
+		tries: { type: Number },
+		retryAt: { type: Number },
+	},
+	{ _id: false, id: false },
+);
 
 export const bookFields = (): Record<keyof Bookkeeping, SchemaDefinitionProperty> => ({
 	waiting: { type: Schema.Types.Mixed },
 	flushing: { type: Schema.Types.Mixed },
 	unwritten: { type: Boolean },
+	owed: { type: [owedNoteSchema], default: undefined },
 });
 
 /** Sparse, since almost every record has none of these almost all of the time. */
 export function indexBook(schema: { index: (fields: Record<string, 1>, options: { sparse: true }) => unknown }): void {
 	schema.index({ unwritten: 1 }, { sparse: true });
 	schema.index({ "flushing.batch": 1 }, { sparse: true });
+	schema.index({ "owed.id": 1 }, { sparse: true });
+	schema.index({ "owed.toId": 1 }, { sparse: true });
 }

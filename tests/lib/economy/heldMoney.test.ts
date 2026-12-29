@@ -13,7 +13,7 @@ import { dropBountiesOn, findBounty, purgeBounties } from "@database/repositorie
 import { adjustBank, adjustWallet, findAccount, resetGuild } from "@database/repositories/economyRepository";
 import { findHeist, purgeHeists, refundHeist } from "@database/repositories/heistRepository";
 import { deleteLottery, getLottery, saveLottery } from "@database/repositories/lotteryRepository";
-import { addToStash, getStash, purgeStash, takeFromStash } from "@database/repositories/mangoStashRepository";
+import { addToStash, getStash, payFromStash, purgeStash } from "@database/repositories/mangoStashRepository";
 import { sendMoney, writeWaitingTotals } from "@database/repositories/moneyRepository";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
 import { beginRaid, joinRaidAs, placeBounty, playRaid, recoverRaids } from "@lib/economy/bountyActions.util";
@@ -40,6 +40,7 @@ const [ALICE, BOB, CAROL, DAVE] = [
 	"100000000000000003",
 	"100000000000000004",
 ] as const;
+const FIND = { share: 0.25, cap: 25_000, floor: 10_000 };
 const client = createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(null)) } } as never);
 
 const fund = async (id: string, amount: number, guildId = GUILD): Promise<void> => {
@@ -224,15 +225,15 @@ describeWithMongo("money the bot holds", () => {
 	});
 });
 
-/** What a stop may cost at most: one payout, or one stake, of each flow below. */
+/** What a stop may still cost at most: money that left a balance and never got as far as the record it was for. */
 const FLOWS: [name: string, most: number, prepare: () => Promise<unknown>, run: () => Promise<unknown>][] = [
 	["starting a heist", 1000, () => Promise.resolve(), heist],
-	["a heist that is won", 1000, heist, () => playHeist(client, GUILD, () => 0)],
+	["a heist that is won", 0, heist, () => playHeist(client, GUILD, () => 0)],
 	["a heist that is lost", 0, heist, () => playHeist(client, GUILD, () => 0.999)],
-	["a heist called off", 1000, heist, () => refundHeist(GUILD)],
+	["a heist called off", 0, heist, () => refundHeist(GUILD)],
 	[
 		"a heist with gear",
-		1000,
+		0,
 		async () => {
 			await heist();
 			await buyGear(GUILD, BOB);
@@ -241,19 +242,17 @@ const FLOWS: [name: string, most: number, prepare: () => Promise<unknown>, run: 
 	],
 	["placing a bounty and starting a raid", 20_001, () => Promise.resolve(), raid],
 	["a raid that is won", 60_000, raid, () => playRaid(client, GUILD, CAROL, () => 0)],
-	["a raid that is lost", 20_001, raid, () => playRaid(client, GUILD, CAROL, () => 0.999)],
-	["ending a bounty", 20_001, raid, () => dropBountiesOn(CAROL)],
+	["a raid that is lost", 0, raid, () => playRaid(client, GUILD, CAROL, () => 0.999)],
+	["ending a bounty", 0, raid, () => dropBountiesOn(CAROL)],
 	["buying tickets", 202, () => Promise.resolve(), () => lottery()],
-	["a draw", 352, () => lottery(), draw],
+	["a draw", 0, () => lottery(), draw],
 	["deleting a lottery", 0, () => lottery(), () => deleteLottery(GUILD)],
 	[
 		"the stash",
 		0,
 		() => addToStash(GUILD, 40_000, "stash-catch"),
 		async () => {
-			await takeFromStash(GUILD, 0.25, 25_000, 10_000).then((found) =>
-				adjustWallet(GUILD, ALICE, found ?? 0, "stash-found"),
-			);
+			await payFromStash(GUILD, ALICE, FIND);
 			await purgeStash(GUILD);
 		},
 	],
@@ -263,7 +262,7 @@ const FLOWS: [name: string, most: number, prepare: () => Promise<unknown>, run: 
 describeWithMongo("a stop around any write", () => {
 	it.each(FLOWS)(
 		"leaves the books of %s matching each kind of wealth, and never pays anything twice",
-		async (name, most, prepare, run) => {
+		async (_name, most, prepare, run) => {
 			const lost = new Set<number>();
 			for (const when of ["before", "after"] as const) {
 				for (let at = 1; ; at += 1) {
@@ -281,14 +280,13 @@ describeWithMongo("a stop around any write", () => {
 					for (const source of ["pot-left", "lottery-left", "heist-lost", "bounty-fee", "gear-used"]) {
 						expect({ at, when, source, made: Math.max(0, lines[source] ?? 0) }).toEqual({ at, when, source, made: 0 });
 					}
-					expect(undelivered).toBeLessThanOrEqual(name === "the stash" ? 10_000 : most);
+					expect(undelivered).toBeLessThanOrEqual(most);
 					if (undelivered > 0) lost.add(undelivered);
 					if (!got) break;
 				}
 			}
-			// The gap that is still there and tracked: a stop between taking a payout off the record and paying it.
-			if (name === "a heist that is won") expect([...lost]).toEqual([1000]);
-			if (most === 0 && name !== "the stash") expect([...lost]).toEqual([]);
+			// Each flow that takes money in has the gap still, so a fix for it has to change this list.
+			expect(lost.size > 0).toBe(most > 0);
 		},
 		120_000,
 	);
@@ -474,7 +472,7 @@ describeWithMongo("many at once", () => {
 	it("shares a stash between finders without the books and the stash drifting apart", async () => {
 		await addToStash(GUILD, 100_000, "stash-catch");
 		await Promise.all([
-			...Array.from({ length: 6 }, () => takeFromStash(GUILD, 0.25, 25_000, 10_000)),
+			...Array.from({ length: 6 }, () => payFromStash(GUILD, ALICE, FIND)),
 			...Array.from({ length: 6 }, () => addToStash(GUILD, 333, "stash-robbed")),
 		]);
 		expect(totalOf((await booksOf(GUILD)).held)).toBe(await getStash(GUILD));

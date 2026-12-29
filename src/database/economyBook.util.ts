@@ -1,12 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { type PipelineStage } from "mongoose";
 import {
 	type Activity,
 	type HeldSource,
 	MONEY_SOURCES,
+	type MoneyIn,
 	type MoneySource,
+	PAIRED_SOURCES,
 	type PropertySource,
 } from "@config/moneySources";
-import { type Bookkeeping, type MoneySum } from "@database/models/moneyBook.schema";
+import { type Bookkeeping, type MoneySum, type OwedNote } from "@database/models/moneyBook.schema";
 
 /** The parts of an update that move money, each with the line the server's daily record will add up. */
 
@@ -76,6 +79,42 @@ export function bookedAs<K extends Kept>(kind: K, parts: Parts<K>, now: number =
 }
 
 export const heldAs = (parts: Parts<"held">, now?: number): Booked => bookedAs("held", parts, now);
+
+const HELD_ELSEWHERE = new Set<string>(PAIRED_SOURCES);
+
+const partsOf = ({ parts, into, amount }: OwedNote): MoneyParts => parts ?? { [into]: amount };
+
+const heldParts = (parts: MoneyParts): Parts<"held"> =>
+	Object.fromEntries(Object.entries(parts).filter(([source]) => HELD_ELSEWHERE.has(source)));
+
+/**
+ * A payout for the update that takes it off a record, which goes on holding the money until it has arrived. Pushed
+ * together with whatever makes a second one impossible, such as the member leaving the crew.
+ */
+export function owing(toId: string, parts: Partial<Record<MoneyIn, number>>): OwedNote {
+	const paid = lines(parts) as [MoneyIn, number][];
+	for (const [source, amount] of paid) refuseWrongWay(source, amount);
+	const [first] = paid;
+	if (first === undefined) throw new Error("Refused to owe somebody nothing.");
+	const amount = lines(heldParts(parts)).reduce((sum, [, held]) => sum + held, 0);
+	return {
+		id: randomUUID(),
+		toId,
+		amount,
+		into: first[0],
+		...(paid.length === 1 && amount === first[1] ? {} : { parts: Object.fromEntries(paid) }),
+	};
+}
+
+/** What a payment books on the account it arrives in. */
+export const arriving = (note: OwedNote): Booked => booked("wallet", partsOf(note));
+
+/** What the record that owed it books once it is over: paid in unless `as` says it ended otherwise. */
+export function settledAs(note: OwedNote, as?: "held-closed"): Booked {
+	if (as !== undefined) return heldAs({ [as]: -note.amount });
+	const held = heldParts(partsOf(note)) as Record<string, number>;
+	return heldAs(Object.fromEntries(Object.entries(held).map(([source, amount]) => [source, -amount])));
+}
 
 /** The same for a record that is only just being made. */
 export function openedHolding(parts: Parts<"held">, now: number = Date.now()): Bookkeeping {

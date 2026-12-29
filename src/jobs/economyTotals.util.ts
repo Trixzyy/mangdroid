@@ -11,8 +11,15 @@ let countAt = 0;
  * records, and finishes any payment or closing a crash cut short. One that fails stays as it is and is tried again.
  */
 export async function writeEconomyTotals(client: TestifyClient, now: number = Date.now()): Promise<void> {
-	const { failed } = await writeWaitingTotals();
-	const [first] = failed;
+	const { failed } = await writeWaitingTotals(now);
+	for (const { guildId, error, stuck } of failed) {
+		if (stuck === undefined) continue;
+		client.logger.error(
+			{ err: toError(error), guildId, ...stuck },
+			"[ECONOMY] A payout has failed again and again. It is kept and still tried at least once a day; the member's account needs looking at.",
+		);
+	}
+	const [first] = failed.filter(({ stuck }) => stuck === undefined);
 	if (first !== undefined) {
 		client.logger.warn(
 			{ err: toError(first.error), guildId: first.guildId, failed: failed.length },
