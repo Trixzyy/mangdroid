@@ -27,6 +27,10 @@ What changed in each release of mangdroid. The newest release is first.
 - **A raid cut short by a restart pays the same share to everybody**, instead of only the stake to whoever was still waiting.
 - **Winnings and refunds always arrive.** If the bot stops while it pays out a heist, a raid, a bounty, the lottery or a find
   in Mango's Stash, whoever was not paid yet is paid when it is back, once.
+- **What you put into a game is in there or back in your wallet.** If the bot stops while you join a heist or a raid, buy gear
+  or a ticket, or place a bounty, you get the money back about a minute after it returns, unless you were already in.
+  A ticket never ends up in a lottery that replaced the one you bought it for, nor at another price.
+- **Selling catches cannot lose any.** The catch leaves your bag and the money arrives in one step.
 - **Deleting your data holds while a game is finishing.** A lottery draw or a raid under way at that moment no longer brings
   your ID or your account back.
 - **A transfer always arrives.** If the bot stops halfway through `/transfer`, `/give` or a robbery, the money is paid in when

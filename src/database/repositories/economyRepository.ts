@@ -6,6 +6,9 @@ import {
 	bookedAs,
 	bookedStage,
 	countedActivity,
+	DURABLE,
+	forStash,
+	heldAs,
 	type MoneyParts,
 	OPEN,
 	type Purse,
@@ -22,6 +25,7 @@ import {
 } from "@database/models/economy.schema";
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { businessWorth, LIQUID, PROPERTY } from "@database/moneyHeld.util";
+import { accountHolder, hasRoom } from "@database/repositories/economyDayRepository";
 import { purgeStash } from "@database/repositories/mangoStashRepository";
 import {
 	type DailySend,
@@ -29,6 +33,7 @@ import {
 	findAccount,
 	findClosure,
 	orRefusal,
+	payOut,
 	refuseNegative,
 	sendMoney,
 } from "@database/repositories/moneyRepository";
@@ -45,6 +50,7 @@ export {
 	ECONOMY_VERSION,
 	findAccount,
 	getOrCreateAccount,
+	placeMoney,
 	payWallet,
 	sendMoney,
 } from "@database/repositories/moneyRepository";
@@ -642,19 +648,35 @@ export async function addToBag(guildId: string, userId: string, itemId: string, 
 	return stack();
 }
 
-/** Takes a whole stack out of the bag and answers how many there were, so a stack can only be sold once. */
-export async function takeStack(guildId: string, userId: string, itemId: string): Promise<number> {
-	const before = await Economy.findOneAndUpdate(
-		{ guildId, userId, "bag.itemId": itemId },
-		{ $pull: { bag: { itemId } } },
-		{ projection: { bag: 1 } },
-	)
-		.lean<Pick<EconomyAccount, "bag">>()
-		.exec();
+const SALE_TRIES = 20;
 
-	return (before?.bag ?? [])
-		.filter((stack) => stack.itemId === itemId)
-		.reduce((sum, stack) => sum + Math.max(0, stack.quantity), 0);
+/**
+ * Takes a whole stack out of the bag and pays what `worth` makes of it in one update, so a stack is sold once and never
+ * leaves without its price; answers how many there were. Only for as many as were counted, so one caught meanwhile
+ * has it counted again.
+ */
+export async function sellCatches(
+	guildId: string,
+	userId: string,
+	itemId: string,
+	worth: (quantity: number) => number,
+): Promise<{ sold: number; coins: number }> {
+	const inBag = { $cond: [{ $eq: ["$$stack.itemId", itemId] }, "$$stack.quantity", 0] };
+	const counted = { $sum: { $map: { input: { $ifNull: ["$bag", []] }, as: "stack", in: inBag } } };
+	for (let attempt = 0; attempt < SALE_TRIES; attempt += 1) {
+		const bag = (await findAccount(guildId, userId))?.bag ?? [];
+		const sold = bag.reduce((sum, stack) => sum + (stack.itemId === itemId ? stack.quantity : 0), 0);
+		if (sold <= 0) return { sold: 0, coins: 0 };
+		const coins = worth(sold);
+		const done = await movedWith(
+			{ guildId, userId },
+			{ $expr: { $eq: [counted, sold] } },
+			{ "catch-sold": coins },
+			{ $pull: { bag: { itemId } } },
+		);
+		if (done) return { sold, coins };
+	}
+	throw new Error("A bag kept changing while it was being sold. Nothing was taken.");
 }
 
 /** Uses one bait if there is any. */
@@ -681,34 +703,63 @@ export async function claimScout(guildId: string, userId: string, at: Date, plac
 	return result.modifiedCount === 1;
 }
 
-/** Takes `share` of the wallet, at most `cap`, worked out in the update that takes it; answers how much that was. */
+/**
+ * Mango takes `share` of the wallet for the stash, at most `cap`, worked out in the update that takes it; answers how
+ * much that was. A note of it is left on the account in the same update, so it reaches the stash whatever happens.
+ */
 export async function takeWalletShare(guildId: string, userId: string, share: number, cap: number): Promise<number> {
 	const taken = { $min: [{ $floor: { $multiply: ["$wallet", share] } }, cap] };
+	const note = forStash(userId, 0, "stash-robbed");
+	const withNote = [{ $mergeObjects: [{ $literal: note }, { amount: taken }] }];
 	const before = await Economy.findOneAndUpdate(
 		// Enough that the share is at least one meso, so nothing is booked for a wallet it could take nothing from.
-		{ guildId, userId, ...OPEN, wallet: { $gte: Math.ceil(1 / share) } },
+		{ guildId, userId, ...OPEN, wallet: { $gte: Math.ceil(1 / share) }, ...hasRoom },
 		[
 			{
 				$set: {
 					wallet: { $subtract: ["$wallet", taken] },
 					...bookedStage("stash-robbed", { $multiply: [taken, -1] }),
+					...stagedAs("held", "stash-robbed", taken),
+					owed: { $concatArrays: [{ $ifNull: ["$owed", []] }, withNote] },
 				},
 			},
 		],
-		{ returnDocument: "before", updatePipeline: true, projection: { wallet: 1 } },
+		{ returnDocument: "before", updatePipeline: true, projection: { wallet: 1 }, ...DURABLE },
 	)
 		.lean<Pick<EconomyAccount, "wallet">>()
 		.exec();
-	return before === null ? 0 : Math.min(Math.floor(before.wallet * share), cap);
+	if (before === null) {
+		await orRefusal(guildId, null);
+		return 0;
+	}
+	const amount = Math.min(Math.floor(before.wallet * share), cap);
+	await payOut(accountHolder({ guildId, userId }), { ...note, amount });
+	return amount;
 }
 
-/** Takes some of one kind of catch out of the bag; false when it no longer holds that many. */
-export async function takeCatches(guildId: string, userId: string, itemId: string, quantity: number): Promise<boolean> {
+/** Mango takes some of one kind of catch, worth `amount` to the stash, the same way; false when there are fewer. */
+export async function takeCatches(
+	guildId: string,
+	userId: string,
+	{ itemId, quantity }: { itemId: string; quantity: number },
+	amount: number,
+): Promise<boolean> {
+	const note = amount > 0 ? forStash(userId, amount, "stash-catch") : null;
+	const book = heldAs({ "stash-catch": amount });
 	const result = await Economy.updateOne(
-		{ guildId, userId, bag: { $elemMatch: { itemId, quantity: { $gte: quantity } } } },
-		{ $inc: { "bag.$.quantity": -quantity } },
+		{ guildId, userId, ...OPEN, ...hasRoom, bag: { $elemMatch: { itemId, quantity: { $gte: quantity } } } },
+		{
+			$inc: { "bag.$.quantity": -quantity, ...book.$inc },
+			$set: book.$set,
+			...(note === null ? {} : { $push: { owed: note } }),
+		},
+		DURABLE,
 	).exec();
-	if (result.modifiedCount !== 1) return false;
+	if (result.modifiedCount !== 1) {
+		await orRefusal(guildId, null);
+		return false;
+	}
+	if (note !== null) await payOut(accountHolder({ guildId, userId }), note);
 	await Economy.updateOne({ guildId, userId }, { $pull: { bag: { quantity: { $lte: 0 } } } }).exec();
 	return true;
 }

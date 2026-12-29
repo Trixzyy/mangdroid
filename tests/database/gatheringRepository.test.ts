@@ -10,10 +10,10 @@ import {
 	getOrCreateAccount,
 	logCatch,
 	offerScout,
+	sellCatches,
 	takeBait,
 	addBait,
 	takeCatches,
-	takeStack,
 	takeWalletShare,
 	useLuck,
 	wearTool,
@@ -74,9 +74,27 @@ describeWithMongo("gathering's writes", () => {
 			{ itemId: "tuna", quantity: 1 },
 		]);
 
-		const [first, second] = await Promise.all([takeStack(GUILD, ALICE, "sardine"), takeStack(GUILD, ALICE, "sardine")]);
-		expect([first, second].sort()).toEqual([0, 2]);
-		expect((await findAccount(GUILD, ALICE))?.bag).toEqual([{ itemId: "tuna", quantity: 1 }]);
+		const wallet = (await findAccount(GUILD, ALICE))?.wallet ?? 0;
+		const sell = () => sellCatches(GUILD, ALICE, "sardine", (quantity) => quantity * 30);
+		const sales = await Promise.all([sell(), sell()]);
+		expect(sales.map(({ sold }) => sold).sort()).toEqual([0, 2]);
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({
+			wallet: wallet + 60,
+			bag: [{ itemId: "tuna", quantity: 1 }],
+		});
+	});
+
+	/** Whatever is caught between counting a stack and selling it is paid for too, not taken for nothing. */
+	it("pays for a catch that joins the stack while it is being sold", async () => {
+		await addToBag(GUILD, ALICE, "tuna", 50);
+		const wallet = (await findAccount(GUILD, ALICE))?.wallet ?? 0;
+		const [sale] = await Promise.all([
+			sellCatches(GUILD, ALICE, "tuna", (quantity) => quantity * 10),
+			addToBag(GUILD, ALICE, "tuna", 50),
+		]);
+		const after = await findAccount(GUILD, ALICE);
+		expect(after?.wallet).toBe(wallet + sale.sold * 10);
+		expect(sale.sold + (after?.bag?.[0]?.quantity ?? 0)).toBe(2);
 	});
 
 	/** Two first catches of a kind at once must make one stack of two, not two stacks. */
@@ -133,8 +151,8 @@ describeWithMongo("gathering's writes", () => {
 	it("takes catches only while there are that many", async () => {
 		await addToBag(GUILD, ALICE, "tuna", 50);
 		await addToBag(GUILD, ALICE, "tuna", 50);
-		expect(await takeCatches(GUILD, ALICE, "tuna", 3)).toBe(false);
-		expect(await takeCatches(GUILD, ALICE, "tuna", 2)).toBe(true);
+		expect(await takeCatches(GUILD, ALICE, { itemId: "tuna", quantity: 3 }, 300)).toBe(false);
+		expect(await takeCatches(GUILD, ALICE, { itemId: "tuna", quantity: 2 }, 200)).toBe(true);
 		expect((await findAccount(GUILD, ALICE))?.bag).toEqual([]);
 	});
 

@@ -1,5 +1,6 @@
 import { gapsIn, leftovers, NO_GAPS, booksOf, totalOf, wealthIn } from "../../helpers/moneyRecord";
 import { describeWithMongo } from "../../helpers/mongo";
+import { addToStash } from "../../helpers/stash";
 import { holdBack, seeded, stoppingAt, withCrashes } from "../../helpers/unreliableDatabase";
 import { BOUNTIES, DAY_MS } from "@config/constants";
 import { Bounty } from "@database/models/bounty.schema";
@@ -10,10 +11,16 @@ import { Lottery } from "@database/models/lottery.schema";
 import { MangoStashEntry } from "@database/models/mangoStash.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
 import { dropBountiesOn, findBounty, purgeBounties } from "@database/repositories/bountyRepository";
-import { adjustBank, adjustWallet, findAccount, resetGuild } from "@database/repositories/economyRepository";
+import {
+	adjustBank,
+	adjustWallet,
+	findAccount,
+	resetGuild,
+	takeWalletShare,
+} from "@database/repositories/economyRepository";
 import { findHeist, purgeHeists, refundHeist } from "@database/repositories/heistRepository";
 import { deleteLottery, getLottery, saveLottery } from "@database/repositories/lotteryRepository";
-import { addToStash, getStash, payFromStash, purgeStash } from "@database/repositories/mangoStashRepository";
+import { getStash, payFromStash, purgeStash } from "@database/repositories/mangoStashRepository";
 import { sendMoney, writeWaitingTotals } from "@database/repositories/moneyRepository";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
 import { beginRaid, joinRaidAs, placeBounty, playRaid, recoverRaids } from "@lib/economy/bountyActions.util";
@@ -91,7 +98,10 @@ async function crowd(): Promise<void> {
 async function restarted(): Promise<void> {
 	await refundHeist(GUILD);
 	await recoverRaids(client);
-	for (let pass = 0; pass < 3; pass += 1) expect((await writeWaitingTotals()).failed).toEqual([]);
+	// Late enough that money on its way in when it stopped is no longer left for whoever was putting it in.
+	for (let pass = 0; pass < 3; pass += 1) {
+		expect((await writeWaitingTotals(Date.now() + DAY_MS)).failed).toEqual([]);
+	}
 	expect(await leftovers()).toBe(0);
 }
 
@@ -225,45 +235,41 @@ describeWithMongo("money the bot holds", () => {
 	});
 });
 
-/** What a stop may still cost at most: money that left a balance and never got as far as the record it was for. */
-const FLOWS: [name: string, most: number, prepare: () => Promise<unknown>, run: () => Promise<unknown>][] = [
-	["starting a heist", 1000, () => Promise.resolve(), heist],
-	["a heist that is won", 0, heist, () => playHeist(client, GUILD, () => 0)],
-	["a heist that is lost", 0, heist, () => playHeist(client, GUILD, () => 0.999)],
-	["a heist called off", 0, heist, () => refundHeist(GUILD)],
+const FLOWS: [name: string, prepare: () => Promise<unknown>, run: () => Promise<unknown>][] = [
+	["starting a heist", () => Promise.resolve(), heist],
+	["a heist that is won", heist, () => playHeist(client, GUILD, () => 0)],
+	["a heist that is lost", heist, () => playHeist(client, GUILD, () => 0.999)],
+	["a heist called off", heist, () => refundHeist(GUILD)],
 	[
 		"a heist with gear",
-		0,
 		async () => {
 			await heist();
 			await buyGear(GUILD, BOB);
 		},
 		() => playHeist(client, GUILD, () => 0),
 	],
-	["placing a bounty and starting a raid", 20_001, () => Promise.resolve(), raid],
-	["a raid that is won", 60_000, raid, () => playRaid(client, GUILD, CAROL, () => 0)],
-	["a raid that is lost", 0, raid, () => playRaid(client, GUILD, CAROL, () => 0.999)],
-	["ending a bounty", 0, raid, () => dropBountiesOn(CAROL)],
-	["buying tickets", 202, () => Promise.resolve(), () => lottery()],
-	["a draw", 0, () => lottery(), draw],
-	["deleting a lottery", 0, () => lottery(), () => deleteLottery(GUILD)],
+	["placing a bounty and starting a raid", () => Promise.resolve(), raid],
+	["a raid that is won", raid, () => playRaid(client, GUILD, CAROL, () => 0)],
+	["a raid that is lost", raid, () => playRaid(client, GUILD, CAROL, () => 0.999)],
+	["ending a bounty", raid, () => dropBountiesOn(CAROL)],
+	["buying tickets", () => Promise.resolve(), () => lottery()],
+	["a draw", () => lottery(), draw],
+	["deleting a lottery", () => lottery(), () => deleteLottery(GUILD)],
 	[
 		"the stash",
-		0,
 		() => addToStash(GUILD, 40_000, "stash-catch"),
 		async () => {
 			await payFromStash(GUILD, ALICE, FIND);
 			await purgeStash(GUILD);
 		},
 	],
-	["resetting the server", 0, () => addToStash(GUILD, 900, "stash-catch"), () => resetGuild(GUILD)],
+	["resetting the server", () => addToStash(GUILD, 900, "stash-catch"), () => resetGuild(GUILD)],
 ];
 
 describeWithMongo("a stop around any write", () => {
 	it.each(FLOWS)(
 		"leaves the books of %s matching each kind of wealth, and never pays anything twice",
-		async (_name, most, prepare, run) => {
-			const lost = new Set<number>();
+		async (_name, prepare, run) => {
 			for (const when of ["before", "after"] as const) {
 				for (let at = 1; ; at += 1) {
 					await emptied();
@@ -272,21 +278,14 @@ describeWithMongo("a stop around any write", () => {
 					const got = await stoppingAt(at, when, run);
 					await restarted();
 
-					const { undelivered, ...gaps } = await gapsIn(GUILD);
-					expect({ at, when, ...gaps }).toEqual({ at, when, liquid: 0, held: 0, property: 0 });
-					// Below nothing would be money paid that never left where it was held.
-					expect(undelivered).toBeGreaterThanOrEqual(0);
+					expect({ at, when, ...(await gapsIn(GUILD)) }).toEqual({ at, when, ...NO_GAPS });
 					const lines = await heldLines();
 					for (const source of ["pot-left", "lottery-left", "heist-lost", "bounty-fee", "gear-used"]) {
 						expect({ at, when, source, made: Math.max(0, lines[source] ?? 0) }).toEqual({ at, when, source, made: 0 });
 					}
-					expect(undelivered).toBeLessThanOrEqual(most);
-					if (undelivered > 0) lost.add(undelivered);
 					if (!got) break;
 				}
 			}
-			// Each flow that takes money in has the gap still, so a fix for it has to change this list.
-			expect(lost.size > 0).toBe(most > 0);
 		},
 		120_000,
 	);
@@ -333,7 +332,7 @@ describeWithMongo("many at once", () => {
 			else if (kind < 0.62) await quietly(beginRaid({ guildId, channelId: CHANNEL, leaderId: a, targetId: target }));
 			else if (kind < 0.75) await quietly(joinRaidAs(guildId, target, a));
 			else if (kind < 0.8) await quietly(playRaid(client, guildId, target, () => amount));
-			else if (kind < 0.85) await quietly(addToStash(guildId, 77, "stash-catch"));
+			else if (kind < 0.85) await quietly(takeWalletShare(guildId, a, 0.01, 77));
 			else
 				await quietly(
 					sendMoney({ guildId, fromId: a, toId: b, amount: 5, out: "transfer-sent", into: "transfer-received" }),
@@ -358,9 +357,7 @@ describeWithMongo("many at once", () => {
 		for (let pass = 0; pass < 3; pass += 1) await writeWaitingTotals(Date.now() + DAY_MS);
 		expect(await leftovers()).toBe(0);
 		for (const guildId of servers) {
-			const { undelivered, ...gaps } = await gapsIn(guildId);
-			expect(gaps).toEqual({ liquid: 0, held: 0, property: 0 });
-			expect(undelivered).toBeGreaterThanOrEqual(0);
+			expect(await gapsIn(guildId)).toEqual(NO_GAPS);
 			const held = await heldLines(guildId);
 			expect(held["heist-stake"]).toBeGreaterThan(0);
 			expect(held["bounty-posted"]).toBeGreaterThan(0);
@@ -467,7 +464,7 @@ describeWithMongo("many at once", () => {
 		expect(lines["raid-won"]).toBe(-2 * paid);
 		expect(lines["bounty-back"]).toBeUndefined();
 		expect((await wealthIn(GUILD)).held).toBe(0);
-		expect(await gapsIn(GUILD)).toMatchObject({ liquid: 0, held: 0, property: 0 });
+		expect(await gapsIn(GUILD)).toEqual(NO_GAPS);
 	});
 
 	it("shares a stash between finders without the books and the stash drifting apart", async () => {

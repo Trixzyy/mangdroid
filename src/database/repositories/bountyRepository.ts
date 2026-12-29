@@ -12,9 +12,31 @@ import { type OwedNote } from "@database/models/moneyBook.schema";
 import { HELD } from "@database/moneyHeld.util";
 import { bountyHolder, hasRoom } from "@database/repositories/economyDayRepository";
 import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
-import { payOut, writeHolding } from "@database/repositories/moneyRepository";
+import { type Accepting, payOut, writeHolding } from "@database/repositories/moneyRepository";
 
 const LEAN = { returnDocument: "after" as const, lean: true as const };
+
+/** With its own id, which money on its way to it is noted under. */
+export type StoredBounty = BountyRecord & { _id: unknown };
+
+/** The id of the bounty on a member, made with nothing in it when there is none; the writer clears one left empty. */
+export async function openBounty(guildId: string, targetId: string): Promise<string> {
+	const find = (): Promise<{ _id: unknown } | null> =>
+		Bounty.findOneAndUpdate(
+			{ guildId, targetId },
+			{ $setOnInsert: { status: "open", pot: 0, posters: [], mark: randomUUID(), unwritten: true } },
+			{ ...LEAN, ...DURABLE, upsert: true, setDefaultsOnInsert: true, projection: { _id: 1 } },
+		)
+			.lean<{ _id: unknown }>()
+			.exec();
+	try {
+		return String((await find())?._id);
+	} catch (error) {
+		// Somebody else made it at the same moment.
+		if (!isDuplicateKey(error)) throw error;
+		return String((await find())?._id);
+	}
+}
 
 /** Adds to the pot on a member, one row per poster; null while a raid on them is forming or settling. */
 export async function addToBounty(
@@ -22,43 +44,43 @@ export async function addToBounty(
 	targetId: string,
 	posterId: string,
 	amount: number,
+	on?: Accepting,
 ): Promise<BountyRecord | null> {
+	if (on === undefined) await openBounty(guildId, targetId);
+	const open = { guildId, targetId, status: "open" as const, ...on?.where };
 	const book = heldAs({ "bounty-posted": amount });
 	for (let round = 0; round < 2; round += 1) {
 		const topped = await Bounty.findOneAndUpdate(
-			{ guildId, targetId, status: "open", "posters.userId": posterId },
-			{ $inc: { pot: amount, "posters.$.amount": amount, ...book.$inc }, $set: book.$set },
-			LEAN,
+			{ ...open, "posters.userId": posterId },
+			{
+				$inc: { pot: amount, "posters.$.amount": amount, ...book.$inc },
+				$push: { ...on?.$push },
+				$set: book.$set,
+			},
+			{ ...LEAN, ...DURABLE },
 		)
 			.lean<BountyRecord>()
 			.exec();
 		if (topped !== null) return topped;
 
-		try {
-			// A record already raiding matches nothing, so the upsert's insert meets the unique index and is refused.
-			const added = await Bounty.findOneAndUpdate(
-				{ guildId, targetId, status: "open", "posters.userId": { $ne: posterId } },
-				{
-					$inc: { pot: amount, ...book.$inc },
-					$push: { posters: { userId: posterId, amount } },
-					$set: book.$set,
-				},
-				{ ...LEAN, upsert: true },
-			)
-				.lean<BountyRecord>()
-				.exec();
-			if (added !== null) return added;
-		} catch (error) {
-			if (!isDuplicateKey(error)) throw error;
-			const current = await findBounty(guildId, targetId);
-			if (current !== null && current.status !== "open") return null;
-		}
+		const added = await Bounty.findOneAndUpdate(
+			{ ...open, "posters.userId": { $ne: posterId } },
+			{
+				$inc: { pot: amount, ...book.$inc },
+				$push: { posters: { userId: posterId, amount }, ...on?.$push },
+				$set: book.$set,
+			},
+			{ ...LEAN, ...DURABLE },
+		)
+			.lean<BountyRecord>()
+			.exec();
+		if (added !== null) return added;
 	}
 	return null;
 }
 
-export async function findBounty(guildId: string, targetId: string): Promise<BountyRecord | null> {
-	return Bounty.findOne({ guildId, targetId }).lean<BountyRecord>().exec();
+export async function findBounty(guildId: string, targetId: string): Promise<StoredBounty | null> {
+	return Bounty.findOne({ guildId, targetId }).lean<StoredBounty>().exec();
 }
 
 /** The biggest pots in a server, raids under way included. */
@@ -71,9 +93,9 @@ export async function listBounties(guildId: string, limit: number): Promise<Boun
 }
 
 /** Every raid still recorded as forming or settling, which only a restart leaves behind. */
-export async function listRaids(): Promise<BountyRecord[]> {
+export async function listRaids(): Promise<StoredBounty[]> {
 	return Bounty.find({ status: { $ne: "open" } })
-		.lean<BountyRecord[]>()
+		.lean<StoredBounty[]>()
 		.exec();
 }
 
@@ -85,7 +107,7 @@ export interface NewRaid {
 }
 
 /**
- * Starts a raid with its leader, whose stake is already taken, in the crew: only on an open pot not raided since
+ * Starts a raid with its leader, whose stake it takes in, in the crew: only on an open pot not raided since
  * `raidableBefore`, never by a poster, and not while `OWED_LIMIT` payouts wait on it.
  */
 export async function openRaid(
@@ -93,6 +115,7 @@ export async function openRaid(
 	targetId: string,
 	raid: NewRaid,
 	raidableBefore: Date,
+	on?: Accepting,
 ): Promise<BountyRecord | null> {
 	const book = heldAs({ "raid-stake": raid.stake });
 	return Bounty.findOneAndUpdate(
@@ -104,6 +127,7 @@ export async function openRaid(
 			"posters.userId": { $ne: raid.leaderId },
 			...hasRoom,
 			$or: [{ lastRaidAt: null }, { lastRaidAt: { $lte: raidableBefore } }],
+			...on?.where,
 		},
 		{
 			$set: {
@@ -122,8 +146,9 @@ export async function openRaid(
 				},
 			},
 			$inc: book.$inc,
+			$push: { ...on?.$push },
 		},
-		LEAN,
+		{ ...LEAN, ...DURABLE },
 	)
 		.lean<BountyRecord>()
 		.exec();
@@ -133,13 +158,14 @@ export async function setRaidMessage(guildId: string, targetId: string, messageI
 	await Bounty.updateOne({ guildId, targetId, status: "raiding" }, { $set: { "raid.messageId": messageId } }).exec();
 }
 
-/** Adds a raider in the one update that checks the raid is forming, has room, and that they are no poster or raider. */
+/** Adds a raider and takes their stake in, in the one update that checks the raid is forming, has room, and that they are no poster or raider. */
 export async function joinRaid(
 	guildId: string,
 	targetId: string,
 	userId: string,
 	stake: number,
 	maxCrew: number,
+	on?: Accepting,
 ): Promise<BountyRecord | null> {
 	const book = heldAs({ "raid-stake": stake });
 	return Bounty.findOneAndUpdate(
@@ -150,9 +176,14 @@ export async function joinRaid(
 			"raid.crew.userId": { $ne: userId },
 			"posters.userId": { $ne: userId },
 			[`raid.crew.${String(maxCrew - 1)}`]: { $exists: false },
+			...on?.where,
 		},
-		{ $push: { "raid.crew": { userId, stake, joinedAt: new Date() } }, $inc: book.$inc, $set: book.$set },
-		LEAN,
+		{
+			$push: { "raid.crew": { userId, stake, joinedAt: new Date() }, ...on?.$push },
+			$inc: book.$inc,
+			$set: book.$set,
+		},
+		{ ...LEAN, ...DURABLE },
 	)
 		.lean<BountyRecord>()
 		.exec();
@@ -168,7 +199,7 @@ export async function claimRaid(
 	outcome: RaidOutcome,
 	odds: number | null,
 	raidedAt: Date | null,
-): Promise<BountyRecord | null> {
+): Promise<StoredBounty | null> {
 	await refuseWhileLocked(guildId);
 	// Moved over from the record as it is, never from a copy read before: somebody whose data was deleted since would be
 	// back among the posters, and paid.
@@ -198,7 +229,7 @@ export async function claimRaid(
 		],
 		{ ...LEAN, updatePipeline: true },
 	)
-		.lean<BountyRecord>()
+		.lean<StoredBounty>()
 		.exec();
 }
 
@@ -206,7 +237,13 @@ export async function claimRaid(
  * Adds a won raid's loot and each raider's share in one update; false when somebody else finished it meanwhile, when a
  * refund has called it off (`REFUNDED`), or when nobody is left in the crew to share with.
  */
-export async function addLoot(guildId: string, targetId: string, loot: number, share: number): Promise<boolean> {
+export async function addLoot(
+	guildId: string,
+	targetId: string,
+	loot: number,
+	share: number,
+	on?: Accepting,
+): Promise<boolean> {
 	const book = heldAs({ "raid-loot-lost": loot });
 	const result = await Bounty.updateOne(
 		{
@@ -216,8 +253,14 @@ export async function addLoot(guildId: string, targetId: string, loot: number, s
 			"raid.outcome": "won",
 			"raid.share": null,
 			"raid.crew.0": { $exists: true },
+			...on?.where,
 		},
-		{ $inc: { "raid.pot": loot, ...book.$inc }, $set: { "raid.share": share, ...book.$set } },
+		{
+			$inc: { "raid.pot": loot, ...book.$inc },
+			$set: { "raid.share": share, ...book.$set },
+			$push: { ...on?.$push },
+		},
+		DURABLE,
 	).exec();
 	return result.modifiedCount === 1;
 }
@@ -251,6 +294,16 @@ async function payFrom(where: object, note: OwedNote, change: BountyChange): Pro
  * posters. Only a won raid is shared out, and only one not shared out is refunded, so whichever comes first has the pot.
  */
 const REFUNDED = { "raid.outcome": "calledOff" satisfies RaidOutcome } as const;
+
+/** Calls off a won raid that was cut short before it was shared out, so no loot can reach it once its stakes go back. */
+export async function callOffUnshared(guildId: string, targetId: string): Promise<boolean> {
+	const ended = await Bounty.updateOne(
+		{ guildId, targetId, status: "settling", "raid.outcome": "won", "raid.share": null },
+		{ $set: REFUNDED },
+		DURABLE,
+	).exec();
+	return ended.modifiedCount === 1;
+}
 
 /** Takes one raider off the raid and pays them their stake and `share` of the pot; true only for the call that did it. */
 export async function payRaider(
@@ -345,7 +398,7 @@ const NOBODY = {
 async function refundAndDrop(guildId: string, targetId: string): Promise<void> {
 	// Read again each round, so somebody who joined or paid in meanwhile gets theirs back too.
 	for (let round = 0; round < CLOSING_ROUNDS; round += 1) {
-		const record = await Bounty.findOne({ guildId, targetId }).lean<BountyRecord & { _id: unknown }>().exec();
+		const record = await Bounty.findOne({ guildId, targetId }).lean<StoredBounty>().exec();
 		if (record === null) return;
 		// Delete my data still ends the bounty in a server whose economy is shut, where nobody can be paid.
 		if (!(await economyLocked(guildId))) {

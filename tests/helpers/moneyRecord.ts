@@ -122,10 +122,11 @@ export async function gapsIn(guildId: string): Promise<typeof NO_GAPS> {
 
 /** Left behind by nothing: no waiting totals, batches, payments or ids on any record or on any day. */
 export async function leftovers(): Promise<number> {
-	const books = ["waiting", "flushing", "unwritten", "closing", "owed"];
+	const books = ["waiting", "flushing", "unwritten", "closing", "owed", "settled"];
 	const having = (fields: string[]): object => ({ $or: fields.map((field) => ({ [field]: { $exists: true } })) });
-	let left = await Economy.countDocuments(having([...books, "settled", "shut", "openedFor"])).exec();
+	let left = await Economy.countDocuments(having([...books, "shut", "openedFor"])).exec();
 	left += await Heist.countDocuments({ status: "done" }).exec();
+	left += await Bounty.countDocuments({ pot: 0, raid: null, lastRaidAt: null }).exec();
 	for (const { collection } of [Heist, Bounty, Lottery, MangoStashEntry, CasinoHand, CasinoRound]) {
 		left += (await mongoose.connection.db?.collection(collection.name).countDocuments(having(books))) ?? 0;
 	}

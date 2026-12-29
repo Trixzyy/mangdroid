@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { booksOf, gapsIn, leftovers, NO_GAPS, wealthIn } from "../../helpers/moneyRecord";
 import { describeWithMongo } from "../../helpers/mongo";
+import { addToStash } from "../../helpers/stash";
 import { holdBack, seeded, stoppingAt, withCrashes } from "../../helpers/unreliableDatabase";
 import { DAY_MS, SECOND_MS } from "@config/constants";
 import { type MoneySource } from "@config/moneySources";
@@ -46,7 +47,7 @@ import {
 	recordDraw,
 	saveLottery,
 } from "@database/repositories/lotteryRepository";
-import { addToStash, getStash, payFromStash, purgeStash } from "@database/repositories/mangoStashRepository";
+import { getStash, payFromStash, purgeStash } from "@database/repositories/mangoStashRepository";
 import {
 	adjustWallet,
 	closeAccount,

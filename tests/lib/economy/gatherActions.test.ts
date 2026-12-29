@@ -47,7 +47,7 @@ beforeEach(() => {
 	repo.takeBait.mockResolvedValue(false);
 	repo.addToBag.mockResolvedValue(true);
 	repo.claimScout.mockResolvedValue(true);
-	repo.takeStack.mockResolvedValue(0);
+	repo.sellCatches.mockResolvedValue({ sold: 0, coins: 0 });
 	repo.useLuck.mockResolvedValue(null);
 	repo.logCatch.mockResolvedValue(undefined);
 });
@@ -169,10 +169,13 @@ describe("selling", () => {
 				],
 			}),
 		);
-		repo.takeStack.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
+		const held: Record<string, number> = { sardine: 2, tuna: 1 };
+		repo.sellCatches.mockImplementation((_guild, _user, itemId, worth) =>
+			Promise.resolve({ sold: held[itemId] ?? 0, coins: worth(held[itemId] ?? 0) }),
+		);
 
 		expect(await sellBag(GUILD, ALICE)).toEqual({ sold: 3, coins: 470 });
-		expect(repo.adjustWallet).toHaveBeenCalledTimes(2);
+		expect(repo.sellCatches).toHaveBeenCalledTimes(2);
 	});
 
 	/** A second press on Sell finds the stack gone and pays nothing. */
@@ -263,7 +266,7 @@ describe("Mango's Plantation", () => {
 		const result = await visit([KIND.robbed]);
 
 		expect(repo.takeWalletShare).toHaveBeenCalledWith(GUILD, ALICE, 0.15, 5000);
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 3000, "stash-robbed");
+		expect(result.visit?.amount).toBe(3000);
 		expect(repo.takeCatches).not.toHaveBeenCalled();
 		expect(repo.debitBank).not.toHaveBeenCalled();
 		expect(scoutText(result)).toContain("Your bank is safe");
@@ -280,8 +283,12 @@ describe("Mango's Plantation", () => {
 
 		const result = await visit([KIND.robbed]);
 
-		expect(repo.takeCatches).toHaveBeenCalledWith(GUILD, ALICE, "tuna", 14);
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 4900, "stash-catch");
+		expect(repo.takeCatches).toHaveBeenCalledWith(
+			GUILD,
+			ALICE,
+			expect.objectContaining({ itemId: "tuna", quantity: 14 }),
+			4900,
+		);
 		expect(repo.takeWalletShare).not.toHaveBeenCalled();
 		expect(scoutText(result)).toContain("**14 Tuna** from your bag");
 	});

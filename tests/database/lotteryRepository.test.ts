@@ -3,6 +3,7 @@ import { Lottery } from "@database/models/lottery.schema";
 import {
 	addEntry,
 	claimDueDraw,
+	deleteLottery,
 	freezeLottery,
 	getLottery,
 	recordDraw,
@@ -35,6 +36,22 @@ describeWithMongo("lotteryRepository", () => {
 		const lottery = await getLottery(GUILD);
 		expect(lottery?.entries.map((entry) => [entry.userId, entry.tickets])).toEqual([[ALICE, 3]]);
 		expect(lottery?.prizePool).toBe(30);
+	});
+
+	it("keeps its generation while its settings change, and gives the one set up after it another", async () => {
+		const generationOf = async (): Promise<string | undefined> => (await getLottery(GUILD))?.generation;
+		await openLottery(new Date(Date.now() + 60_000));
+		const first = await generationOf();
+		expect(first).toEqual(expect.any(String));
+		await saveLottery(GUILD, { entryFee: 25, maxWinners: 4, lastModifiedBy: ALICE });
+		await freezeLottery(GUILD, true, ALICE);
+		expect(await generationOf()).toBe(first);
+
+		await deleteLottery(GUILD);
+		await openLottery(new Date(Date.now() + 60_000));
+		const second = await generationOf();
+		expect(second).toEqual(expect.any(String));
+		expect(second).not.toBe(first);
 	});
 
 	/** The draw set the entries to none and the pot to its base, so a ticket bought while it ran was paid for and lost. */

@@ -14,15 +14,15 @@ import {
 	grantCosmetic,
 	logCatch,
 	offerScout,
+	sellCatches,
 	takeBait,
 	takeCatches,
-	takeStack,
 	takeWalletShare,
 	type ToolWear,
 	useLuck,
 	wearTool,
 } from "@database/repositories/economyRepository";
-import { addToStash, payFromStash } from "@database/repositories/mangoStashRepository";
+import { payFromStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { collectionLuck, type LogNews, logNews, sizeOf, sizeText } from "@lib/economy/collection.util";
 import { STASH_TITLE } from "@lib/economy/cosmetics.util";
@@ -259,13 +259,11 @@ export interface ScoutResult extends ScoutOutcome {
 async function robbedBy(guildId: string, account: EconomyAccount, gatherRate: number): Promise<Visit> {
 	const { userId } = account;
 	const stack = account.wallet < PLANTATION.poorWallet ? stackMangoTakes(account.bag) : null;
-	if (stack !== null && (await takeCatches(guildId, userId, stack.itemId, stack.quantity))) {
+	if (stack !== null) {
 		const amount = stackValue(stack, gatherRate);
-		await addToStash(guildId, amount, "stash-catch");
-		return { kind: "robbed", amount, taken: stack };
+		if (await takeCatches(guildId, userId, stack, amount)) return { kind: "robbed", amount, taken: stack };
 	}
 	const amount = await takeWalletShare(guildId, userId, PLANTATION.takeShare, PLANTATION.takeCap);
-	await addToStash(guildId, amount, "stash-robbed");
 	return { kind: "robbed", amount };
 }
 
@@ -431,7 +429,7 @@ async function saleRates(guildId: string, userId: string): Promise<SaleRates> {
 	};
 }
 
-/** Sells one kind of catch, taking the stack before paying for it; a pet's boost and any prestige land on the sale. */
+/** Sells one kind of catch, taking the stack and paying for it at once; a pet's boost and any prestige land on the sale. */
 export async function sellStack(
 	guildId: string,
 	userId: string,
@@ -440,9 +438,9 @@ export async function sellStack(
 ): Promise<{ sold: number; coins: number }> {
 	if (!findCatch(itemId)) return { sold: 0, coins: 0 };
 	const { gatherRate, pet, prestige } = rates ?? (await saleRates(guildId, userId));
-	const quantity = await takeStack(guildId, userId, itemId);
-	const coins = boosted(stackValue({ itemId, quantity }, gatherRate), pet, prestige);
-	if (coins > 0) await adjustWallet(guildId, userId, coins, "catch-sold");
-	await recordProgress(guildId, userId, "sell", quantity);
-	return { sold: quantity, coins };
+	const sale = await sellCatches(guildId, userId, itemId, (quantity) =>
+		boosted(stackValue({ itemId, quantity }, gatherRate), pet, prestige),
+	);
+	await recordProgress(guildId, userId, "sell", sale.sold);
+	return sale;
 }

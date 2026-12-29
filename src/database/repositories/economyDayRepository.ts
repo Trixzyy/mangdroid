@@ -12,6 +12,7 @@ import {
 	type Bookkeeping,
 	type FlushingBatch,
 	type MoneySums,
+	type Placing,
 	type WaitingTotals,
 } from "@database/models/moneyBook.schema";
 import { CasinoHand, CasinoRound } from "@database/models/retiredCasino.schema";
@@ -56,13 +57,30 @@ export const heistHolder = oneInServer(Heist, { status: "done", "crew.0": { $exi
 export const lotteryHolder = oneInServer(Lottery, { closing: true });
 export const stashHolder = oneInServer(MangoStashEntry);
 
+/** A bounty nobody has put money on: what is left when a poster could not pay, or a stop came first. */
+const NEVER_POSTED = { status: "open", pot: 0, "posters.0": { $exists: false }, raid: null, lastRaidAt: null };
+
 /** By its own id, since one that has ended no longer names its target. */
 export const bountyHolder = ({ _id, guildId }: { _id: unknown; guildId: string }): Holder => ({
 	records: asRecords(Bounty),
 	guildId,
 	where: { _id },
-	spent: { closing: true },
+	spent: { $or: [{ closing: true }, NEVER_POSTED] },
 });
+
+/** The record that money on its way in is for. */
+export function keeperOf(guildId: string, { into, id }: Pick<Placing, "into" | "id">): Holder {
+	switch (into) {
+		case "heist":
+			return heistHolder(guildId);
+		case "bounty":
+			return bountyHolder({ _id: id, guildId });
+		case "lottery":
+			return lotteryHolder(guildId);
+		case "stash":
+			return stashHolder(guildId);
+	}
+}
 
 export const casinoHolder = (
 	records: typeof CasinoHand,
@@ -88,11 +106,13 @@ export const OWED_LIMIT = 1_000;
 /** Asked before any money is taken, so what does not fit is not started rather than lost. */
 export const hasRoom = { [`owed.${String(OWED_LIMIT - 1)}`]: { $exists: false } };
 
-/** For a deletion: a record goes only once everything it booked is on the daily records and everybody is paid. */
+/** For a deletion: a record goes only once everything it booked is on the daily records, everybody is paid, and no
+ * account still has a note for money that is in here. */
 export const NOTHING_WAITING = {
 	waiting: { $exists: false },
 	flushing: { $exists: false },
 	"owed.0": { $exists: false },
+	"settled.0": { $exists: false },
 } as const;
 
 const TRIES = 60;

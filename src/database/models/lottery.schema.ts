@@ -25,6 +25,8 @@ export interface LotteryDraw {
 
 export interface LotteryRecord extends Bookkeeping {
 	guildId: string;
+	/** Which lottery this is: a new one set up after a deletion has another, and editing one keeps it. Older records have none. */
+	generation?: string;
 	isActive: boolean;
 	isFrozen: boolean;
 	entryFee: number;
@@ -78,6 +80,7 @@ const drawSchema = new Schema<LotteryDraw>(
 const lotterySchema = new Schema<LotteryRecord>(
 	{
 		guildId: { type: String, required: true, unique: true },
+		generation: { type: String },
 		isActive: { type: Boolean, required: true, default: true },
 		isFrozen: { type: Boolean, required: true, default: false },
 		entryFee: { type: Number, required: true },

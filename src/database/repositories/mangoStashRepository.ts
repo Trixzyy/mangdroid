@@ -1,4 +1,4 @@
-import { DURABLE, heldAs, owing, rebooked } from "@database/economyBook.util";
+import { DURABLE, owing, rebooked } from "@database/economyBook.util";
 import { MangoStashEntry } from "@database/models/mangoStash.schema";
 import { type OwedNote } from "@database/models/moneyBook.schema";
 import { HELD } from "@database/moneyHeld.util";
@@ -7,21 +7,6 @@ import { payOut, writeHolding } from "@database/repositories/moneyRepository";
 
 export async function getStash(guildId: string): Promise<number> {
 	return (await MangoStashEntry.findOne({ guildId }).select("held").lean<{ held: number }>().exec())?.held ?? 0;
-}
-
-/** A catch out of somebody's bag, or their wallet's share. */
-export async function addToStash(
-	guildId: string,
-	amount: number,
-	source: "stash-catch" | "stash-robbed",
-): Promise<void> {
-	if (!Number.isFinite(amount) || amount <= 0) return;
-	const book = heldAs({ [source]: amount });
-	await MangoStashEntry.updateOne(
-		{ guildId },
-		{ $inc: { held: amount, ...book.$inc }, $set: book.$set },
-		{ upsert: true },
-	).exec();
 }
 
 const TAKES = 20;
@@ -69,8 +54,9 @@ export async function purgeStash(guildId: string): Promise<void> {
 		}).exec();
 		await writeHolding(stashHolder(guildId));
 		await MangoStashEntry.deleteOne({ guildId, held: 0, ...NOTHING_WAITING }).exec();
-		// Somebody who found some and cannot be paid yet keeps the record there, with nothing else in it.
-		const left = { guildId, $or: [{ held: { $ne: 0 } }, { "owed.0": { $exists: false } }] };
+		// Somebody who found some and cannot be paid yet keeps the record there, and so does a catch only just put in.
+		const nothingOnItsWay = { "owed.0": { $exists: false }, "settled.0": { $exists: false } };
+		const left = { guildId, $or: [{ held: { $ne: 0 } }, nothingOnItsWay] };
 		if ((await MangoStashEntry.exists(left).exec()) === null) return;
 	}
 	throw new Error("A stash could not be deleted yet: it kept being added to.");

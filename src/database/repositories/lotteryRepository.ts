@@ -12,7 +12,7 @@ import {
 import { HELD } from "@database/moneyHeld.util";
 import { hasRoom, lotteryHolder } from "@database/repositories/economyDayRepository";
 import { lockedGuilds } from "@database/repositories/economyLockRepository";
-import { payOut, writeHolding } from "@database/repositories/moneyRepository";
+import { type Accepting, payOut, writeHolding } from "@database/repositories/moneyRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** One that was deleted is there only until its last totals are written, and nothing else may see it. */
@@ -47,7 +47,9 @@ export async function getLottery(guildId: string): Promise<LotteryRecord | null>
 /** The pot holds what entrants paid, so changing the settings never touches it; a new lottery starts at its base. */
 export async function saveLottery(
 	guildId: string,
-	fields: Partial<Omit<LotteryRecord, "guildId" | "entries" | "history" | "prizePool" | "createdAt" | "updatedAt">> & {
+	fields: Partial<
+		Omit<LotteryRecord, "guildId" | "generation" | "entries" | "history" | "prizePool" | "createdAt" | "updatedAt">
+	> & {
 		lastModifiedBy: string;
 	},
 ): Promise<LotteryRecord> {
@@ -59,6 +61,7 @@ export async function saveLottery(
 				$set: fields,
 				$setOnInsert: {
 					guildId,
+					generation: randomUUID(),
 					createdBy: fields.lastModifiedBy,
 					prizePool: base,
 					...openedHolding({ "lottery-base": base }),
@@ -87,7 +90,15 @@ async function startAgain(
 	return Lottery.findOneAndUpdate(
 		{ guildId, closing: true },
 		{
-			$set: { ...fresh, ...fields, createdBy: fields.lastModifiedBy, prizePool: base, history: [], ...book.$set },
+			$set: {
+				...fresh,
+				...fields,
+				generation: randomUUID(),
+				createdBy: fields.lastModifiedBy,
+				prizePool: base,
+				history: [],
+				...book.$set,
+			},
 			$inc: book.$inc,
 			$unset: { closing: 1, drawing: 1 },
 		},
@@ -116,19 +127,31 @@ export async function deleteLottery(guildId: string): Promise<boolean> {
 	return true;
 }
 
-/** Adds tickets and grows the pool in one write, so entries cannot desynchronise from the pot. */
+/** What a ticket was bought for: that one lottery, at that price. One from before lotteries had a generation has none. */
+export function sameLottery({ generation, entryFee }: Pick<LotteryRecord, "generation" | "entryFee">): object {
+	return { generation: generation ?? { $exists: false }, entryFee };
+}
+
+/** Adds tickets and takes what they cost into the pool in one write, so entries cannot desynchronise from the pot. */
 export async function addEntry(
 	guildId: string,
 	entry: { userId: string; userTag: string; tickets: number },
 	feePaid: number,
+	on?: Accepting,
+	only?: object,
 ): Promise<LotteryRecord | null> {
-	const open = { guildId, isActive: true, isFrozen: false };
+	const open = { guildId, isActive: true, isFrozen: false, ...only, ...on?.where };
+	const options = { returnDocument: "after" as const, lean: true as const, ...DURABLE };
 	const book = heldAs({ "lottery-ticket": feePaid });
 	const stack = (): Promise<LotteryRecord | null> =>
 		Lottery.findOneAndUpdate(
 			{ ...open, "entries.userId": entry.userId },
-			{ $inc: { "entries.$.tickets": entry.tickets, prizePool: feePaid, ...book.$inc }, $set: book.$set },
-			{ returnDocument: "after", lean: true },
+			{
+				$inc: { "entries.$.tickets": entry.tickets, prizePool: feePaid, ...book.$inc },
+				$push: { ...on?.$push },
+				$set: book.$set,
+			},
+			options,
 		)
 			.lean<LotteryRecord>()
 			.exec();
@@ -140,11 +163,11 @@ export async function addEntry(
 	const pushed = await Lottery.findOneAndUpdate(
 		{ ...open, "entries.userId": { $ne: entry.userId } },
 		{
-			$push: { entries: { ...entry, enteredAt: new Date() } },
+			$push: { entries: { ...entry, enteredAt: new Date() }, ...on?.$push },
 			$inc: { prizePool: feePaid, ...book.$inc },
 			$set: book.$set,
 		},
-		{ returnDocument: "after", lean: true },
+		options,
 	)
 		.lean<LotteryRecord>()
 		.exec();

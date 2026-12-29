@@ -40,8 +40,8 @@ the sum.
 - **A record that held money is deleted only when it is empty and its totals are written** (`deleteHeist`,
   `refundAndDrop`, `deleteLottery`, `purgeStash`), like an account. A deleted lottery stays as `closing`, which nothing but
   the writer sees. What is still in there then has nobody to go back to and is booked `held-closed`.
-- **A stake is taken before the heist or raid it is for opens.** The other way round, a stop in between handed back a
-  stake nobody had paid.
+- **A stake is taken before the heist or raid it is for opens**, with a note of it (see below). The other way round, a stop
+  in between handed back a stake nobody had paid.
 - **Property is booked at what it counts for, not at what is paid for it.** Selling a house takes its whole value off
   property and adds the smaller refund to liquid, and the difference is what was lost. A business stores its price as
   `value`; one bought before that counts at its shop price, so changing a shop price moves the property of older owners and
@@ -64,14 +64,6 @@ compared with, so it is where a server's books start.
   never at work beside it.
 - **Only the day is stored**, with no time and nobody named. Days the bot was away for are covered by the next count, whose
   `since` says from when.
-
-### Still open: money on its way in can be lost
-
-A payout arrives (see below). **What leaves a balance for a game does not have the same promise yet**: a stake, gear, a
-ticket, a bounty or a catch Mango takes leaves the account first and is written on the game's record second, and a raid's
-loot leaves the bank before the raid has it. A stop between the two loses that one amount, and so does a stop before a
-stake nobody could use is handed straight back. The count shows it as `undelivered` with its amount and logs it, and
-says neither who nor which game, because nothing stored may.
 
 ## A batch is added once, whatever happens
 
@@ -109,7 +101,7 @@ thing that cannot stop halfway. So before that update the game still has the mon
 the note is what brings the writer back.
 
 - **A payout is taken and written down together or not at all.** `payCrew`, `settleGear`, `payRaider`, `payDefender`,
-  `payRaidPoster`, `payFromStash`, `recordDraw` and `refundRetiredCasino` are the only ways held money reaches a wallet.
+  `payRaidPoster`, `payFromStash`, `recordDraw` and `refundRetiredCasino` are the only ways a game pays a wallet.
   Never take money off a record and call `adjustWallet` after it. The update asks for what makes a second one
   impossible, such as the member still being in the crew.
 - **The record goes on holding it.** `HELD` counts notes, so nothing is booked until the note is cleared, and a day that
@@ -126,6 +118,45 @@ the note is what brings the writer back.
 - **One that keeps failing is put off for longer each time**, up to a day, and holds up nobody else's. From the tenth try
   it is logged as an error with its id, amount and source and no member. It is never given up: it arrives by itself once
   the account is mended. Waiting is only about how often it is tried. Nothing about being paid once depends on time.
+
+## Money on its way into a game is in there or back
+
+A stake, gear, a ticket, a bounty and a raid's loot go the other way with the same notes. `placeMoney` is the only way in:
+
+1. The debit leaves an `owed` note on the account in the same update, with `placing` saying what it is for. The account
+   goes on holding the money, so nothing is missing from the count.
+2. The game takes it in with the note's id in its `settled`, in the update that adds the stake, the ticket or the loot.
+3. The note is cleared, and only then does the game forget the id.
+
+A game that refuses, because it is full, over or already has gear, has the note given back: `recall` marks it
+`returning`, changes the game's `mark`, and the game's `settled` then says for good whether it had been taken in. If it
+had, nothing goes back. If not, `refund` puts it in the purse it came from under the `-back` source of its kind.
+
+- **After a stop the writer does not finish a join, it gives the money back** unless the game already has it. Joining asks
+  things only whoever pressed the button knew, and a raid or a heist may be over by then. It waits a minute first
+  (`PLACING_MS`), so that it does not give up on somebody who is still at it. That is a courtesy and no more: a writer that
+  comes too early gives the money back and the join is refused.
+- **What Mango takes is the exception.** The stash refuses nothing, so `takeWalletShare` and `takeCatches` leave a note that
+  the writer finishes. A catch counts as `stash-catch` from the moment it leaves the bag.
+- **A game takes money in only on a record that was read** (`Accepting`): the same `_id`, the same `mark`, and never by an
+  upsert, since a record that is only being made has nothing a recall could change. So `makeHeistPlace` and `openBounty`
+  make an empty one first, which the writer clears away when nothing goes in. `only` adds what makes it the same game,
+  such as a heist's `startsAt`: the next heist uses the same record.
+- **A ticket is for one lottery at one price** (`sameLottery`). `takeIn` tries again when the record changed, so without
+  it a ticket bought for a deleted lottery went into the one set up after it. `generation` is new whenever a lottery is
+  set up, also on the record of a deleted one (`startAgain`), and editing a lottery keeps it. One from before the field
+  has none, which only a ticket read from it matches.
+- **A line is booked once.** The game books the source as it takes the money in, and clearing the note takes the account's
+  own line off again, count and all.
+- **Never debit under a held source and write the game's record after it.** `moneyPaths.test.ts` fails on a `debitWallet` or
+  `debitBank` that tries.
+- **Selling a catch needs no note**: `sellCatches` takes the stack and pays for it in one update of the one account.
+- **A won raid that was cut short is called off before anything is refunded** (`callOffUnshared`), so its loot cannot land
+  among the refunds, where it would be left over. It goes back to the bank.
+- **`OWED_LIMIT` counts here too.** An account with that many notes puts nothing in, and is told why. A game with that many
+  ids still to forget refuses, and the money goes back.
+- **Nothing of it stays.** The note and the id are gone within the same press, or a minute after a stop. The note is on the
+  account of whoever paid, and names a bounty by its record's id, never by its target.
 
 ### Nobody is paid from an old copy
 
@@ -144,6 +175,9 @@ record itself who is still on it**, and never copies names from what was read:
   again, or deleted and set up anew, changes nothing.
 - **Deleting takes the entry first and the name in the history second**, and both of a bounty's lists of posters in one
   update, so nothing can move a name to where the deletion has already been.
+- **An account that is going away recalls what it put into a game first**, so a join that was asleep cannot put its owner
+  back into a crew. The deletion ends the bounties on a person again once their account is gone, since
+  `placeBounty` looks for the account after the bounty is there.
 - **An account opened for a payout is looked at once more** (`openedFor`): if the payout ended before the account was
   there, the account goes again. A find in the stash opens none at all (`onlyIfOpen`), since whoever is out scouting has
   one. Nothing remembers that somebody was erased, because that would be a record of them.

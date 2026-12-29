@@ -1,6 +1,7 @@
 import { setAccount } from "../helpers/economyAccount";
 import { booksOf, totalOf, wealthIn } from "../helpers/moneyRecord";
 import { describeWithMongo } from "../helpers/mongo";
+import { addToStash } from "../helpers/stash";
 import { stoppingAt } from "../helpers/unreliableDatabase";
 import { DAY_MS, ECONOMY, MINUTE_MS } from "@config/constants";
 import { Bounty } from "@database/models/bounty.schema";
@@ -15,7 +16,6 @@ import { addBusiness, fillSlot, prestigeAccount, removeBusiness } from "@databas
 import { readWealth } from "@database/repositories/economySnapshotRepository";
 import { loseStake, openHeist, payCrew } from "@database/repositories/heistRepository";
 import { saveLottery } from "@database/repositories/lotteryRepository";
-import { addToStash } from "@database/repositories/mangoStashRepository";
 import {
 	adjustWallet,
 	debitWallet,
