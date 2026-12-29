@@ -33,6 +33,20 @@ export interface FlushingBatch {
 	totals: WaitingTotals;
 }
 
+/** A record that holds money for members, and that money can be on its way into. */
+export type Keeper = "heist" | "bounty" | "lottery" | "stash";
+
+/** Set on money on its way from an account into something that holds it, until that is known to have it. */
+export interface Placing {
+	into: Keeper;
+	/** Which one, where a server can have several. */
+	id?: string;
+	/** What it is held as, on the account until it is in and on the other record from then on. */
+	as: HeldSource;
+	/** The purse it came out of, which it goes back to. */
+	purse: "wallet" | "bank";
+}
+
 /** Money that has left where it was and is on its way to an account, kept until it is known to have arrived. */
 export interface OwedNote {
 	id: string;
@@ -41,6 +55,8 @@ export interface OwedNote {
 	amount: number;
 	/** What the money is booked as when it arrives. */
 	into: MoneyIn;
+	/** Money for a game rather than for somebody: `toId` and `into` then say who gets it back, and as what, if it stays out. */
+	placing?: Placing;
 	/** Everything the account gets, for a payout made of several sources; otherwise it is `amount` as `into`. */
 	parts?: Partial<Record<MoneyIn, number>>;
 	/** Set when no account may be opened for it, so that it ends if theirs is gone. */
@@ -59,7 +75,21 @@ export interface Bookkeeping {
 	/** Set while there is anything to write, which is how the writer finds the record. */
 	unwritten?: boolean;
 	owed?: OwedNote[];
+	/** Ids of owed notes taken in here whose sender still holds them, so none is taken in twice. */
+	settled?: string[];
+	/** A new random value whenever an id leaves `settled`, so a change worked out from an older read is refused. */
+	mark?: string;
 }
+
+const placingSchema = new Schema<Placing>(
+	{
+		into: { type: String, required: true },
+		id: { type: String },
+		as: { type: String, required: true },
+		purse: { type: String, required: true },
+	},
+	{ _id: false, id: false },
+);
 
 const owedNoteSchema = new Schema<OwedNote>(
 	{
@@ -67,6 +97,7 @@ const owedNoteSchema = new Schema<OwedNote>(
 		toId: { type: String, required: true },
 		amount: { type: Number, required: true },
 		into: { type: String, required: true },
+		placing: { type: placingSchema },
 		parts: { type: Schema.Types.Mixed },
 		onlyIfOpen: { type: Boolean },
 		returning: { type: Boolean },
@@ -81,6 +112,8 @@ export const bookFields = (): Record<keyof Bookkeeping, SchemaDefinitionProperty
 	flushing: { type: Schema.Types.Mixed },
 	unwritten: { type: Boolean },
 	owed: { type: [owedNoteSchema], default: undefined },
+	settled: { type: [String], default: undefined },
+	mark: { type: String },
 });
 
 /** Sparse, since almost every record has none of these almost all of the time. */

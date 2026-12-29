@@ -5,7 +5,7 @@
 about it are load-bearing:
 
 - **Nothing joins a pot while a raid on it forms or settles.** `addToBounty` matches only an `open` record, so a bounty
-  placed mid-raid meets the unique `{ guildId, targetId }` index and is handed back; the pot a raid plays for cannot
+  placed mid-raid is handed back; the pot a raid plays for cannot
   move under it. `claimRaid` then moves the pot and its posters onto the raid before anything is paid.
 - **Every stake and share is taken off its list in the update that writes down the payout** (`payRaider`, `payDefender`,
   `payRaidPoster`), like a heist's crew, so a second settler finds nobody to pay and a stop loses nobody's:
@@ -13,8 +13,7 @@ about it are load-bearing:
   minutes after its start, which a database outage leaves behind. A restart calls off a forming raid without counting it as the
   target's raid for the day, and finishes a pay-out cut short. A win stores its loot and each raider's `share` on the raid
   before anybody is paid (`addLoot`), so the rest get the same share out of what is left; one cut short before that pays
-  stakes only, since it may already have taken from the bank. Loot can still be lost to a stop between the bank and the
-  raid: [money-record.md](money-record.md#still-open-money-on-its-way-in-can-be-lost).
+  stakes only and gives the loot back to the bank: [money-record.md](money-record.md#money-on-its-way-into-a-game-is-in-there-or-back).
 - **A bounty is handed back while its raid may be settling**, when its target deletes their data or the bot leaves. It ends
   only once nobody is left in the crew or in **either** list of posters, asked of the record itself, unless the pot was
   already shared out and is the crew's. The first raider refunded calls the raid off in the same update (`REFUNDED`), and

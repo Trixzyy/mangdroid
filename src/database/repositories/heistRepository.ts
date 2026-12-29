@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { isDuplicateKey } from "@database/duplicateKey.util";
-import { DURABLE, heldAs, openedHolding, owing, rebooked } from "@database/economyBook.util";
+import { DURABLE, heldAs, owing, rebooked } from "@database/economyBook.util";
 import { Heist, type HeistGear, type HeistRecord } from "@database/models/heist.schema";
 import { HELD } from "@database/moneyHeld.util";
 import { hasRoom, heistHolder } from "@database/repositories/economyDayRepository";
 import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
-import { payOut, writeHolding } from "@database/repositories/moneyRepository";
+import { type Accepting, payOut, writeHolding } from "@database/repositories/moneyRepository";
 
 const LEAN = { returnDocument: "after" as const, lean: true as const };
 
@@ -13,29 +14,40 @@ const UNDER_WAY = { status: { $ne: "done" as const } };
 
 export type NewHeist = Pick<HeistRecord, "guildId" | "channelId" | "leaderId" | "stake" | "startsAt">;
 
+/** Makes the server's one record when it has none: a heist that is done, names nobody and holds nothing. */
+export async function makeHeistPlace(guildId: string): Promise<void> {
+	const empty = { channelId: "0", leaderId: "0", stake: 1, startsAt: new Date(0), crew: [], status: "done" as const };
+	try {
+		await Heist.updateOne(
+			{ guildId },
+			{ $setOnInsert: { ...empty, mark: randomUUID(), unwritten: true } },
+			{ upsert: true, setDefaultsOnInsert: true, ...DURABLE },
+		).exec();
+	} catch (error) {
+		if (!isDuplicateKey(error)) throw error;
+	}
+}
+
 /**
- * Claims the server's one heist slot with the leader, whose stake is already taken, in the crew; null when another
- * heist already holds it. One that is done gives up its place, and the payouts it still owes stay on the record, up
- * to `OWED_LIMIT` of them.
+ * Claims the server's one heist slot with the leader, whose stake it takes in, in the crew; null when another heist
+ * holds it. It takes the place of one that is done, and the payouts that one still owes stay on the record, up to
+ * `OWED_LIMIT` of them.
  */
-export async function openHeist(heist: NewHeist): Promise<HeistRecord | null> {
+export async function openHeist(heist: NewHeist, on?: Accepting): Promise<HeistRecord | null> {
+	if (on === undefined) await makeHeistPlace(heist.guildId);
 	const crew = [{ userId: heist.leaderId, joinedAt: new Date() }];
 	const book = heldAs({ "heist-stake": heist.stake });
-	const takeOver = (): Promise<HeistRecord | null> =>
-		Heist.findOneAndUpdate(
-			{ guildId: heist.guildId, status: "done", ...hasRoom },
-			{ $set: { ...heist, crew, gear: null, messageId: null, status: "forming", ...book.$set }, $inc: book.$inc },
-			LEAN,
-		)
-			.lean<HeistRecord>()
-			.exec();
-	try {
-		const created = await Heist.create({ ...heist, crew, ...openedHolding({ "heist-stake": heist.stake }) });
-		return created.toObject();
-	} catch (error) {
-		if (isDuplicateKey(error)) return takeOver();
-		throw error;
-	}
+	return Heist.findOneAndUpdate(
+		{ guildId: heist.guildId, status: "done", ...hasRoom, ...on?.where },
+		{
+			$set: { ...heist, crew, gear: null, messageId: null, status: "forming", ...book.$set },
+			$inc: book.$inc,
+			$push: { ...on?.$push },
+		},
+		{ ...LEAN, ...DURABLE },
+	)
+		.lean<HeistRecord>()
+		.exec();
 }
 
 export async function findHeist(guildId: string): Promise<HeistRecord | null> {
@@ -52,12 +64,13 @@ export async function setHeistMessage(guildId: string, messageId: string): Promi
 	await Heist.updateOne({ guildId, ...UNDER_WAY }, { $set: { messageId } }).exec();
 }
 
-/** Adds somebody who has paid their stake, in the one update that checks they are not in the crew and it has room. */
+/** Adds somebody and takes their stake in, in the one update that checks they are not in the crew and it has room. */
 export async function joinCrew(
 	guildId: string,
 	userId: string,
 	stake: number,
 	maxCrew: number,
+	on?: Accepting,
 ): Promise<HeistRecord | null> {
 	const book = heldAs({ "heist-stake": stake });
 	return Heist.findOneAndUpdate(
@@ -68,21 +81,22 @@ export async function joinCrew(
 			stake,
 			"crew.userId": { $ne: userId },
 			[`crew.${String(maxCrew - 1)}`]: { $exists: false },
+			...on?.where,
 		},
-		{ $push: { crew: { userId, joinedAt: new Date() } }, $inc: book.$inc, $set: book.$set },
-		LEAN,
+		{ $push: { crew: { userId, joinedAt: new Date() }, ...on?.$push }, $inc: book.$inc, $set: book.$set },
+		{ ...LEAN, ...DURABLE },
 	)
 		.lean<HeistRecord>()
 		.exec();
 }
 
-/** Records gear somebody in the crew has paid for, only while the heist is forming and has none. */
-export async function addGear(guildId: string, gear: HeistGear): Promise<HeistRecord | null> {
+/** Records gear and takes in what somebody in the crew paid for it, only while the heist is forming and has none. */
+export async function addGear(guildId: string, gear: HeistGear, on?: Accepting): Promise<HeistRecord | null> {
 	const book = heldAs({ "heist-gear": gear.held });
 	return Heist.findOneAndUpdate(
-		{ guildId, status: "forming", "crew.userId": gear.userId, gear: null },
-		{ $set: { gear, ...book.$set }, $inc: book.$inc },
-		LEAN,
+		{ guildId, status: "forming", "crew.userId": gear.userId, gear: null, ...on?.where },
+		{ $set: { gear, ...book.$set }, $inc: book.$inc, $push: { ...on?.$push } },
+		{ ...LEAN, ...DURABLE },
 	)
 		.lean<HeistRecord>()
 		.exec();

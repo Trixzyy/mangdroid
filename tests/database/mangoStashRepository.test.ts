@@ -1,7 +1,8 @@
 import { describeWithMongo } from "../helpers/mongo";
+import { addToStash } from "../helpers/stash";
 import { resetGuild } from "@database/repositories/economyRepository";
 import { purgeGuild } from "@database/repositories/guildRepository";
-import { addToStash, getStash, payFromStash } from "@database/repositories/mangoStashRepository";
+import { getStash, payFromStash } from "@database/repositories/mangoStashRepository";
 
 const GUILD = "111111111111111111";
 const OTHER = "999999999999999999";

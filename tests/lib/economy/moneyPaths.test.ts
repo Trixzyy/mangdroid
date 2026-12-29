@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { setAccount } from "../../helpers/economyAccount";
 import { booksOf, gapsIn, leftovers, NO_GAPS } from "../../helpers/moneyRecord";
 import { describeWithMongo } from "../../helpers/mongo";
+import { addToStash } from "../../helpers/stash";
 import beg from "@commands/economy/beg.command";
 import pet from "@commands/economy/pet.command";
 import rob from "@commands/economy/rob.command";
@@ -40,7 +41,6 @@ import {
 import { readWealth } from "@database/repositories/economySnapshotRepository";
 import { refundHeist } from "@database/repositories/heistRepository";
 import { deleteLottery, saveLottery } from "@database/repositories/lotteryRepository";
-import { addToStash } from "@database/repositories/mangoStashRepository";
 import { writeWaitingTotals } from "@database/repositories/moneyRepository";
 import { refundRetiredCasino } from "@database/repositories/retiredCasinoRepository";
 import { saveShopRole } from "@database/repositories/shopRoleRepository";
@@ -589,6 +589,15 @@ describe("who can change a balance", () => {
 			"database/repositories/lotteryRepository.ts",
 			"database/repositories/mangoStashRepository.ts",
 		]);
+	});
+
+	it("puts nothing into a game with a plain debit, which a stop before the second write would lose", () => {
+		const held = Object.entries(MONEY_SOURCES).flatMap(([source, { kind, flow }]) =>
+			kind === "held" && flow === "out" ? [source] : [],
+		);
+		const debit = new RegExp(`\\bdebit(?:Wallet|Bank)\\([^;]*"(?:${held.join("|")})"`);
+		expect(debit.test('await debitWallet(guildId, userId, stake, "heist-stake")')).toBe(true);
+		expect(files.filter(({ text }) => debit.test(text)).map(({ file }) => file)).toEqual([]);
 	});
 
 	it("never writes a balance by hand there, except where the same update books it or nothing enters or leaves", () => {

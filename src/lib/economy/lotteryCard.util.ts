@@ -4,7 +4,7 @@ import { customId } from "@core/button";
 import { icon, inlineIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { type LotteryRecord } from "@database/models/lottery.schema";
-import { adjustWallet, debitWallet, lookAtAccount } from "@database/repositories/economyRepository";
+import { lookAtAccount, placeMoney } from "@database/repositories/economyRepository";
 import { addEntry, getLottery } from "@database/repositories/lotteryRepository";
 import { card, factsInline, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
@@ -70,7 +70,7 @@ export function lotteryCard(lottery: LotteryRecord, viewerId: string): Container
 	);
 }
 
-/** Takes the price first and hands it back if the lottery closed meanwhile; answers with what the buyer is told. */
+/** Takes the price, which comes back if the lottery closed meanwhile; answers with what the buyer is told. */
 export async function buyTickets(
 	guildId: string,
 	buyer: { id: string; username: string },
@@ -90,14 +90,14 @@ export async function buyTickets(
 
 	const cost = lottery.entryFee * tickets;
 	const account = await lookAtAccount(guildId, buyer.id);
-	const paid = await debitWallet(guildId, buyer.id, cost, "lottery-ticket");
-	if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
-
-	const updated = await addEntry(guildId, { userId: buyer.id, userTag: buyer.username, tickets }, cost);
-	if (!updated) {
-		await adjustWallet(guildId, buyer.id, cost, "lottery-ticket-back");
+	const bought = await placeMoney(
+		{ guildId, userId: buyer.id, amount: cost, into: "lottery", out: "lottery-ticket", back: "lottery-ticket-back" },
+		(on) => addEntry(guildId, { userId: buyer.id, userTag: buyer.username, tickets }, cost, on),
+	);
+	if (bought.outcome === "short") throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
+	if (bought.outcome === "refused") {
 		throw new UserFacingError("The lottery closed before your entry landed. You have been refunded.");
 	}
 
-	return `You bought ${ticketsOf(tickets)} for ${formatMesos(cost, { bold: true })}. The prize pool is now ${formatMesos(updated.prizePool, { bold: true })}.`;
+	return `You bought ${ticketsOf(tickets)} for ${formatMesos(cost, { bold: true })}. The prize pool is now ${formatMesos(bought.record.prizePool, { bold: true })}.`;
 }

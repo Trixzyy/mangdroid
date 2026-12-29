@@ -208,6 +208,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	await dropBountiesOn(userId);
 	// Each account's last totals reach the server's anonymous record, and payments still on their way are finished.
 	await eraseAccounts(userId);
+	// Again, for one somebody opened on them until their account was gone, which nobody can now.
+	await dropBountiesOn(userId);
 
 	await Promise.all([
 		AfkStatus.deleteMany({ userId }).exec(),

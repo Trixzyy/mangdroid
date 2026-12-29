@@ -1,15 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { type PipelineStage } from "mongoose";
+import { MINUTE_MS } from "@config/constants";
 import {
 	type Activity,
 	type HeldSource,
 	MONEY_SOURCES,
 	type MoneyIn,
+	type MoneyOut,
 	type MoneySource,
 	PAIRED_SOURCES,
 	type PropertySource,
 } from "@config/moneySources";
-import { type Bookkeeping, type MoneySum, type OwedNote } from "@database/models/moneyBook.schema";
+import {
+	type Bookkeeping,
+	type Keeper,
+	type MoneySum,
+	type OwedNote,
+	type Placing,
+} from "@database/models/moneyBook.schema";
 
 /** The parts of an update that move money, each with the line the server's daily record will add up. */
 
@@ -106,12 +114,48 @@ export function owing(toId: string, parts: Partial<Record<MoneyIn, number>>): Ow
 	};
 }
 
+/** Money an account gives to a game, or that Mango takes for the stash. */
+export interface Placement {
+	guildId: string;
+	userId: string;
+	amount: number;
+	into: Keeper;
+	/** The bounty's own id, since a server can have several. */
+	id?: string;
+	/** What it is booked as when it leaves, and when it comes back because the game would not take it. */
+	out: MoneyOut & HeldSource;
+	back: MoneyIn;
+	purse?: Purse;
+	/** What else the record must still be, so nothing goes into the game that followed the one it was for. */
+	only?: object;
+}
+
+/** How long whoever took the money has to put it in, before the writer takes it that they stopped and gives it back. */
+const PLACING_MS = MINUTE_MS;
+
+/** A note for the update that takes the money, which the account goes on holding until the game has it. */
+export function placed({ userId, amount, into, id, out, back, purse = "wallet" }: Placement): OwedNote {
+	const placing: Placing = { into, as: out, purse, ...(id === undefined ? {} : { id }) };
+	return { id: randomUUID(), toId: userId, amount, into: back, placing, retryAt: Date.now() + PLACING_MS };
+}
+
+/** The same for the stash, which refuses nothing, so the writer may finish it at any time and nothing comes back. */
+export function forStash(userId: string, amount: number, as: "stash-catch" | "stash-robbed"): OwedNote {
+	const placing: Placing = { into: "stash", as, purse: "wallet" };
+	return { id: randomUUID(), toId: userId, amount, into: "payment-returned", placing };
+}
+
 /** What a payment books on the account it arrives in. */
 export const arriving = (note: OwedNote): Booked => booked("wallet", partsOf(note));
 
 /** What the record that owed it books once it is over: paid in unless `as` says it ended otherwise. */
 export function settledAs(note: OwedNote, as?: "held-closed"): Booked {
 	if (as !== undefined) return heldAs({ [as]: -note.amount });
+	if (note.placing !== undefined) {
+		// The game booked the same line as it took the money in, so this one is taken off again, count and all.
+		const line = `waiting.${moneyDay()}.held.${note.placing.as}`;
+		return { $inc: { [`${line}.amount`]: -note.amount, [`${line}.count`]: -1 }, $set: { unwritten: true } };
+	}
 	const held = heldParts(partsOf(note)) as Record<string, number>;
 	return heldAs(Object.fromEntries(Object.entries(held).map(([source, amount]) => [source, -amount])));
 }

@@ -168,10 +168,6 @@ export interface EconomyAccount extends Bookkeeping {
 	style?: string | null;
 	sent?: SentDay | null;
 	/** Everything below is the money record's own bookkeeping, absent whenever nothing is on its way. */
-	/** Ids of owed notes paid in here whose sender still holds them, so none is paid in twice. */
-	settled?: string[];
-	/** A new random value whenever `settled` changes, so a payment worked out from an older read is refused. */
-	mark?: string;
 	shut?: AccountShut;
 	/** The payout it was opened for, until it is known that the payout had not ended by then. */
 	openedFor?: string;
@@ -337,8 +333,6 @@ const economySchema = new Schema<EconomyAccount>(
 		title: { type: String, default: null },
 		style: { type: String, default: null },
 		sent: { type: sentDaySchema, default: null },
-		settled: { type: [String], default: undefined },
-		mark: { type: String },
 		shut: { type: String },
 		openedFor: { type: String },
 		...bookFields(),

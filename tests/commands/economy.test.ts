@@ -50,6 +50,10 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	removeInventoryItem: jest.fn(() => Promise.resolve(null)),
 	debitWallet: jest.fn(() => Promise.resolve({ wallet: 700 })),
 	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 1_000 })),
+	placeMoney: jest.fn(async (_placement: object, accept: () => Promise<unknown>) => {
+		const record = await accept();
+		return record === null ? { outcome: "refused" } : { outcome: "placed", record };
+	}),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 	giveUpPet: jest.fn(() => Promise.resolve(false)),
 	updatePet: jest.fn(() => Promise.resolve(false)),
@@ -107,12 +111,9 @@ it("gives the lottery fee back when the lottery closes before the entry lands", 
 		new UserFacingError("The lottery closed before your entry landed. You have been refunded."),
 	);
 
-	expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300, "lottery-ticket");
-	expect(repository.adjustWallet).toHaveBeenCalledWith(
-		expect.any(String),
-		expect.any(String),
-		300,
-		"lottery-ticket-back",
+	expect(repository.placeMoney).toHaveBeenCalledWith(
+		expect.objectContaining({ amount: 300, into: "lottery", out: "lottery-ticket", back: "lottery-ticket-back" }),
+		expect.any(Function),
 	);
 });
 

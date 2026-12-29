@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { type UpdateQuery } from "mongoose";
 import { DAY_MS, ECONOMY, SECOND_MS } from "@config/constants";
 import { type MoneyIn, type MoneyOut } from "@config/moneySources";
+import { UserFacingError } from "@core/errors";
+import { isDuplicateKey } from "@database/duplicateKey.util";
 import {
 	arriving,
 	booked,
@@ -10,21 +12,26 @@ import {
 	heldAs,
 	type MoneyParts,
 	OPEN,
+	placed,
+	type Placement,
 	type Purse,
 	settledAs,
 	stagedAs,
 } from "@database/economyBook.util";
 import { type AccountShut, Economy, type EconomyAccount } from "@database/models/economy.schema";
 import { type EconomyClosure, EconomyClosureEntry } from "@database/models/economyClosure.schema";
-import { type OwedNote } from "@database/models/moneyBook.schema";
+import { type OwedNote, type Placing } from "@database/models/moneyBook.schema";
 import { LIQUID, PROPERTY } from "@database/moneyHeld.util";
 import {
 	accountHolder,
 	flushWaiting,
 	forgetFinishedBatches,
+	hasRoom,
 	type Holder,
 	type HolderRecord,
+	keeperOf,
 	NOTHING_WAITING,
+	OWED_LIMIT,
 	PAYERS,
 	unwrittenHoldings,
 } from "@database/repositories/economyDayRepository";
@@ -376,8 +383,13 @@ const settled = { read: "primary", concern: "majority" } as const;
 
 type Receiver = Pick<EconomyAccount, "settled" | "mark" | "shut"> & { _id: unknown };
 
-async function receiverOf(guildId: string, userId: string): Promise<Receiver | null> {
-	return Economy.findOne({ guildId, userId })
+/** Where a note's money is going: somebody's account, or the game it was given for. */
+const receiving = (guildId: string, { toId, placing }: OwedNote): Holder =>
+	placing === undefined ? accountHolder({ guildId, userId: toId }) : keeperOf(guildId, placing);
+
+async function receiverOf({ records, where }: Holder): Promise<Receiver | null> {
+	return records
+		.findOne(where)
 		.select("settled mark shut")
 		.read(settled.read)
 		.readConcern(settled.concern)
@@ -408,9 +420,14 @@ const DELIVERY_TRIES = 60;
  * `mark`, which refuses this write. How many are outstanding, and how old they are, makes no difference.
  */
 export async function deliver(from: Holder, note: OwedNote): Promise<void> {
+	if (note.placing !== undefined) {
+		await finishPlacing(from, note, note.placing);
+		return;
+	}
 	const { guildId } = from;
+	const to = receiving(guildId, note);
 	for (let attempt = 0; attempt < DELIVERY_TRIES; attempt += 1) {
-		const receiver = await receiverOf(guildId, note.toId);
+		const receiver = await receiverOf(to);
 		const state = await noteState(from, note.id);
 		if (state === "gone") return;
 		if (state === "returning") {
@@ -438,8 +455,7 @@ export async function deliver(from: Holder, note: OwedNote): Promise<void> {
 				continue;
 			}
 		}
-		await clearNote(from, note);
-		await forgetSettled(guildId, note.toId, note.id);
+		await settle(from, to, note);
 		return;
 	}
 	throw new Error("An account was too busy to pay into. The payment is kept and tried again.");
@@ -458,12 +474,165 @@ async function clearNote(from: Holder, note: OwedNote, as?: "held-closed", where
 }
 
 /** Only ever called for a note known to be gone, which is the acknowledgement that lets its id be forgotten. */
-async function forgetSettled(guildId: string, userId: string, noteId: string): Promise<void> {
-	await Economy.updateOne(
-		{ guildId, userId, settled: noteId },
-		{ $pull: { settled: noteId }, $set: { mark: randomUUID() } },
-		{ ...QUIET, ...DURABLE },
+async function forgetSettled({ records, where }: Holder, noteId: string): Promise<void> {
+	await records
+		.updateOne(
+			{ ...where, settled: noteId },
+			{ $pull: { settled: noteId }, $set: { mark: randomUUID() } },
+			{ ...QUIET, ...DURABLE },
+		)
+		.exec();
+}
+
+/** Ends a note whose money is known to be in, in the one order that lets nothing be paid twice. */
+async function settle(from: Holder, to: Holder, note: OwedNote): Promise<void> {
+	await clearNote(from, note);
+	await forgetSettled(to, note.id);
+}
+
+/** What the update that takes placed money in asks for and records: the read it was decided on, and the note's id. */
+export interface Accepting {
+	where: object;
+	$push: { settled?: string };
+}
+
+const accepting = ({ _id, mark }: Receiver, { id }: OwedNote, only?: object): Accepting => ({
+	where: {
+		...only,
+		_id,
+		mark: mark ?? null,
+		settled: { $ne: id },
+		[`settled.${String(OWED_LIMIT - 1)}`]: { $exists: false },
+	},
+	$push: { settled: id },
+});
+
+/**
+ * Has a game take a note's money in, at most once; null when it would not, or when the note was given back first. The
+ * same proof as `deliver`: the record is read before the note, and an id leaves `settled` only after its note is gone
+ * and changes `mark` as it does, so whoever wakes up with an older read is refused.
+ */
+async function takeIn<T>(
+	from: Holder,
+	note: OwedNote,
+	accept: (on: Accepting) => Promise<T | null>,
+	only?: object,
+	open?: () => Promise<void>,
+): Promise<T | null> {
+	const to = receiving(from.guildId, note);
+	for (let attempt = 0; attempt < DELIVERY_TRIES; attempt += 1) {
+		const there = await receiverOf(to);
+		if (there === null) {
+			if (open === undefined) return null;
+			await open();
+			continue;
+		}
+		if ((await noteState(from, note.id)) !== "owed") return null;
+		const taken = await accept(accepting(there, note, only));
+		if (taken !== null) return taken;
+		// Refused by the game itself, unless the record changed hands in between.
+		const now = await receiverOf(to);
+		if (now?.mark === there.mark && String(now?._id) === String(there._id)) return null;
+	}
+	return null;
+}
+
+export type Placed<T> = { outcome: "placed"; record: T } | { outcome: "short" } | { outcome: "refused" };
+
+/**
+ * Moves money from an account into a game. It leaves together with a note of what it is for, `accept` puts it in under
+ * the note's id, and only then is the note cleared. When the game refuses it, or a stop leaves nobody to put it in,
+ * it goes back where it came from, once. `open` makes the record it is for, when there may be none.
+ */
+export async function placeMoney<T>(
+	placement: Placement,
+	accept: (on?: Accepting) => Promise<T | null>,
+	open?: () => Promise<void>,
+): Promise<Placed<T>> {
+	const { guildId, userId, amount, out, purse = "wallet" } = placement;
+	refuseNegative(amount);
+	const note = placed(placement);
+	const from = accountHolder({ guildId, userId });
+	const outcome = (record: T | null): Placed<T> =>
+		record === null ? { outcome: "refused" } : { outcome: "placed", record };
+	// A free ticket, or a raid on an empty bank, moves nothing that could be lost.
+	if (amount === 0) return outcome(await accept());
+
+	if (!(await takeForPlacing(from, note, purse, out))) return { outcome: "short" };
+	const record = await takeIn(from, note, accept, placement.only, open);
+	try {
+		if (record === null) await giveBack(from, note);
+		else await settle(from, receiving(guildId, note), note);
+	} catch {
+		// Either way it is decided, and the writer finishes what is left of it.
+	}
+	return outcome(record);
+}
+
+async function takeForPlacing(
+	{ guildId, where }: Holder,
+	note: OwedNote,
+	purse: Purse,
+	out: MoneyOut,
+): Promise<boolean> {
+	const book = booked(purse, { [out]: -note.amount });
+	const held = heldAs({ [out]: note.amount });
+	const taken = await Economy.updateOne(
+		{ ...where, ...OPEN, [purse]: { $gte: note.amount }, ...hasRoom },
+		{ $inc: { ...book.$inc, ...held.$inc }, $set: book.$set, $push: { owed: note } },
+		DURABLE,
 	).exec();
+	if (taken.modifiedCount === 1) return true;
+	await refuseWhileLocked(guildId);
+	if ((await Economy.exists({ ...where, [purse]: { $gte: note.amount }, $nor: [hasRoom] }).exec()) !== null) {
+		throw new UserFacingError("Too much of your money is still on its way somewhere. Try again in a few minutes.");
+	}
+	return false;
+}
+
+/**
+ * Ends what a stop left of placed money. The game may have taken it, which its `settled` says for good once the note is
+ * recalled, and otherwise it goes back: only whoever was joining knew what for. The stash asks nothing, so its money
+ * is put in instead.
+ */
+async function finishPlacing(from: Holder, note: OwedNote, { into, as }: Placing): Promise<void> {
+	if (into !== "stash") {
+		await giveBack(from, note);
+		return;
+	}
+	const to = receiving(from.guildId, note);
+	const book = heldAs({ [as]: note.amount });
+	for (let attempt = 0; attempt < DELIVERY_TRIES; attempt += 1) {
+		const there = await receiverOf(to);
+		if (there === null) {
+			await openStash(to);
+			continue;
+		}
+		if (there.settled?.includes(note.id) !== true) {
+			const state = await noteState(from, note.id);
+			if (state === "gone") return;
+			if (state === "returning") {
+				await giveBack(from, note);
+				return;
+			}
+			const { where, $push } = accepting(there, note);
+			const change = { $inc: { held: note.amount, ...book.$inc }, $push, $set: book.$set };
+			if ((await to.records.updateOne(where, change, DURABLE).exec()).modifiedCount !== 1) continue;
+		}
+		await settle(from, to, note);
+		return;
+	}
+	throw new Error("The stash was too busy to put anything in. It is kept and tried again.");
+}
+
+/** Made before anything goes in, so money is only ever added to a record whose `mark` was read. */
+async function openStash({ records, guildId }: Holder): Promise<void> {
+	const stash = { $setOnInsert: { mark: randomUUID() } };
+	try {
+		await records.updateOne({ guildId }, stash, { upsert: true, setDefaultsOnInsert: true, ...DURABLE }).exec();
+	} catch (error) {
+		if (!isDuplicateKey(error)) throw error;
+	}
 }
 
 /**
@@ -471,10 +640,10 @@ async function forgetSettled(guildId: string, userId: string, noteId: string): P
  * Before an account goes: without its ids, the same payout would be paid again.
  */
 async function acknowledgePayouts(account: Pick<EconomyAccount, "guildId" | "userId" | "settled">): Promise<void> {
-	const { guildId, userId } = account;
+	const { guildId } = account;
 	if ((account.settled ?? []).length === 0) return;
 	// Read again as the whole replica set agrees it is, since a note cleared too early is money lost.
-	for (const id of (await receiverOf(guildId, userId))?.settled ?? []) {
+	for (const id of (await receiverOf(accountHolder(account)))?.settled ?? []) {
 		for (const records of PAYERS) {
 			const payer = await records
 				.findOne({ guildId, "owed.id": id })
@@ -493,8 +662,15 @@ async function acknowledgePayouts(account: Pick<EconomyAccount, "guildId" | "use
 async function forgetArrived(account: Pick<EconomyAccount, "guildId" | "userId" | "settled">): Promise<void> {
 	await acknowledgePayouts(account);
 	for (const id of account.settled ?? []) {
-		if ((await noteState(accountHolder(account), id)) === "gone")
-			await forgetSettled(account.guildId, account.userId, id);
+		if ((await noteState(accountHolder(account), id)) === "gone") await forgetSettled(accountHolder(account), id);
+	}
+}
+
+/** The same for a record that took money in, whose notes are all on accounts. */
+async function forgetTakenIn(holder: Holder): Promise<void> {
+	const { guildId } = holder;
+	for (const id of (await receiverOf(holder))?.settled ?? []) {
+		if ((await noteState(accountHolder({ guildId, userId: "" }), id)) === "gone") await forgetSettled(holder, id);
 	}
 }
 
@@ -509,8 +685,14 @@ async function dropPayments(account: Pick<EconomyAccount, "guildId" | "userId" |
 	const { guildId, userId, owed } = account;
 	await acknowledgePayouts(account);
 	for (const note of owed ?? []) {
-		const arrived = (await receiverOf(guildId, note.toId))?.settled?.includes(note.id) === true;
-		await clearNote(accountHolder(account), note, arrived ? undefined : "held-closed");
+		const from = accountHolder(account);
+		if (note.placing !== undefined) {
+			// Whoever was putting it in may still be at it, unlike a payment, which only the writer delivers.
+			if (!(await recall(from, note))) await clearNote(from, note, "held-closed");
+			continue;
+		}
+		const arrived = (await receiverOf(receiving(guildId, note)))?.settled?.includes(note.id) === true;
+		await clearNote(from, note, arrived ? undefined : "held-closed");
 	}
 	await Economy.updateOne(
 		{ guildId, userId, "owed.0": { $exists: false } },
@@ -545,20 +727,14 @@ const CLOSING = { updatePipeline: true, ...DURABLE } as const;
  * returning: from there on the receiver's `settled` says for good which of the two happened.
  */
 async function recall(from: Holder, note: OwedNote): Promise<boolean> {
-	const { guildId } = from;
+	const to = receiving(from.guildId, note);
 	await from.records
 		.updateOne({ ...from.where, "owed.id": note.id }, { $set: { "owed.$.returning": true } }, { ...QUIET, ...DURABLE })
 		.exec();
-	await Economy.updateOne(
-		{ guildId, userId: note.toId },
-		{ $set: { mark: randomUUID() } },
-		{ ...QUIET, ...DURABLE },
-	).exec();
-	const arrived = (await receiverOf(guildId, note.toId))?.settled?.includes(note.id) === true;
-	if (!arrived) return false;
-	await clearNote(from, note);
-	await forgetSettled(guildId, note.toId, note.id);
-	return true;
+	await to.records.updateOne(to.where, { $set: { mark: randomUUID() } }, { ...QUIET, ...DURABLE }).exec();
+	const arrived = (await receiverOf(to))?.settled?.includes(note.id) === true;
+	if (arrived) await settle(from, to, note);
+	return arrived;
 }
 
 /** Gives a note's money back to whoever sent it. A payout has nobody to go back to, so it ends, booked as such. */
@@ -575,8 +751,9 @@ async function giveBack(from: Holder, note: OwedNote): Promise<void> {
 async function refund(from: Holder, fromId: string, note: OwedNote): Promise<void> {
 	const { guildId } = from;
 	const owed = { $elemMatch: { id: note.id, returning: true } };
-	const book = booked("wallet", { "payment-returned": note.amount });
-	const held = heldAs({ "payment-returned": -note.amount });
+	const back = note.placing === undefined ? "payment-returned" : note.into;
+	const book = booked(note.placing?.purse ?? "wallet", { [back]: note.amount });
+	const held = heldAs({ [back]: -note.amount });
 	for (let attempt = 0; attempt < DELIVERY_TRIES; attempt += 1) {
 		const paid = await Economy.updateOne(
 			{ guildId, userId: fromId, ...OPEN, owed },
@@ -596,7 +773,7 @@ async function refund(from: Holder, fromId: string, note: OwedNote): Promise<voi
 	throw new Error("A payment could not be returned yet. It is kept and tried again.");
 }
 
-/** Money on its way to an account that is going away returns to whoever sent it. */
+/** Money on its way to an account that is going away returns to whoever sent it. What it gave a game is its own. */
 async function returnIncoming(guildId: string, userId: string): Promise<void> {
 	const senders = await Economy.find({ guildId, "owed.toId": userId })
 		.select("userId owed")
@@ -605,7 +782,9 @@ async function returnIncoming(guildId: string, userId: string): Promise<void> {
 		.exec();
 	for (const sender of senders) {
 		const from = accountHolder({ guildId, userId: sender.userId });
-		for (const note of sender.owed ?? []) if (note.toId === userId) await giveBack(from, note);
+		for (const note of sender.owed ?? []) {
+			if (note.toId === userId && note.placing === undefined) await giveBack(from, note);
+		}
 	}
 }
 
@@ -647,7 +826,6 @@ export async function finishClosing(guildId: string, userId: string): Promise<vo
 				userId,
 				shut: "closing",
 				...NOTHING_WAITING,
-				"settled.0": { $exists: false },
 			},
 			DURABLE,
 		).exec();
@@ -775,15 +953,17 @@ export async function writeHolding(holder: Holder, now: number = Date.now()): Pr
 	const { records, where, spent } = holder;
 	const record = await records.findOne(where).select("owed").lean<Pick<HolderRecord, "owed">>().exec();
 	const failed = await deliverDue(holder, record?.owed, now);
+	await forgetTakenIn(holder);
 	await flushWaiting(holder);
 	if (spent !== undefined) await records.deleteOne({ ...where, ...spent, ...NOTHING_WAITING }, DURABLE).exec();
-	await records.updateOne({ ...where, ...NOTHING_WAITING }, { $unset: { unwritten: 1, owed: 1 } }, QUIET).exec();
+	await records
+		.updateOne({ ...where, ...NOTHING_WAITING }, { $unset: { unwritten: 1, owed: 1, settled: 1 } }, QUIET)
+		.exec();
 	return failed;
 }
 
 const UNWRITTEN = {
 	...NOTHING_WAITING,
-	"settled.0": { $exists: false },
 	shut: { $ne: "closing" as const },
 };
 

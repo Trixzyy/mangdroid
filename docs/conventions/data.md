@@ -22,7 +22,8 @@ Rules:
    moves the goods (`fillSlot`, `emptySlot`, `addBusiness`, `removeBusiness`, `addInventoryItem`), so a restart cannot
    land between the two. Where the goods are not in the account, as a role on Discord is not, debit first and hand the
    price back if the delivery fails. A payout out of anything the bot holds is written on that record as owed in the update that takes it off, then
-   paid from there: [money-record.md](decisions/money-record.md#a-payout-is-owed-until-it-has-arrived).
+   paid from there: [money-record.md](decisions/money-record.md#a-payout-is-owed-until-it-has-arrived). Money the bot
+   is to hold goes in through `placeMoney`, which gives it back when the game refuses it.
    **Closing an account leaves an `economyclosures` record**, because an account opened again must not be paid the
    starting money, an achievement or a quest twice. `getOrCreateAccount` is the one place that reads it. It is a member
    record, so it stays when the bot leaves; an administrator's reset and Delete my data remove it.
