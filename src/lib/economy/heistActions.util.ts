@@ -10,6 +10,7 @@ import {
 	findAccount,
 	incrementCounters,
 	setCooldown,
+	payWallet,
 } from "@database/repositories/economyRepository";
 import {
 	addGear,
@@ -146,7 +147,7 @@ export async function beginHeist(start: {
 	});
 	if (record === null) throw new UserFacingError("A heist is already being organised in this server.");
 
-	if ((await debitWallet(start.guildId, start.leaderId, start.stake)) === null) {
+	if ((await debitWallet(start.guildId, start.leaderId, start.stake, "heist-stake")) === null) {
 		await deleteHeist(start.guildId);
 		throw new UserFacingError(`You need ${formatMesos(start.stake, { bold: true })} in your wallet to start this.`);
 	}
@@ -169,13 +170,14 @@ export async function joinHeist(guildId: string, userId: string): Promise<JoinOu
 	if (why !== null) return { kind: why };
 	if (heist === null) return { kind: "finished" };
 
-	if ((await debitWallet(guildId, userId, heist.stake)) === null) return { kind: "broke", stake: heist.stake };
+	if ((await debitWallet(guildId, userId, heist.stake, "heist-stake")) === null)
+		return { kind: "broke", stake: heist.stake };
 
 	const record = await joinCrew(guildId, userId, ECONOMY.heistMaxPlayers);
 	if (record !== null) return { kind: "joined", record };
 
 	// Somebody filled it, started it or got in first meanwhile, so the stake goes straight back.
-	await adjustWallet(guildId, userId, heist.stake);
+	await adjustWallet(guildId, userId, heist.stake, "heist-stake-back");
 	return { kind: whyNot(await findHeist(guildId), userId) ?? "full" };
 }
 
@@ -220,11 +222,11 @@ export async function buyGear(guildId: string, userId: string): Promise<string> 
 	}
 
 	const held = gearHold(heist.stake);
-	if ((await debitWallet(guildId, userId, held)) === null) {
+	if ((await debitWallet(guildId, userId, held, "heist-gear")) === null) {
 		throw new UserFacingError(`You need ${formatMesos(held, { bold: true })} in your wallet to buy gear.`);
 	}
 	if ((await addGear(guildId, { userId, held })) === null) {
-		await adjustWallet(guildId, userId, held);
+		await adjustWallet(guildId, userId, held, "heist-gear-back");
 		throw new UserFacingError("Somebody else got there first, or the heist started. Nothing was taken.");
 	}
 	return (
@@ -240,7 +242,7 @@ async function settleGear(guildId: string, odds: number, stake: number, crewSize
 	if (gear === null) return null;
 	const { bonus, price } = gearFor(odds, stake, crewSize);
 	const paid = Math.min(price, gear.held);
-	if (gear.held > paid) await adjustWallet(guildId, gear.userId, gear.held - paid);
+	if (gear.held > paid) await adjustWallet(guildId, gear.userId, gear.held - paid, "heist-gear-back");
 	return { userId: gear.userId, bonus, paid };
 }
 
@@ -358,7 +360,9 @@ export async function playHeist(
 	for (const userId of crew) {
 		// Taken off before paying, so a restart mid-payout refunds only whoever was not paid yet.
 		if (!(await takeFromCrew(guildId, userId))) continue;
-		if (succeeded) await adjustWallet(guildId, userId, payout);
+		if (succeeded) {
+			await payWallet(guildId, userId, { "heist-stake-back": record.stake, "heist-won": payout - record.stake });
+		}
 		await setCooldown(guildId, userId, "heist", new Date());
 		await incrementCounters(guildId, userId, succeeded ? { heistSuccess: 1 } : { heistFailed: 1 });
 		await recordProgress(guildId, userId, "heist");

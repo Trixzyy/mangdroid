@@ -92,7 +92,7 @@ describe("gather", () => {
 
 		expect(result.baited).toBe(true);
 		expect(result.caught.rarity).not.toBe("junk");
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.soldFor);
+		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.soldFor, "catch-sold");
 		const text = gatherText(result, 100);
 		expect(text).toContain("bait");
 		expect(text).toContain("sold on the spot");
@@ -140,7 +140,7 @@ describe("scouting", () => {
 		const result = await finishScout(GUILD, ALICE, "park", new Date(NOW), () => rolls.shift() ?? 0);
 
 		expect(result).toMatchObject({ find: "padlock" });
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.coins);
+		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.coins, "scout-trip");
 		expect(repo.addInventoryItem).toHaveBeenCalledWith(GUILD, ALICE, expect.objectContaining({ itemId: "padlock" }));
 		expect(scoutText(result)).toContain("Padlock");
 
@@ -252,7 +252,7 @@ describe("Mango's Plantation", () => {
 		const result = await visit([KIND.haul, 0]);
 
 		expect(result).toMatchObject({ coins: 5000, visit: { kind: "haul", amount: 5000 } });
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 5000);
+		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 5000, "plantation");
 		expect(scoutText(result)).toContain("5,000");
 	});
 
@@ -296,7 +296,7 @@ describe("Mango's Plantation", () => {
 		const result = await visit([KIND.stash, 0]);
 
 		expect(stash.takeFromStash).toHaveBeenCalledWith(GUILD, 0.25, 25_000, 10_000);
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 7500);
+		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 7500, "stash-found");
 		expect(repo.addInventoryItem).toHaveBeenCalledWith(
 			GUILD,
 			ALICE,

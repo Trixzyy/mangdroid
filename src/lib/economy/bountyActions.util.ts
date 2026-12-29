@@ -25,6 +25,7 @@ import {
 	debitWallet,
 	findAccount,
 	removeInventoryItem,
+	payWallet,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { card, factsInline, groupsOf, iconFact } from "@lib/discord/card.util";
@@ -102,13 +103,13 @@ export async function placeBounty(place: {
 		);
 	}
 
-	if ((await debitWallet(guildId, posterId, amount)) === null) {
+	if ((await debitWallet(guildId, posterId, amount, "bounty-posted")) === null) {
 		throw new UserFacingError(`You need ${formatMesos(amount, { bold: true })} in your wallet to post that.`);
 	}
 
 	const record = await addToBounty(guildId, targetId, posterId, amount);
 	if (record === null) {
-		await adjustWallet(guildId, posterId, amount);
+		await adjustWallet(guildId, posterId, amount, "bounty-back");
 		throw new UserFacingError("A raid on them is under way. Try again once it is over; your money is back.");
 	}
 	return record;
@@ -258,7 +259,7 @@ export async function beginRaid(start: {
 	if (record === null)
 		throw new UserFacingError("Somebody else got there first. `/bounty list` shows where it stands.");
 
-	if ((await debitWallet(guildId, leaderId, stake)) === null) {
+	if ((await debitWallet(guildId, leaderId, stake, "raid-stake")) === null) {
 		await undoRaid(guildId, targetId, leaderId);
 		throw new UserFacingError(`You need at least ${formatMesos(stake, { bold: true })} in your wallet to lead a raid.`);
 	}
@@ -287,11 +288,11 @@ export async function joinRaidAs(guildId: string, targetId: string, userId: stri
 
 	const account = await findAccount(guildId, userId);
 	const stake = raidStake(account?.wallet ?? 0);
-	if ((await debitWallet(guildId, userId, stake)) === null) return { kind: "broke", stake };
+	if ((await debitWallet(guildId, userId, stake, "raid-stake")) === null) return { kind: "broke", stake };
 
 	if ((await joinRaid(guildId, targetId, userId, stake, BOUNTIES.maxCrew)) !== null) return { kind: "joined", stake };
 
-	await adjustWallet(guildId, userId, stake);
+	await adjustWallet(guildId, userId, stake, "raid-stake-back");
 	return { kind: whyNot(await findBounty(guildId, targetId), userId) ?? "full" };
 }
 
@@ -373,7 +374,7 @@ export async function settleRaid(
 		// Taken in one conditional debit; a bank that moved since it was read is read again once.
 		for (let attempt = 0; attempt < 2 && result.take === 0; attempt += 1) {
 			const take = raidTake((await findAccount(guildId, targetId))?.bank ?? 0, raid.pot, roll());
-			if (take > 0 && (await debitBank(guildId, targetId, take)) !== null) result.take = take;
+			if (take > 0 && (await debitBank(guildId, targetId, take, "raid-loot-lost")) !== null) result.take = take;
 		}
 		result.share = shareEach(result.take + raid.pot, raid.crew.length);
 	}
@@ -381,10 +382,10 @@ export async function settleRaid(
 	for (const raider of raid.crew) {
 		if (!(await takeRaider(guildId, targetId, raider.userId))) continue;
 		if (outcome === "lost") {
-			await adjustWallet(guildId, targetId, raider.stake);
+			await adjustWallet(guildId, targetId, raider.stake, "raid-defended");
 			result.stakes += raider.stake;
 		} else {
-			await adjustWallet(guildId, raider.userId, raider.stake + result.share);
+			await payWallet(guildId, raider.userId, { "raid-stake-back": raider.stake, "raid-won": result.share });
 		}
 		result.paid.push(raider.userId);
 	}
@@ -393,7 +394,7 @@ export async function settleRaid(
 		for (const poster of raid.posters) {
 			if (!(await takeRaidPoster(guildId, targetId, poster.userId))) continue;
 			const back = afterFee(poster.amount);
-			await adjustWallet(guildId, poster.userId, back);
+			await adjustWallet(guildId, poster.userId, back, "bounty-back");
 			result.refunded += back;
 		}
 	}

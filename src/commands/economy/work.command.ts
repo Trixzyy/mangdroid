@@ -68,7 +68,7 @@ export default defineCommand({
 		const pay = boosted(shift.pay, pet, account.prestige);
 		const fromPrestige = pay - shift.pay - fromPet;
 
-		await adjustWallet(guild.id, interaction.user.id, pay);
+		await adjustWallet(guild.id, interaction.user.id, pay, "shift");
 		await incrementCounters(guild.id, interaction.user.id, { worked: 1, hoursWorked: 1 });
 		const level = jobLevelFor(account.worked + 1, account.jobLevel);
 		const promoted = level > account.jobLevel;

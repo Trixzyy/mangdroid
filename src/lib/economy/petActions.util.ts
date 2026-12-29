@@ -34,11 +34,11 @@ export async function feedPet(guildId: string, userId: string): Promise<string> 
 	const { pet, petId, wallet } = await ownPet(guildId, userId);
 	const cost = findPet(petId)?.feedCost ?? FEED_COST;
 
-	const paid = await debitWallet(guildId, userId, cost);
+	const paid = await debitWallet(guildId, userId, cost, "pet-food");
 	if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - wallet));
 
 	if (!(await updatePet(guildId, userId, petId, { hunger: 100, lastFed: new Date() }))) {
-		await adjustWallet(guildId, userId, cost);
+		await adjustWallet(guildId, userId, cost, "pet-food-back");
 		throw new UserFacingError(PET_GONE);
 	}
 

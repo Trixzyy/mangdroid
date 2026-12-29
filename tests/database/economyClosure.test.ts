@@ -43,7 +43,7 @@ describeWithMongo("an account closed and opened again", () => {
 
 		expect((await getOrCreateAccount(GUILD, ALICE)).wallet).toBe(0);
 		await closed();
-		expect((await adjustWallet(GUILD, ALICE, 5)).wallet).toBe(5);
+		expect((await adjustWallet(GUILD, ALICE, 5, "daily")).wallet).toBe(5);
 	});
 
 	it("remembers the achievements and quests already paid for", async () => {
@@ -75,7 +75,7 @@ describeWithMongo("an account closed and opened again", () => {
 
 	it("stays open when it changed after it was read", async () => {
 		const read = await getOrCreateAccount(GUILD, ALICE);
-		await adjustWallet(GUILD, ALICE, 5);
+		await adjustWallet(GUILD, ALICE, 5, "daily");
 
 		expect(await closeAccount(read)).toBe(false);
 		expect(await findAccount(GUILD, ALICE)).not.toBeNull();

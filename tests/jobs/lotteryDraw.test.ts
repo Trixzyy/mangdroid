@@ -53,7 +53,7 @@ describe("the lottery draw", () => {
 	it("pays the whole pot when there are fewer entrants than prizes", async () => {
 		await draw(lottery([{ userId: "a", tickets: 5 }], 3));
 
-		expect(paid.mock.calls).toEqual([[GUILD_ID, "a", 900]]);
+		expect(paid.mock.calls).toEqual([[GUILD_ID, "a", 900, "lottery-prize"]]);
 	});
 
 	it("splits the pot between different people and never pays one twice", async () => {
@@ -103,7 +103,7 @@ describe("the lottery draw", () => {
 			),
 		);
 
-		expect(paid.mock.calls).toEqual([[GUILD_ID, "b", 900]]);
+		expect(paid.mock.calls).toEqual([[GUILD_ID, "b", 900, "lottery-prize"]]);
 	});
 
 	/** Winners were paid before the pot was taken, so a draw whose record failed left the same pot to be paid again. */

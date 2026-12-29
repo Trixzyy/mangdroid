@@ -136,7 +136,10 @@ export async function changeMoney(
 ): Promise<{ wallet: number; bank: number }> {
 	const add = purse === "wallet" ? adjustWallet : adjustBank;
 	const take = purse === "wallet" ? debitWallet : debitBank;
-	const account = delta >= 0 ? await add(guildId, userId, delta) : await take(guildId, userId, -delta);
+	const account =
+		delta >= 0
+			? await add(guildId, userId, delta, "staff-added")
+			: await take(guildId, userId, -delta, "staff-removed");
 
 	if (account === null) {
 		const held = (await findAccount(guildId, userId))?.[purse] ?? 0;

@@ -415,7 +415,7 @@ describe("PATCH /members/:userId/money", () => {
 
 		await request("PATCH", "/money", { purse: "bank", delta: -400 });
 
-		expect(bankDebit).toHaveBeenCalledWith(GUILD, TARGET, 400);
+		expect(bankDebit).toHaveBeenCalledWith(GUILD, TARGET, 400, "staff-removed");
 	});
 
 	/** Nothing else in the economy can produce a negative balance, so the API must not either. */

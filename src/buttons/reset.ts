@@ -31,12 +31,14 @@ export default defineButton({
 		}
 
 		if (context.action === "economy-yes") {
+			// Every account's last totals are written before it goes, which takes a large server past Discord's three seconds.
+			await interaction.deferUpdate();
 			const removed = await resetGuild(guild.id);
 			await recordStaffChange(guild, interaction.user, {
 				action: "economy.reset",
 				summary: `Deleted every economy account, ${formatNumber(removed)} in all`,
 			});
-			await interaction.update({
+			await interaction.editReply({
 				embeds: [successEmbed(`Deleted ${counted(removed, "economy account", "economy accounts")}.`)],
 				components: [],
 			});

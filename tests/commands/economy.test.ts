@@ -107,8 +107,13 @@ it("gives the lottery fee back when the lottery closes before the entry lands", 
 		new UserFacingError("The lottery closed before your entry landed. You have been refunded."),
 	);
 
-	expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
-	expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
+	expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300, "lottery-ticket");
+	expect(repository.adjustWallet).toHaveBeenCalledWith(
+		expect.any(String),
+		expect.any(String),
+		300,
+		"lottery-ticket-back",
+	);
 });
 
 /** Setting a running lottery up again put its pot back to the base, so every fee its entrants had paid vanished. */

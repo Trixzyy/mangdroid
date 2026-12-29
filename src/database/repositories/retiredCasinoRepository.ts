@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { lockedGuilds } from "@database/repositories/economyLockRepository";
 import { adjustWallet } from "@database/repositories/economyRepository";
 
 /** What the removed casino left in the database: read by name, refunded once, and still reached by every purge. */
@@ -47,19 +48,21 @@ export interface CasinoRefunds {
 /** Hands back every stake an unfinished hand or round still held, each claimed first so a second run pays nothing. */
 export async function refundRetiredCasino(): Promise<CasinoRefunds> {
 	const refunds: CasinoRefunds = { hands: 0, rounds: 0, coins: 0 };
+	// Claimed before it is paid, so a server whose economy is shut keeps its stakes for the next start.
+	const open = { guildId: { $nin: await lockedGuilds() } };
 	const hands = collection("casinohands");
 	const rounds = collection("rouletterounds");
 
 	if (hands !== null) {
 		for (;;) {
-			const hand = (await hands.findOneAndDelete({})) as HeldHand | null;
+			const hand = (await hands.findOneAndDelete(open)) as HeldHand | null;
 			if (hand === null) break;
 			const guildId = text(hand.guildId);
 			const userId = text(hand.userId);
 			const staked = coins(hand.staked);
 			refunds.hands += 1;
 			if (guildId === null || userId === null || staked === 0) continue;
-			await adjustWallet(guildId, userId, staked);
+			await adjustWallet(guildId, userId, staked, "casino-refund");
 			refunds.coins += staked;
 		}
 	}
@@ -67,7 +70,7 @@ export async function refundRetiredCasino(): Promise<CasinoRefunds> {
 	if (rounds !== null) {
 		for (;;) {
 			const round = (await rounds.findOneAndUpdate(
-				{ status: { $in: ["betting", "spinning"] } },
+				{ ...open, status: { $in: ["betting", "spinning"] } },
 				{ $set: { status: "settled", pocket: null } },
 			)) as HeldRound | null;
 			if (round === null) break;
@@ -75,7 +78,7 @@ export async function refundRetiredCasino(): Promise<CasinoRefunds> {
 			const guildId = text(round.guildId);
 			if (guildId === null) continue;
 			for (const [userId, staked] of stakesOnTable(round.players)) {
-				await adjustWallet(guildId, userId, staked);
+				await adjustWallet(guildId, userId, staked, "casino-refund");
 				refunds.coins += staked;
 			}
 		}

@@ -46,6 +46,14 @@ jest.mock("@database/repositories/economyRepository", () => ({
 		wallets.set(userId, (wallets.get(userId) ?? 0) + delta);
 		return {};
 	}),
+	payWallet: jest.fn(async (_guild: string, userId: string, parts: Record<string, number>) => {
+		await tick();
+		wallets.set(
+			userId,
+			Object.values(parts).reduce((sum, part) => sum + part, wallets.get(userId) ?? 0),
+		);
+		return {};
+	}),
 	setCooldown: jest.fn(() => Promise.resolve()),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 }));

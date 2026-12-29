@@ -3,9 +3,12 @@
 `src/database/models/*.schema.ts` define Mongoose schemas. `src/database/repositories/*.ts` hold every query.
 **Commands and handlers use repositories, never models directly.**
 
+Every balance change names its source and is booked in the same update, and money for another member goes through
+`sendMoney`, never a debit followed by a credit: [money-record.md](decisions/money-record.md).
+
 Rules:
 
-1. **Money is atomic.** `$inc`, `findOneAndUpdate`, and `debitWallet()` returning a boolean you must check.
+1. **Money is atomic.** `$inc`, `findOneAndUpdate`, and `debitWallet()`, whose result you must check.
    Never read-modify-`save()` a balance — the original could duplicate money that way. A debit below zero would be
    a credit, so `debitWallet` and `debitBank` throw on a negative or non-finite amount before the query. A deposit
    or a withdrawal is one update that moves both sides, and the dashboard's take from a member (`changeMoney`) goes
@@ -32,7 +35,8 @@ Rules:
    repository exports a `purge<Feature>(guildId)`, and `purgeGuild` in `guildRepository.ts` calls every one when
    the bot is removed. A new feature adds its purge there, and a test that writes its settings, calls
    `purgeGuild` and finds nothing left — `guildRepository.test.ts` does it for the smaller settings at once.
-   **The levelling, ticket, verification, lottery and giveaway setup is kept on purpose**, with every member record,
+   **The levelling, ticket, verification, lottery and giveaway setup is kept on purpose**, with every member record
+   and the economy's daily totals,
    so a server that adds the bot back finds its standings and the setup they hang on; the privacy notice promises
    exactly that (`legal.retentionL2`). Do not add them to `purgeGuild` without changing the notice with them.
    **A field that names a person is listed in `ERASURE`** in `accountRepository.ts`, saying what Delete my data does

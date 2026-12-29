@@ -12,6 +12,7 @@ jest.mock("@database/models/economyClosure.schema", () => ({
 		findOne: () => ({ select: () => ({ lean: () => ({ exec: () => Promise.resolve(null) }) }) }),
 	},
 }));
+jest.mock("@database/repositories/economyLockRepository", () => ({ refuseWhileLocked: jest.fn() }));
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ startingWallet: 100 })),
 }));
@@ -35,7 +36,7 @@ describe("adjusting a balance", () => {
 			{ wallet: 150, economyVersion: 99 },
 		);
 
-		await expect(adjustWallet("g", "u", 50)).resolves.toEqual({ wallet: 150, economyVersion: 99 });
+		await expect(adjustWallet("g", "u", 50, "daily")).resolves.toEqual({ wallet: 150, economyVersion: 99 });
 		expect(writes).toHaveBeenCalledTimes(4);
 	});
 
@@ -49,6 +50,6 @@ describe("adjusting a balance", () => {
 			null,
 		);
 
-		await expect(adjustBank("g", "u", 50)).rejects.toThrow("kept being deleted");
+		await expect(adjustBank("g", "u", 50, "staff-added")).rejects.toThrow("kept being deleted");
 	});
 });

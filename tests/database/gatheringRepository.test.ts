@@ -1,9 +1,9 @@
+import { setAccount } from "../helpers/economyAccount";
 import { describeWithMongo } from "../helpers/mongo";
 import { Economy } from "@database/models/economy.schema";
 import {
 	addInventoryItem,
 	addToBag,
-	adjustWallet,
 	claimScout,
 	drinkLuck,
 	findAccount,
@@ -119,13 +119,13 @@ describeWithMongo("gathering's writes", () => {
 	});
 
 	it("takes a share of the wallet up to the cap, and nothing from an empty one", async () => {
-		await adjustWallet(GUILD, ALICE, 10_000 - ((await findAccount(GUILD, ALICE))?.wallet ?? 0));
+		await setAccount(GUILD, ALICE, { wallet: 10_000 });
 		expect(await takeWalletShare(GUILD, ALICE, 0.15, 5000)).toBe(1500);
-		await adjustWallet(GUILD, ALICE, 91_500);
+		await setAccount(GUILD, ALICE, { wallet: 100_000 });
 		expect(await takeWalletShare(GUILD, ALICE, 0.15, 5000)).toBe(5000);
 		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(95_000);
 
-		await adjustWallet(GUILD, ALICE, -95_000);
+		await setAccount(GUILD, ALICE, { wallet: 0 });
 		expect(await takeWalletShare(GUILD, ALICE, 0.15, 5000)).toBe(0);
 		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(0);
 	});

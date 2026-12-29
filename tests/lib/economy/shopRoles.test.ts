@@ -63,7 +63,7 @@ describe("buyShopRole", () => {
 
 		await buyShopRole(guild, member, VIP);
 
-		expect(debitWallet).toHaveBeenCalledWith(GUILD, raw.id, 500);
+		expect(debitWallet).toHaveBeenCalledWith(GUILD, raw.id, 500, "shop-role");
 		expect(raw.roles.add).toHaveBeenCalled();
 		expect(jest.mocked(debitWallet).mock.invocationCallOrder[0]).toBeLessThan(
 			raw.roles.add.mock.invocationCallOrder[0] ?? 0,
@@ -75,7 +75,7 @@ describe("buyShopRole", () => {
 		const { guild, member, raw } = world({ refuses: true });
 
 		await expect(buyShopRole(guild, member, VIP)).rejects.toThrow(/money has been given back/);
-		expect(adjustWallet).toHaveBeenCalledWith(GUILD, raw.id, 500);
+		expect(adjustWallet).toHaveBeenCalledWith(GUILD, raw.id, 500, "shop-role-back");
 	});
 
 	/** Both presses of a double click would pass the "already held" check before either role landed. */

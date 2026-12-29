@@ -1,5 +1,6 @@
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { Heist, type HeistGear, type HeistRecord } from "@database/models/heist.schema";
+import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
 import { adjustWallet } from "@database/repositories/economyRepository";
 
 const LEAN = { returnDocument: "after" as const, lean: true as const };
@@ -65,6 +66,7 @@ export async function takeGear(guildId: string): Promise<HeistGear | null> {
 
 /** Moves a forming heist on to playing; only the caller that gets the record back may settle it. */
 export async function claimHeist(guildId: string): Promise<HeistRecord | null> {
+	await refuseWhileLocked(guildId);
 	return Heist.findOneAndUpdate({ guildId, status: "forming" }, { $set: { status: "playing" } }, LEAN)
 		.lean<HeistRecord>()
 		.exec();
@@ -84,16 +86,17 @@ export async function deleteHeist(guildId: string): Promise<void> {
 export async function refundHeist(guildId: string): Promise<string[]> {
 	const heist = await findHeist(guildId);
 	if (heist === null) return [];
+	await refuseWhileLocked(guildId);
 
 	const refunded: string[] = [];
 	for (const { userId } of heist.crew) {
 		if (!(await takeFromCrew(guildId, userId))) continue;
-		await adjustWallet(guildId, userId, heist.stake);
+		await adjustWallet(guildId, userId, heist.stake, "heist-stake-back");
 		refunded.push(userId);
 	}
 
 	const gear = await takeGear(guildId);
-	if (gear !== null) await adjustWallet(guildId, gear.userId, gear.held);
+	if (gear !== null) await adjustWallet(guildId, gear.userId, gear.held, "heist-gear-back");
 
 	await deleteHeist(guildId);
 	return refunded;
@@ -101,5 +104,6 @@ export async function refundHeist(guildId: string): Promise<string[]> {
 
 /** Leaving a server hands every escrowed stake back, since the economy records stay. */
 export async function purgeHeists(guildId: string): Promise<void> {
-	await refundHeist(guildId);
+	if (await economyLocked(guildId)) await deleteHeist(guildId);
+	else await refundHeist(guildId);
 }

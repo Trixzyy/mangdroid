@@ -44,7 +44,7 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak))) {
 		return alreadyClaimed(now + wait, now);
 	}
-	await adjustWallet(guildId, userId, reward);
+	await adjustWallet(guildId, userId, reward, "daily");
 	const note = progressNote(await recordProgress(guildId, userId, "daily", 1, now));
 
 	return {

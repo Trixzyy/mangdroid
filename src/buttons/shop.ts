@@ -11,7 +11,7 @@ import {
 	getOrCreateAccount,
 	removeBusiness,
 	lookAtAccount,
-	setFields,
+	setJob,
 	wearCosmetic,
 } from "@database/repositories/economyRepository";
 import {
@@ -114,7 +114,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			if (missing.length > 0) throw new UserFacingError(`You still need: ${itemNames(missing)}.`);
 
 			await getOrCreateAccount(guildId, userId);
-			await setFields(guildId, userId, { job: job.name });
+			await setJob(guildId, userId, job.name);
 			return `You are now a ${job.emoji} **${job.name}**.`;
 		}
 

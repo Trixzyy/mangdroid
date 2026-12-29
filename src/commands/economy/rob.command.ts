@@ -5,14 +5,15 @@ import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { type EconomyAccount } from "@database/models/economy.schema";
 import {
-	adjustWallet,
 	claimCooldown,
 	debitWallet,
 	findAccount,
 	getOrCreateAccount,
 	incrementCounters,
 	removeInventoryItem,
+	sendMoney,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
@@ -44,6 +45,25 @@ function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
 		),
 		thumbnail: target.displayAvatarURL(),
 	});
+}
+
+/** A fine owed to the target reaches them the way a transfer does; any other is gone. Null when it was not there. */
+async function payFine(
+	guildId: string,
+	robberId: string,
+	amount: number,
+	targetId: string | null,
+): Promise<EconomyAccount | null> {
+	if (targetId === null) return debitWallet(guildId, robberId, amount, "robbery-fine");
+	const sent = await sendMoney({
+		guildId,
+		fromId: robberId,
+		toId: targetId,
+		amount,
+		out: "compensation-paid",
+		into: "compensation-received",
+	});
+	return sent?.from ?? null;
 }
 
 export default defineCommand({
@@ -115,11 +135,20 @@ export default defineCommand({
 			const guard = petEffects(victim.pet, now, tuning.petStrength);
 			const stopped = guard === null ? 0 : Math.floor(plan.amount * guard.guardShare);
 			const amount = plan.amount - stopped;
-			const taken = amount <= 0 || (await debitWallet(guild.id, target.id, amount));
+			const taken =
+				amount <= 0 ||
+				(await sendMoney({
+					guildId: guild.id,
+					fromId: target.id,
+					toId: interaction.user.id,
+					amount,
+					out: "robbery-lost",
+					into: "robbery-gained",
+				}));
 			if (!taken)
 				throw new UserFacingError(`${escapeMarkdown(target.username)} emptied their wallet before you got there.`);
 
-			const after = await adjustWallet(guild.id, interaction.user.id, amount);
+			const after = await getOrCreateAccount(guild.id, interaction.user.id);
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
 			await send({
 				icon: "moneybag",
@@ -137,9 +166,10 @@ export default defineCommand({
 		}
 
 		// A fine is taken only if the wallet still holds it; one spent since the robbery began costs nothing.
-		const paid = plan.amount > 0 ? await debitWallet(guild.id, interaction.user.id, plan.amount) : null;
+		const toTarget = plan.rule.toTarget === true;
+		const paid =
+			plan.amount > 0 ? await payFine(guild.id, interaction.user.id, plan.amount, toTarget ? target.id : null) : null;
 		const lost = paid === null ? 0 : plan.amount;
-		if (lost > 0 && plan.rule.toTarget === true) await adjustWallet(guild.id, target.id, lost);
 		await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 
 		await send({
@@ -151,7 +181,7 @@ export default defineCommand({
 					: `${line(0)}\n-# Your wallet was already empty, so it cost you nothing.`,
 			result:
 				lost > 0
-					? `−${formatMesos(lost)}${plan.rule.toTarget === true ? ` to ${escapeMarkdown(target.displayName)}` : ""}`
+					? `−${formatMesos(lost)}${toTarget ? ` to ${escapeMarkdown(target.displayName)}` : ""}`
 					: "Nothing lost",
 			colour: lost > 0 ? theme.colours.error : theme.colours.warning,
 			wallet: paid?.wallet ?? null,

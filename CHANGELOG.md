@@ -18,6 +18,13 @@ What changed in each release of mangdroid. The newest release is first.
 - **Giveaways that were running keep going.** Everybody who reacted to one is still in, and it gains the button.
 - `/giveaway end`, `reroll` and `delete` now call their option `giveaway` rather than `message-id`.
 
+### Economy
+
+- **Every meso is counted by where it came from or went**, added up for the whole server each day with no names and no list
+  of who did what. The totals are kept from now on; the screen that shows them comes later.
+- **A transfer always arrives.** If the bot stops halfway through `/transfer`, `/give` or a robbery, the money is paid in when
+  it is back, once.
+
 ## 3.1.0
 
 ### Economy

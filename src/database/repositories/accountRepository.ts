@@ -53,6 +53,7 @@ import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
 import { WordFilterConfig } from "@database/models/wordFilter.schema";
 import { dropBountiesOn } from "@database/repositories/bountyRepository";
+import { eraseAccounts } from "@database/repositories/moneyRepository";
 import { eraseRetiredCasino } from "@database/repositories/retiredCasinoRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
@@ -93,7 +94,7 @@ export const ERASURE = {
 	dashboardaudit: { actorId: "anonymise" },
 	dashboardsession: { userId: "delete" },
 	DmLogger: { authorId: "delete" },
-	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
+	Economy: { userId: "delete", lastRobbedBy: "anonymise", "owed.toId": "remove" },
 	economyclosures: { userId: "delete" },
 	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
@@ -196,6 +197,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	]);
 	// Before anything else, so the money in a pot on them goes back to accounts that still exist.
 	await dropBountiesOn(userId);
+	// Each account's last totals reach the server's anonymous record, and payments still on their way are finished.
+	await eraseAccounts(userId);
 
 	await Promise.all([
 		AfkStatus.deleteMany({ userId }).exec(),
@@ -208,7 +211,6 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		mongoose.connection.db?.collection(OLD_RUN_LOG).deleteMany({ userId }),
 		DashboardSessions.deleteMany({ userId }).exec(),
 		DmLog.deleteMany({ authorId: userId }).exec(),
-		Economy.deleteMany({ userId }).exec(),
 		EconomyClosureEntry.deleteMany({ userId }).exec(),
 		GiveawayEntry.deleteMany({ userId }).exec(),
 		Idea.deleteMany({ authorId: userId }).exec(),

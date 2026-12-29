@@ -42,8 +42,8 @@ export default defineCommand({
 				const destination = interaction.options.getString("destination") ?? "wallet";
 				const updated =
 					destination === "bank"
-						? await adjustBank(guild.id, target.id, amount)
-						: await adjustWallet(guild.id, target.id, amount);
+						? await adjustBank(guild.id, target.id, amount, "staff-added")
+						: await adjustWallet(guild.id, target.id, amount, "staff-added");
 				await recordStaffChange(guild, interaction.user, {
 					action: "member.money",
 					summary: `Added ${formatNumber(amount)} to ${target.username}'s ${destination}`,
