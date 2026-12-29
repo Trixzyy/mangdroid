@@ -6,7 +6,8 @@ screen, help article and the canvas files only it drew with. Three things about 
 - **A stake it was still holding goes back.** `refundRetiredCasino` in `retiredCasinoRepository.ts` runs once, ten
   seconds after start-up (`casino-refunds`): each open hand is deleted and its `staked` paid back, and each round still
   betting or spinning is settled with every player's bets refunded. Both claim the record in the update that refunds
-  it, so two starts cannot pay twice.
+  it, so two starts cannot pay twice. The job belongs to the economy, since it pays into accounts: with the economy off
+  it waits for a start with it on.
 - **Its collections are left on disk**, untouched apart from that, so no data is lost. `purgeGuild` and Delete my
   data still reach them by name (`purgeRetiredCasino`, `eraseRetiredCasino`), with no model.
 - **`DISABLED_FEATURES=casino` still starts.** `RETIRED_FEATURES` names it, so the setting is accepted and ignored

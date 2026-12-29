@@ -90,12 +90,12 @@ export async function buyTickets(
 
 	const cost = lottery.entryFee * tickets;
 	const account = await lookAtAccount(guildId, buyer.id);
-	const paid = await debitWallet(guildId, buyer.id, cost);
+	const paid = await debitWallet(guildId, buyer.id, cost, "lottery-ticket");
 	if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
 
 	const updated = await addEntry(guildId, { userId: buyer.id, userTag: buyer.username, tickets }, cost);
 	if (!updated) {
-		await adjustWallet(guildId, buyer.id, cost);
+		await adjustWallet(guildId, buyer.id, cost, "lottery-ticket-back");
 		throw new UserFacingError("The lottery closed before your entry landed. You have been refunded.");
 	}
 

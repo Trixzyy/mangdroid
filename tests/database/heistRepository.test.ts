@@ -63,7 +63,7 @@ describeWithMongo("heistRepository", () => {
 		expect(taken.filter((held) => held !== null)).toEqual([gear]);
 
 		await addGear(GUILD, gear);
-		await adjustWallet(GUILD, LEADER, 0);
+		await adjustWallet(GUILD, LEADER, 0, "daily");
 		const before = (await Economy.findOne({ guildId: GUILD, userId: LEADER }).lean())?.wallet ?? 0;
 		await refundHeist(GUILD);
 		const after = (await Economy.findOne({ guildId: GUILD, userId: LEADER }).lean())?.wallet ?? 0;

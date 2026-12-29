@@ -1,14 +1,9 @@
+import { setAccount } from "../../helpers/economyAccount";
 import { describeWithMongo } from "../../helpers/mongo";
 import { UserFacingError } from "@core/errors";
 import { Bounty } from "@database/models/bounty.schema";
 import { addToBounty, findBounty, purgeBounties } from "@database/repositories/bountyRepository";
-import {
-	addInventoryItem,
-	adjustBank,
-	adjustWallet,
-	findAccount,
-	getOrCreateAccount,
-} from "@database/repositories/economyRepository";
+import { addInventoryItem, findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
 import {
 	beginRaid,
 	callOffRaid,
@@ -22,7 +17,7 @@ import {
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
-	getTuning: jest.fn(() => Promise.resolve({ robbing: true, bounties: true, petStrength: 100 })),
+	getTuning: jest.fn(() => Promise.resolve({ robbing: true, bounties: true, petStrength: 100, startingWallet: 0 })),
 }));
 
 const GUILD = "900000000000000003";
@@ -49,9 +44,8 @@ async function wallet(userId: string): Promise<number> {
 }
 
 async function fund(userId: string, walletAmount: number, bank = 0): Promise<void> {
-	const account = await getOrCreateAccount(GUILD, userId);
-	await adjustWallet(GUILD, userId, walletAmount - account.wallet);
-	if (bank !== account.bank) await adjustBank(GUILD, userId, bank - account.bank);
+	await getOrCreateAccount(GUILD, userId);
+	await setAccount(GUILD, userId, { wallet: walletAmount, bank });
 }
 
 /** A target worth raiding, a 20,000 pot on them, and a leader and one raider each holding 10,000. */

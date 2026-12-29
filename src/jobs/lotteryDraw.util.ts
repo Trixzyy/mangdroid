@@ -77,12 +77,14 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 			winners,
 		});
 		for (const winner of winners) {
-			await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount).catch((error: unknown) => {
-				client.logger.error(
-					{ err: toError(error), guildId: lottery.guildId, ...winner },
-					"[LOTTERY] Could not pay a winner. Hand the prize over with /give currency.",
-				);
-			});
+			await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount, "lottery-prize").catch(
+				(error: unknown) => {
+					client.logger.error(
+						{ err: toError(error), guildId: lottery.guildId, ...winner },
+						"[LOTTERY] Could not pay a winner. Hand the prize over with /give currency.",
+					);
+				},
+			);
 		}
 
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);

@@ -208,6 +208,8 @@ export const INTERVALS = {
 	fixedStatsRefreshMs: 5 * MINUTE_MS,
 	/** Payouts are made on the clock's hour; this is how soon after it the job notices. */
 	passiveIncomeMs: MINUTE_MS,
+	/** How long what an account did waits on it before it is added to the server's daily totals. */
+	economyTotalsMs: 10 * SECOND_MS,
 } as const;
 
 export const CACHE = {

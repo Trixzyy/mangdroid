@@ -109,14 +109,14 @@ async function chargeForRole(guild: Guild, member: GuildMember, roleId: string):
 	if (problem !== null || role === undefined) throw new UserFacingError(problem ?? "That role is no longer for sale.");
 	if (member.roles.cache.has(roleId)) throw new UserFacingError("You already have that role.");
 
-	if (!(await debitWallet(guild.id, member.id, entry.price))) {
+	if (!(await debitWallet(guild.id, member.id, entry.price, "shop-role"))) {
 		throw new UserFacingError("You cannot afford that any more.");
 	}
 
 	try {
 		await member.roles.add(role, "Bought in the shop");
 	} catch {
-		await adjustWallet(guild.id, member.id, entry.price);
+		await adjustWallet(guild.id, member.id, entry.price, "shop-role-back");
 		throw new UserFacingError("Discord refused the role, so your money has been given back.");
 	}
 

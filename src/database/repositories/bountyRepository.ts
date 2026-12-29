@@ -1,5 +1,6 @@
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { Bounty, type BountyPoster, type BountyRecord, type RaidOutcome } from "@database/models/bounty.schema";
+import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
 import { adjustWallet } from "@database/repositories/economyRepository";
 
 const LEAN = { returnDocument: "after" as const, lean: true as const };
@@ -152,6 +153,7 @@ export async function claimRaid(
 	odds: number | null,
 	raidedAt: Date | null,
 ): Promise<BountyRecord | null> {
+	await refuseWhileLocked(guildId);
 	const forming = await Bounty.findOne({ guildId, targetId, status: "raiding" }).lean<BountyRecord>().exec();
 	if (forming === null) return null;
 
@@ -215,12 +217,16 @@ export async function finishRaid(guildId: string, targetId: string, keepPot: boo
 /** Hands every held stake and every share of the pot back in full, then forgets the record. */
 async function refundAndDrop(record: BountyRecord): Promise<void> {
 	const { guildId, targetId } = record;
+	// Delete my data still ends the bounty in a server whose economy is shut, where nobody can be paid.
+	const pays = !(await economyLocked(guildId));
 	for (const raider of record.raid?.crew ?? []) {
-		if (await takeRaider(guildId, targetId, raider.userId)) await adjustWallet(guildId, raider.userId, raider.stake);
+		if ((await takeRaider(guildId, targetId, raider.userId)) && pays) {
+			await adjustWallet(guildId, raider.userId, raider.stake, "raid-stake-back");
+		}
 	}
 	for (const poster of record.raid?.posters ?? []) {
-		if (await takeRaidPoster(guildId, targetId, poster.userId)) {
-			await adjustWallet(guildId, poster.userId, poster.amount);
+		if ((await takeRaidPoster(guildId, targetId, poster.userId)) && pays) {
+			await adjustWallet(guildId, poster.userId, poster.amount, "bounty-back");
 		}
 	}
 	for (const poster of record.posters) {
@@ -228,7 +234,7 @@ async function refundAndDrop(record: BountyRecord): Promise<void> {
 			{ guildId, targetId, "posters.userId": poster.userId },
 			{ $pull: { posters: { userId: poster.userId } }, $inc: { pot: -poster.amount } },
 		).exec();
-		if (taken.modifiedCount === 1) await adjustWallet(guildId, poster.userId, poster.amount);
+		if (taken.modifiedCount === 1 && pays) await adjustWallet(guildId, poster.userId, poster.amount, "bounty-back");
 	}
 	await Bounty.deleteOne({ guildId, targetId }).exec();
 }

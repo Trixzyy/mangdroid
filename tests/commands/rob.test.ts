@@ -12,7 +12,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	claimCooldown: jest.fn(() => Promise.resolve(true)),
 	removeInventoryItem: jest.fn(() => Promise.resolve(false)),
 	debitWallet: jest.fn(() => Promise.resolve({ wallet: 850 })),
-	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 2_000 })),
+	sendMoney: jest.fn(() => Promise.resolve({ from: { wallet: 900 }, arrived: true })),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@lib/economy", () => ({
@@ -54,6 +54,8 @@ describe("/rob", () => {
 	/** The old embed said "Robbery successful" and nothing about whose money it was. */
 	it("leads with what was taken, and names who was robbed in the title, the story and the picture", async () => {
 		planRobbery.mockReturnValue({ rule: scene("clean"), amount: 1_000, line: "{target} lost **{amount}**." });
+		repository.getOrCreateAccount.mockResolvedValueOnce({ wallet: 1_000, lastRobbed: null });
+		repository.getOrCreateAccount.mockResolvedValueOnce({ wallet: 2_000, lastRobbed: null });
 
 		const built = await robbed();
 
@@ -68,7 +70,9 @@ describe("/rob", () => {
 			expect.stringMatching(/^\S+ \*\*Next try\*\* <t:.+:R>$/),
 		]);
 		expect(built.thumbnail?.url).toBe("https://cdn.discord/avatar.png");
-		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 1_000);
+		expect(repository.sendMoney).toHaveBeenCalledWith(
+			expect.objectContaining({ fromId: "300000000000000003", amount: 1_000, out: "robbery-lost" }),
+		);
 	});
 
 	it("hands a fought-back fine to the person you tried to rob", async () => {
@@ -78,7 +82,9 @@ describe("/rob", () => {
 
 		expect(built.description).toMatch(/^## \S+ Your robbery of Bob failed\n/);
 		expect(built.description).toContain("\n**−100 mesos to Bob**\n");
-		expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 100);
+		expect(repository.sendMoney).toHaveBeenCalledWith(
+			expect.objectContaining({ toId: "300000000000000003", amount: 100, into: "compensation-received" }),
+		);
 	});
 
 	it("keeps a police fine, rather than giving it to anybody", async () => {
@@ -86,7 +92,8 @@ describe("/rob", () => {
 
 		await robbed();
 
-		expect(repository.adjustWallet).not.toHaveBeenCalled();
+		expect(repository.sendMoney).not.toHaveBeenCalled();
+		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 150, "robbery-fine");
 	});
 
 	it("says nothing was lost when the robber just walks away", async () => {

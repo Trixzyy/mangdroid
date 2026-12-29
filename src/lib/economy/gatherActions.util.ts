@@ -128,7 +128,7 @@ export async function gather(
 		if (await addToBag(guildId, userId, caught.id, BAG_STACKS)) continue;
 		const price = boosted(atRate(caught.price, tuning.gatherRate), pet, account.prestige);
 		soldFor = (soldFor ?? 0) + price;
-		await adjustWallet(guildId, userId, price);
+		await adjustWallet(guildId, userId, price, "catch-sold");
 	}
 
 	const size = sizeOf(caught, roll());
@@ -274,7 +274,7 @@ async function digUpStash(guildId: string, userId: string, roll: number, gatherR
 	const share = await takeFromStash(guildId, findShare, findCap, stashFloor);
 	const amount = share ?? haulOf(roll, gatherRate);
 	try {
-		await adjustWallet(guildId, userId, amount);
+		await adjustWallet(guildId, userId, amount, share === null ? "plantation" : "stash-found");
 	} catch (error) {
 		if (share !== null) await addToStash(guildId, share);
 		throw error;
@@ -295,7 +295,7 @@ async function visitPlantation(account: EconomyAccount, gatherRate: number, roll
 	if (kind === "stash") return digUpStash(guildId, userId, roll(), gatherRate);
 
 	const amount = haulOf(roll(), gatherRate);
-	await adjustWallet(guildId, userId, amount);
+	await adjustWallet(guildId, userId, amount, "plantation");
 	return { kind, amount };
 }
 
@@ -323,7 +323,7 @@ export async function finishScout(
 	const found = scoutOutcome(place.risk, [roll(), roll(), roll()], tuning.gatherRate);
 	const pet = petEffects(account.pet, Date.now(), tuning.petStrength);
 	const outcome = { ...found, coins: boosted(found.coins, pet, account.prestige) };
-	if (outcome.coins > 0) await adjustWallet(guildId, userId, outcome.coins);
+	if (outcome.coins > 0) await adjustWallet(guildId, userId, outcome.coins, "scout-trip");
 	if (outcome.find === "bait") await addBait(guildId, userId, BAIT_PER_FIND);
 	if (outcome.find === "padlock") {
 		const padlock = findShopItem("padlock");
@@ -447,7 +447,7 @@ export async function sellStack(
 	const { gatherRate, pet, prestige } = rates ?? (await saleRates(guildId, userId));
 	const quantity = await takeStack(guildId, userId, itemId);
 	const coins = boosted(stackValue({ itemId, quantity }, gatherRate), pet, prestige);
-	if (coins > 0) await adjustWallet(guildId, userId, coins);
+	if (coins > 0) await adjustWallet(guildId, userId, coins, "catch-sold");
 	await recordProgress(guildId, userId, "sell", quantity);
 	return { sold: quantity, coins };
 }

@@ -58,6 +58,8 @@ function pressed(overrides: object = {}) {
 		isStringSelectMenu: () => false,
 		isButton: () => true,
 		update: jest.fn(() => Promise.resolve()),
+		deferUpdate: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn(() => Promise.resolve()),
 		followUp: jest.fn(() => Promise.resolve()),
 		...overrides,
 	};

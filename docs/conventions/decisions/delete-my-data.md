@@ -4,7 +4,7 @@ Anybody can delete everything the bot keeps about them, in every server: on the 
 account page (`/account?tab=data`)
 or with `/delete-my-data` in Discord, both ending in `eraseAccount`. Each asks for their username or Discord ID back
 (`confirmsName`, compared on the server) before anything goes. Nothing is held for a grace period and nothing can bring
-it back, which both say before the button. Six things about it are load-bearing:
+it back, which both say before the button. Seven things about it are load-bearing:
 
 - **`ERASURE` in `src/database/repositories/accountRepository.ts` is the contract**, one line per field that names a
   person, saying whether its record is deleted, its id pulled from a list, its id and name replaced, or the record
@@ -27,6 +27,8 @@ it back, which both say before the button. Six things about it are load-bearing:
   not delete is not worth failing over), and the route then ends every session they have and clears the cookies.
   It answers what became of the usage analytics, the one part that can be out of reach: when they were, the Discord
   message and the dashboard's home page say so and to run `/privacy erase` later, rather than that everything is gone.
+- **An economy account is closed, not just deleted** (`eraseAccounts`), so its last sums reach the server's daily totals,
+  which name nobody and stay, and a payment on its way to the person goes back to its sender.
 - **It writes no audit record**, since a record of who erased themselves is the one thing that must not be left, and
   `/api/auth/erase` has a rate limit of its own (three a minute), because one request touches every collection.
 - **The command answers only the person who ran it, and deletes nothing until the third step.** It is `private`, so a

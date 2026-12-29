@@ -39,7 +39,7 @@ export default defineCommand({
 
 		const wealthy = account.wallet + account.bank >= ECONOMY.begWealthLine;
 		const amount = begPay(account.wallet + account.bank, Math.random(), tuning.payRate);
-		if (amount > 0) await adjustWallet(guild.id, interaction.user.id, amount);
+		if (amount > 0) await adjustWallet(guild.id, interaction.user.id, amount, "beg");
 		await incrementCounters(guild.id, interaction.user.id, { begged: 1 });
 
 		await reply(interaction, {

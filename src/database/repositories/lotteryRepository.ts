@@ -1,5 +1,6 @@
 import { DAY_MS, HOUR_MS, WEEK_MS } from "@config/constants";
 import { Lottery, type LotteryDraw, type LotteryFrequency, type LotteryRecord } from "@database/models/lottery.schema";
+import { lockedGuilds } from "@database/repositories/economyLockRepository";
 
 const UPSERT = {
 	upsert: true as const,
@@ -85,7 +86,9 @@ export async function addEntry(
 
 /** Claims a due draw by moving `nextDrawTime` on only from the time it was read at; the answer carries the new time. */
 export async function claimDueDraw(now: Date = new Date()): Promise<LotteryRecord | null> {
-	const due = await Lottery.findOne({ isActive: true, isFrozen: false, nextDrawTime: { $lte: now } })
+	// A draw empties the pot before it pays, so one in a server whose economy is shut waits.
+	const guildId = { $nin: await lockedGuilds() };
+	const due = await Lottery.findOne({ guildId, isActive: true, isFrozen: false, nextDrawTime: { $lte: now } })
 		.lean<LotteryRecord>()
 		.exec();
 	if (!due) return null;
