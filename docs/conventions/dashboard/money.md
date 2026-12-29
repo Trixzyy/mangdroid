@@ -10,7 +10,8 @@ figures mean is in [money-record.md](../decisions/money-record.md); this file is
   refreshing the page could tell when a member was paid, and how much.
 - **How many times a source paid is never sent**, because a total next to "1 payment" is one member's payment.
 - **Nothing missing is shown as zero.** A day without a count has `count: null`, the first count has `comparison: null`,
-  and each has its own words on the page. The line breaks at such a day.
+  and each has its own words on the page. The line breaks at such a day, and
+  the whole period's total says how many days it is missing.
 - **Wallets, held money and property are never on one scale**, or the smallest of them would be a flat line.
 - **A new money source needs a name here**: a key under `money.sources` in all eight languages and a row in
   `money.labels.ts`. `tests/config/moneyLabels.test.ts` fails without it.

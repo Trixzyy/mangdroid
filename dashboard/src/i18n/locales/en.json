@@ -4174,6 +4174,8 @@
 		"noneOut": "Nothing went out.",
 		"net": "Change: {{change}}",
 		"noRecord": "Nothing was recorded for this day. The bot may have been offline.",
+		"missingDays_one": "This adds up recorded days only. {{count, number}} day in this period is missing.",
+		"missingDays_other": "This adds up recorded days only. {{count, number}} days in this period are missing.",
 		"historyTitle": "Day by day",
 		"historyBody": "Each day is a UTC day, counted as it ended. The books start on {{start}}, and nothing from before then is recorded.",
 		"day": "Day",

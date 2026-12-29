@@ -18,12 +18,12 @@ export function booksMatch({ comparison }: MoneyCount): boolean | null {
 
 export const WHOLE_PERIOD = "all";
 
-/** One day's lines, or every day's added up by source; null when nothing was recorded. */
+/** One day's lines, or every recorded day's added up by source, with how many days that left out; null without any. */
 export function flowsOf(
 	daily: readonly MoneyDaySummary[],
 	chosen: string,
 	measure: MoneyMeasure,
-): { lines: MoneyLine[]; into: MoneyLine[]; out: MoneyLine[]; net: number } | null {
+): { lines: MoneyLine[]; into: MoneyLine[]; out: MoneyLine[]; net: number; missing: number } | null {
 	const days = daily.filter(({ day, flows }) => flows !== null && (chosen === WHOLE_PERIOD || day === chosen));
 	if (days.length === 0) return null;
 
@@ -40,6 +40,7 @@ export function flowsOf(
 		into: lines.filter(({ amount }) => amount > 0),
 		out: lines.filter(({ amount }) => amount < 0),
 		net: lines.reduce((sum, { amount }) => sum + amount, 0),
+		missing: chosen === WHOLE_PERIOD ? daily.length - days.length : 0,
 	};
 }
 

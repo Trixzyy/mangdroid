@@ -1,4 +1,5 @@
 import { MONEY_MEASURES, type MoneyDaySummary, type MoneyLine, type MoneyMeasure } from "@testify/shared";
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LABEL, SELECT } from "@/components/form/fieldStyles";
@@ -58,6 +59,12 @@ export function FlowsSection({ daily }: { daily: MoneyDaySummary[] }): React.JSX
 				</Card>
 			) : (
 				<>
+					{flows.missing > 0 && (
+						<p className="flex items-start gap-2 text-sm">
+							<TriangleAlert size={18} aria-hidden="true" className="text-warning shrink-0" />
+							<span>{t("money.missingDays", { count: flows.missing })}</span>
+						</p>
+					)}
 					<p className="text-sm font-medium tabular-nums">{t("money.net", { change: formatChange(flows.net) })}</p>
 					<div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
 						<Lines title={t("money.cameIn")} empty={t("money.noneIn")} lines={flows.into} />

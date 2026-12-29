@@ -4174,6 +4174,8 @@
 		"noneOut": "Er ging niets af.",
 		"net": "Verandering: {{change}}",
 		"noRecord": "Voor deze dag is niets vastgelegd. Misschien was de bot offline.",
+		"missingDays_one": "Dit telt alleen vastgelegde dagen op. {{count, number}} dag in deze periode ontbreekt.",
+		"missingDays_other": "Dit telt alleen vastgelegde dagen op. {{count, number}} dagen in deze periode ontbreken.",
 		"historyTitle": "Dag voor dag",
 		"historyBody": "Elke dag is een UTC-dag, geteld toen die eindigde. De boeken beginnen op {{start}}, en van daarvoor is niets vastgelegd.",
 		"day": "Dag",

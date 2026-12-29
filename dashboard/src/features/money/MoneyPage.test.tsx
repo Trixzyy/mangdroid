@@ -168,6 +168,26 @@ describe("the Money page", () => {
 		expect(flows.getByText(/Nothing was recorded for this day/)).toBeVisible();
 	});
 
+	it("adds up recorded days only, and says so whenever the period has a day without a record", async () => {
+		const recorded = [dayOf(counted("2026-12-26", null)), dayOf(counted("2026-12-28", "2026-12-26"))];
+		answer([...recorded.slice(0, 1), missing("2026-12-27"), ...recorded.slice(1)]);
+		const { unmount } = renderPage();
+
+		const partial = await section(FLOWS);
+		expect(partial.queryByText(/recorded days only/)).toBeNull();
+		await userEvent.selectOptions(partial.getByLabelText("Day (UTC)"), "The whole period, added up");
+		expect(partial.getByText("Change: +5,000")).toBeVisible();
+		expect(partial.getByText("This adds up recorded days only. 1 day in this period is missing.")).toBeVisible();
+		unmount();
+
+		answer(recorded);
+		renderPage();
+		const whole = await section(FLOWS);
+		await userEvent.selectOptions(whole.getByLabelText("Day (UTC)"), "The whole period, added up");
+		expect(whole.getByText("Change: +5,000")).toBeVisible();
+		expect(whole.queryByText(/recorded days only/)).toBeNull();
+	});
+
 	it("explains itself before the first count", async () => {
 		answer([]);
 		renderPage();

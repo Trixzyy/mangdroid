@@ -4174,6 +4174,8 @@
 		"noneOut": "Nichts ging ab.",
 		"net": "Veränderung: {{change}}",
 		"noRecord": "Für diesen Tag wurde nichts aufgezeichnet. Vielleicht war der Bot offline.",
+		"missingDays_one": "Hier sind nur aufgezeichnete Tage zusammengerechnet. {{count, number}} Tag in diesem Zeitraum fehlt.",
+		"missingDays_other": "Hier sind nur aufgezeichnete Tage zusammengerechnet. {{count, number}} Tage in diesem Zeitraum fehlen.",
 		"historyTitle": "Tag für Tag",
 		"historyBody": "Jeder Tag ist ein UTC-Tag und wird an seinem Ende gezählt. Die Bücher beginnen am {{start}}, von davor ist nichts aufgezeichnet.",
 		"day": "Tag",
