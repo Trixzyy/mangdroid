@@ -6,8 +6,10 @@ import {
 	type Group,
 	type PlayingGroup,
 	POPULATION,
+	type Sizes,
 	type Temperament,
 } from "./people";
+import { giveToProject, type ProjectRules, type ProjectRun, startProject } from "./project";
 import { countOf, type Roll, stream } from "./random";
 import {
 	ACTIVITIES,
@@ -109,6 +111,20 @@ export interface Result {
 	/** Every robbery that took something, so the hour between two on one person can be checked. */
 	taken: { target: number; minute: number }[];
 	questDays: { all: number; any: number };
+	/** Total wealth at the end of each day. */
+	supplyByDay: number[];
+	/** Mesos created by the end of each day, prestige and spending left out. */
+	createdByDay: number[];
+	project: ProjectRun | null;
+}
+
+interface Options {
+	seed?: number;
+	days?: number;
+	fixed?: Partial<Assumptions>;
+	sizes?: Sizes;
+	/** Runs the Server Project from its start day on. */
+	project?: ProjectRules;
 }
 
 const median = (values: number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
@@ -139,9 +155,10 @@ function professionOf(person: Person, rules: Rules, assumed: Assumptions): Profe
 	return person.laptop ? "programmer" : "delivery_driver";
 }
 
-export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}): Result {
+export function simulate(rules: Rules, options: Options = {}): Result {
+	const { seed = 1, days = 180, fixed = {}, sizes } = options;
 	const assumed = drawAssumptions(seed, fixed);
-	const people: Person[] = castOf(seed, assumed).map((temperament, id) => ({
+	const people: Person[] = castOf(seed, assumed, sizes).map((temperament, id) => ({
 		...temperament,
 		id,
 		money: ECONOMY.startingWallet,
@@ -182,12 +199,17 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 	let contract: Contract | null = null;
 	let prestiges = 0;
 	let mostRepaired = 0;
+	const project = options.project === undefined ? null : startProject(options.project);
+	const supplyByDay: number[] = [];
+	const createdByDay: number[] = [];
+	let created = 0;
 
 	const pay = (person: Person, source: string, amount: number): void => {
 		const whole = Math.trunc(amount);
 		person.money += whole;
 		ledger[source] = (ledger[source] ?? 0) + whole;
 		person.flows[source] = (person.flows[source] ?? 0) + whole;
+		if (whole > 0) created += whole;
 	};
 	const discount = (person: Person): number =>
 		rules.facilities ? 1 - SUPERMARKET_SHARE * (person.facilities.supermarket ?? 0) : 1;
@@ -392,7 +414,14 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 			contracts.helpers += contract.own.size;
 			contract = null;
 		}
+		if (project !== null && options.project !== undefined) {
+			giveToProject(options.project, project, { seed, day, people, online }, (person, amount) =>
+				pay(person, "project", -amount),
+			);
+		}
 		for (const person of online) prestige(day, person);
+		supplyByDay.push(people.reduce((sum, person) => sum + person.money + property(person), 0));
+		createdByDay.push(created);
 		if ([30, 60, 90, 180, 365].includes(day) || day === days) at[day] = snapshot();
 	}
 
@@ -605,5 +634,8 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 		) as Record<Step, number>,
 		taken,
 		questDays,
+		supplyByDay,
+		createdByDay,
+		project,
 	};
 }

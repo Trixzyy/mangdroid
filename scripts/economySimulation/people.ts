@@ -126,9 +126,12 @@ export interface Temperament {
 	profession: number;
 }
 
-export function castOf(seed: number, assumed: Assumptions): Temperament[] {
+/** How many people of each group a made-up server has; the measured one unless another is given. */
+export type Sizes = Record<Group, number>;
+
+export function castOf(seed: number, assumed: Assumptions, sizes?: Sizes): Temperament[] {
 	return GROUPS.flatMap((group) =>
-		Array.from({ length: POPULATION[group].size }, (_, index) => {
+		Array.from({ length: sizes?.[group] ?? POPULATION[group].size }, (_, index) => {
 			const roll = stream(seed, "person", group, index);
 			return {
 				group,

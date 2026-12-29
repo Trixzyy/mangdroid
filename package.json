@@ -72,6 +72,7 @@
 		"music:setup": "tsx scripts/setupMusic.ts",
 		"prepare": "husky && npm run build:shared",
 		"sim:economy": "tsx scripts/simulateEconomy.ts",
+		"sim:project": "tsx scripts/simulateProject.ts",
 		"secret": "tsx scripts/createSecret.ts",
 		"setup": "tsx scripts/setupEnv.ts",
 		"start": "node dist/index.js",
