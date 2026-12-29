@@ -292,11 +292,11 @@ describe("Mango's Plantation", () => {
 	});
 
 	it("pays the stash out of the stash, with a Golden Mango", async () => {
-		stash.takeFromStash.mockResolvedValueOnce(7500);
+		stash.payFromStash.mockResolvedValueOnce(7500);
 		const result = await visit([KIND.stash, 0]);
 
-		expect(stash.takeFromStash).toHaveBeenCalledWith(GUILD, 0.25, 25_000, 10_000);
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 7500, "stash-found");
+		expect(stash.payFromStash).toHaveBeenCalledWith(GUILD, ALICE, { share: 0.25, cap: 25_000, floor: 10_000 });
+		expect(repo.adjustWallet).not.toHaveBeenCalled();
 		expect(repo.addInventoryItem).toHaveBeenCalledWith(
 			GUILD,
 			ALICE,
@@ -306,15 +306,8 @@ describe("Mango's Plantation", () => {
 	});
 
 	it("pays a haul instead when the stash is nearly empty", async () => {
-		stash.takeFromStash.mockResolvedValueOnce(null);
+		stash.payFromStash.mockResolvedValueOnce(null);
 		const result = await visit([KIND.stash, 0]);
 		expect(result.visit).toMatchObject({ kind: "stash", amount: 2500, bareStash: true });
-	});
-
-	it("puts the stash back when the finder could not be paid", async () => {
-		stash.takeFromStash.mockResolvedValueOnce(7500);
-		repo.adjustWallet.mockRejectedValueOnce(new Error("database away"));
-		await expect(visit([KIND.stash, 0])).rejects.toThrow("database away");
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 7500, "stash-found");
 	});
 });

@@ -44,6 +44,8 @@ export interface BountyRecord extends Bookkeeping {
 	status: "open" | "raiding" | "settling";
 	raid: BountyRaid | null;
 	lastRaidAt: Date | null;
+	/** Set on one that has ended and names nobody, until the payouts still on their way have arrived. */
+	closing?: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -87,6 +89,7 @@ const bountySchema = new Schema<BountyRecord>(
 		status: { type: String, enum: ["open", "raiding", "settling"], default: "open" },
 		raid: { type: raidSchema, default: null },
 		lastRaidAt: { type: Date, default: null },
+		closing: { type: Boolean },
 		...bookFields(),
 	},
 	{ timestamps: true },

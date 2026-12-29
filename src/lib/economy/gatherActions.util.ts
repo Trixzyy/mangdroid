@@ -22,7 +22,7 @@ import {
 	useLuck,
 	wearTool,
 } from "@database/repositories/economyRepository";
-import { addToStash, takeFromStash } from "@database/repositories/mangoStashRepository";
+import { addToStash, payFromStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { collectionLuck, type LogNews, logNews, sizeOf, sizeText } from "@lib/economy/collection.util";
 import { STASH_TITLE } from "@lib/economy/cosmetics.util";
@@ -271,14 +271,9 @@ async function robbedBy(guildId: string, account: EconomyAccount, gatherRate: nu
 
 async function digUpStash(guildId: string, userId: string, roll: number, gatherRate: number): Promise<Visit> {
 	const { findShare, findCap, stashFloor } = PLANTATION;
-	const share = await takeFromStash(guildId, findShare, findCap, stashFloor);
+	const share = await payFromStash(guildId, userId, { share: findShare, cap: findCap, floor: stashFloor });
 	const amount = share ?? haulOf(roll, gatherRate);
-	try {
-		await adjustWallet(guildId, userId, amount, share === null ? "plantation" : "stash-found");
-	} catch (error) {
-		if (share !== null) await addToStash(guildId, share, "stash-found");
-		throw error;
-	}
+	if (share === null) await adjustWallet(guildId, userId, amount, "plantation");
 	await grantCosmetic(guildId, userId, STASH_TITLE);
 	const mango = findItem("golden_mango");
 	if (mango) {

@@ -28,7 +28,9 @@ it back, which both say before the button. Seven things about it are load-bearin
   It answers what became of the usage analytics, the one part that can be out of reach: when they were, the Discord
   message and the dashboard's home page say so and to run `/privacy erase` later, rather than that everything is gone.
 - **An economy account is closed, not just deleted** (`eraseAccounts`), so its last sums reach the server's daily totals,
-  which name nobody and stay, and a payment on its way to the person goes back to its sender.
+  which name nobody and stay, and a payment on its way to the person goes back to its sender. A payout from a game has no sender, so it ends there. A game that was
+  read before the deletion and written after it cannot bring the person back (`money-record.md`, "Nobody is paid from an
+  old copy").
 - **It writes no audit record**, since a record of who erased themselves is the one thing that must not be left, and
   `/api/auth/erase` has a rate limit of its own (three a minute), because one request touches every collection.
 - **The command answers only the person who ran it, and deletes nothing until the third step.** It is `private`, so a

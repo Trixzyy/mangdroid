@@ -71,7 +71,7 @@ describeWithMongo("lotteryRepository", () => {
 		const drawn = await claimDueDraw();
 		if (drawn === null) throw new Error("the draw was not claimed");
 
-		const writes = jest.spyOn(Lottery, "updateOne");
+		const writes = jest.spyOn(Lottery, "findOneAndUpdate");
 		await recordDraw(drawn, { drawTime: new Date(), totalPrizePool: 20_000, totalTickets: 2_000, winners: [] });
 		expect(writes).toHaveBeenCalledTimes(1);
 		writes.mockRestore();

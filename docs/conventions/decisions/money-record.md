@@ -29,7 +29,7 @@ for each: `sources`, `held` and `property`. The sum of the three hides mistakes 
 the sum.
 
 - **Held money lives in five places**: a heist (`crew × stake + gear`), a bounty (its pot, its raid's pot and stakes), a
-  lottery's pool, Mango's Stash, and the `owed` notes on an account. Each carries `waiting`, `flushing` and `unwritten`
+  lottery's pool, Mango's Stash, and the `owed` notes on an account or on any of these. Each carries `waiting`, `flushing` and `unwritten`
   like an account does (`bookFields`) and books in the update that changes what it holds: `heldAs` beside an `$inc`,
   `rebooked` for a pipeline that takes out whatever is there. `HELD` in `moneyHeld.util.ts` says what each one holds.
 - **A source of kind `held` or `moved` has two sides.** A stake is booked as leaving the wallet and as entering the heist,
@@ -38,7 +38,7 @@ the sum.
 - **New money at a draw is the starting pool only.** The rest was tickets. A draw nobody entered books only a change of
   the starting pool.
 - **A record that held money is deleted only when it is empty and its totals are written** (`deleteHeist`,
-  `refundAndDrop`, `finishLottery`, `purgeStash`), like an account. A deleted lottery stays as `closing`, which nothing but
+  `refundAndDrop`, `deleteLottery`, `purgeStash`), like an account. A deleted lottery stays as `closing`, which nothing but
   the writer sees. What is still in there then has nobody to go back to and is booked `held-closed`.
 - **A stake is taken before the heist or raid it is for opens.** The other way round, a stop in between handed back a
   stake nobody had paid.
@@ -56,7 +56,7 @@ corrected and never given a source: it is a balance edited in the database, or a
 compared with, so it is where a server's books start.
 
 - **`undelivered` is money that left one side and never arrived on the other**: both sides of every held and moved source,
-  added up since the last count. It is looked at a few times before it is believed, since a payout is briefly between two
+  added up since the last count. It is looked at a few times before it is believed, since a stake is briefly between two
   records. Below zero means that more arrived than left.
 - **It can be read while the bot runs** because of the batches below. What a record holds, less what it still has waiting,
   changes only when a batch is on its day, and that changes the day's `mark`. So the days are read before and after the
@@ -65,13 +65,13 @@ compared with, so it is where a server's books start.
 - **Only the day is stored**, with no time and nobody named. Days the bot was away for are covered by the next count, whose
   `since` says from when.
 
-### Still open: a payout can be lost
+### Still open: money on its way in can be lost
 
-Payouts from a heist, a bounty, a raid, the lottery and the stash are **not** delivered exactly once. They are taken off
-the record before they are paid, so they are never paid twice, but **one is lost if the bot stops between the two**. So is a
-stake taken just before the record it is for was written, and loot between a bank and its raid. The count shows such a loss
-as `undelivered` with its amount and logs it, and says neither who nor which game, because nothing stored may. Giving
-these payouts notes like the ones below is the fix, and is not built.
+A payout arrives (see below). **What leaves a balance for a game does not have the same promise yet**: a stake, gear, a
+ticket, a bounty or a catch Mango takes leaves the account first and is written on the game's record second, and a raid's
+loot leaves the bank before the raid has it. A stop between the two loses that one amount, and so does a stop before a
+stake nobody could use is handed straight back. The count shows it as `undelivered` with its amount and logs it, and
+says neither who nor which game, because nothing stored may.
 
 ## A batch is added once, whatever happens
 
@@ -99,6 +99,63 @@ twenty ids paid a note again once twenty others had arrived.
 A note whose receiver is going away returns to its sender (`giveBack`): it is marked `returning`, the receiver's `mark`
 is changed, and then the receiver's `settled` says for good whether it had arrived. In a locked server it waits, as a note
 to the sender themselves, and is paid after the unlock.
+
+## A payout is owed until it has arrived
+
+Everything a game pays goes the same way as a transfer: the money becomes an `owed` note **on the record that held it, in
+the update that takes it off** the crew, the pot, the pool or the stash (`owing`, then `payOut`). There is no separate
+list of payouts, because MongoDB may be a single server without transactions, and an update of one record is the only
+thing that cannot stop halfway. So before that update the game still has the money and can be settled again, and after it
+the note is what brings the writer back.
+
+- **A payout is taken and written down together or not at all.** `payCrew`, `settleGear`, `payRaider`, `payDefender`,
+  `payRaidPoster`, `payFromStash`, `recordDraw` and `refundRetiredCasino` are the only ways held money reaches a wallet.
+  Never take money off a record and call `adjustWallet` after it. The update asks for what makes a second one
+  impossible, such as the member still being in the crew.
+- **The record goes on holding it.** `HELD` counts notes, so nothing is booked until the note is cleared, and a day that
+  ends in between shows the money as held. What a win adds on top is new money, so it is only in the note's `parts`.
+- **Nobody else pays it.** A payout that is late is not a payout that failed: handing it over with `/give currency` pays
+  it twice.
+- **A record that owes something is never deleted** (`NOTHING_WAITING`), and never in the way either. A heist that is
+  over is `done`, and the next one takes its place on the same record. A bounty that ended drops its target's id. A
+  deleted lottery's prizes stay with the lottery set up after it.
+- **An account that goes away clears what it was paid first** (`acknowledgePayouts`). Its `settled` ids are the only proof
+  that a payout arrived, and without them the same one would be paid into the account opened next.
+- **Somebody without an account gets one**, as with any payment. **Somebody whose data is deleted does not**: their
+  payouts end as `held-closed` through the same `returning` step as a transfer's, which a sleeping worker cannot undo.
+- **One that keeps failing is put off for longer each time**, up to a day, and holds up nobody else's. From the tenth try
+  it is logged as an error with its id, amount and source and no member. It is never given up: it arrives by itself once
+  the account is mended. Waiting is only about how often it is tried. Nothing about being paid once depends on time.
+
+### Nobody is paid from an old copy
+
+Delete my data takes a person off every record. A draw, a refund or a raid that read the record before that and writes
+after it would put them back, owe them and open an account for them. So **the update that writes a payout asks the
+record itself who is still on it**, and never copies names from what was read:
+
+- `payCrew`, `settleGear`, `payRaider`, `payDefender`, `payRaidPoster` and a bounty's refunds match only while the member
+  is still there. `claimRaid` moves the posters from the record as it is. `refundRetiredCasino` owes only who still has a
+  seat.
+- **`recordDraw` looks each winner's entry up again**, by who and when they entered, so somebody who came back since is
+  not paid for the ticket that was deleted. A winner who is gone is neither owed nor named, in the history or in the
+  announcement. Their prize is booked `held-closed`, as a payout on its way to them would be, and is not shared out: the
+  others get what they were drawn for.
+- **A draw is recorded only by whoever claimed it last** (`drawing`), once. A copy from before the lottery was claimed
+  again, or deleted and set up anew, changes nothing.
+- **Deleting takes the entry first and the name in the history second**, and both of a bounty's lists of posters in one
+  update, so nothing can move a name to where the deletion has already been.
+- **An account opened for a payout is looked at once more** (`openedFor`): if the payout ended before the account was
+  there, the account goes again. A find in the stash opens none at all (`onlyIfOpen`), since whoever is out scouting has
+  one. Nothing remembers that somebody was erased, because that would be a record of them.
+
+### A record has room for a thousand of them
+
+A payout nobody can receive stays, and a record can hold 16 MB, past which MongoDB refuses every change to it: a ticket
+would be paid for and not sold. So with `OWED_LIMIT` payouts waiting on one record (under half a megabyte), nothing that
+would add to them is started: no draw is claimed, the stash gives nothing, and no new heist or raid opens. Tickets and
+the pot stay as they are, and the draw follows once there is room. **Never drop a payout to make room.** What was already
+under way may go a little over, by one crew or one draw. A collection of its own for payouts would have no such limit,
+but taking the money and writing the payout would then be two writes, which a single server cannot do as one.
 
 ## An account that goes away
 

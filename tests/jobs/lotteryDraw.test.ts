@@ -1,21 +1,23 @@
 import { PermissionsBitField } from "discord.js";
 import { type LotteryRecord } from "@database/models/lottery.schema";
-import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
+import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 import { createMockChannel, createMockClient, GUILD_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/lotteryRepository", () => ({
 	claimDueDraw: jest.fn(),
-	recordDraw: jest.fn(() => Promise.resolve(true)),
-}));
-jest.mock("@database/repositories/economyRepository", () => ({
-	adjustWallet: jest.fn(() => Promise.resolve({})),
+	recordDraw: jest.fn((_drawn: unknown, draw: { winners: unknown }) => Promise.resolve(draw.winners)),
 }));
 
 const claimed = jest.mocked(claimDueDraw);
-const paid = jest.mocked(adjustWallet);
 const recorded = jest.mocked(recordDraw);
+
+/** The prizes of every draw that was recorded, which `recordDraw` pays itself. */
+const paid = (): [guildId: string, userId: string, amount: number][] =>
+	recorded.mock.calls.flatMap(([{ guildId }, { winners }]) =>
+		winners.map(({ userId, prizeAmount }): [string, string, number] => [guildId, userId, prizeAmount]),
+	);
 
 function lottery(entries: { userId: string; tickets: number }[], maxWinners: number): LotteryRecord {
 	return {
@@ -46,6 +48,9 @@ async function draw(record: LotteryRecord): Promise<ReturnType<typeof createMock
 	return channel;
 }
 
+const sentBy = (channel: ReturnType<typeof createMockChannel>): string =>
+	JSON.stringify(jest.mocked(channel.send).mock.calls);
+
 beforeEach(() => jest.clearAllMocks());
 
 describe("the lottery draw", () => {
@@ -53,13 +58,32 @@ describe("the lottery draw", () => {
 	it("pays the whole pot when there are fewer entrants than prizes", async () => {
 		await draw(lottery([{ userId: "a", tickets: 5 }], 3));
 
-		expect(paid.mock.calls).toEqual([[GUILD_ID, "a", 900, "lottery-prize"]]);
+		expect(paid()).toEqual([[GUILD_ID, "a", 900]]);
 	});
 
-	it("pays nobody from a lottery that was deleted as it was drawn, whose pot went with it", async () => {
-		recorded.mockResolvedValueOnce(false);
-		await draw(lottery([{ userId: "a", tickets: 5 }], 3));
-		expect(paid).not.toHaveBeenCalled();
+	it("announces nobody from a lottery that was deleted as it was drawn, whose pot went with it", async () => {
+		recorded.mockResolvedValueOnce(null);
+		const channel = await draw(lottery([{ userId: "a", tickets: 5 }], 3));
+		expect(channel.send).not.toHaveBeenCalled();
+	});
+
+	it("names nobody whose data was deleted while they were being drawn", async () => {
+		recorded.mockResolvedValueOnce([{ userId: DELETED_USER_ID, userTag: DELETED_USER_NAME, prizeAmount: 900 }]);
+		const alone = sentBy(await draw(lottery([{ userId: "77", tickets: 5 }], 1)));
+		expect(alone).toContain(`${DELETED_USER_NAME} won`);
+		expect(alone).not.toContain("77");
+
+		recorded.mockResolvedValueOnce([
+			{ userId: DELETED_USER_ID, userTag: DELETED_USER_NAME, prizeAmount: 450 },
+			{ userId: "88", userTag: "b", prizeAmount: 450 },
+		]);
+		const entries = [
+			{ userId: "77", tickets: 5 },
+			{ userId: "88", tickets: 5 },
+		];
+		const several = sentBy(await draw(lottery(entries, 2)));
+		expect(several).toContain("<@88>");
+		expect(several).not.toContain("77");
 	});
 
 	it("splits the pot between different people and never pays one twice", async () => {
@@ -74,9 +98,9 @@ describe("the lottery draw", () => {
 			),
 		);
 
-		const winners = paid.mock.calls.map(([, userId]) => userId);
+		const winners = paid().map(([, userId]) => userId);
 		expect(new Set(winners).size).toBe(2);
-		expect(paid.mock.calls.every(([, , amount]) => amount === 450)).toBe(true);
+		expect(paid().every(([, , amount]) => amount === 450)).toBe(true);
 		expect(recorded).toHaveBeenCalledWith(
 			expect.objectContaining({ guildId: GUILD_ID, basePrizePool: 100 }),
 			expect.objectContaining({ totalTickets: 52, winners: expect.any(Array) as unknown }),
@@ -95,7 +119,7 @@ describe("the lottery draw", () => {
 			),
 		);
 
-		expect(new Set(paid.mock.calls.map(([, userId]) => userId))).toEqual(new Set(["a", "b"]));
+		expect(new Set(paid().map(([, userId]) => userId))).toEqual(new Set(["a", "b"]));
 	});
 
 	it("never picks somebody who holds no tickets", async () => {
@@ -109,31 +133,17 @@ describe("the lottery draw", () => {
 			),
 		);
 
-		expect(paid.mock.calls).toEqual([[GUILD_ID, "b", 900, "lottery-prize"]]);
+		expect(paid()).toEqual([[GUILD_ID, "b", 900]]);
 	});
 
-	/** Winners were paid before the pot was taken, so a draw whose record failed left the same pot to be paid again. */
-	it("takes the pot and the drawn tickets before paying anybody", async () => {
+	it("announces nothing when the draw could not be recorded", async () => {
 		recorded.mockRejectedValueOnce(new Error("write refused"));
-
-		await expect(draw(lottery([{ userId: "a", tickets: 5 }], 1))).rejects.toThrow("write refused");
-		expect(paid).not.toHaveBeenCalled();
-	});
-
-	it("still pays the other winners, and logs the one it could not pay", async () => {
-		paid.mockRejectedValueOnce(new Error("write refused"));
-
-		await draw(
-			lottery(
-				[
-					{ userId: "a", tickets: 1 },
-					{ userId: "b", tickets: 1 },
-				],
-				2,
-			),
-		);
-
-		expect(paid).toHaveBeenCalledTimes(2);
+		const channel = createMockChannel();
+		claimed.mockReset();
+		claimed.mockResolvedValueOnce(lottery([{ userId: "a", tickets: 5 }], 1)).mockResolvedValue(null);
+		const client = createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as never);
+		await expect(runLotteryDraws(client)).rejects.toThrow("write refused");
+		expect(channel.send).not.toHaveBeenCalled();
 	});
 
 	it.each([
@@ -153,13 +163,13 @@ describe("the lottery draw", () => {
 			.mockResolvedValue(null);
 
 		await runLotteryDraws(createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as never));
-		expect(paid.mock.calls.map(([guildId]) => guildId)).toEqual([GUILD_ID, "2"]);
+		expect(paid().map(([guildId]) => guildId)).toEqual([GUILD_ID, "2"]);
 	});
 
 	it("rolls the pot over when nobody entered, and says when the next draw is", async () => {
 		const channel = await draw(lottery([], 1));
 
-		expect(paid).not.toHaveBeenCalled();
+		expect(paid()).toEqual([]);
 		const sent = jest.mocked(channel.send).mock.calls[0]?.[0] as { embeds: { toJSON(): unknown }[] };
 		expect(JSON.stringify(sent.embeds[0]?.toJSON())).toContain(
 			`<t:${String(Date.parse("2026-11-25T12:00:00.000Z") / 1_000)}:R>`,

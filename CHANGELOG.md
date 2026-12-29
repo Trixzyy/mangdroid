@@ -25,6 +25,10 @@ What changed in each release of mangdroid. The newest release is first.
 - **Money the bot is holding is counted too**: stakes, pots, the lottery and Mango's Stash, and what houses and businesses
   cost. Once a day all of it is counted for real, and anything that does not match is written down with its amount.
 - **A raid cut short by a restart pays the same share to everybody**, instead of only the stake to whoever was still waiting.
+- **Winnings and refunds always arrive.** If the bot stops while it pays out a heist, a raid, a bounty, the lottery or a find
+  in Mango's Stash, whoever was not paid yet is paid when it is back, once.
+- **Deleting your data holds while a game is finishing.** A lottery draw or a raid under way at that moment no longer brings
+  your ID or your account back.
 - **A transfer always arrives.** If the bot stops halfway through `/transfer`, `/give` or a robbery, the money is paid in when
   it is back, once.
 

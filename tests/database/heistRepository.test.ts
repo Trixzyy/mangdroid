@@ -6,11 +6,11 @@ import {
 	claimHeist,
 	findHeist,
 	joinCrew,
+	loseStake,
 	openHeist,
 	purgeHeists,
 	refundHeist,
-	takeFromCrew,
-	takeGear,
+	settleGear,
 } from "@database/repositories/heistRepository";
 
 const GUILD = "111111111111111111";
@@ -53,10 +53,7 @@ describeWithMongo("heistRepository", () => {
 		expect(claims.filter((record) => record !== null)).toHaveLength(1);
 		expect(await joinCrew(GUILD, "333333333333333333", 500, 5)).toBeNull();
 
-		const takes = await Promise.all([
-			takeFromCrew(GUILD, LEADER, "heist-lost"),
-			takeFromCrew(GUILD, LEADER, "heist-lost"),
-		]);
+		const takes = await Promise.all([loseStake(GUILD, LEADER), loseStake(GUILD, LEADER)]);
 		expect(takes.filter(Boolean)).toHaveLength(1);
 	});
 
@@ -67,7 +64,7 @@ describeWithMongo("heistRepository", () => {
 		const bought = await Promise.all([addGear(GUILD, gear), addGear(GUILD, gear)]);
 		expect(bought.filter((record) => record !== null)).toHaveLength(1);
 
-		const taken = await Promise.all([takeGear(GUILD, gear, 100), takeGear(GUILD, gear, 100)]);
+		const taken = await Promise.all([settleGear(GUILD, gear, 100), settleGear(GUILD, gear, 100)]);
 		expect(taken.filter(Boolean)).toHaveLength(1);
 
 		await addGear(GUILD, gear);

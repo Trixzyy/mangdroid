@@ -1,15 +1,24 @@
+import { randomUUID } from "node:crypto";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "@config/constants";
 import { isDuplicateKey } from "@database/duplicateKey.util";
-import { heldAs, openedHolding, rebooked, stagedAs } from "@database/economyBook.util";
-import { Lottery, type LotteryDraw, type LotteryFrequency, type LotteryRecord } from "@database/models/lottery.schema";
+import { DURABLE, heldAs, openedHolding, owing, rebooked, stagedAs } from "@database/economyBook.util";
+import {
+	Lottery,
+	type LotteryDraw,
+	type LotteryFrequency,
+	type LotteryRecord,
+	type LotteryWinner,
+} from "@database/models/lottery.schema";
 import { HELD } from "@database/moneyHeld.util";
-import { flushWaiting, lotteryHolder, NOTHING_WAITING } from "@database/repositories/economyDayRepository";
+import { hasRoom, lotteryHolder } from "@database/repositories/economyDayRepository";
 import { lockedGuilds } from "@database/repositories/economyLockRepository";
+import { payOut, writeHolding } from "@database/repositories/moneyRepository";
+import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** One that was deleted is there only until its last totals are written, and nothing else may see it. */
 const RUNNING = { closing: { $exists: false } } as const;
 
-const CLOSING_ROUNDS = 5;
+const HISTORY_KEPT = 25;
 
 const UPSERT = {
 	upsert: true as const,
@@ -60,11 +69,32 @@ export async function saveLottery(
 	try {
 		return await save();
 	} catch (error) {
-		// The one deleted a moment ago still has the server's one place.
+		// The one deleted before still has the server's one place, for as long as it owes somebody a prize.
 		if (!isDuplicateKey(error)) throw error;
-		await finishLottery(guildId);
-		return save();
+		await writeHolding(lotteryHolder(guildId));
+		return (await startAgain(guildId, fields, base)) ?? save();
 	}
+}
+
+/** Starts a new lottery in the place of a deleted one, keeping only the prizes that one still owes. */
+async function startAgain(
+	guildId: string,
+	fields: Partial<LotteryRecord> & { lastModifiedBy: string },
+	base: number,
+): Promise<LotteryRecord | null> {
+	const book = heldAs({ "lottery-base": base });
+	const fresh = { isActive: true, isFrozen: false, basePrizePool: 0, maxWinners: 1, frequency: "weekly" as const };
+	return Lottery.findOneAndUpdate(
+		{ guildId, closing: true },
+		{
+			$set: { ...fresh, ...fields, createdBy: fields.lastModifiedBy, prizePool: base, history: [], ...book.$set },
+			$inc: book.$inc,
+			$unset: { closing: 1, drawing: 1 },
+		},
+		{ returnDocument: "after", lean: true, runValidators: true },
+	)
+		.lean<LotteryRecord>()
+		.exec();
 }
 
 /** False when there is no lottery, since freezing one deleted a moment ago must not create it again. */
@@ -78,25 +108,12 @@ export async function deleteLottery(guildId: string): Promise<boolean> {
 	const ended = await Lottery.updateOne(
 		{ guildId, ...RUNNING },
 		rebooked(HELD.lottery, "held-closed", { closing: true, isActive: false, prizePool: 0, entries: [] }),
-		{ updatePipeline: true },
+		{ updatePipeline: true, ...DURABLE },
 	).exec();
 	if (ended.modifiedCount === 0) return false;
-	await finishLottery(guildId);
+	// What is left to write or to pay when this cannot is the writer's.
+	await writeHolding(lotteryHolder(guildId));
 	return true;
-}
-
-/** Writes out a deleted lottery's last totals, then lets it go. The writer does this too, for one a crash cut short. */
-export async function finishLottery(guildId: string): Promise<void> {
-	for (let round = 0; round < CLOSING_ROUNDS; round += 1) {
-		await flushWaiting(lotteryHolder(guildId));
-		const gone = await Lottery.deleteOne({ guildId, closing: true, ...NOTHING_WAITING }).exec();
-		if (gone.deletedCount === 1 || (await Lottery.exists({ guildId, closing: true }).exec()) === null) return;
-	}
-	throw new Error("A lottery could not be deleted yet. It is tried again.");
-}
-
-export async function closingLotteries(lockedIds: readonly string[]): Promise<string[]> {
-	return Lottery.distinct("guildId", { closing: true, guildId: { $nin: lockedIds } }).exec();
 }
 
 /** Adds tickets and grows the pool in one write, so entries cannot desynchronise from the pot. */
@@ -137,9 +154,16 @@ export async function addEntry(
 
 /** Claims a due draw by moving `nextDrawTime` on only from the time it was read at; the answer carries the new time. */
 export async function claimDueDraw(now: Date = new Date()): Promise<LotteryRecord | null> {
-	// A draw empties the pot before it pays, so one in a server whose economy is shut waits.
+	// A draw empties the pot before it pays, so one in a server whose economy is shut waits, and so does one whose
+	// winners could not be written down: its tickets and its pot stay as they are until there is room.
 	const guildId = { $nin: await lockedGuilds() };
-	const due = await Lottery.findOne({ guildId, isActive: true, isFrozen: false, nextDrawTime: { $lte: now } })
+	const due = await Lottery.findOne({
+		guildId,
+		isActive: true,
+		isFrozen: false,
+		nextDrawTime: { $lte: now },
+		...hasRoom,
+	})
 		.lean<LotteryRecord>()
 		.exec();
 	if (!due) return null;
@@ -148,22 +172,65 @@ export async function claimDueDraw(now: Date = new Date()): Promise<LotteryRecor
 
 	return Lottery.findOneAndUpdate(
 		{ guildId: due.guildId, nextDrawTime: due.nextDrawTime, ...RUNNING },
-		{ $set: { nextDrawTime } },
+		{ $set: { nextDrawTime, drawing: randomUUID() } },
 		{ returnDocument: "after", lean: true },
 	)
 		.lean<LotteryRecord>()
 		.exec();
 }
 
+/** Who bought a ticket and when: somebody whose data was deleted and who came back since has a new entry. */
+const sameEntry = (one: string, other: string): object => ({
+	$and: [{ $eq: [`${one}.userId`, `${other}.userId`] }, { $eq: [`${one}.enteredAt`, `${other}.enteredAt`] }],
+});
+
 /**
  * Takes away only the tickets and pot that were drawn, so a ticket bought while the draw ran stays for the next one.
- * False when the lottery was deleted meanwhile, whose pot went with it, so there is nothing to pay the winners from.
+ * The prizes are written on the lottery in the same update and paid from there, so each arrives whatever happens.
+ *
+ * The draw was made from a copy, so the update asks the lottery itself who is still in it: a winner whose data was
+ * deleted since is neither owed nor named, and their prize ends as held money with nobody left to go to. Answers the
+ * winners as recorded, or null when this draw is no longer the one to record: the lottery was deleted meanwhile, or the
+ * draw was claimed again or is already recorded.
  */
-export async function recordDraw(drawn: LotteryRecord, draw: LotteryDraw): Promise<boolean> {
+export async function recordDraw(drawn: LotteryRecord, draw: LotteryDraw): Promise<LotteryWinner[] | null> {
+	if (drawn.drawing === undefined) return null;
 	// A lean read applies no default, and a NaN here would be written into the pot for good.
 	const base = Number.isFinite(drawn.basePrizePool) ? drawn.basePrizePool : 0;
 	const drawnEntries = { $literal: drawn.entries };
-	const theirs = { $filter: { input: drawnEntries, as: "old", cond: { $eq: ["$$old.userId", "$$entry.userId"] } } };
+	const theirs = { $filter: { input: drawnEntries, as: "old", cond: sameEntry("$$old", "$$entry") } };
+
+	const winnerIds = new Set(draw.winners.map(({ userId }) => userId));
+	const winning = { $literal: drawn.entries.filter(({ userId }) => winnerIds.has(userId)) };
+	const entered = { $filter: { input: "$entries", as: "entry", cond: sameEntry("$$entry", "$$old") } };
+	const stillIn = {
+		$map: {
+			input: { $filter: { input: winning, as: "old", cond: { $gt: [{ $size: entered }, 0] } } },
+			as: "old",
+			in: "$$old.userId",
+		},
+	};
+
+	const prizes = draw.winners
+		.filter(({ prizeAmount }) => prizeAmount > 0)
+		.map(({ userId, prizeAmount }) => owing(userId, { "lottery-prize": prizeAmount }));
+	const isIn = (userId: string): object => ({ $in: [userId, "$stillIn"] });
+	const owed = { $filter: { input: { $literal: prizes }, as: "prize", cond: isIn("$$prize.toId") } };
+	const ended = { $filter: { input: { $literal: prizes }, as: "prize", cond: { $not: [isIn("$$prize.toId")] } } };
+	const endedAmount = { $reduce: { input: ended, initialValue: 0, in: { $add: ["$$value", "$$this.amount"] } } };
+	const winners = {
+		$map: {
+			input: { $literal: draw.winners },
+			as: "winner",
+			in: {
+				$cond: [
+					isIn("$$winner.userId"),
+					"$$winner",
+					{ $mergeObjects: ["$$winner", { userId: DELETED_USER_ID, userTag: DELETED_USER_NAME }] },
+				],
+			},
+		},
+	};
 
 	const paid = draw.winners.reduce((sum, winner) => sum + winner.prizeAmount, 0);
 	const now = Date.now();
@@ -171,17 +238,21 @@ export async function recordDraw(drawn: LotteryRecord, draw: LotteryDraw): Promi
 		draw.winners.length === 0
 			? stagedAs("held", "lottery-base", base - drawn.prizePool, now)
 			: {
-					...stagedAs("held", "lottery-prize", -paid, now),
 					...stagedAs("held", "lottery-left", paid - drawn.prizePool, now),
 					...stagedAs("held", "lottery-base", base, now),
+					...stagedAs("held", "held-closed", { $multiply: [endedAmount, -1] }, now),
 				};
 
-	const result = await Lottery.updateOne(
-		{ guildId: drawn.guildId, ...RUNNING },
+	const recorded = await Lottery.findOneAndUpdate(
+		{ guildId: drawn.guildId, drawing: drawn.drawing, ...RUNNING },
 		[
+			{ $set: { stillIn } },
 			{
 				$set: {
 					...books,
+					...(prizes.length === 0
+						? {}
+						: { owed: { $concatArrays: [{ $ifNull: ["$owed", []] }, owed] }, unwritten: true }),
 					entries: {
 						$map: {
 							// Whoever bought nothing since is dropped here, so only the few who did are searched for below.
@@ -200,11 +271,27 @@ export async function recordDraw(drawn: LotteryRecord, draw: LotteryDraw): Promi
 						},
 					},
 					prizePool: { $add: ["$prizePool", base - drawn.prizePool] },
-					history: { $slice: [{ $concatArrays: [{ $ifNull: ["$history", []] }, [{ $literal: draw }]] }, -25] },
+					history: {
+						$slice: [
+							{
+								$concatArrays: [
+									{ $ifNull: ["$history", []] },
+									[{ $mergeObjects: [{ $literal: { ...draw, winners: [] } }, { winners }] }],
+								],
+							},
+							-HISTORY_KEPT,
+						],
+					},
 				},
 			},
+			{ $unset: ["stillIn", "drawing"] },
 		],
-		{ updatePipeline: true },
-	).exec();
-	return result.matchedCount === 1;
+		{ updatePipeline: true, returnDocument: "after", ...DURABLE, projection: { owed: 1, history: { $slice: -1 } } },
+	)
+		.lean<Pick<LotteryRecord, "owed" | "history">>()
+		.exec();
+	if (recorded === null) return null;
+	const written = new Set(recorded.owed?.map(({ id }) => id));
+	for (const prize of prizes) if (written.has(prize.id)) await payOut(lotteryHolder(drawn.guildId), prize);
+	return recorded.history[0]?.winners ?? [];
 }

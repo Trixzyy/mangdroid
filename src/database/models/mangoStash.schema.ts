@@ -1,7 +1,7 @@
 import { model, Schema } from "mongoose";
 import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
-/** What Mango has taken from a server's members and nobody has found yet. It names nobody. */
+/** What Mango has taken from a server's members and nobody has found yet. It names nobody but a finder until they are paid. */
 export interface MangoStash extends Bookkeeping {
 	guildId: string;
 	held: number;

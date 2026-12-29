@@ -14,19 +14,24 @@ import {
 	type MoneySums,
 	type WaitingTotals,
 } from "@database/models/moneyBook.schema";
+import { CasinoHand, CasinoRound } from "@database/models/retiredCasino.schema";
 
 /**
  * Moves the waiting totals of an account, or of anything else that holds money, into the server's daily records, each batch exactly once. The rules that make it
  * so, and why none of them is a matter of time, are in `docs/conventions/decisions/money-record.md`.
  */
 
-type HolderRecord = Bookkeeping & { guildId: string };
+export type HolderRecord = Bookkeeping & { guildId: string };
 
 /** One record that books what it holds, and how to find it. */
 export interface Holder {
 	records: Model<HolderRecord>;
 	guildId: string;
 	where: object;
+	/** Whose account it is, when it is one: only an account can be given back what it owes. */
+	userId?: string;
+	/** Matches it once it has ended, after which it is deleted as soon as nothing is left on it. */
+	spent?: object;
 }
 
 const asRecords = (records: unknown): Model<HolderRecord> => records as Model<HolderRecord>;
@@ -35,26 +40,60 @@ export const accountHolder = ({ guildId, userId }: Pick<EconomyAccount, "guildId
 	records: asRecords(Economy),
 	guildId,
 	where: { guildId, userId },
+	userId,
 });
 
 const oneInServer =
-	(records: unknown) =>
-	(guildId: string): Holder => ({ records: asRecords(records), guildId, where: { guildId } });
+	(records: unknown, spent?: object) =>
+	(guildId: string): Holder => ({
+		records: asRecords(records),
+		guildId,
+		where: { guildId },
+		...(spent === undefined ? {} : { spent }),
+	});
 
-export const heistHolder = oneInServer(Heist);
-export const lotteryHolder = oneInServer(Lottery);
+export const heistHolder = oneInServer(Heist, { status: "done", "crew.0": { $exists: false }, gear: null });
+export const lotteryHolder = oneInServer(Lottery, { closing: true });
 export const stashHolder = oneInServer(MangoStashEntry);
 
-export const bountyHolder = (guildId: string, targetId: string): Holder => ({
+/** By its own id, since one that has ended no longer names its target. */
+export const bountyHolder = ({ _id, guildId }: { _id: unknown; guildId: string }): Holder => ({
 	records: asRecords(Bounty),
 	guildId,
-	where: { guildId, targetId },
+	where: { _id },
+	spent: { closing: true },
+});
+
+export const casinoHolder = (
+	records: typeof CasinoHand,
+	{ _id, guildId }: { _id: unknown; guildId: string },
+): Holder => ({
+	records: asRecords(records),
+	guildId,
+	where: { _id },
+	...(records === CasinoHand ? { spent: { refunding: true } } : {}),
 });
 
 const EVERY_BOOK = [Economy, Heist, Bounty, Lottery, MangoStashEntry].map(asRecords);
 
-/** For a deletion: a record goes only once everything it booked is on the daily records. */
-export const NOTHING_WAITING = { waiting: { $exists: false }, flushing: { $exists: false } } as const;
+/** Everything but an account that can owe somebody a payout. */
+export const PAYERS = [Heist, Bounty, Lottery, MangoStashEntry, CasinoHand, CasinoRound].map(asRecords);
+
+/**
+ * How many payouts may wait on one record before nothing new that would add to them is started there. A record can hold
+ * some 16 MB, past which every change to it is refused; this many take up well under one.
+ */
+export const OWED_LIMIT = 1_000;
+
+/** Asked before any money is taken, so what does not fit is not started rather than lost. */
+export const hasRoom = { [`owed.${String(OWED_LIMIT - 1)}`]: { $exists: false } };
+
+/** For a deletion: a record goes only once everything it booked is on the daily records and everybody is paid. */
+export const NOTHING_WAITING = {
+	waiting: { $exists: false },
+	flushing: { $exists: false },
+	"owed.0": { $exists: false },
+} as const;
 
 const TRIES = 60;
 /** Enough for any account in use; whatever is left waits for the next pass. */
@@ -222,23 +261,20 @@ export async function unwrittenHoldings(lockedIds: readonly string[]): Promise<H
 		(await asRecords(records).find(where).select("guildId").lean<HolderRecord[]>().exec()).map(
 			({ guildId }) => guildId,
 		);
-	const bounties = await Bounty.find(where)
-		.select("guildId targetId")
-		.lean<{ guildId: string; targetId: string }[]>()
-		.exec();
+	type Found = { _id: unknown; guildId: string }[];
+	const [bounties, hands, rounds] = await Promise.all([
+		Bounty.find(where).select("guildId").lean<Found>().exec(),
+		CasinoHand.find(where).select("guildId").lean<Found>().exec(),
+		CasinoRound.find(where).select("guildId").lean<Found>().exec(),
+	]);
 	return [
 		...(await guilds(Heist)).map(heistHolder),
-		...bounties.map(({ guildId, targetId }) => bountyHolder(guildId, targetId)),
+		...bounties.map(bountyHolder),
 		...(await guilds(Lottery)).map(lotteryHolder),
 		...(await guilds(MangoStashEntry)).map(stashHolder),
+		...hands.map((hand) => casinoHolder(CasinoHand, hand)),
+		...rounds.map((round) => casinoHolder(CasinoRound, round)),
 	];
-}
-
-export async function writeHolding(holder: Holder): Promise<void> {
-	await flushWaiting(holder);
-	await holder.records
-		.updateOne({ ...holder.where, ...NOTHING_WAITING }, { $unset: { unwritten: 1 } }, { timestamps: false })
-		.exec();
 }
 
 /**

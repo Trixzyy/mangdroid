@@ -15,8 +15,9 @@ import {
 	joinRaid,
 	listRaids,
 	openRaid,
-	takeRaider,
-	takeRaidPoster,
+	payDefender,
+	payRaider,
+	payRaidPoster,
 } from "@database/repositories/bountyRepository";
 import {
 	addInventoryItem,
@@ -26,7 +27,6 @@ import {
 	debitWallet,
 	findAccount,
 	removeInventoryItem,
-	payWallet,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { card, factsInline, groupsOf, iconFact } from "@lib/discord/card.util";
@@ -389,23 +389,19 @@ export async function settleRaid(
 	}
 
 	for (const raider of raid.crew) {
-		const as = outcome === "lost" ? "raid-defended" : "raid-stake-back";
-		if (!(await takeRaider(guildId, targetId, raider, as, result.share))) continue;
-		if (outcome === "lost") {
-			await adjustWallet(guildId, targetId, raider.stake, "raid-defended");
-			result.stakes += raider.stake;
-		} else {
-			await payWallet(guildId, raider.userId, { "raid-stake-back": raider.stake, "raid-won": result.share });
-		}
+		const settled =
+			outcome === "lost"
+				? await payDefender(guildId, targetId, raider)
+				: await payRaider(guildId, targetId, raider, result.share);
+		if (!settled) continue;
+		if (outcome === "lost") result.stakes += raider.stake;
 		result.paid.push(raider.userId);
 	}
 
 	if (outcome === "lost") {
 		for (const poster of raid.posters) {
 			const back = afterFee(poster.amount);
-			if (!(await takeRaidPoster(guildId, targetId, poster, back))) continue;
-			await adjustWallet(guildId, poster.userId, back, "bounty-back");
-			result.refunded += back;
+			if (await payRaidPoster(guildId, targetId, poster, back)) result.refunded += back;
 		}
 	}
 

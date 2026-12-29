@@ -2,6 +2,7 @@ import { setAccount } from "../helpers/economyAccount";
 import { bookedIn, gapsIn, leftovers, liquidIn, NO_GAPS } from "../helpers/moneyRecord";
 import { describeWithMongo } from "../helpers/mongo";
 import { holdBack, seeded, stoppingAt, withCrashes } from "../helpers/unreliableDatabase";
+import { DAY_MS } from "@config/constants";
 import { Economy, type EconomyAccount } from "@database/models/economy.schema";
 import { ActivityDay, MoneyDay } from "@database/models/economyDay.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
@@ -35,6 +36,7 @@ const OTHER = "111111111111111112";
 const ALICE = "222222222222222222";
 const BOB = "333333333333333333";
 const CAROL = "444444444444444444";
+const FROM_ALICE = accountHolder({ guildId: GUILD, userId: ALICE });
 const today = new Date().toISOString().slice(0, 10);
 
 const wallet = async (userId: string, guildId = GUILD): Promise<number> =>
@@ -51,8 +53,8 @@ async function balanced(guildId = GUILD): Promise<void> {
 }
 
 /** The writer's next passes after a restart, with nothing failing any more. */
-async function recovered(): Promise<void> {
-	for (let pass = 0; pass < 3; pass += 1) expect((await writeWaitingTotals()).failed).toEqual([]);
+async function recovered(now?: number): Promise<void> {
+	for (let pass = 0; pass < 3; pass += 1) expect((await writeWaitingTotals(now)).failed).toEqual([]);
 	expect(await leftovers()).toBe(0);
 }
 
@@ -251,7 +253,8 @@ describeWithMongo("a batch on its way to the daily record", () => {
 			}
 		});
 		expect(crashes).toBeGreaterThan(50);
-		await recovered();
+		// Late enough that a payment put off by one of those crashes has its turn again.
+		await recovered(Date.now() + DAY_MS);
 		await balanced();
 		const lines = await bookedIn(GUILD);
 		// Every payment that left somebody arrived with somebody, once.
@@ -288,15 +291,15 @@ describeWithMongo("money on its way to another member", () => {
 		if (first === undefined) throw new Error("no notes");
 
 		// The first is paid in, but the bot stops before its note is cleared, and the other 59 arrive after it.
-		await stoppingAt(2, "before", () => deliver(GUILD, ALICE, first));
+		await stoppingAt(2, "before", () => deliver(FROM_ALICE, first));
 		expect(await wallet(BOB)).toBe(10);
 		expect((await notes()).map((note) => note.id)).toContain(first.id);
-		for (const note of all.slice(1)) await stoppingAt(2, "before", () => deliver(GUILD, ALICE, note));
+		for (const note of all.slice(1)) await stoppingAt(2, "before", () => deliver(FROM_ALICE, note));
 		const bob = await findAccount(GUILD, BOB);
 		expect(bob?.wallet).toBe(600);
 		expect(bob?.settled).toHaveLength(60);
 
-		for (let retry = 0; retry < 3; retry += 1) await deliver(GUILD, ALICE, first);
+		for (let retry = 0; retry < 3; retry += 1) await deliver(FROM_ALICE, first);
 		await recovered();
 		expect(await wallet(BOB)).toBe(600);
 	});
@@ -305,7 +308,7 @@ describeWithMongo("money on its way to another member", () => {
 		await owing(40);
 		const all = await notes();
 		const worker = async (): Promise<void> => {
-			for (const note of all) await deliver(GUILD, ALICE, note).catch(() => undefined);
+			for (const note of all) await deliver(FROM_ALICE, note).catch(() => undefined);
 		};
 		await Promise.all([worker(), worker(), worker(), writeWaitingTotals(), writeWaitingTotals()]);
 		await recovered();
@@ -317,7 +320,7 @@ describeWithMongo("money on its way to another member", () => {
 		const [note] = await notes();
 		if (note === undefined) throw new Error("no notes");
 		const asleep = holdBack("economies", ([, update]) => JSON.stringify(update).includes('"$push":{"settled"'));
-		const slow = deliver(GUILD, ALICE, note);
+		const slow = deliver(FROM_ALICE, note);
 		await asleep.reached;
 
 		await writeWaitingTotals();
@@ -386,7 +389,7 @@ describeWithMongo("an account that goes away", () => {
 			const [note] = await notes();
 			if (note === undefined) throw new Error("no note");
 			await Promise.all([
-				deliver(GUILD, ALICE, note).catch(() => undefined),
+				deliver(FROM_ALICE, note).catch(() => undefined),
 				deleteAccount(GUILD, BOB).catch(() => undefined),
 				writeWaitingTotals(),
 			]);
@@ -406,7 +409,7 @@ describeWithMongo("an account that goes away", () => {
 		const [note] = await notes();
 		if (note === undefined) throw new Error("no note");
 		const asleep = holdBack("economies", ([, update]) => JSON.stringify(update).includes('"$push":{"settled"'));
-		const slow = deliver(GUILD, ALICE, note);
+		const slow = deliver(FROM_ALICE, note);
 		await asleep.reached;
 		await deleteAccount(GUILD, BOB);
 		await getOrCreateAccount(GUILD, BOB);
@@ -421,7 +424,7 @@ describeWithMongo("an account that goes away", () => {
 		const [note] = await notes();
 		if (note === undefined) throw new Error("no note");
 		const asleep = holdBack("economies", ([, update]) => JSON.stringify(update).includes('"$push":{"settled"'));
-		const slow = deliver(GUILD, ALICE, note);
+		const slow = deliver(FROM_ALICE, note);
 		await asleep.reached;
 		// Whoever is erasing Bob found no account, and the sleeping delivery has opened one since.
 		await finishClosing(GUILD, BOB);

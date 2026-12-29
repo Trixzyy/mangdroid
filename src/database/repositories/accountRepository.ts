@@ -98,7 +98,7 @@ export const ERASURE = {
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise", "owed.toId": "remove" },
 	economyclosures: { userId: "delete" },
-	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove" },
+	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove", "owed.toId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
 		targetId: "delete",
@@ -106,7 +106,12 @@ export const ERASURE = {
 		"raid.leaderId": "anonymise",
 		"raid.crew.userId": "remove",
 		"raid.posters.userId": "remove",
+		"owed.toId": "remove",
 	},
+	// The removed casino's other fields are not in a schema; `eraseRetiredCasino` sees to them.
+	casinohands: { "owed.toId": "remove" },
+	rouletterounds: { "owed.toId": "remove" },
+	mangostashes: { "owed.toId": "remove" },
 	giveaways: { hostedBy: "anonymise", winnerIds: "anonymise", drawnIds: "remove" },
 	giveawayentries: { userId: "delete" },
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
@@ -121,6 +126,7 @@ export const ERASURE = {
 		lastModifiedBy: "anonymise",
 		"entries.userId": "remove",
 		"history.winners.userId": "anonymise",
+		"owed.toId": "remove",
 	},
 	memberday: { userId: "delete" },
 	membermove: { userId: "delete" },
@@ -262,12 +268,21 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		StaffSuspensionModel.updateMany({ liftedBy: userId }, { $set: { liftedBy: null } }).exec(),
 		ModmailThread.updateMany({ closedBy: userId }, { $set: { closedBy: null } }).exec(),
 		InviteJoin.updateMany({ inviterId: userId }, { $set: { inviterId: gone, inviterName: name } }).exec(),
-		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } }).exec(),
-		Lottery.updateMany(
-			{ "history.winners.userId": userId },
-			{ $set: { "history.$[draw].winners.$[winner].userId": gone, "history.$[draw].winners.$[winner].userTag": name } },
-			{ arrayFilters: [{ "draw.winners.userId": userId }, { "winner.userId": userId }] },
-		).exec(),
+		// The entry first: until it is gone, a draw may still put them in the history.
+		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } })
+			.exec()
+			.then(() =>
+				Lottery.updateMany(
+					{ "history.winners.userId": userId },
+					{
+						$set: {
+							"history.$[draw].winners.$[winner].userId": gone,
+							"history.$[draw].winners.$[winner].userTag": name,
+						},
+					},
+					{ arrayFilters: [{ "draw.winners.userId": userId }, { "winner.userId": userId }] },
+				).exec(),
+			),
 		Lottery.updateMany({ createdBy: userId }, { $set: { createdBy: gone } }).exec(),
 		Lottery.updateMany({ lastModifiedBy: userId }, { $set: { lastModifiedBy: gone } }).exec(),
 		TreasureConfig.updateMany({ createdBy: userId }, { $set: { createdBy: gone } }).exec(),
@@ -312,14 +327,31 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Heist.updateMany({ "crew.userId": userId }, rebooked(HELD.heist, "held-closed", { crew: without("$crew") }), {
 			updatePipeline: true,
 		}).exec(),
-		Bounty.updateMany({ "posters.userId": userId }, { $pull: { posters: { userId } } }).exec(),
+		// Both lists in one update, since a raid moves its posters from one to the other and back.
+		Bounty.updateMany(
+			{ $or: [{ "posters.userId": userId }, { "raid.posters.userId": userId }] },
+			[
+				{
+					$set: {
+						posters: without("$posters"),
+						raid: {
+							$cond: [
+								{ $eq: [{ $type: "$raid" }, "object"] },
+								{ $mergeObjects: ["$raid", { posters: without("$raid.posters") }] },
+								"$raid",
+							],
+						},
+					},
+				},
+			],
+			{ updatePipeline: true },
+		).exec(),
 		Bounty.updateMany({ "raid.leaderId": userId }, { $set: { "raid.leaderId": gone } }).exec(),
 		Bounty.updateMany(
 			{ "raid.crew.userId": userId },
 			rebooked(HELD.bounty, "held-closed", { "raid.crew": without("$raid.crew") }),
 			{ updatePipeline: true },
 		).exec(),
-		Bounty.updateMany({ "raid.posters.userId": userId }, { $pull: { "raid.posters": { userId } } }).exec(),
 
 		AppealSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		AutoResponderEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
@@ -352,6 +384,9 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		WordFilterConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ShopRoleEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 	]);
+
+	// Again, for a payout or an account that a game finishing meanwhile made for them.
+	await eraseAccounts(userId);
 
 	// A record written before its post went up has neither field, and nothing to take down.
 	return [...ideas, ...appeals, ...applications].flatMap(({ channelId, messageId }) =>

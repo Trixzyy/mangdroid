@@ -52,6 +52,7 @@ export * from "./models/prefix.schema";
 export * from "./models/profile.schema";
 export * from "./models/raid.schema";
 export * from "./models/reminder.schema";
+export * from "./models/retiredCasino.schema";
 export * from "./models/roleMenu.schema";
 export * from "./models/scheduledMessage.schema";
 export * from "./models/serverGoal.schema";
