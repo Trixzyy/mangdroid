@@ -10,8 +10,10 @@ about it are load-bearing:
 - **Every stake and share is taken off its list before it is paid** (`takeRaider`, `takeRaidPoster`), like a heist's
   crew, so a second settler finds nobody to pay. `sweepRaids`, and `sweepHeists` for heists, finish one still on record ten
   minutes after its start, which a database outage leaves behind. A restart calls off a forming raid without counting it as the
-  target's raid for the day, and finishes a pay-out cut short paying stakes only, since a win may already have taken
-  from the bank.
+  target's raid for the day, and finishes a pay-out cut short. A win stores its loot and each raider's `share` on the raid
+  before anybody is paid (`addLoot`), so the rest get the same share out of what is left; one cut short before that pays
+  stakes only, since it may already have taken from the bank. A payout can still be lost to a stop between the two
+  updates: [money-record.md](money-record.md#still-open-a-payout-can-be-lost).
 - **Posters and the target never ride in the crew**, checked in the update that adds a raider, and a Vault Lock is
   spent before the raid is claimed and given back if the raid had already ended. A shop item with `maxHeld` is capped
   in the update that stacks it.

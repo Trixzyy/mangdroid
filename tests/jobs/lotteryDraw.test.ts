@@ -7,7 +7,7 @@ import { createMockChannel, createMockClient, GUILD_ID } from "@tests/helpers/mo
 
 jest.mock("@database/repositories/lotteryRepository", () => ({
 	claimDueDraw: jest.fn(),
-	recordDraw: jest.fn(() => Promise.resolve()),
+	recordDraw: jest.fn(() => Promise.resolve(true)),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
 	adjustWallet: jest.fn(() => Promise.resolve({})),
@@ -54,6 +54,12 @@ describe("the lottery draw", () => {
 		await draw(lottery([{ userId: "a", tickets: 5 }], 3));
 
 		expect(paid.mock.calls).toEqual([[GUILD_ID, "a", 900, "lottery-prize"]]);
+	});
+
+	it("pays nobody from a lottery that was deleted as it was drawn, whose pot went with it", async () => {
+		recorded.mockResolvedValueOnce(false);
+		await draw(lottery([{ userId: "a", tickets: 5 }], 3));
+		expect(paid).not.toHaveBeenCalled();
 	});
 
 	it("splits the pot between different people and never pays one twice", async () => {

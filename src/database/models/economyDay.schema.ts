@@ -1,10 +1,27 @@
 import { model, Schema } from "mongoose";
-import { type Activity, type MoneySource } from "@config/moneySources";
+import { type Activity, type HeldSource, type MoneySource, type PropertySource } from "@config/moneySources";
+import { type MoneySums } from "@database/models/moneyBook.schema";
 
-/** How much one source moved, below zero when it left balances, and in how many changes. */
-export interface MoneySum {
-	amount: number;
-	count: number;
+/** The three things a member's wealth is made of, added up for a whole server. */
+export interface Wealth {
+	/** Every wallet and bank. */
+	liquid: number;
+	/** What the bot holds: stakes, pots, the lottery's pool, the stash, and payments on their way. */
+	held: number;
+	/** Houses and businesses, at the price paid. */
+	property: number;
+}
+
+/** What a server held at the end of a day, counted from the records themselves, against what was booked. */
+export interface MoneySnapshot extends Wealth {
+	/** The day of the snapshot before, or null for the first, which has nothing to be compared with. */
+	since: string | null;
+	/** What changed since then without being booked, such as a balance edited in the database. */
+	unreconciled: Wealth | null;
+	/** What left a balance or something held since then and never arrived where it was going; below zero if too much did. */
+	undelivered: number | null;
+	/** Counted less everything ever booked, which only an unbooked change moves. The next snapshot starts from it. */
+	base: Wealth & { undelivered: number };
 }
 
 /**
@@ -24,7 +41,12 @@ interface DayRecord {
 
 /** One server's money on one day, by source. Names nobody. */
 export interface MoneyDayRecord extends DayRecord {
-	sources: Partial<Record<MoneySource, MoneySum>>;
+	/** Wallets and banks. The other two are absent on a day written before they were kept. */
+	sources: MoneySums<MoneySource>;
+	held?: MoneySums<HeldSource>;
+	property?: MoneySums<PropertySource>;
+	/** Absent until the day is over, and on a day the bot was away for. */
+	snapshot?: MoneySnapshot;
 }
 
 /** How often each kind of activity was finished in one server on one day. Names nobody. */
@@ -41,7 +63,13 @@ const shared = (): object => ({
 });
 
 const moneyDaySchema = new Schema<MoneyDayRecord>(
-	{ ...shared(), sources: { type: Schema.Types.Mixed, default: {} } },
+	{
+		...shared(),
+		sources: { type: Schema.Types.Mixed, default: {} },
+		held: { type: Schema.Types.Mixed },
+		property: { type: Schema.Types.Mixed },
+		snapshot: { type: Schema.Types.Mixed },
+	},
 	{ minimize: false, versionKey: false },
 );
 

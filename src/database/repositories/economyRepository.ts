@@ -1,15 +1,27 @@
 import { type PipelineStage } from "mongoose";
 import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
-import { activityOf, type MoneyIn, type MoneyOut } from "@config/moneySources";
-import { booked, bookedStage, countedActivity, type MoneyParts, OPEN } from "@database/economyBook.util";
+import { activityOf, type MoneyOut, type PropertySource } from "@config/moneySources";
 import {
+	booked,
+	bookedAs,
+	bookedStage,
+	countedActivity,
+	type MoneyParts,
+	OPEN,
+	type Purse,
+	stagedAs,
+} from "@database/economyBook.util";
+import {
+	type Business,
 	Economy,
 	type EconomyAccount,
+	type House,
 	type InventoryItem,
 	type LuckBoost,
 	type Pet,
 } from "@database/models/economy.schema";
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
+import { businessWorth, LIQUID, PROPERTY } from "@database/moneyHeld.util";
 import { purgeStash } from "@database/repositories/mangoStashRepository";
 import {
 	type DailySend,
@@ -161,7 +173,7 @@ export async function payHourlyIncome(
 		{ incomeHour: paidHour ?? { $exists: false } },
 		{ "hourly-income": amount },
 		{ $set: { incomeHour: hour } },
-		"bank",
+		{ purse: "bank" },
 	);
 }
 
@@ -216,12 +228,17 @@ async function movedWith(
 	where: object,
 	parts: MoneyParts,
 	change: { $set?: object; $inc?: object; [operator: string]: object | undefined },
-	purse: "wallet" | "bank" = "wallet",
+	{ purse = "wallet", property = {} }: { purse?: Purse; property?: Partial<Record<PropertySource, number>> } = {},
 ): Promise<boolean> {
 	const book = booked(purse, parts);
+	const worth = bookedAs("property", property);
 	const result = await Economy.updateOne(
 		{ ...account, ...OPEN, ...where },
-		{ ...change, $inc: { ...book.$inc, ...change.$inc }, $set: { ...book.$set, ...change.$set } },
+		{
+			...change,
+			$inc: { ...book.$inc, ...worth.$inc, ...change.$inc },
+			$set: { ...book.$set, ...worth.$set, ...change.$set },
+		},
 	).exec();
 	return (await orRefusal(account.guildId, result.modifiedCount === 1 ? true : null)) ?? false;
 }
@@ -448,12 +465,7 @@ export async function setJob(guildId: string, userId: string, job: string): Prom
 
 type Slot = "house" | "pet";
 
-const SLOT_SOURCE = {
-	house: { bought: "house-bought", back: "house-sold" },
-	pet: { bought: "pet-bought", back: "pet-rehomed" },
-} as const satisfies Record<Slot, { bought: MoneyOut; back: MoneyIn }>;
-
-const SLOT_ID = { house: "house.houseId", pet: "pet.petId" } as const satisfies Record<Slot, string>;
+const SLOT_SOURCE = { house: "house-bought", pet: "pet-bought" } as const satisfies Record<Slot, MoneyOut>;
 
 /** Fills an empty house or pet slot, taking its price in the same update; false when it was filled or is too dear. */
 export async function fillSlot<S extends Slot>(
@@ -463,14 +475,36 @@ export async function fillSlot<S extends Slot>(
 	value: NonNullable<EconomyAccount[S]>,
 	price = 0,
 ): Promise<boolean> {
-	const parts = { [SLOT_SOURCE[slot].bought]: -price };
-	return movedWith({ guildId, userId }, { ...paying(price), [slot]: null }, parts, { $set: { [slot]: value } });
+	const parts = { [SLOT_SOURCE[slot]]: -price };
+	const property = slot === "house" ? { "house-bought": (value as House).value } : {};
+	return movedWith(
+		{ guildId, userId },
+		{ ...paying(price), [slot]: null },
+		parts,
+		{ $set: { [slot]: value } },
+		{ property },
+	);
 }
 
-/** Empties the slot and pays `refund` in one update, only while it still holds `id`, so a second press pays nothing. */
-export async function emptySlot(guildId: string, userId: string, slot: Slot, id: string, refund = 0): Promise<boolean> {
-	const parts = { [SLOT_SOURCE[slot].back]: refund };
-	return movedWith({ guildId, userId }, { [SLOT_ID[slot]]: id }, parts, { $set: { [slot]: null } });
+/** Rehomes a pet and pays `refund` in one update, only while it is still that one, so a second press pays nothing. */
+export async function giveUpPet(guildId: string, userId: string, petId: string, refund = 0): Promise<boolean> {
+	return movedWith({ guildId, userId }, { "pet.petId": petId }, { "pet-rehomed": refund }, { $set: { pet: null } });
+}
+
+/** The same for a house, which leaves the property total by all it counted for, however little is paid back. */
+export async function sellHouse(
+	guildId: string,
+	userId: string,
+	{ houseId, value }: Pick<House, "houseId" | "value">,
+	refund = 0,
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ "house.houseId": houseId, "house.value": value },
+		{ "house-sold": refund },
+		{ $set: { house: null } },
+		{ property: { "house-sold": -value } },
+	);
 }
 
 /** Changes the pet's own fields only while it is still the same pet, so a feed cannot bring back a rehomed one. */
@@ -481,7 +515,7 @@ export async function updatePet(
 	fields: Partial<Omit<Pet, "petId">>,
 ): Promise<boolean> {
 	const changes = Object.fromEntries(Object.entries(fields).map(([field, value]) => [`pet.${field}`, value]));
-	const result = await Economy.updateOne({ guildId, userId, [SLOT_ID.pet]: petId }, { $set: changes }).exec();
+	const result = await Economy.updateOne({ guildId, userId, "pet.petId": petId }, { $set: changes }).exec();
 	return result.matchedCount === 1;
 }
 
@@ -496,7 +530,8 @@ export async function addBusiness(
 		{ guildId, userId },
 		{ ...paying(price), "businesses.businessId": { $ne: business.businessId } },
 		{ "business-bought": -price },
-		{ $push: { businesses: business } },
+		{ $push: { businesses: { ...business, value: price } } },
+		{ property: { "business-bought": price } },
 	);
 }
 
@@ -504,14 +539,15 @@ export async function addBusiness(
 export async function removeBusiness(
 	guildId: string,
 	userId: string,
-	businessId: string,
+	owned: Pick<Business, "businessId" | "value">,
 	refund = 0,
 ): Promise<boolean> {
 	return movedWith(
 		{ guildId, userId },
-		{ "businesses.businessId": businessId },
+		{ businesses: { $elemMatch: { businessId: owned.businessId, value: owned.value ?? null } } },
 		{ "business-sold": refund },
-		{ $pull: { businesses: { businessId } } },
+		{ $pull: { businesses: { businessId: owned.businessId } } },
+		{ property: { "business-sold": -businessWorth(owned) } },
 	);
 }
 
@@ -911,7 +947,6 @@ export async function prestigeAccount(
 	const worth = {
 		$add: [{ $ifNull: ["$wallet", 0] }, { $ifNull: ["$bank", 0] }, { $ifNull: ["$house.value", 0] }],
 	};
-	const liquid = { $add: [{ $ifNull: ["$wallet", 0] }, { $ifNull: ["$bank", 0] }] };
 	const result = await Economy.updateOne(
 		{
 			guildId,
@@ -923,7 +958,8 @@ export async function prestigeAccount(
 		[
 			{
 				$set: {
-					...bookedStage("prestige", { $subtract: [startingWallet + ECONOMY.startingBank, liquid] }),
+					...bookedStage("prestige", { $subtract: [startingWallet + ECONOMY.startingBank, LIQUID] }),
+					...stagedAs("property", "prestige", { $multiply: [PROPERTY, -1] }),
 					prestige: level + 1,
 					wallet: startingWallet,
 					bank: ECONOMY.startingBank,

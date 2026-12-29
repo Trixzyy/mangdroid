@@ -3,14 +3,21 @@ import { join, relative, sep } from "node:path";
 import { PermissionsBitField } from "discord.js";
 import mongoose from "mongoose";
 import { setAccount } from "../../helpers/economyAccount";
-import { bookedIn, leftovers, liquidIn, totalOf } from "../../helpers/moneyRecord";
+import { booksOf, gapsIn, leftovers, NO_GAPS } from "../../helpers/moneyRecord";
 import { describeWithMongo } from "../../helpers/mongo";
 import beg from "@commands/economy/beg.command";
 import pet from "@commands/economy/pet.command";
 import rob from "@commands/economy/rob.command";
 import transferCommand from "@commands/economy/transfer.command";
 import work from "@commands/economy/work.command";
-import { ACTIVITY_OF_DEED, MONEY_SOURCES, type MoneySource } from "@config/moneySources";
+import {
+	ACTIVITY_OF_DEED,
+	HELD_ONLY_SOURCES,
+	type HeldSource,
+	MONEY_SOURCES,
+	type MoneySource,
+	PAIRED_SOURCES,
+} from "@config/moneySources";
 import { Economy } from "@database/models/economy.schema";
 import { ActivityDay, MoneyDay } from "@database/models/economyDay.schema";
 import { Lottery } from "@database/models/lottery.schema";
@@ -22,15 +29,17 @@ import {
 	buyCosmetic,
 	claimGoalShare,
 	deleteAccount,
-	emptySlot,
 	fillSlot,
 	findAccount,
 	getOrCreateAccount,
 	grantAchievement,
 	payHourlyIncome,
 	removeBusiness,
+	sellHouse,
 } from "@database/repositories/economyRepository";
+import { readWealth } from "@database/repositories/economySnapshotRepository";
 import { refundHeist } from "@database/repositories/heistRepository";
+import { deleteLottery, saveLottery } from "@database/repositories/lotteryRepository";
 import { addToStash } from "@database/repositories/mangoStashRepository";
 import { writeWaitingTotals } from "@database/repositories/moneyRepository";
 import { refundRetiredCasino } from "@database/repositories/retiredCasinoRepository";
@@ -166,10 +175,18 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		},
 	],
 	[
+		"a catch Mango takes at the plantation",
+		[],
+		async () => {
+			await setAccount(GUILD, ALICE, { wallet: 0, bag: [{ itemId: "salmon", quantity: 30 }] });
+			await visit(PLANTATION_PLACE.id, [0.1]);
+		},
+	],
+	[
 		"finding the plantation's stash",
 		["stash-found"],
 		async () => {
-			await addToStash(GUILD, 50_000);
+			await addToStash(GUILD, 50_000, "stash-catch");
 			await visit(PLANTATION_PLACE.id, [0, 0.5]);
 		},
 	],
@@ -254,6 +271,27 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 			await buyTickets(GUILD, { id: ALICE, username: "alice" }, 2);
 			await Lottery.updateOne({ guildId: GUILD }, { $set: { nextDrawTime: new Date(0) } }).exec();
 			await runLotteryDraws(client);
+		},
+	],
+	[
+		"a lottery split between winners",
+		["lottery-ticket", "lottery-prize"],
+		async () => {
+			await lottery({ entryFee: 101, maxWinners: 2 });
+			await fund(BOB, 1000);
+			await buyTickets(GUILD, { id: ALICE, username: "alice" }, 2);
+			await buyTickets(GUILD, { id: BOB, username: "bob" }, 1);
+			await Lottery.updateOne({ guildId: GUILD }, { $set: { nextDrawTime: new Date(0) } }).exec();
+			await runLotteryDraws(client);
+		},
+	],
+	[
+		"a lottery that is deleted",
+		["lottery-ticket"],
+		async () => {
+			await lottery();
+			await buyTickets(GUILD, { id: ALICE, username: "alice" }, 2);
+			await deleteLottery(GUILD);
 		},
 	],
 	[
@@ -344,7 +382,7 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 			await fund(ALICE, 1000);
 			const house = { houseId: "hut", name: "Hut", emoji: "🏠", value: 900, purchasedAt: new Date() };
 			await fillSlot(GUILD, ALICE, "house", house, 900);
-			await emptySlot(GUILD, ALICE, "house", "hut", 450);
+			await sellHouse(GUILD, ALICE, house, 450);
 		},
 	],
 	[
@@ -354,7 +392,7 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 			await fund(ALICE, 1000);
 			const shop = { businessId: "cafe", name: "Cafe", emoji: "☕", level: 1, income: 5 };
 			await addBusiness(GUILD, ALICE, { ...shop, purchasedAt: new Date(), lastCollected: null }, 800);
-			await removeBusiness(GUILD, ALICE, "cafe", 400);
+			await removeBusiness(GUILD, ALICE, { ...shop, value: 800 }, 400);
 		},
 	],
 	[
@@ -379,11 +417,31 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		"an account that is closed",
 		["account-closed"],
 		async () => {
-			await fund(ALICE, 700);
+			await fund(ALICE, 1700);
+			await fillSlot(
+				GUILD,
+				ALICE,
+				"house",
+				{ houseId: "hut", name: "Hut", emoji: "🏠", value: 1000, purchasedAt: new Date() },
+				1000,
+			);
 			await deleteAccount(GUILD, ALICE);
+			expect((await booksOf(GUILD)).property["account-closed"]?.amount).toBe(-1000);
 		},
 	],
 ];
+
+/** What the paths above book as held without a balance moving, beside the other side of every source they name. */
+const HELD_ONLY: Partial<Record<string, HeldSource[]>> = {
+	"a catch Mango takes at the plantation": ["stash-catch"],
+	"a heist that succeeds, with gear": ["gear-used"],
+	"a heist that fails": ["heist-lost"],
+	"a bounty with a won raid": ["pot-left"],
+	"a bounty with a lost raid": ["bounty-fee"],
+	"the lottery": ["lottery-base"],
+	"a lottery split between winners": ["lottery-left"],
+	"a lottery that is deleted": ["held-closed"],
+};
 
 const answering = (value: unknown): object => {
 	const query: Record<string, unknown> = { exec: () => Promise.resolve(value) };
@@ -404,27 +462,25 @@ async function raid(roll: number): Promise<void> {
 	await fund(CAROL, 1);
 	await adjustBank(GUILD, CAROL, 200_000, "staff-added");
 	const poster = "100000000000000004";
-	await fund(poster, 20_000);
-	await placeBounty({ guildId: GUILD, posterId: poster, targetId: CAROL, amount: 20_000 });
+	await fund(poster, 20_001);
+	await placeBounty({ guildId: GUILD, posterId: poster, targetId: CAROL, amount: 20_001 });
 	await beginRaid({ guildId: GUILD, channelId: CHANNEL, leaderId: ALICE, targetId: CAROL });
 	expect(await joinRaidAs(GUILD, CAROL, BOB)).toMatchObject({ kind: "joined" });
 	await playRaid(client, GUILD, CAROL, () => roll);
 }
 
-async function lottery(): Promise<void> {
+async function lottery(settings: { entryFee?: number; maxWinners?: number } = {}): Promise<void> {
 	await fund(ALICE, 1000);
-	await Lottery.create({
-		guildId: GUILD,
+	await saveLottery(GUILD, {
 		isActive: true,
 		isFrozen: false,
 		entryFee: 100,
-		prizePool: 50,
 		basePrizePool: 50,
 		maxWinners: 1,
 		frequency: "daily",
 		nextDrawTime: new Date(Date.now() + 60_000),
 		announcementChannelId: CHANNEL,
-		createdBy: "1",
+		...settings,
 		lastModifiedBy: "1",
 	});
 }
@@ -444,30 +500,41 @@ async function robbing(scene: string, amount: number): Promise<void> {
 describeWithMongo("every way money moves", () => {
 	beforeEach(() => mongoose.connection.collection("casinohands").deleteMany({}));
 
-	it.each(PATHS)("%s is booked, and the books match the balances", async (_name, sources, run) => {
-		await run();
+	it.each(PATHS)(
+		"%s is booked, and the books match liquid, held and property each by itself",
+		async (name, sources, run) => {
+			await run();
 
-		const before = await bookedIn(GUILD);
-		expect(Object.keys(before)).toEqual(expect.arrayContaining(sources));
-		expect(totalOf(before)).toBe(await liquidIn(GUILD));
+			const before = await booksOf(GUILD);
+			expect(Object.keys(before.money)).toEqual(expect.arrayContaining(sources));
+			expect(Object.keys(before.held)).toEqual(expect.arrayContaining(HELD_ONLY[name] ?? []));
+			expect(await gapsIn(GUILD)).toEqual(NO_GAPS);
 
-		expect((await writeWaitingTotals()).failed).toEqual([]);
-		expect(await leftovers()).toBe(0);
-		const after = await bookedIn(GUILD);
-		expect(after).toEqual(before);
-		expect(totalOf(after)).toBe(await liquidIn(GUILD));
+			expect((await writeWaitingTotals()).failed).toEqual([]);
+			expect(await leftovers()).toBe(0);
+			expect(await booksOf(GUILD)).toEqual(before);
+			expect(await gapsIn(GUILD)).toEqual(NO_GAPS);
+			expect((await readWealth(GUILD, "2000-01-01")).base).toEqual(NO_GAPS);
 
-		const kept = JSON.stringify([await MoneyDay.find().lean().exec(), await ActivityDay.find().lean().exec()]);
-		for (const id of [ALICE, BOB, CAROL]) expect(kept).not.toContain(id);
-	});
+			const kept = JSON.stringify([await MoneyDay.find().lean().exec(), await ActivityDay.find().lean().exec()]);
+			for (const id of [ALICE, BOB, CAROL]) expect(kept).not.toContain(id);
+		},
+	);
 });
 
 describe("the list of money sources", () => {
-	it("has a tested path for every source but the one only a race can reach", () => {
+	it("has a tested path for every source but the two only a race can reach", () => {
 		const tested = new Set(PATHS.flatMap(([, sources]) => sources));
 		const untested = (Object.keys(MONEY_SOURCES) as MoneySource[]).filter((source) => !tested.has(source));
-		// `moneyRepository.test.ts` races an account being deleted against a payment to it.
-		expect(untested).toEqual(["payment-returned"]);
+		// `moneyRepository.test.ts` and `heldMoney.test.ts` race for these.
+		expect(untested).toEqual(["payment-returned", "raid-loot-back"]);
+	});
+
+	it("has a tested path for everything that changes held money by itself, and names no source twice", () => {
+		const tested = new Set(Object.values(HELD_ONLY).flat());
+		expect(Object.keys(HELD_ONLY_SOURCES).filter((source) => !tested.has(source as HeldSource))).toEqual([]);
+		expect(Object.keys(HELD_ONLY).filter((name) => !PATHS.some(([path]) => path === name))).toEqual([]);
+		expect(PAIRED_SOURCES.filter((source) => source in HELD_ONLY_SOURCES)).toEqual([]);
 	});
 
 	it("counts only deeds the bot has, besides the contracts still to come", () => {
@@ -504,7 +571,23 @@ describe("who can change a balance", () => {
 			"database/repositories/economyDayRepository.ts",
 			"database/repositories/economyLockRepository.ts",
 			"database/repositories/economyRepository.ts",
+			"database/repositories/economySnapshotRepository.ts",
 			"database/repositories/moneyRepository.ts",
+		]);
+	});
+
+	it("goes for what the bot holds too, so nothing takes from a pot without booking it", () => {
+		const reaching = files.filter(({ text }) =>
+			/import\s*\{[^}]*(?<!type )\b(?:Heist|Bounty|Lottery|MangoStashEntry)\b[^}]*\}\s*from\s*"@database/.test(text),
+		);
+		expect(reaching.map(({ file }) => file).sort()).toEqual([
+			"database/repositories/accountRepository.ts",
+			"database/repositories/bountyRepository.ts",
+			"database/repositories/economyDayRepository.ts",
+			"database/repositories/economySnapshotRepository.ts",
+			"database/repositories/heistRepository.ts",
+			"database/repositories/lotteryRepository.ts",
+			"database/repositories/mangoStashRepository.ts",
 		]);
 	});
 

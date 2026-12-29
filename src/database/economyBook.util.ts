@@ -1,6 +1,14 @@
-import { type Activity, MONEY_SOURCES, type MoneySource } from "@config/moneySources";
+import { type PipelineStage } from "mongoose";
+import {
+	type Activity,
+	type HeldSource,
+	MONEY_SOURCES,
+	type MoneySource,
+	type PropertySource,
+} from "@config/moneySources";
+import { type Bookkeeping, type MoneySum } from "@database/models/moneyBook.schema";
 
-/** The parts of an account's update that move money, each with the line the server's daily record will add up. */
+/** The parts of an update that move money, each with the line the server's daily record will add up. */
 
 /** Every update that changes a balance matches only an account that is open, so a lock holds whatever read it first. */
 export const OPEN = { shut: null } as const;
@@ -47,14 +55,73 @@ export function booked(purse: Purse, parts: MoneyParts, now: number = Date.now()
 	return { $inc: { [purse]: delta, ...$inc }, $set: { unwritten: true } };
 }
 
-/** The same for an update written as a pipeline, whose amount is worked out from the account as it stands. */
-export function bookedStage(source: MoneySource, amount: unknown, now: number = Date.now()): Record<string, unknown> {
-	const line = `waiting.${moneyDay(now)}.money.${source}`;
+type Kept = "held" | "property";
+type Parts<K extends Kept> = Partial<Record<K extends "held" ? HeldSource : PropertySource, number>>;
+
+function lines(parts: Partial<Record<string, number>>): [source: string, amount: number][] {
+	return Object.entries(parts).filter((line): line is [string, number] => {
+		if (!Number.isFinite(line[1])) throw new Error(`Refused to book ${String(line[1])} as ${line[0]}.`);
+		return line[1] !== 0;
+	});
+}
+
+/** The lines for a change to held money or property, for the update that makes the change. */
+export function bookedAs<K extends Kept>(kind: K, parts: Parts<K>, now: number = Date.now()): Booked {
+	const $inc: Record<string, number> = {};
+	for (const [source, amount] of lines(parts)) {
+		$inc[`waiting.${moneyDay(now)}.${kind}.${source}.amount`] = amount;
+		$inc[`waiting.${moneyDay(now)}.${kind}.${source}.count`] = 1;
+	}
+	return { $inc, $set: Object.keys($inc).length === 0 ? {} : { unwritten: true } };
+}
+
+export const heldAs = (parts: Parts<"held">, now?: number): Booked => bookedAs("held", parts, now);
+
+/** The same for a record that is only just being made. */
+export function openedHolding(parts: Parts<"held">, now: number = Date.now()): Bookkeeping {
+	const held = Object.fromEntries(
+		lines(parts).map(([source, amount]) => [source, { amount, count: 1 } satisfies MoneySum]),
+	);
+	return Object.keys(held).length === 0 ? {} : { waiting: { [moneyDay(now)]: { held } }, unwritten: true };
+}
+
+/** The same for an update written as a pipeline, whose amount is worked out from the record as it stands. */
+export function stagedAs(
+	kind: "money" | Kept,
+	source: MoneySource | HeldSource,
+	amount: unknown,
+	now: number = Date.now(),
+): Record<string, unknown> {
+	const line = `waiting.${moneyDay(now)}.${kind}.${source}`;
 	return {
 		[`${line}.amount`]: { $add: [{ $ifNull: [`$${line}.amount`, 0] }, amount] },
-		[`${line}.count`]: { $add: [{ $ifNull: [`$${line}.count`, 0] }, 1] },
+		// Taking out what a record holds or owns is often taking nothing, which is not a change to count.
+		[`${line}.count`]: {
+			$add: [{ $ifNull: [`$${line}.count`, 0] }, kind === "money" ? 1 : { $cond: [{ $eq: [amount, 0] }, 0, 1] }],
+		},
 		unwritten: true,
 	};
+}
+
+export const bookedStage = (source: MoneySource, amount: unknown, now?: number): Record<string, unknown> =>
+	stagedAs("money", source, amount, now);
+
+/**
+ * A pipeline that changes a record and books whatever that did to what it holds, which `held` works out. For taking out
+ * what a record holds for somebody without knowing beforehand how much that is.
+ */
+export function rebooked(
+	held: object,
+	source: HeldSource,
+	change: object,
+	now: number = Date.now(),
+): (PipelineStage.Set | PipelineStage.Unset)[] {
+	return [
+		{ $set: { heldBefore: held } },
+		{ $set: change },
+		{ $set: stagedAs("held", source, { $subtract: [held, "$heldBefore"] }, now) },
+		{ $unset: "heldBefore" },
+	];
 }
 
 /** Counts one finished activity towards the server's activity record; empty for a deed that is not one of them. */

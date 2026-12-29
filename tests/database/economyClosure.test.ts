@@ -6,12 +6,12 @@ import {
 	adjustWallet,
 	closeAccount,
 	deleteAccount,
-	emptySlot,
 	fillSlot,
 	findAccount,
 	getOrCreateAccount,
 	lookAtAccount,
 	removeBusiness,
+	sellHouse,
 	resetGuild,
 } from "@database/repositories/economyRepository";
 
@@ -122,8 +122,8 @@ describeWithMongo("buying and selling", () => {
 		await fillSlot(GUILD, ALICE, "house", HOUSE);
 		await addBusiness(GUILD, ALICE, SHOP);
 
-		await Promise.all([1, 2, 3].map(() => emptySlot(GUILD, ALICE, "house", "hut", 50)));
-		await Promise.all([1, 2, 3].map(() => removeBusiness(GUILD, ALICE, "cafe", 7)));
+		await Promise.all([1, 2, 3].map(() => sellHouse(GUILD, ALICE, HOUSE, 50)));
+		await Promise.all([1, 2, 3].map(() => removeBusiness(GUILD, ALICE, { ...SHOP, value: 0 }, 7)));
 
 		expect(await wallet()).toBe(357);
 	});

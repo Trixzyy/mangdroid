@@ -51,7 +51,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	debitWallet: jest.fn(() => Promise.resolve({ wallet: 700 })),
 	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 1_000 })),
 	incrementCounters: jest.fn(() => Promise.resolve()),
-	emptySlot: jest.fn(() => Promise.resolve(false)),
+	giveUpPet: jest.fn(() => Promise.resolve(false)),
 	updatePet: jest.fn(() => Promise.resolve(false)),
 }));
 

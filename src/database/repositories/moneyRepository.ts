@@ -2,11 +2,29 @@ import { randomUUID } from "node:crypto";
 import { type UpdateQuery } from "mongoose";
 import { ECONOMY } from "@config/constants";
 import { type MoneyIn, type MoneyOut } from "@config/moneySources";
-import { booked, bookedStage, DURABLE, type MoneyParts, OPEN, type Purse } from "@database/economyBook.util";
+import {
+	booked,
+	bookedStage,
+	DURABLE,
+	heldAs,
+	type MoneyParts,
+	OPEN,
+	type Purse,
+	stagedAs,
+} from "@database/economyBook.util";
 import { type AccountShut, Economy, type EconomyAccount, type OwedNote } from "@database/models/economy.schema";
 import { type EconomyClosure, EconomyClosureEntry } from "@database/models/economyClosure.schema";
-import { flushWaiting, forgetFinishedBatches } from "@database/repositories/economyDayRepository";
-import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
+import { LIQUID, PROPERTY } from "@database/moneyHeld.util";
+import {
+	accountHolder,
+	flushWaiting,
+	forgetFinishedBatches,
+	NOTHING_WAITING,
+	unwrittenHoldings,
+	writeHolding,
+} from "@database/repositories/economyDayRepository";
+import { economyLocked, lockedGuilds, refuseWhileLocked } from "@database/repositories/economyLockRepository";
+import { closingLotteries, finishLottery } from "@database/repositories/lotteryRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 
 /**
@@ -258,10 +276,11 @@ export interface Payment {
 async function takeForNote(payment: Payment, note: OwedNote): Promise<EconomyAccount | null> {
 	const { guildId, fromId, amount, out, daily } = payment;
 	const book = booked("wallet", { [out]: -amount });
+	const held = heldAs({ [out]: amount });
 	const take = (where: object, $inc: object, $set: object): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
 			{ guildId, userId: fromId, ...OPEN, wallet: { $gte: amount }, ...where },
-			{ $inc: { ...book.$inc, ...$inc }, $set: { ...book.$set, ...$set }, $push: { owed: note } },
+			{ $inc: { ...book.$inc, ...held.$inc, ...$inc }, $set: { ...book.$set, ...$set }, $push: { owed: note } },
 			{ ...LEAN, ...DURABLE },
 		)
 			.lean<EconomyAccount>()
@@ -360,17 +379,25 @@ export async function deliver(guildId: string, fromId: string, note: OwedNote): 
 				continue;
 			}
 		}
-		await clearNote(guildId, fromId, note.id);
+		await clearNote(guildId, fromId, note);
 		await forgetSettled(guildId, note.toId, note.id);
 		return;
 	}
 	throw new Error("An account was too busy to pay into. The payment is kept and tried again.");
 }
 
-async function clearNote(guildId: string, fromId: string, noteId: string): Promise<void> {
+/** Clears a note that is over, and books the money as no longer held: paid in unless `as` says it ended otherwise. */
+async function clearNote(
+	guildId: string,
+	fromId: string,
+	note: OwedNote,
+	as: MoneyIn | "held-closed" = note.into,
+	where: object = {},
+): Promise<void> {
+	const book = heldAs({ [as]: -note.amount });
 	await Economy.updateOne(
-		{ guildId, userId: fromId, "owed.id": noteId },
-		{ $pull: { owed: { id: noteId } } },
+		{ guildId, userId: fromId, "owed.id": note.id, ...where },
+		{ $pull: { owed: { id: note.id } }, $inc: book.$inc, $set: book.$set },
 		{ ...QUIET, ...DURABLE },
 	).exec();
 }
@@ -393,27 +420,40 @@ async function finishPayments(account: EconomyAccount): Promise<void> {
 	}
 }
 
-async function dropPayments({ guildId, userId }: EconomyAccount): Promise<void> {
-	await Economy.updateOne({ guildId, userId }, { $unset: { owed: 1, settled: 1 } }, { ...QUIET, ...DURABLE }).exec();
+/** Ends what a closing account still owes with nobody paid, apart from a payment that had already arrived. */
+async function dropPayments({
+	guildId,
+	userId,
+	owed,
+}: Pick<EconomyAccount, "guildId" | "userId" | "owed">): Promise<void> {
+	for (const note of owed ?? []) {
+		const arrived = (await receiverOf(guildId, note.toId))?.settled?.includes(note.id) === true;
+		await clearNote(guildId, userId, note, arrived ? note.into : "held-closed");
+	}
+	await Economy.updateOne(
+		{ guildId, userId, "owed.0": { $exists: false } },
+		{ $unset: { owed: 1, settled: 1 } },
+		{ ...QUIET, ...DURABLE },
+	).exec();
 }
 
 /**
  * Takes everything out of the accounts `where` matches and books it, in the update that shuts them for good. What is
  * left is only their last totals and payments, which `finishClosing` writes out before the record goes.
  */
-const closingStages = (now = Date.now()): UpdateQuery<EconomyAccount>[] => {
-	const held = { $add: [{ $ifNull: ["$wallet", 0] }, { $ifNull: ["$bank", 0] }] };
-	return [
-		{
-			$set: {
-				...bookedStage("account-closed", { $multiply: [held, -1] }, now),
-				wallet: 0,
-				bank: 0,
-				shut: "closing" satisfies AccountShut,
-			},
+const closingStages = (now = Date.now()): UpdateQuery<EconomyAccount>[] => [
+	{
+		$set: {
+			...bookedStage("account-closed", { $multiply: [LIQUID, -1] }, now),
+			...stagedAs("property", "account-closed", { $multiply: [PROPERTY, -1] }, now),
+			wallet: 0,
+			bank: 0,
+			house: null,
+			businesses: [],
+			shut: "closing" satisfies AccountShut,
 		},
-	];
-};
+	},
+];
 
 const CLOSING = { updatePipeline: true, ...DURABLE } as const;
 
@@ -435,7 +475,7 @@ async function giveBack(guildId: string, fromId: string, note: OwedNote): Promis
 	).exec();
 	const arrived = (await receiverOf(guildId, note.toId))?.settled?.includes(note.id) === true;
 	if (arrived) {
-		await clearNote(guildId, fromId, note.id);
+		await clearNote(guildId, fromId, note);
 		await forgetSettled(guildId, note.toId, note.id);
 		return;
 	}
@@ -449,10 +489,11 @@ async function giveBack(guildId: string, fromId: string, note: OwedNote): Promis
 async function refund(guildId: string, fromId: string, note: OwedNote): Promise<void> {
 	const owed = { $elemMatch: { id: note.id, returning: true } };
 	const book = booked("wallet", { "payment-returned": note.amount });
+	const held = heldAs({ "payment-returned": -note.amount });
 	for (let attempt = 0; attempt < DELIVERY_TRIES; attempt += 1) {
 		const paid = await Economy.updateOne(
 			{ guildId, userId: fromId, ...OPEN, owed },
-			{ $inc: book.$inc, $set: book.$set, $pull: { owed: { id: note.id } } },
+			{ $inc: { ...book.$inc, ...held.$inc }, $set: book.$set, $pull: { owed: { id: note.id } } },
 			DURABLE,
 		).exec();
 		if (paid.modifiedCount === 1) return;
@@ -462,11 +503,7 @@ async function refund(guildId: string, fromId: string, note: OwedNote): Promise<
 			{ ...QUIET, ...DURABLE },
 		).exec();
 		if (kept.matchedCount === 1) return;
-		await Economy.updateOne(
-			{ guildId, userId: fromId, shut: "closing", owed },
-			{ $pull: { owed: { id: note.id } } },
-			{ ...QUIET, ...DURABLE },
-		).exec();
+		await clearNote(guildId, fromId, note, "held-closed", { shut: "closing", owed });
 		if ((await noteState(guildId, note.id)) === "gone") return;
 	}
 	throw new Error("A payment could not be returned yet. It is kept and tried again.");
@@ -499,14 +536,13 @@ export async function finishClosing(guildId: string, userId: string): Promise<vo
 		// A locked server pays nobody, so what this account still owed there ends with it.
 		if (await economyLocked(guildId)) await dropPayments(account);
 		else await finishPayments(account);
-		await flushWaiting(account);
+		await flushWaiting(accountHolder(account));
 		const gone = await Economy.deleteOne(
 			{
 				guildId,
 				userId,
 				shut: "closing",
-				waiting: { $exists: false },
-				flushing: { $exists: false },
+				...NOTHING_WAITING,
 				"owed.0": { $exists: false },
 				"settled.0": { $exists: false },
 			},
@@ -562,7 +598,11 @@ export async function deleteAccounts(guildId: string): Promise<number> {
 	await refuseWhileLocked(guildId);
 	const shut = await Economy.updateMany({ guildId, shut: { $ne: "closing" } }, closingStages(), CLOSING).exec();
 	// Payments between accounts that are all going have nobody left to reach.
-	await Economy.updateMany({ guildId, shut: "closing" }, { $unset: { owed: 1, settled: 1 } }, DURABLE).exec();
+	const owing = Economy.find({ guildId, shut: "closing", "owed.0": { $exists: true } })
+		.select("guildId userId owed")
+		.lean<EconomyAccount[]>()
+		.cursor();
+	for await (const account of owing) await dropPayments(account);
 	const left = Economy.find({ guildId, shut: "closing" }).select("userId").lean<{ userId: string }[]>().cursor();
 	for await (const { userId } of left) await finishClosing(guildId, userId);
 	return shut.modifiedCount;
@@ -584,8 +624,7 @@ export async function eraseAccounts(userId: string): Promise<void> {
 }
 
 const UNWRITTEN = {
-	waiting: { $exists: false },
-	flushing: { $exists: false },
+	...NOTHING_WAITING,
 	"owed.0": { $exists: false },
 	"settled.0": { $exists: false },
 	shut: { $ne: "closing" as const },
@@ -599,7 +638,7 @@ export async function writeAccount(account: EconomyAccount): Promise<void> {
 		return;
 	}
 	await finishPayments(account);
-	await flushWaiting(account);
+	await flushWaiting(accountHolder(account));
 	await Economy.updateOne(
 		{ guildId, userId, ...UNWRITTEN },
 		{ $unset: { unwritten: 1, owed: 1, settled: 1 } },
@@ -620,17 +659,21 @@ export interface TotalsPass {
 	failed: { guildId: string; error: unknown }[];
 }
 
-/** One pass of the writer. An account that fails is kept as it is for the next pass and never holds up the others. */
+/** One pass of the writer. A record that fails is kept as it is for the next pass and never holds up the others. */
 export async function writeWaitingTotals(): Promise<TotalsPass> {
 	const pass: TotalsPass = { written: 0, failed: [] };
-	for await (const account of unwrittenAccounts()) {
+	const attempt = async (guildId: string, write: () => Promise<void>): Promise<void> => {
 		try {
-			await writeAccount(account);
+			await write();
 			pass.written += 1;
 		} catch (error) {
-			pass.failed.push({ guildId: account.guildId, error });
+			pass.failed.push({ guildId, error });
 		}
-	}
+	};
+	for await (const account of unwrittenAccounts()) await attempt(account.guildId, () => writeAccount(account));
+	const locked = await lockedGuilds();
+	for (const guildId of await closingLotteries(locked)) await attempt(guildId, () => finishLottery(guildId));
+	for (const holder of await unwrittenHoldings(locked)) await attempt(holder.guildId, () => writeHolding(holder));
 	await forgetFinishedBatches();
 	return pass;
 }

@@ -1,6 +1,6 @@
 import { model, Schema } from "mongoose";
-import { type Activity, type MoneyIn, type MoneySource } from "@config/moneySources";
-import { type MoneySum } from "@database/models/economyDay.schema";
+import { type MoneyIn } from "@config/moneySources";
+import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
 export interface InventoryItem {
 	itemId: string;
@@ -26,12 +26,14 @@ export interface House {
 	purchasedAt: Date;
 }
 
-interface Business {
+export interface Business {
 	businessId: string;
 	name: string;
 	emoji: string;
 	level: number;
 	income: number;
+	/** The price paid; absent on one bought before it was stored, which counts at its shop price. */
+	value?: number;
 	purchasedAt: Date;
 	lastCollected: Date | null;
 }
@@ -91,19 +93,6 @@ export interface SentDay {
 	total: number;
 }
 
-/** What one account did on one UTC day and has not been added to the server's daily records yet. */
-export interface WaitingTotals {
-	money?: Partial<Record<MoneySource, MoneySum>>;
-	did?: Partial<Record<Activity, number>>;
-}
-
-/** One day of waiting totals on its way to the daily records, under a random number each record takes once. */
-export interface FlushingBatch {
-	batch: string;
-	day: string;
-	totals: WaitingTotals;
-}
-
 /** Money that has left this account and is on its way to another, kept until it is known to have arrived. */
 export interface OwedNote {
 	id: string;
@@ -121,7 +110,7 @@ export interface OwedNote {
  */
 export type AccountShut = "opening" | "closing" | "locked";
 
-export interface EconomyAccount {
+export interface EconomyAccount extends Bookkeeping {
 	guildId: string;
 	userId: string;
 	wallet: number;
@@ -191,16 +180,12 @@ export interface EconomyAccount {
 	style?: string | null;
 	sent?: SentDay | null;
 	/** Everything below is the money record's own bookkeeping, absent whenever nothing is on its way. */
-	waiting?: Record<string, WaitingTotals>;
-	flushing?: FlushingBatch;
 	owed?: OwedNote[];
 	/** Ids of owed notes paid in here whose sender still holds them, so none is paid in twice. */
 	settled?: string[];
 	/** A new random value whenever `settled` changes, so a payment worked out from an older read is refused. */
 	mark?: string;
 	shut?: AccountShut;
-	/** Set while any of the above needs the writer, which is how it finds the account. */
-	unwritten?: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -243,6 +228,7 @@ const businessSchema = new Schema<Business>(
 		emoji: { type: String, required: true, default: "🏢" },
 		level: { type: Number, required: true, default: 1 },
 		income: { type: Number, required: true, default: 0 },
+		value: { type: Number },
 		purchasedAt: { type: Date, required: true, default: Date.now },
 		lastCollected: { type: Date, default: null },
 	},
@@ -373,13 +359,11 @@ const economySchema = new Schema<EconomyAccount>(
 		title: { type: String, default: null },
 		style: { type: String, default: null },
 		sent: { type: sentDaySchema, default: null },
-		waiting: { type: Schema.Types.Mixed },
-		flushing: { type: Schema.Types.Mixed },
 		owed: { type: [owedNoteSchema], default: undefined },
 		settled: { type: [String], default: undefined },
 		mark: { type: String },
 		shut: { type: String },
-		unwritten: { type: Boolean },
+		...bookFields(),
 	},
 	{ timestamps: true },
 );
@@ -387,9 +371,7 @@ const economySchema = new Schema<EconomyAccount>(
 economySchema.index({ guildId: 1, userId: 1 }, { unique: true });
 economySchema.index({ guildId: 1, wallet: -1 });
 economySchema.index({ guildId: 1, bank: -1 });
-// Sparse, since almost every account has none of these almost all of the time.
-economySchema.index({ unwritten: 1 }, { sparse: true });
-economySchema.index({ "flushing.batch": 1 }, { sparse: true });
+indexBook(economySchema);
 economySchema.index({ "owed.id": 1 }, { sparse: true });
 economySchema.index({ "owed.toId": 1 }, { sparse: true });
 
