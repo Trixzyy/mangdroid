@@ -85,7 +85,7 @@ jest.mock("@database/repositories/heistRepository", () => {
 			return copy(heists.get(guildId));
 		}),
 		listHeists: jest.fn(() => Promise.resolve([...heists.values()].map((record) => copy(record)))),
-		joinCrew: jest.fn(async (guildId: string, userId: string, max: number) => {
+		joinCrew: jest.fn(async (guildId: string, userId: string, _stake: number, max: number) => {
 			await tick();
 			const record = heists.get(guildId);
 			if (record?.status !== "forming" || record.crew.length >= max) return null;
@@ -105,7 +105,7 @@ jest.mock("@database/repositories/heistRepository", () => {
 			const record = heists.get(guildId);
 			const gear = record?.gear ?? null;
 			if (record !== undefined) record.gear = null;
-			return gear;
+			return gear !== null;
 		}),
 		claimHeist: jest.fn(async (guildId: string) => {
 			await tick();

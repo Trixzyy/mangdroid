@@ -1,23 +1,60 @@
 import { randomUUID } from "node:crypto";
 import { type Model } from "mongoose";
-import { type MoneySource } from "@config/moneySources";
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { DURABLE } from "@database/economyBook.util";
-import { Economy, type EconomyAccount, type FlushingBatch, type WaitingTotals } from "@database/models/economy.schema";
+import { Bounty } from "@database/models/bounty.schema";
+import { Economy, type EconomyAccount } from "@database/models/economy.schema";
+import { ActivityDay, type ActivityDayRecord, MoneyDay, type MoneyDayRecord } from "@database/models/economyDay.schema";
+import { Heist } from "@database/models/heist.schema";
+import { Lottery } from "@database/models/lottery.schema";
+import { MangoStashEntry } from "@database/models/mangoStash.schema";
 import {
-	ActivityDay,
-	type ActivityDayRecord,
-	MoneyDay,
-	type MoneyDayRecord,
-	type MoneySum,
-} from "@database/models/economyDay.schema";
+	type Bookkeeping,
+	type FlushingBatch,
+	type MoneySums,
+	type WaitingTotals,
+} from "@database/models/moneyBook.schema";
 
 /**
- * Moves an account's waiting totals into the server's daily records, each batch exactly once. The rules that make it
+ * Moves the waiting totals of an account, or of anything else that holds money, into the server's daily records, each batch exactly once. The rules that make it
  * so, and why none of them is a matter of time, are in `docs/conventions/decisions/money-record.md`.
  */
 
-type AccountRef = Pick<EconomyAccount, "guildId" | "userId">;
+type HolderRecord = Bookkeeping & { guildId: string };
+
+/** One record that books what it holds, and how to find it. */
+export interface Holder {
+	records: Model<HolderRecord>;
+	guildId: string;
+	where: object;
+}
+
+const asRecords = (records: unknown): Model<HolderRecord> => records as Model<HolderRecord>;
+
+export const accountHolder = ({ guildId, userId }: Pick<EconomyAccount, "guildId" | "userId">): Holder => ({
+	records: asRecords(Economy),
+	guildId,
+	where: { guildId, userId },
+});
+
+const oneInServer =
+	(records: unknown) =>
+	(guildId: string): Holder => ({ records: asRecords(records), guildId, where: { guildId } });
+
+export const heistHolder = oneInServer(Heist);
+export const lotteryHolder = oneInServer(Lottery);
+export const stashHolder = oneInServer(MangoStashEntry);
+
+export const bountyHolder = (guildId: string, targetId: string): Holder => ({
+	records: asRecords(Bounty),
+	guildId,
+	where: { guildId, targetId },
+});
+
+const EVERY_BOOK = [Economy, Heist, Bounty, Lottery, MangoStashEntry].map(asRecords);
+
+/** For a deletion: a record goes only once everything it booked is on the daily records. */
+export const NOTHING_WAITING = { waiting: { $exists: false }, flushing: { $exists: false } } as const;
 
 const TRIES = 60;
 /** Enough for any account in use; whatever is left waits for the next pass. */
@@ -27,7 +64,7 @@ const dayKey = (guildId: string, day: string): string => `${guildId}:${day}`;
 
 type DayState = Pick<MoneyDayRecord, "_id" | "applied" | "mark">;
 
-async function openDay<T extends DayState>(days: Model<T>, guildId: string, day: string): Promise<DayState> {
+export async function openDay<T extends DayState>(days: Model<T>, guildId: string, day: string): Promise<DayState> {
 	const _id = dayKey(guildId, day);
 	const read = (): Promise<DayState | null> =>
 		days.findOne({ _id }).select("applied mark").read("primary").readConcern("majority").lean<DayState>().exec();
@@ -50,8 +87,9 @@ async function openDay<T extends DayState>(days: Model<T>, guildId: string, day:
 	return made;
 }
 
-async function stillHeld(account: AccountRef, batch: string): Promise<boolean> {
-	const held = await Economy.exists({ guildId: account.guildId, userId: account.userId, "flushing.batch": batch })
+async function stillHeld({ records, where }: Holder, batch: string): Promise<boolean> {
+	const held = await records
+		.exists({ ...where, "flushing.batch": batch })
 		.read("primary")
 		.readConcern("majority")
 		.exec();
@@ -60,20 +98,20 @@ async function stillHeld(account: AccountRef, batch: string): Promise<boolean> {
 
 /**
  * Adds a batch to one day record at most once, and answers false when somebody else has finished it. The day is read
- * before the account: a batch leaves `applied` only after its account let go of it, so one the account still holds
+ * before the holder: a batch leaves `applied` only after its holder let go of it, so one the holder still has
  * cannot have been added and forgotten by then, and one added since changed `mark`, which refuses this write.
  */
 async function addOnce<T extends DayState>(
 	days: Model<T>,
-	account: AccountRef,
+	holder: Holder,
 	{ batch, day }: FlushingBatch,
 	$inc: Record<string, number>,
 ): Promise<boolean> {
 	if (Object.keys($inc).length === 0) return true;
 	for (let attempt = 0; attempt < TRIES; attempt += 1) {
-		const record = await openDay(days, account.guildId, day);
+		const record = await openDay(days, holder.guildId, day);
 		if (record.applied.includes(batch)) return true;
-		if (!(await stillHeld(account, batch))) return false;
+		if (!(await stillHeld(holder, batch))) return false;
 		const added = await days
 			.updateOne(
 				{ _id: record._id, mark: record.mark },
@@ -86,15 +124,21 @@ async function addOnce<T extends DayState>(
 	throw new Error("A daily record was too busy to add a batch to. The batch is kept and tried again.");
 }
 
-function moneyLines(totals: WaitingTotals): Record<string, number> {
+function linesFor(field: string, sums: MoneySums<string> = {}): Record<string, number> {
 	const $inc: Record<string, number> = {};
-	for (const [source, sum] of Object.entries(totals.money ?? {}) as [MoneySource, MoneySum][]) {
-		if (sum.count === 0 && sum.amount === 0) continue;
-		$inc[`sources.${source}.amount`] = sum.amount;
-		$inc[`sources.${source}.count`] = sum.count;
+	for (const [source, sum] of Object.entries(sums)) {
+		if (sum === undefined || (sum.amount === 0 && sum.count === 0)) continue;
+		$inc[`${field}.${source}.amount`] = sum.amount;
+		$inc[`${field}.${source}.count`] = sum.count;
 	}
 	return $inc;
 }
+
+const moneyLines = ({ money, held, property }: WaitingTotals): Record<string, number> => ({
+	...linesFor("sources", money),
+	...linesFor("held", held),
+	...linesFor("property", property),
+});
 
 function activityLines(totals: WaitingTotals): Record<string, number> {
 	return Object.fromEntries(
@@ -111,63 +155,94 @@ async function forgetBatch(guildId: string, day: string, batch: string): Promise
 	await ActivityDay.updateOne(where, change, DURABLE).exec();
 }
 
-/** Finishes a batch an account holds: both records, then the account lets go, and only then is its number forgotten. */
-async function finishBatch(account: AccountRef, flushing: FlushingBatch): Promise<void> {
+/** Finishes a batch a record holds: both days, then the record lets go, and only then is its number forgotten. */
+async function finishBatch(holder: Holder, flushing: FlushingBatch): Promise<void> {
 	const { batch, day, totals } = flushing;
 	const added =
-		(await addOnce(MoneyDay, account, flushing, moneyLines(totals))) &&
-		(await addOnce(ActivityDay, account, flushing, activityLines(totals)));
+		(await addOnce(MoneyDay, holder, flushing, moneyLines(totals))) &&
+		(await addOnce(ActivityDay, holder, flushing, activityLines(totals)));
 	if (added) {
-		await Economy.updateOne(
-			{ guildId: account.guildId, userId: account.userId, "flushing.batch": batch },
-			{ $unset: { flushing: 1 } },
-			{ timestamps: false, ...DURABLE },
-		).exec();
+		await holder.records
+			.updateOne(
+				{ ...holder.where, "flushing.batch": batch },
+				{ $unset: { flushing: 1 } },
+				{ timestamps: false, ...DURABLE },
+			)
+			.exec();
 	}
-	await forgetBatch(account.guildId, day, batch);
+	await forgetBatch(holder.guildId, day, batch);
 }
 
 /** Puts one waiting day under a number of its own, only while no other batch is on its way. */
-async function takeBatch({ guildId, userId }: AccountRef, day: string): Promise<void> {
+async function takeBatch({ records, where }: Holder, day: string): Promise<void> {
 	const line = `waiting.${day}`;
-	await Economy.updateOne(
-		{ guildId, userId, flushing: { $exists: false }, [line]: { $exists: true } },
-		[{ $set: { flushing: { batch: randomUUID(), day, totals: `$${line}` } } }, { $unset: line }],
-		{ timestamps: false, updatePipeline: true, ...DURABLE },
-	).exec();
+	await records
+		.updateOne(
+			{ ...where, flushing: { $exists: false }, [line]: { $exists: true } },
+			[{ $set: { flushing: { batch: randomUUID(), day, totals: `$${line}` } } }, { $unset: line }],
+			{ timestamps: false, updatePipeline: true, ...DURABLE },
+		)
+		.exec();
 }
 
-/** Writes everything an account has waiting, oldest day first. Safe to run twice, at once or after a crash anywhere. */
-export async function flushWaiting(account: AccountRef): Promise<void> {
-	const { guildId, userId } = account;
+/** Writes everything a record has waiting, oldest day first. Safe to run twice, at once or after a crash anywhere. */
+export async function flushWaiting(holder: Holder): Promise<void> {
+	const { records, where } = holder;
+	const taken = new Set<string>();
 	for (let round = 0; round < DAYS_A_PASS; round += 1) {
-		const held = await Economy.findOne({ guildId, userId })
+		const held = await records
+			.findOne(where)
 			.select("waiting flushing")
 			.read("primary")
 			.readConcern("majority")
-			.lean<Pick<EconomyAccount, "waiting" | "flushing">>()
+			.lean<Bookkeeping>()
 			.exec();
 		if (held === null) return;
 		if (held.flushing !== undefined) {
-			await finishBatch(account, held.flushing);
+			await finishBatch(holder, held.flushing);
 			continue;
 		}
 		const [day] = Object.keys(held.waiting ?? {}).sort();
 		if (day === undefined) {
 			// Taking the last day leaves an empty shell, which a crash can leave behind too.
-			await Economy.updateOne(
-				{ guildId, userId, waiting: {} },
-				{ $unset: { waiting: 1 } },
-				{ timestamps: false },
-			).exec();
+			await records.updateOne({ ...where, waiting: {} }, { $unset: { waiting: 1 } }, { timestamps: false }).exec();
 			return;
 		}
-		await takeBatch(account, day);
+		// Something busy fills today again as fast as it is emptied, and the next pass is soon enough for that.
+		if (taken.has(day)) return;
+		taken.add(day);
+		await takeBatch(holder, day);
 	}
 }
 
+/** Everything but the accounts that has something to write, which the writer goes through one at a time. */
+export async function unwrittenHoldings(lockedIds: readonly string[]): Promise<Holder[]> {
+	const where = { unwritten: true, guildId: { $nin: lockedIds } };
+	const guilds = async (records: unknown): Promise<string[]> =>
+		(await asRecords(records).find(where).select("guildId").lean<HolderRecord[]>().exec()).map(
+			({ guildId }) => guildId,
+		);
+	const bounties = await Bounty.find(where)
+		.select("guildId targetId")
+		.lean<{ guildId: string; targetId: string }[]>()
+		.exec();
+	return [
+		...(await guilds(Heist)).map(heistHolder),
+		...bounties.map(({ guildId, targetId }) => bountyHolder(guildId, targetId)),
+		...(await guilds(Lottery)).map(lotteryHolder),
+		...(await guilds(MangoStashEntry)).map(stashHolder),
+	];
+}
+
+export async function writeHolding(holder: Holder): Promise<void> {
+	await flushWaiting(holder);
+	await holder.records
+		.updateOne({ ...holder.where, ...NOTHING_WAITING }, { $unset: { unwritten: 1 } }, { timestamps: false })
+		.exec();
+}
+
 /**
- * Drops the numbers a crash left on a day after its account let go. An account is asked after the day was read, and a
+ * Drops the numbers a crash left on a day after its holder let go. The holders are asked after the day was read, and a
  * number is only ever held once, so one nobody holds now is never held again, however long the bot was away.
  */
 export async function forgetFinishedBatches(): Promise<void> {
@@ -179,12 +254,15 @@ export async function forgetFinishedBatches(): Promise<void> {
 		...(await ActivityDay.find(left).select(fields).read("primary").lean<Left[]>().exec()),
 	];
 	for (const { guildId, day, applied } of days) {
-		const held = new Set(
-			await Economy.distinct("flushing.batch", { guildId, "flushing.batch": { $in: applied } })
+		const held = new Set<unknown>();
+		for (const records of EVERY_BOOK) {
+			const batches = await records
+				.distinct("flushing.batch", { guildId, "flushing.batch": { $in: applied } })
 				.read("primary")
 				.readConcern("majority")
-				.exec(),
-		);
+				.exec();
+			for (const batch of batches) held.add(batch);
+		}
 		for (const batch of applied) if (!held.has(batch)) await forgetBatch(guildId, day, batch);
 	}
 }

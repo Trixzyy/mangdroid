@@ -263,7 +263,7 @@ describe("Mango's Plantation", () => {
 		const result = await visit([KIND.robbed]);
 
 		expect(repo.takeWalletShare).toHaveBeenCalledWith(GUILD, ALICE, 0.15, 5000);
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 3000);
+		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 3000, "stash-robbed");
 		expect(repo.takeCatches).not.toHaveBeenCalled();
 		expect(repo.debitBank).not.toHaveBeenCalled();
 		expect(scoutText(result)).toContain("Your bank is safe");
@@ -281,7 +281,7 @@ describe("Mango's Plantation", () => {
 		const result = await visit([KIND.robbed]);
 
 		expect(repo.takeCatches).toHaveBeenCalledWith(GUILD, ALICE, "tuna", 14);
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 4900);
+		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 4900, "stash-catch");
 		expect(repo.takeWalletShare).not.toHaveBeenCalled();
 		expect(scoutText(result)).toContain("**14 Tuna** from your bag");
 	});
@@ -315,6 +315,6 @@ describe("Mango's Plantation", () => {
 		stash.takeFromStash.mockResolvedValueOnce(7500);
 		repo.adjustWallet.mockRejectedValueOnce(new Error("database away"));
 		await expect(visit([KIND.stash, 0])).rejects.toThrow("database away");
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 7500);
+		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 7500, "stash-found");
 	});
 });

@@ -70,12 +70,13 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		const winners = pickWinners(lottery);
 
 		// The pot and the drawn tickets go first, so a payout that fails part-way cannot leave them to be paid again.
-		await recordDraw(lottery, {
+		const recorded = await recordDraw(lottery, {
 			drawTime: new Date(),
 			totalPrizePool: lottery.prizePool,
 			totalTickets: sold,
 			winners,
 		});
+		if (!recorded) continue;
 		for (const winner of winners) {
 			await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount, "lottery-prize").catch(
 				(error: unknown) => {

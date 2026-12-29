@@ -22,6 +22,9 @@ What changed in each release of mangdroid. The newest release is first.
 
 - **Every meso is counted by where it came from or went**, added up for the whole server each day with no names and no list
   of who did what. The totals are kept from now on; the screen that shows them comes later.
+- **Money the bot is holding is counted too**: stakes, pots, the lottery and Mango's Stash, and what houses and businesses
+  cost. Once a day all of it is counted for real, and anything that does not match is written down with its amount.
+- **A raid cut short by a restart pays the same share to everybody**, instead of only the stake to whoever was still waiting.
 - **A transfer always arrives.** If the bot stops halfway through `/transfer`, `/give` or a robbery, the money is paid in when
   it is back, once.
 

@@ -261,11 +261,11 @@ async function robbedBy(guildId: string, account: EconomyAccount, gatherRate: nu
 	const stack = account.wallet < PLANTATION.poorWallet ? stackMangoTakes(account.bag) : null;
 	if (stack !== null && (await takeCatches(guildId, userId, stack.itemId, stack.quantity))) {
 		const amount = stackValue(stack, gatherRate);
-		await addToStash(guildId, amount);
+		await addToStash(guildId, amount, "stash-catch");
 		return { kind: "robbed", amount, taken: stack };
 	}
 	const amount = await takeWalletShare(guildId, userId, PLANTATION.takeShare, PLANTATION.takeCap);
-	await addToStash(guildId, amount);
+	await addToStash(guildId, amount, "stash-robbed");
 	return { kind: "robbed", amount };
 }
 
@@ -276,7 +276,7 @@ async function digUpStash(guildId: string, userId: string, roll: number, gatherR
 	try {
 		await adjustWallet(guildId, userId, amount, share === null ? "plantation" : "stash-found");
 	} catch (error) {
-		if (share !== null) await addToStash(guildId, share);
+		if (share !== null) await addToStash(guildId, share, "stash-found");
 		throw error;
 	}
 	await grantCosmetic(guildId, userId, STASH_TITLE);

@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
 /** One person's share of a pot, which already left their wallet when they placed it. */
 export interface BountyPoster {
@@ -25,14 +26,16 @@ export interface BountyRaid {
 	startsAt: Date;
 	outcome: RaidOutcome | null;
 	odds: number | null;
-	/** The pot as it stood when the raid was claimed, held here while it is paid out. */
+	/** What is still to be paid out: the pot from when the raid was claimed, with the loot of one that won. */
 	pot: number;
+	/** What each raider gets of it, set once the loot is in; a win cut short before that pays stakes only. */
+	share?: number | null;
 	/** Posters still owed their share back, taken off one at a time as each is paid. */
 	posters: BountyPoster[];
 }
 
 /** Every bounty on one member in one server, pooled into one pot. */
-export interface BountyRecord {
+export interface BountyRecord extends Bookkeeping {
 	guildId: string;
 	targetId: string;
 	pot: number;
@@ -69,6 +72,7 @@ const raidSchema = new Schema<BountyRaid>(
 		outcome: { type: String, enum: ["won", "lost", "locked", "calledOff", null], default: null },
 		odds: { type: Number, default: null },
 		pot: { type: Number, default: 0 },
+		share: { type: Number, default: null },
 		posters: { type: [posterSchema], default: [] },
 	},
 	{ _id: false },
@@ -83,11 +87,14 @@ const bountySchema = new Schema<BountyRecord>(
 		status: { type: String, enum: ["open", "raiding", "settling"], default: "open" },
 		raid: { type: raidSchema, default: null },
 		lastRaidAt: { type: Date, default: null },
+		...bookFields(),
 	},
 	{ timestamps: true },
 );
 
 bountySchema.index({ guildId: 1, targetId: 1 }, { unique: true });
 bountySchema.index({ guildId: 1, pot: -1 });
+
+indexBook(bountySchema);
 
 export const Bounty = model<BountyRecord>("bounties", bountySchema);

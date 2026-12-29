@@ -1,11 +1,16 @@
 import { setAccount } from "../helpers/economyAccount";
-import { bookedIn, leftovers, liquidIn, totalOf } from "../helpers/moneyRecord";
+import { bookedIn, gapsIn, leftovers, liquidIn, NO_GAPS } from "../helpers/moneyRecord";
 import { describeWithMongo } from "../helpers/mongo";
 import { holdBack, seeded, stoppingAt, withCrashes } from "../helpers/unreliableDatabase";
 import { Economy, type EconomyAccount } from "@database/models/economy.schema";
 import { ActivityDay, MoneyDay } from "@database/models/economyDay.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
-import { findActivityDay, findMoneyDay, flushWaiting } from "@database/repositories/economyDayRepository";
+import {
+	accountHolder,
+	findActivityDay,
+	findMoneyDay,
+	flushWaiting,
+} from "@database/repositories/economyDayRepository";
 import { economyLocked, ECONOMY_SHUT, lockEconomy, unlockEconomy } from "@database/repositories/economyLockRepository";
 import { deposit, recordDeed, resetGuild, transfer } from "@database/repositories/economyRepository";
 import {
@@ -40,8 +45,9 @@ async function funded(userId: string, amount: number, guildId = GUILD): Promise<
 	await adjustWallet(guildId, userId, amount, "staff-added");
 }
 
+/** Liquid and held money both, since every payment here goes from one to the other and back. */
 async function balanced(guildId = GUILD): Promise<void> {
-	expect(totalOf(await bookedIn(guildId))).toBe(await liquidIn(guildId));
+	expect(await gapsIn(guildId)).toEqual(NO_GAPS);
 }
 
 /** The writer's next passes after a restart, with nothing failing any more. */
@@ -64,6 +70,8 @@ async function owing(count: number, amount = 10): Promise<void> {
 				wallet: -count * amount,
 				[`waiting.${today}.money.transfer-sent.amount`]: -count * amount,
 				[`waiting.${today}.money.transfer-sent.count`]: count,
+				[`waiting.${today}.held.transfer-sent.amount`]: count * amount,
+				[`waiting.${today}.held.transfer-sent.count`]: count,
 			},
 			$set: {
 				unwritten: true,
@@ -184,7 +192,7 @@ describeWithMongo("a batch on its way to the daily record", () => {
 		await funded(ALICE, 100);
 		await recordDeed(GUILD, ALICE, "work", 1, today, () => []);
 		const asleep = holdBack(collection, ([, update]) => JSON.stringify(update).includes('"$push"'));
-		const slow = flushWaiting({ guildId: GUILD, userId: ALICE });
+		const slow = flushWaiting(accountHolder({ guildId: GUILD, userId: ALICE }));
 		await asleep.reached;
 
 		await writeWaitingTotals();

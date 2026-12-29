@@ -101,7 +101,7 @@ Generated files are regenerated, never edited: `docs/commands.md`, `docs/economy
 - **Every per-server record carries `guildId`, and every query filters on it.** Five things are global on purpose: the
   blacklist, the user profile, reminders, notification read state and analytics opt-outs. In-memory state and cooldowns
   are keyed by server. [multi-guild.md](docs/conventions/multi-guild.md)
-- **Every balance change names its `MoneySource`**, booked in the same update, and no record may show one member's
+- **Every change to a balance, to money the bot holds or to property names its source**, booked in the same update, and no record may show one member's
   payments. [money-record.md](docs/conventions/decisions/money-record.md)
 - **Commands and handlers use repositories, never models.** Money moves atomically (`$inc`, `debitWallet` with its
   result checked), the price is taken before the goods are given, and a cooldown or one-of slot is claimed in the update

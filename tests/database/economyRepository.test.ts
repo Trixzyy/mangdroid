@@ -11,7 +11,8 @@ import {
 	claimCooldown,
 	debitWallet,
 	deposit,
-	emptySlot,
+	giveUpPet,
+	sellHouse,
 	fillSlot,
 	findAccount,
 	countGlobalAccounts,
@@ -148,11 +149,8 @@ describeWithMongo("economyRepository", () => {
 		]);
 		expect(fills.filter(Boolean)).toHaveLength(1);
 
-		const owned = (await findAccount(GUILD, ALICE))?.house?.houseId ?? "";
-		const empties = await Promise.all([
-			emptySlot(GUILD, ALICE, "house", owned),
-			emptySlot(GUILD, ALICE, "house", owned),
-		]);
+		const owned = (await findAccount(GUILD, ALICE))?.house ?? house;
+		const empties = await Promise.all([sellHouse(GUILD, ALICE, owned), sellHouse(GUILD, ALICE, owned)]);
 		expect(empties.filter(Boolean)).toHaveLength(1);
 		expect((await findAccount(GUILD, ALICE))?.house).toBeNull();
 	});
@@ -176,7 +174,7 @@ describeWithMongo("economyRepository", () => {
 		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 })).toBe(true);
 		expect((await findAccount(GUILD, ALICE))?.pet).toMatchObject({ hunger: 100, happiness: 50 });
 
-		await emptySlot(GUILD, ALICE, "pet", "cat");
+		await giveUpPet(GUILD, ALICE, "cat");
 		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 })).toBe(false);
 		expect((await findAccount(GUILD, ALICE))?.pet).toBeNull();
 	});

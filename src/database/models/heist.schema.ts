@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
 /** One crew member, whose stake already left their wallet when they joined. */
 export interface HeistMember {
@@ -13,7 +14,7 @@ export interface HeistGear {
 }
 
 /** The heist a server is forming or playing; at most one per server, and gone once it is settled. */
-export interface HeistRecord {
+export interface HeistRecord extends Bookkeeping {
 	guildId: string;
 	channelId: string;
 	messageId: string | null;
@@ -48,8 +49,11 @@ const heistSchema = new Schema<HeistRecord>(
 		},
 		status: { type: String, enum: ["forming", "playing"], default: "forming" },
 		startsAt: { type: Date, required: true },
+		...bookFields(),
 	},
 	{ timestamps: true },
 );
+
+indexBook(heistSchema);
 
 export const Heist = model<HeistRecord>("heists", heistSchema);

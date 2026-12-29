@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 /** Failures a real run has and a test cannot wait for: a process that stops around a write, and one that is slow. */
 
-const WRITES = ["updateOne", "updateMany", "findOneAndUpdate", "deleteOne"] as const;
+const WRITES = ["insertOne", "updateOne", "updateMany", "findOneAndUpdate", "deleteOne"] as const;
 type Write = (typeof WRITES)[number];
 type Call = (...args: unknown[]) => Promise<unknown>;
 
@@ -27,13 +27,16 @@ function onEveryWrite(fault: Fault): () => void {
 	};
 }
 
-/** Stops at the write numbered `at`, before it is sent or after it landed; answers whether the work got that far. */
+/**
+ * Stops at the write numbered `at`, before it is sent or after it landed, and lets nothing after it through, as a
+ * process that died does. Answers whether the work got that far.
+ */
 export async function stoppingAt(at: number, when: "before" | "after", work: () => Promise<unknown>): Promise<boolean> {
 	let seen = 0;
 	const restore = onEveryWrite(async ({ run }) => {
 		seen += 1;
-		if (seen !== at) return run();
-		if (when === "after") await run();
+		if (seen < at) return run();
+		if (seen === at && when === "after") await run();
 		throw new Crash();
 	});
 	try {

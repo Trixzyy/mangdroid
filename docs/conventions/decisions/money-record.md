@@ -21,20 +21,69 @@ sources and of activities.
 - **Activity is counted where deeds already are**: `recordDeed`, and `claimQuestReward` for a finished quest. A deed
   counts when `ACTIVITY_OF_DEED` lists it. `contract` is listed and not yet reported by anything.
 
-Only what is in wallets and banks is booked. Money held by a heist, a bounty, the lottery or the stash shows as having
-left (`held`), and what is lost there never comes back; the held total and the daily check against it are still to come.
+## Three kinds of wealth, each booked by itself
+
+A member's wealth is **liquid** (wallet and bank), **held** (what the bot keeps for them) or **property** (a house and
+businesses at the price paid). Items, pets, looks and roles are spent money, not wealth. The money day has a set of lines
+for each: `sources`, `held` and `property`. The sum of the three hides mistakes that cancel out, so nothing compares only
+the sum.
+
+- **Held money lives in five places**: a heist (`crew × stake + gear`), a bounty (its pot, its raid's pot and stakes), a
+  lottery's pool, Mango's Stash, and the `owed` notes on an account. Each carries `waiting`, `flushing` and `unwritten`
+  like an account does (`bookFields`) and books in the update that changes what it holds: `heldAs` beside an `$inc`,
+  `rebooked` for a pipeline that takes out whatever is there. `HELD` in `moneyHeld.util.ts` says what each one holds.
+- **A source of kind `held` or `moved` has two sides.** A stake is booked as leaving the wallet and as entering the heist,
+  under the same name with the opposite sign. What changes held money and no balance is in `HELD_ONLY_SOURCES`: a lost
+  stake, a fee, a rounding, a lottery's starting pool, a catch Mango took.
+- **New money at a draw is the starting pool only.** The rest was tickets. A draw nobody entered books only a change of
+  the starting pool.
+- **A record that held money is deleted only when it is empty and its totals are written** (`deleteHeist`,
+  `refundAndDrop`, `finishLottery`, `purgeStash`), like an account. A deleted lottery stays as `closing`, which nothing but
+  the writer sees. What is still in there then has nobody to go back to and is booked `held-closed`.
+- **A stake is taken before the heist or raid it is for opens.** The other way round, a stop in between handed back a
+  stake nobody had paid.
+- **Property is booked at what it counts for, not at what is paid for it.** Selling a house takes its whole value off
+  property and adds the smaller refund to liquid, and the difference is what was lost. A business stores its price as
+  `value`; one bought before that counts at its shop price, so changing a shop price moves the property of older owners and
+  shows as unreconciled on that day.
+
+## Once a day it is checked against what is really there
+
+`takeEconomySnapshots` closes each day soon after midnight UTC: it counts every record and stores the three figures on
+that day, with what does not match. For each kind, **the last figure, plus what was booked since, plus `unreconciled`, is
+the new figure exactly**. The count is the authority. A difference is written down with its amount and logged, never
+corrected and never given a source: it is a balance edited in the database, or a bug. The first count has nothing to be
+compared with, so it is where a server's books start.
+
+- **`undelivered` is money that left one side and never arrived on the other**: both sides of every held and moved source,
+  added up since the last count. It is looked at a few times before it is believed, since a payout is briefly between two
+  records. Below zero means that more arrived than left.
+- **It can be read while the bot runs** because of the batches below. What a record holds, less what it still has waiting,
+  changes only when a batch is on its day, and that changes the day's `mark`. So the days are read before and after the
+  records, and a reading between two different marks is thrown away. It runs in the `economy-totals` job, so the writer is
+  never at work beside it.
+- **Only the day is stored**, with no time and nobody named. Days the bot was away for are covered by the next count, whose
+  `since` says from when.
+
+### Still open: a payout can be lost
+
+Payouts from a heist, a bounty, a raid, the lottery and the stash are **not** delivered exactly once. They are taken off
+the record before they are paid, so they are never paid twice, but **one is lost if the bot stops between the two**. So is a
+stake taken just before the record it is for was written, and loot between a bank and its raid. The count shows such a loss
+as `undelivered` with its amount and logs it, and says neither who nor which game, because nothing stored may. Giving
+these payouts notes like the ones below is the fix, and is not built.
 
 ## A batch is added once, whatever happens
 
-An account's waiting day moves into `flushing` under a random number, is added to the money day and then to the activity
-day, and is cleared from the account. MongoDB may be a single server, so there are no transactions to lean on. Four rules
+The waiting day of an account, or of anything else that holds money, moves into `flushing` under a random number, is added
+to the money day and then to the activity day, and is cleared from the record. MongoDB may be a single server, so there are no transactions to lean on. Four rules
 make it exact, and **none of them is about time**, so an outage of a month is the same as one of a second:
 
 1. A day adds a batch's sums and puts its number in `applied` in one update.
-2. The account lets go of the batch only after both days have it.
-3. The number leaves `applied` only once no account holds the batch (`finishBatch`, or `forgetFinishedBatches` for one a
+2. The record lets go of the batch only after both days have it.
+3. The number leaves `applied` only once no record holds the batch (`finishBatch`, or `forgetFinishedBatches` for one a
    crash left). Numbers are random and used once, so one that nobody holds is never held again.
-4. A writer reads the day first, then checks the account still holds the batch, then writes only if the day's `mark` is
+4. A writer reads the day first, then checks the record still holds the batch, then writes only if the day's `mark` is
    the one it read. Every write changes `mark`. So a worker that slept through all of the above is refused.
 
 Dropping rule 4, or forgetting numbers by age, counts money twice. Both were tried and turn the tests red.
@@ -51,12 +100,9 @@ A note whose receiver is going away returns to its sender (`giveBack`): it is ma
 is changed, and then the receiver's `settled` says for good whether it had arrived. In a locked server it waits, as a note
 to the sender themselves, and is paid after the unlock.
 
-Payouts from a heist, a bounty or the lottery are not notes. They are taken off that record before they are paid, so
-they are never paid twice, but one can be lost if the bot dies between the two.
-
 ## An account that goes away
 
-`closeAccount`, `deleteAccount`, `resetGuild` and Delete my data empty the balance into `account-closed` and set `shut`
+`closeAccount`, `deleteAccount`, `resetGuild` and Delete my data empty the balance and the property into `account-closed` and set `shut`
 to `closing` in one update, after which no change matches it. `finishClosing` then finishes its payments, writes its
 totals and deletes it, only while nothing waits on it. A crash leaves it `closing`: the job finishes it, and so does
 whoever needs the account next. Never delete an account any other way, or its last sums are lost.

@@ -1,6 +1,6 @@
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { emptySlot, lookAtAccount, updatePet } from "@database/repositories/economyRepository";
+import { giveUpPet, lookAtAccount, updatePet } from "@database/repositories/economyRepository";
 import { reply, successEmbed } from "@lib/discord";
 import {
 	balancesOf,
@@ -83,7 +83,7 @@ export default defineCommand({
 				const species = findPet(pet.petId);
 				const refund = Math.floor((species?.price ?? 0) / 2);
 
-				if (!(await emptySlot(guild.id, interaction.user.id, "pet", pet.petId, refund))) {
+				if (!(await giveUpPet(guild.id, interaction.user.id, pet.petId, refund))) {
 					throw new UserFacingError(PET_GONE);
 				}
 

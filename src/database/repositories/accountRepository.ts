@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { rebooked } from "@database/economyBook.util";
 import { AfkStatus } from "@database/models/afk.schema";
 import { AntiNukeSettingsConfig } from "@database/models/antiNuke.schema";
 import { AntiNukeIncidentModel } from "@database/models/antiNukeIncident.schema";
@@ -52,6 +53,7 @@ import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
 import { WordFilterConfig } from "@database/models/wordFilter.schema";
+import { HELD } from "@database/moneyHeld.util";
 import { dropBountiesOn } from "@database/repositories/bountyRepository";
 import { eraseAccounts } from "@database/repositories/moneyRepository";
 import { eraseRetiredCasino } from "@database/repositories/retiredCasinoRepository";
@@ -188,6 +190,7 @@ async function applicationNotices(userId: string): Promise<Place> {
 
 /** Applies `ERASURE` to one person; it cannot be undone, and the posts it returns are the caller's to take down. */
 export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
+	const without = (list: string): object => ({ $filter: { input: list, cond: { $ne: ["$$this.userId", userId] } } });
 	const gone = DELETED_USER_ID;
 	const name = DELETED_USER_NAME;
 	const [ideas, appeals, applications] = await Promise.all([
@@ -303,11 +306,19 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		LegacyGiveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
 		LegacyGiveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),
 		Heist.updateMany({ leaderId: userId }, { $set: { leaderId: gone } }).exec(),
-		Heist.updateMany({ "gear.userId": userId }, { $set: { gear: null } }).exec(),
-		Heist.updateMany({ "crew.userId": userId }, { $pull: { crew: { userId } } }).exec(),
+		Heist.updateMany({ "gear.userId": userId }, rebooked(HELD.heist, "held-closed", { gear: null }), {
+			updatePipeline: true,
+		}).exec(),
+		Heist.updateMany({ "crew.userId": userId }, rebooked(HELD.heist, "held-closed", { crew: without("$crew") }), {
+			updatePipeline: true,
+		}).exec(),
 		Bounty.updateMany({ "posters.userId": userId }, { $pull: { posters: { userId } } }).exec(),
 		Bounty.updateMany({ "raid.leaderId": userId }, { $set: { "raid.leaderId": gone } }).exec(),
-		Bounty.updateMany({ "raid.crew.userId": userId }, { $pull: { "raid.crew": { userId } } }).exec(),
+		Bounty.updateMany(
+			{ "raid.crew.userId": userId },
+			rebooked(HELD.bounty, "held-closed", { "raid.crew": without("$raid.crew") }),
+			{ updatePipeline: true },
+		).exec(),
 		Bounty.updateMany({ "raid.posters.userId": userId }, { $pull: { "raid.posters": { userId } } }).exec(),
 
 		AppealSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

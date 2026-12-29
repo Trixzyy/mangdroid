@@ -7,6 +7,7 @@ import { icon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
 import { type BountyRecord, type RaidOutcome } from "@database/models/bounty.schema";
 import {
+	addLoot,
 	addToBounty,
 	claimRaid,
 	findBounty,
@@ -16,10 +17,10 @@ import {
 	openRaid,
 	takeRaider,
 	takeRaidPoster,
-	undoRaid,
 } from "@database/repositories/bountyRepository";
 import {
 	addInventoryItem,
+	adjustBank,
 	adjustWallet,
 	debitBank,
 	debitWallet,
@@ -250,18 +251,20 @@ export async function beginRaid(start: {
 		throw new UserFacingError(`You need at least ${formatMesos(stake, { bold: true })} in your wallet to lead a raid.`);
 	}
 
+	// Taken before the raid opens, so a crash in between can never hand back a stake that was not paid.
+	if ((await debitWallet(guildId, leaderId, stake, "raid-stake")) === null) {
+		throw new UserFacingError(`You need at least ${formatMesos(stake, { bold: true })} in your wallet to lead a raid.`);
+	}
+
 	const record = await openRaid(
 		guildId,
 		targetId,
 		{ channelId: start.channelId, leaderId, stake, startsAt: new Date(now + BOUNTIES.joinWindowMs) },
 		new Date(now - BOUNTIES.raidEveryMs),
 	);
-	if (record === null)
+	if (record === null) {
+		await adjustWallet(guildId, leaderId, stake, "raid-stake-back");
 		throw new UserFacingError("Somebody else got there first. `/bounty list` shows where it stands.");
-
-	if ((await debitWallet(guildId, leaderId, stake, "raid-stake")) === null) {
-		await undoRaid(guildId, targetId, leaderId);
-		throw new UserFacingError(`You need at least ${formatMesos(stake, { bold: true })} in your wallet to lead a raid.`);
 	}
 	return record;
 }
@@ -365,22 +368,29 @@ export async function settleRaid(
 	const { guildId, targetId } = record;
 	const raid = record.raid;
 	const stored = raid?.outcome ?? "calledOff";
-	// A win cut short by a restart may already have taken from the bank, so whoever is left only gets their stake.
-	const outcome = resuming && stored === "won" ? "calledOff" : stored;
+	const shared = raid?.share ?? null;
+	// A win cut short before the loot was on the record may have taken from the bank, so it pays stakes only.
+	const outcome = resuming && stored === "won" && shared === null ? "calledOff" : stored;
 	const result: RaidResult = { outcome, odds: raid?.odds ?? null, paid: [], take: 0, share: 0, stakes: 0, refunded: 0 };
 	if (raid === null) return result;
 
-	if (outcome === "won") {
+	if (outcome === "won" && shared !== null) result.share = shared;
+	else if (outcome === "won") {
 		// Taken in one conditional debit; a bank that moved since it was read is read again once.
 		for (let attempt = 0; attempt < 2 && result.take === 0; attempt += 1) {
 			const take = raidTake((await findAccount(guildId, targetId))?.bank ?? 0, raid.pot, roll());
 			if (take > 0 && (await debitBank(guildId, targetId, take, "raid-loot-lost")) !== null) result.take = take;
 		}
 		result.share = shareEach(result.take + raid.pot, raid.crew.length);
+		if (!(await addLoot(guildId, targetId, result.take, result.share))) {
+			if (result.take > 0) await adjustBank(guildId, targetId, result.take, "raid-loot-back");
+			return { ...result, outcome: "calledOff", take: 0, share: 0 };
+		}
 	}
 
 	for (const raider of raid.crew) {
-		if (!(await takeRaider(guildId, targetId, raider.userId))) continue;
+		const as = outcome === "lost" ? "raid-defended" : "raid-stake-back";
+		if (!(await takeRaider(guildId, targetId, raider, as, result.share))) continue;
 		if (outcome === "lost") {
 			await adjustWallet(guildId, targetId, raider.stake, "raid-defended");
 			result.stakes += raider.stake;
@@ -392,8 +402,8 @@ export async function settleRaid(
 
 	if (outcome === "lost") {
 		for (const poster of raid.posters) {
-			if (!(await takeRaidPoster(guildId, targetId, poster.userId))) continue;
 			const back = afterFee(poster.amount);
+			if (!(await takeRaidPoster(guildId, targetId, poster, back))) continue;
 			await adjustWallet(guildId, poster.userId, back, "bounty-back");
 			result.refunded += back;
 		}

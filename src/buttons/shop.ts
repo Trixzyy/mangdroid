@@ -6,10 +6,10 @@ import {
 	addBusiness,
 	addInventoryItem,
 	buyCosmetic,
-	emptySlot,
 	fillSlot,
 	getOrCreateAccount,
 	removeBusiness,
+	sellHouse,
 	lookAtAccount,
 	setJob,
 	wearCosmetic,
@@ -194,14 +194,14 @@ function sameRefund(refund: number, state: ShopState): void {
 }
 
 /** Taken off the account in the update that pays for it, so a second press finds nothing left to sell. */
-async function sellHouse(account: EconomyAccount, state: ShopState): Promise<{ name: string; refund: number }> {
+async function sellOwnHouse(account: EconomyAccount, state: ShopState): Promise<{ name: string; refund: number }> {
 	if (account.house === null) throw new UserFacingError("You do not own a house.");
 	if (state.selectedId !== undefined && state.selectedId !== account.house.houseId) {
 		throw new UserFacingError("You no longer own that house. Open the shop again to sell the one you have.");
 	}
 	const { refund } = sellBack(account.house.value, account.house.purchasedAt, account.convertedAt, Date.now());
 	sameRefund(refund, state);
-	if (!(await emptySlot(account.guildId, account.userId, "house", account.house.houseId, refund))) {
+	if (!(await sellHouse(account.guildId, account.userId, account.house, refund))) {
 		throw new UserFacingError("That house has already been sold.");
 	}
 	return { name: account.house.name, refund };
@@ -214,7 +214,7 @@ async function sellBusiness(account: EconomyAccount, state: ShopState): Promise<
 	const price = findBusiness(businessId)?.price ?? 0;
 	const { refund } = sellBack(price, owned.purchasedAt, account.convertedAt, Date.now());
 	sameRefund(refund, state);
-	if (!(await removeBusiness(account.guildId, account.userId, businessId, refund))) {
+	if (!(await removeBusiness(account.guildId, account.userId, owned, refund))) {
 		throw new UserFacingError("That business has already been sold.");
 	}
 	return { name: owned.name, refund };
@@ -298,7 +298,7 @@ export default defineButton({
 		if (context.action === "sell-yes") {
 			const account = await lookAtAccount(guildId, userId);
 			const sold =
-				state.section === "businesses" ? await sellBusiness(account, state) : await sellHouse(account, state);
+				state.section === "businesses" ? await sellBusiness(account, state) : await sellOwnHouse(account, state);
 
 			const updated = await lookAtAccount(guildId, userId);
 			await interaction.update(

@@ -12,6 +12,7 @@ jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ passiveRate: 100 })),
 }));
 jest.mock("@lib/economy/shop.util", () => ({
+	...jest.requireActual<object>("@lib/economy/shop.util"),
 	findHouse: jest.fn(() => ({ income: 100 })),
 	findBusiness: jest.fn(() => ({ income: 25 })),
 }));

@@ -15,7 +15,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	debitWallet: jest.fn(),
 	adjustWallet: jest.fn(),
 	fillSlot: jest.fn(() => Promise.resolve(false)),
-	emptySlot: jest.fn(() => Promise.resolve(false)),
+	sellHouse: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
 	removeBusiness: jest.fn(() => Promise.resolve(true)),
 	addInventoryItem: jest.fn(),
@@ -130,7 +130,7 @@ describe("the shop", () => {
 
 		await expect(shopPress("sell-yes", "houses", "mansion", [600])).rejects.toThrow("no longer own");
 		await expect(shopPress("sell-yes", "houses", "small_apartment", [1_000])).rejects.toThrow("now sells for");
-		expect(repository.emptySlot).not.toHaveBeenCalled();
+		expect(repository.sellHouse).not.toHaveBeenCalled();
 	});
 
 	it("sells a title once it is for sale, and never one that has to be earned", async () => {
@@ -173,7 +173,12 @@ describe("the shop", () => {
 
 		await expect(shopPress("sell-yes", "houses", "small_apartment")).rejects.toBeInstanceOf(UserFacingError);
 
-		expect(repository.emptySlot).toHaveBeenCalledWith(GUILD, USER_ID, "house", "small_apartment", 600);
+		expect(repository.sellHouse).toHaveBeenCalledWith(
+			GUILD,
+			USER_ID,
+			expect.objectContaining({ houseId: "small_apartment", value: 1_000 }),
+			600,
+		);
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
 	});
 

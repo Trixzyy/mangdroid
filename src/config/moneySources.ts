@@ -40,6 +40,8 @@ export const MONEY_SOURCES = {
 	"pet-rehomed": { kind: "reversed", flow: "in" },
 	"pet-food-back": { kind: "reversed", flow: "in" },
 	"shop-role-back": { kind: "reversed", flow: "in" },
+	/** What the removed casino still held was never counted as held, so it comes back as a reversal. */
+	"casino-refund": { kind: "reversed", flow: "in" },
 
 	"transfer-sent": { kind: "moved", flow: "out" },
 	"transfer-received": { kind: "moved", flow: "in" },
@@ -59,6 +61,8 @@ export const MONEY_SOURCES = {
 	"raid-stake": { kind: "held", flow: "out" },
 	"raid-stake-back": { kind: "held", flow: "in" },
 	"raid-loot-lost": { kind: "held", flow: "out" },
+	/** Loot taken for a raid that somebody else had already finished. */
+	"raid-loot-back": { kind: "held", flow: "in" },
 	"raid-won": { kind: "held", flow: "in" },
 	"raid-defended": { kind: "held", flow: "in" },
 	"lottery-ticket": { kind: "held", flow: "out" },
@@ -66,7 +70,6 @@ export const MONEY_SOURCES = {
 	"lottery-prize": { kind: "held", flow: "in" },
 	"stash-robbed": { kind: "held", flow: "out" },
 	"stash-found": { kind: "held", flow: "in" },
-	"casino-refund": { kind: "held", flow: "in" },
 
 	"house-bought": { kind: "property", flow: "out" },
 	"house-sold": { kind: "property", flow: "in" },
@@ -89,6 +92,41 @@ type SourceFlowing<F extends MoneyFlow> = {
 
 export type MoneyIn = SourceFlowing<"in">;
 export type MoneyOut = SourceFlowing<"out">;
+
+/**
+ * A source that takes money out of a balance for the bot to hold, or for another member, or pays it back in. The same
+ * amount is booked with the opposite sign where the money is held, so over time the two add up to nothing.
+ */
+type PairedSource = {
+	[S in MoneySource]: (typeof MONEY_SOURCES)[S]["kind"] extends "held" | "moved" ? S : never;
+}[MoneySource];
+
+export const PAIRED_SOURCES = Object.entries(MONEY_SOURCES)
+	.filter(([, { kind }]) => kind === "held" || kind === "moved")
+	.map(([source]) => source as PairedSource);
+
+/** What changes held money without touching anybody's balance. */
+export const HELD_ONLY_SOURCES = {
+	"heist-lost": "destroyed",
+	"gear-used": "destroyed",
+	"bounty-fee": "destroyed",
+	/** What is left of a pot once everybody is paid: rounding, and the share of a poster who is gone. */
+	"pot-left": "destroyed",
+	"lottery-left": "destroyed",
+	/** The pool a lottery starts with, put in again after each draw; below zero when a smaller one replaces it. */
+	"lottery-base": "created",
+	/** The worth of a catch Mango took from a bag. */
+	"stash-catch": "created",
+	/** Held for somebody who was erased, or in something that was deleted, with nobody left to pay. */
+	"held-closed": "ended",
+} as const satisfies Record<string, MoneyClass>;
+
+export type HeldSource = PairedSource | keyof typeof HELD_ONLY_SOURCES;
+
+export type PropertySource = Extract<
+	MoneySource,
+	"house-bought" | "house-sold" | "business-bought" | "business-sold" | "prestige" | "account-closed"
+>;
 
 /**
  * What the activity record counts, by the deed that is already counted for quests. Nothing records a contract yet: its
