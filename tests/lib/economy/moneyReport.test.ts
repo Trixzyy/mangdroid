@@ -108,12 +108,20 @@ describeWithMongo("the money report", () => {
 		}
 	});
 
+	/** The other server has days before, between and after this one's, so each of the reads can be caught straying. */
 	it("reads one server only", async () => {
-		await record(dayBack(3), { snapshot: snapshot({ liquid: 424_242 }) }, OTHER);
-		await record(dayBack(1), { sources: { shift: { amount: 5, count: 1 } }, snapshot: snapshot() });
+		await record(dayBack(4), { snapshot: snapshot() });
+		await record(dayBack(2), { sources: { shift: { amount: 5, count: 1 } }, snapshot: snapshot() });
+		for (const day of [5, 3, 1]) await record(dayBack(day), { snapshot: snapshot({ liquid: 424_242 }) }, OTHER);
 
 		const report = await readMoneyReport(GUILD, 7, NOW);
-		expect(report).toMatchObject({ countedSince: dayBack(1), daily: [{ day: dayBack(1) }] });
+		expect(report).toMatchObject({ countedSince: dayBack(4), latest: { day: dayBack(2) } });
+		expect(report.daily.map(({ day, count }) => [day, count !== null])).toEqual([
+			[dayBack(4), true],
+			[dayBack(3), false],
+			[dayBack(2), true],
+			[dayBack(1), false],
+		]);
 		expect(JSON.stringify(report)).not.toContain("424242");
 		expect((await readMoneyReport(OTHER, 7, NOW)).latest?.figures.liquid).toBe(424_242);
 	});
