@@ -47,7 +47,9 @@ export async function getLottery(guildId: string): Promise<LotteryRecord | null>
 /** The pot holds what entrants paid, so changing the settings never touches it; a new lottery starts at its base. */
 export async function saveLottery(
 	guildId: string,
-	fields: Partial<Omit<LotteryRecord, "guildId" | "entries" | "history" | "prizePool" | "createdAt" | "updatedAt">> & {
+	fields: Partial<
+		Omit<LotteryRecord, "guildId" | "generation" | "entries" | "history" | "prizePool" | "createdAt" | "updatedAt">
+	> & {
 		lastModifiedBy: string;
 	},
 ): Promise<LotteryRecord> {
@@ -59,6 +61,7 @@ export async function saveLottery(
 				$set: fields,
 				$setOnInsert: {
 					guildId,
+					generation: randomUUID(),
 					createdBy: fields.lastModifiedBy,
 					prizePool: base,
 					...openedHolding({ "lottery-base": base }),
@@ -87,7 +90,15 @@ async function startAgain(
 	return Lottery.findOneAndUpdate(
 		{ guildId, closing: true },
 		{
-			$set: { ...fresh, ...fields, createdBy: fields.lastModifiedBy, prizePool: base, history: [], ...book.$set },
+			$set: {
+				...fresh,
+				...fields,
+				generation: randomUUID(),
+				createdBy: fields.lastModifiedBy,
+				prizePool: base,
+				history: [],
+				...book.$set,
+			},
 			$inc: book.$inc,
 			$unset: { closing: 1, drawing: 1 },
 		},
@@ -116,14 +127,20 @@ export async function deleteLottery(guildId: string): Promise<boolean> {
 	return true;
 }
 
+/** What a ticket was bought for: that one lottery, at that price. One from before lotteries had a generation has none. */
+export function sameLottery({ generation, entryFee }: Pick<LotteryRecord, "generation" | "entryFee">): object {
+	return { generation: generation ?? { $exists: false }, entryFee };
+}
+
 /** Adds tickets and takes what they cost into the pool in one write, so entries cannot desynchronise from the pot. */
 export async function addEntry(
 	guildId: string,
 	entry: { userId: string; userTag: string; tickets: number },
 	feePaid: number,
 	on?: Accepting,
+	only?: object,
 ): Promise<LotteryRecord | null> {
-	const open = { guildId, isActive: true, isFrozen: false, ...on?.where };
+	const open = { guildId, isActive: true, isFrozen: false, ...only, ...on?.where };
 	const options = { returnDocument: "after" as const, lean: true as const, ...DURABLE };
 	const book = heldAs({ "lottery-ticket": feePaid });
 	const stack = (): Promise<LotteryRecord | null> =>

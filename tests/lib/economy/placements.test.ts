@@ -21,7 +21,13 @@ import {
 	takeWalletShare,
 } from "@database/repositories/economyRepository";
 import { findHeist, purgeHeists, refundHeist } from "@database/repositories/heistRepository";
-import { deleteLottery, getLottery, saveLottery } from "@database/repositories/lotteryRepository";
+import {
+	claimDueDraw,
+	deleteLottery,
+	getLottery,
+	recordDraw,
+	saveLottery,
+} from "@database/repositories/lotteryRepository";
 import { getStash, purgeStash } from "@database/repositories/mangoStashRepository";
 import { writeWaitingTotals } from "@database/repositories/moneyRepository";
 import { beginRaid, joinRaidAs, placeBounty, playRaid, recoverRaids } from "@lib/economy/bountyActions.util";
@@ -94,11 +100,11 @@ const bounty = (posterId: string = DAVE) => placeBounty({ guildId: GUILD, poster
 const raid = () => beginRaid({ guildId: GUILD, channelId: CHANNEL, leaderId: ALICE, targetId: CAROL });
 const ticket = (id: string = BOB) => buyTickets(GUILD, { id, username: "somebody" }, 2);
 
-async function lottery(): Promise<void> {
+async function lottery(entryFee = 100): Promise<void> {
 	await saveLottery(GUILD, {
 		isActive: true,
 		isFrozen: false,
-		entryFee: 100,
+		entryFee,
 		basePrizePool: 0,
 		maxWinners: 1,
 		frequency: "daily",
@@ -431,6 +437,119 @@ describeWithMongo("a game that ends while money is on its way into it", () => {
 		expect(await walletOf(BOB)).toBe(50_000);
 		await refundHeist(GUILD);
 		await recovered();
+		await settledUp();
+	});
+});
+
+describeWithMongo("a ticket for a lottery that is replaced or changed while it is bought", () => {
+	beforeEach(crowd);
+
+	const PRIZE = 100;
+	const idOf = async (): Promise<string> => String((await raw("lotteries").findOne({ guildId: GUILD }))?._id);
+
+	/** Leaves the lottery owing a prize that cannot be paid yet, so once deleted its record stays for the next one. */
+	async function owePrize(): Promise<void> {
+		await buyTickets(GUILD, { id: ALICE, username: "somebody" }, 1);
+		await raw("lotteries").updateOne({ guildId: GUILD }, { $set: { nextDrawTime: new Date(0) } });
+		await raw("economies").updateOne({ userId: ALICE }, { $set: { wallet: "broken" } });
+		const drawn = await claimDueDraw();
+		if (drawn === null) throw new Error("no draw was due");
+		await recordDraw(drawn, {
+			drawTime: new Date(),
+			totalPrizePool: PRIZE,
+			totalTickets: 1,
+			winners: [{ userId: ALICE, userTag: "somebody", prizeAmount: PRIZE }],
+		});
+	}
+	const payPrize = () => raw("economies").updateOne({ userId: ALICE }, { $set: { wallet: 50_000 - PRIZE } });
+
+	const REPLACED = [
+		{ record: "a new record", sameRecord: false },
+		{ record: "the same record", sameRecord: true },
+	].flatMap((place) => [
+		{ ...place, price: "another price", fee: 150, older: false },
+		{ ...place, price: "the same price", fee: 100, older: false },
+		{ ...place, price: "the same price, after one from before generations", fee: 100, older: true },
+	]);
+	it.each(REPLACED)("comes back and never enters the next one on $record at $price", async (replaced) => {
+		const { sameRecord, fee, older } = replaced;
+		await lottery();
+		if (older) await raw("lotteries").updateOne({ guildId: GUILD }, { $unset: { generation: 1 } });
+		if (sameRecord) await owePrize();
+		const first = await idOf();
+
+		const asleep = holdBack("lotteries", TAKES_IN);
+		const slow = buyTickets(GUILD, { id: BOB, username: "somebody" }, 2, 100).catch((error: unknown) => error);
+		await asleep.reached;
+		expect(await walletOf(BOB)).toBe(49_800);
+		expect(await deleteLottery(GUILD)).toBe(true);
+		await lottery(fee);
+		expect((await idOf()) === first).toBe(sameRecord);
+		asleep.release();
+		expect(await slow).toMatchObject({ message: expect.stringContaining("You have been refunded") });
+		asleep.restore();
+
+		const untouched = async (): Promise<void> => {
+			expect(await getLottery(GUILD)).toMatchObject({ entries: [], prizePool: 0, entryFee: fee });
+			expect(await walletOf(BOB)).toBe(50_000);
+			expect(await booked("lottery-ticket-back")).toEqual({ amount: 200, count: 1 });
+			expect(await onTheWay()).toEqual({ notes: 0, receipts: 0 });
+			expect(await walletOf(ALICE)).toBe(50_000);
+			await settledUp();
+		};
+		if (sameRecord) await payPrize();
+		await recovered();
+		await untouched();
+
+		// The same press again shows the old price, which is refused before anything is taken.
+		if (fee !== 100) {
+			await expect(buyTickets(GUILD, { id: BOB, username: "somebody" }, 2, 100)).rejects.toThrow("Nothing was taken");
+			await recovered();
+			await untouched();
+		}
+
+		await buyTickets(GUILD, { id: BOB, username: "somebody" }, 2, fee);
+		await recovered();
+		expect(await getLottery(GUILD)).toMatchObject({ prizePool: 2 * fee, entries: [{ userId: BOB, tickets: 2 }] });
+		expect(await walletOf(BOB)).toBe(50_000 - 2 * fee);
+		await settledUp();
+	});
+
+	it.each([
+		["a buyer with no ticket yet", false],
+		["a buyer who has some", true],
+	])("comes back when only the price changed meanwhile, for %s", async (_name, had) => {
+		await lottery();
+		if (had) await ticket();
+		const before = { wallet: await walletOf(BOB), pool: (await getLottery(GUILD))?.prizePool };
+		const asleep = holdBack("lotteries", TAKES_IN);
+		const slow = ticket().catch((error: unknown) => error);
+		await asleep.reached;
+		await saveLottery(GUILD, { entryFee: 150, lastModifiedBy: "1" });
+		asleep.release();
+		expect(await slow).toMatchObject({ message: expect.stringContaining("You have been refunded") });
+		asleep.restore();
+		await recovered();
+		expect({ wallet: await walletOf(BOB), pool: (await getLottery(GUILD))?.prizePool }).toEqual(before);
+		await settledUp();
+	});
+
+	it.each([
+		["with a generation", false],
+		["from before generations", true],
+	])("still gets into a lottery %s whose other settings changed meanwhile", async (_name, older) => {
+		await lottery();
+		if (older) await raw("lotteries").updateOne({ guildId: GUILD }, { $unset: { generation: 1 } });
+		const asleep = holdBack("lotteries", TAKES_IN);
+		const slow = ticket();
+		await asleep.reached;
+		await saveLottery(GUILD, { maxWinners: 3, basePrizePool: 40, lastModifiedBy: "1" });
+		asleep.release();
+		await slow;
+		asleep.restore();
+		await recovered();
+		expect(await getLottery(GUILD)).toMatchObject({ prizePool: 200, maxWinners: 3 });
+		expect(await walletOf(BOB)).toBe(49_800);
 		await settledUp();
 	});
 });

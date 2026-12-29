@@ -142,6 +142,10 @@ had, nothing goes back. If not, `refund` puts it in the purse it came from under
   upsert, since a record that is only being made has nothing a recall could change. So `makeHeistPlace` and `openBounty`
   make an empty one first, which the writer clears away when nothing goes in. `only` adds what makes it the same game,
   such as a heist's `startsAt`: the next heist uses the same record.
+- **A ticket is for one lottery at one price** (`sameLottery`). `takeIn` tries again when the record changed, so without
+  it a ticket bought for a deleted lottery went into the one set up after it. `generation` is new whenever a lottery is
+  set up, also on the record of a deleted one (`startAgain`), and editing a lottery keeps it. One from before the field
+  has none, which only a ticket read from it matches.
 - **A line is booked once.** The game books the source as it takes the money in, and clearing the note takes the account's
   own line off again, count and all.
 - **Never debit under a held source and write the game's record after it.** `moneyPaths.test.ts` fails on a `debitWallet` or

@@ -108,7 +108,7 @@ it("pays out and keeps money only for a pet that is still there", async () => {
 /** The reply said "You have been refunded" when the lottery froze mid-entry, but the fee was never given back. */
 it("gives the lottery fee back when the lottery closes before the entry lands", async () => {
 	await expect(run(lottery, "enter", { tickets: 3 })).rejects.toThrow(
-		new UserFacingError("The lottery closed before your entry landed. You have been refunded."),
+		new UserFacingError("The lottery closed or changed before your entry landed. You have been refunded."),
 	);
 
 	expect(repository.placeMoney).toHaveBeenCalledWith(
