@@ -42,6 +42,11 @@ export function formatNumber(value: number): string {
 	return numberFormat({}).format(value);
 }
 
+/** `+500` or `-500`, for a change rather than an amount; no change is a plain `0`. */
+export function formatChange(value: number): string {
+	return numberFormat({ signDisplay: "exceptZero" }).format(value);
+}
+
 export function formatPercent(part: number, whole: number, { digits }: { digits?: number } = {}): string {
 	const decimals =
 		digits === undefined

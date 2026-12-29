@@ -39,6 +39,7 @@ by default, and has [its own page](website.md).
 | [command-coverage.md](command-coverage.md)       | Getting every command onto the dashboard                                        |
 | [owner-console.md](owner-console.md)             | The owner console: its gate, usage, switches, runner, blacklist, logs           |
 | [insights.md](insights.md)                       | Counting messages without keeping them                                          |
+| [money.md](money.md)                             | The Money screen: finished days only, no counts, nothing missing as zero        |
 | [changes.md](changes.md)                         | The changes page and Put back                                                   |
 | [status.md](status.md)                           | The public status page                                                          |
 | [website.md](website.md)                         | The website: docs, source browser, link previews, indexing, Appearance          |

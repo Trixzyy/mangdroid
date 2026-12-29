@@ -40,7 +40,7 @@ import {
 	starboardSettings,
 	welcomeConfig,
 } from "@/test/fixtures/community";
-import { lotterySettings, shopRoles, treasureSettings, tuning } from "@/test/fixtures/economy";
+import { lotterySettings, moneyReportOver, shopRoles, treasureSettings, tuning } from "@/test/fixtures/economy";
 import { giveawayList, musicSettings } from "@/test/fixtures/entertainment";
 import {
 	appealPage,
@@ -267,6 +267,10 @@ export const handlers = [
 	http.post("/api/guilds/:guildId/members/:userId/kick", () => HttpResponse.json({ ...memberDetail, inGuild: false })),
 	http.post("/api/guilds/:guildId/members/:userId/ban", () => HttpResponse.json({ ...memberDetail, inGuild: false })),
 	http.get("/api/guilds/:guildId/changes", () => HttpResponse.json(serverChanges)),
+	http.get("/api/guilds/:guildId/money", ({ request }) => {
+		const days = Number(new URL(request.url).searchParams.get("days"));
+		return HttpResponse.json(moneyReportOver(days === 7 || days === 90 ? days : 30, "2026-12-28"));
+	}),
 	http.get("/api/guilds/:guildId/insights", () => HttpResponse.json(insightsReport)),
 	http.get("/api/guilds/:guildId/warnings", () => HttpResponse.json(guildWarnings)),
 	http.get("/api/guilds/:guildId/warnings/punishments", () => HttpResponse.json(warnLadder)),

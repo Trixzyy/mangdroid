@@ -211,6 +211,7 @@ describe("the guild settings sub-routes", () => {
 			["GET", "/api/guilds/:guildId/tickets"],
 			["PATCH", "/api/guilds/:guildId/tickets"],
 			["DELETE", "/api/guilds/:guildId/tickets"],
+			["GET", "/api/guilds/:guildId/money"],
 			["GET", "/api/guilds/:guildId/lottery"],
 			["PATCH", "/api/guilds/:guildId/lottery"],
 			["DELETE", "/api/guilds/:guildId/lottery"],
