@@ -1,4 +1,4 @@
-import { type Guild } from "discord.js";
+import { type Guild, MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { type EconomyAccount } from "@database/models/economy.schema";
@@ -14,6 +14,7 @@ import {
 	setJob,
 	wearCosmetic,
 } from "@database/repositories/economyRepository";
+import { successEmbed } from "@lib/discord";
 import {
 	type Balances,
 	balancesOf,
@@ -251,6 +252,24 @@ export default defineButton({
 			await interaction.update(
 				shopScreen(withoutSelection, await balancesFor(guild, userId, await lookAtAccount(guildId, userId)), userId),
 			);
+			return;
+		}
+
+		if (context.action === "put-on") {
+			const cosmetic = findCosmetic(context.args[0], "title");
+			if (cosmetic === undefined || !ownsCosmetic(await lookAtAccount(guildId, userId), cosmetic)) {
+				throw new UserFacingError("You do not have that one yet.");
+			}
+			await wearCosmetic(guildId, userId, cosmetic.slot, cosmetic.id);
+			await interaction.reply({
+				embeds: [
+					successEmbed(
+						`You are now wearing **${cosmetic.name}**. It shows on \`/profile view\` and \`/economy stats\`.\n` +
+							"-# `/shop section:titles` has all of yours, to change or take off.",
+					),
+				],
+				flags: MessageFlags.Ephemeral,
+			});
 			return;
 		}
 

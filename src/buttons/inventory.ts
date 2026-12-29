@@ -28,10 +28,12 @@ export default defineButton({
 		switch (context.action) {
 			case "use": {
 				const [itemId = "", rawPage = "0"] = context.args;
-				const { note, news } = await useItem(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
+				const { note, news, title } = await useItem(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
 				const updated = await lookAtAccount(guildId, userId);
 
-				await interaction.update(inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note));
+				await interaction.update(
+					inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note, true, title),
+				);
 				await announceGoal(context.client, interaction.channel, news?.goalReached);
 				return;
 			}

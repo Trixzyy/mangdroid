@@ -112,11 +112,11 @@ Luck makes the better catches turn up more often when you fish or hunt. It does 
 
 Luck is added up and never counts for more than 50. Each point makes every uncommon, rare, epic and legendary catch 1% heavier in the draw. Common catches and junk stay as they are.
 
-| Set         | Catches in it | Luck for finishing it |
-| ----------- | ------------: | --------------------: |
-| Fish        |             6 |                    +4 |
-| Game        |             6 |                    +4 |
-| Junk drawer |             3 |                    +2 |
+| Set                | Catches in it | Luck for finishing it |
+| ------------------ | ------------: | --------------------: |
+| Fishing collection |             6 |                    +4 |
+| Hunting collection |             6 |                    +4 |
+| Junk collection    |             3 |                    +2 |
 
 | Luck | White Stag chance | Fishing Rod, average catch | Carbon Rod, average catch | Hunting Rifle, average catch |
 | ---: | ----------------: | -------------------------: | ------------------------: | ---------------------------: |

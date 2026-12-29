@@ -24,6 +24,7 @@ import {
 	questStates,
 	statOf,
 } from "@lib/economy/quests.util";
+import { wearTitleRow } from "@lib/economy/wonTitle.util";
 import { discordTime, formatMesos, formatNumber, mesosText, progressBar } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
@@ -54,6 +55,8 @@ export interface QuestView {
 	now: number;
 	/** Shown above the tab, after a claim or a prestige. */
 	note?: string;
+	/** A title just won, offered to wear. */
+	won?: string;
 	/** The prestige tab asks again before anything is given up. */
 	confirming?: boolean;
 	/** The server's weekly goal, read for its tab alone. */
@@ -231,7 +234,9 @@ export function questScreen(view: QuestView, ownerId: string): ContainerMessage 
 					? badgeParts(view)
 					: prestigeParts(view, ownerId);
 	const parts: ContainerPart[] = [
-		...(view.note !== undefined ? [text(view.note), divider()] : []),
+		...(view.note !== undefined ? [text(view.note)] : []),
+		...(view.won !== undefined ? [wearTitleRow(view.won, ownerId)] : []),
+		...(view.note !== undefined || view.won !== undefined ? [divider()] : []),
 		...body,
 		divider(),
 		tabRow(view.tab, ownerId),

@@ -10,6 +10,7 @@ import { findTool, usesLeft } from "@lib/economy/gathering.util";
 import { findLuckItem } from "@lib/economy/luck.util";
 import { findItem } from "@lib/economy/shop.util";
 import { startHint } from "@lib/economy/starting.util";
+import { wearTitleRow } from "@lib/economy/wonTitle.util";
 import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 
 /** What you own, with the thing you would do to each item beside it. */
@@ -47,6 +48,8 @@ export function inventoryScreen(
 	note?: string,
 	/** False when looking at someone else, which drops every control. */
 	own = true,
+	/** A title the last use won, offered to wear. */
+	won?: string,
 ): ContainerMessage {
 	const items = heldItems(account);
 	const pages = Math.max(1, Math.ceil(items.length / INVENTORY_PAGE));
@@ -64,6 +67,7 @@ export function inventoryScreen(
 	];
 
 	if (note !== undefined) parts.push(divider(), text(`${icon("check")} ${note}`));
+	if (won !== undefined) parts.push(wearTitleRow(won, ownerId));
 	if (shown.length > 0) parts.push(divider());
 
 	for (const item of shown) {

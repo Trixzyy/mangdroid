@@ -72,6 +72,29 @@ describe("the section guards", () => {
 	});
 });
 
+describe("titles and styles in the shop", () => {
+	const idsIn = (section: "titles" | "styles", owned: string[]) =>
+		entriesFor({ section }, { ...RICH, cosmetics: { owned, worn: [] } }).map((entry) => entry.id);
+
+	/** Team Player used to sit on page 2, behind every title for sale. */
+	it("puts what somebody has before what they could get, in the order both had", () => {
+		const usual = idsIn("titles", []);
+		const mine = ["big_spender", "team_player", "ten_times_round"];
+		expect(idsIn("titles", mine)).toEqual([...mine, ...usual.filter((id) => !mine.includes(id))]);
+		expect(idsIn("styles", ["gilded"])[0]).toBe("gilded");
+	});
+
+	it("offers an earned title to wear on the first page", () => {
+		const screen = shopScreen(
+			{ section: "titles" },
+			{ ...RICH, cosmetics: { owned: ["team_player"], worn: [] } },
+			OWNER,
+		);
+		expect(textOf(screen)).toContain("Team Player");
+		expect(buttonsOf(screen).map((entry) => entry.label)).toContain("Wear");
+	});
+});
+
 describe("entriesFor", () => {
 	/** The reason has to be on the entry, so the list can say why before you click. */
 	it("blocks a house when one is already owned", () => {

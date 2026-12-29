@@ -7,6 +7,7 @@ export * from "./closeAccountActions.util";
 export * from "./collection.util";
 export * from "./collectionScreen.util";
 export * from "./cosmetics.util";
+export * from "./wonTitle.util";
 export * from "./economy.constants";
 export * from "./economy.types";
 export * from "./economyActions.util";
