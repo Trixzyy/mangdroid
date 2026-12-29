@@ -15,6 +15,10 @@ about it are load-bearing:
   before anybody is paid (`addLoot`), so the rest get the same share out of what is left; one cut short before that pays
   stakes only, since it may already have taken from the bank. Loot can still be lost to a stop between the bank and the
   raid: [money-record.md](money-record.md#still-open-money-on-its-way-in-can-be-lost).
+- **A bounty is handed back while its raid may be settling**, when its target deletes their data or the bot leaves. It ends
+  only once nobody is left in the crew or in **either** list of posters, asked of the record itself, unless the pot was
+  already shared out and is the crew's. `addLoot` shares nothing once the refunds have begun, and no poster is refunded
+  once it has (`raid.share`), so the same pot is never paid out both ways.
 - **A bounty that ended while somebody on it cannot be paid yet stays as `closing`, without its target's id**, so neither
   Delete my data nor the next bounty on them waits for it.
 - **Posters and the target never ride in the crew**, checked in the update that adds a raider, and a Vault Lock is

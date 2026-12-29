@@ -6,8 +6,10 @@ import { DAY_MS, SECOND_MS } from "@config/constants";
 import { type LotteryDraw, type LotteryRecord } from "@database/models/lottery.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
 import {
+	addLoot,
 	addToBounty,
 	claimRaid,
+	dropBountiesOn,
 	openRaid,
 	payDefender,
 	payRaider,
@@ -313,6 +315,112 @@ describeWithMongo("a bounty's posters while one of them has their data deleted",
 		await erased;
 		erasing.restore();
 		expect(await placesNaming(ALICE)).toEqual([]);
+	});
+});
+
+describeWithMongo("a bounty handed back while a raid on its target settles", () => {
+	const RAIDER = "100000000000000004";
+	const DAVE = "100000000000000005";
+
+	/** The payment of one poster out of this list, held back once it is asked for. */
+	const holdRefund = (list: "posters" | "raid.posters", userId: string) =>
+		holdBack("bounties", ([, update]) => JSON.stringify(update).includes(`"$pull":{"${list}":{"userId":"${userId}"`));
+
+	/** Bob's and Dave's bounty on Alice, whose data is being deleted; refunding Bob is held back while the raid is claimed. */
+	async function claimedWhileRefunding(outcome: "lost" | "won" | "calledOff") {
+		for (const [poster, amount] of [
+			[BOB, 5000],
+			[DAVE, 3000],
+		] as const) {
+			await fund(poster, amount);
+			await debitWallet(GUILD, poster, amount, "bounty-posted");
+			await addToBounty(GUILD, ALICE, poster, amount);
+		}
+		await fund(RAIDER, 700);
+		await debitWallet(GUILD, RAIDER, 700, "raid-stake");
+		await openRaid(GUILD, ALICE, { channelId: "1", leaderId: RAIDER, stake: 700, startsAt: new Date() }, new Date());
+
+		const asleep = holdRefund("posters", BOB);
+		const erased = eraseUserData(ALICE);
+		await asleep.reached;
+		const record = await claimRaid(GUILD, ALICE, outcome, 0.5, new Date());
+		if (record === null) throw new Error("the raid was not claimed");
+		expect(record.raid?.posters).toHaveLength(2);
+		return {
+			record,
+			release: asleep.release,
+			finish: async () => {
+				await erased;
+				asleep.restore();
+				await recovered();
+			},
+		};
+	}
+
+	const paid = async (): Promise<number[]> => {
+		const all: number[] = [];
+		for (const id of [BOB, DAVE, RAIDER]) all.push((await findAccount(GUILD, id)) === null ? 0 : await paidTo(id));
+		return all;
+	};
+
+	async function nothingLeft(): Promise<void> {
+		expect(await gapsIn(GUILD)).toEqual(NO_GAPS);
+		expect(await placesNaming(ALICE)).toEqual([]);
+		expect(await raw("bounties").countDocuments({})).toBe(0);
+		expect(await leftovers()).toBe(0);
+	}
+
+	async function everybodyRefundedOnce(): Promise<void> {
+		expect(await paid()).toEqual([5000, 3000, 700]);
+		const { money, held } = await booksOf(GUILD);
+		expect(money["bounty-back"]).toEqual({ amount: 8000, count: 2 });
+		expect(money["raid-stake-back"]).toEqual({ amount: 700, count: 1 });
+		for (const source of ["held-closed", "pot-left", "bounty-fee"] as const) expect(held[source]).toBeUndefined();
+		await nothingLeft();
+	}
+
+	it.each(["lost", "won", "calledOff"] as const)("still pays every poster once: %s", async (outcome) => {
+		const { record, release, finish } = await claimedWhileRefunding(outcome);
+		release();
+		await finish();
+		await everybodyRefundedOnce();
+
+		// Everything once more, the settling that the raid was claimed for included.
+		await settleRaid(record, () => 0.5);
+		await dropBountiesOn(ALICE);
+		await eraseUserData(ALICE);
+		await recovered();
+		await everybodyRefundedOnce();
+	});
+
+	it("does not share out a pot that is being handed back", async () => {
+		const { record, release, finish } = await claimedWhileRefunding("won");
+		const second = holdRefund("raid.posters", DAVE);
+		release();
+		await second.reached;
+		expect((await settleRaid(record, () => 0.5)).outcome).toBe("calledOff");
+		second.release();
+		second.restore();
+		await finish();
+		await everybodyRefundedOnce();
+	});
+
+	it("pays the crew their share, and no poster, once the pot was shared out", async () => {
+		await raidOn(ALICE, BOB, RAIDER);
+		const record = await claimRaid(GUILD, ALICE, "won", 0.5, new Date());
+		if (record === null) throw new Error("the raid was not claimed");
+		const asleep = holdBack("bounties", ([, update]) => JSON.stringify(update).includes('"$pull":{"raid.crew"'));
+		const erased = eraseUserData(ALICE);
+		await asleep.reached;
+		expect(await addLoot(GUILD, ALICE, 0, 5000)).toBe(true);
+		asleep.release();
+		await erased;
+		asleep.restore();
+		await settleRaid(record, () => 0.5);
+		await recovered();
+		expect(await paid()).toEqual([0, 0, 5700]);
+		expect((await booksOf(GUILD)).held["held-closed"]).toBeUndefined();
+		await nothingLeft();
 	});
 });
 

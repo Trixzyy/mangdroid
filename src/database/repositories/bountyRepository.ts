@@ -193,11 +193,21 @@ export async function claimRaid(
 		.exec();
 }
 
-/** Adds a won raid's loot and each raider's share in one update; false when somebody else finished it meanwhile. */
+/**
+ * Adds a won raid's loot and each raider's share in one update; false when somebody else finished it meanwhile, or is
+ * handing its money back, which starts with the crew: a pot that posters are being refunded from is not shared out.
+ */
 export async function addLoot(guildId: string, targetId: string, loot: number, share: number): Promise<boolean> {
 	const book = heldAs({ "raid-loot-lost": loot });
 	const result = await Bounty.updateOne(
-		{ guildId, targetId, status: "settling", "raid.outcome": "won", "raid.share": null },
+		{
+			guildId,
+			targetId,
+			status: "settling",
+			"raid.outcome": "won",
+			"raid.share": null,
+			"raid.crew.0": { $exists: true },
+		},
 		{ $inc: { "raid.pot": loot, ...book.$inc }, $set: { "raid.share": share, ...book.$set } },
 	).exec();
 	return result.modifiedCount === 1;
@@ -227,7 +237,10 @@ async function payFrom(where: object, note: OwedNote, change: BountyChange): Pro
 	return true;
 }
 
-/** Takes one raider off the raid and pays them their stake and `share` of the pot; true only for the call that did it. */
+/**
+ * Takes one raider off the raid and pays them their stake and `share` of the pot; true only for the call that did it.
+ * Nobody is paid without the share the raid has given them meanwhile.
+ */
 export async function payRaider(
 	guildId: string,
 	targetId: string,
@@ -235,7 +248,12 @@ export async function payRaider(
 	share = 0,
 ): Promise<boolean> {
 	return payFrom(
-		{ guildId, targetId, "raid.crew": { $elemMatch: { userId, stake } } },
+		{
+			guildId,
+			targetId,
+			"raid.crew": { $elemMatch: { userId, stake } },
+			"raid.share": share === 0 ? { $in: [null, 0] } : share,
+		},
 		owing(userId, { "raid-stake-back": stake, "raid-won": share }),
 		{ $pull: { "raid.crew": { userId } }, $inc: { "raid.pot": -share } },
 	);
@@ -254,7 +272,10 @@ export async function payDefender(
 	);
 }
 
-/** Takes one poster's money out of the raid's pot and pays them `back` of it; true only for the call that did it. */
+/**
+ * Takes one poster's money out of the raid's pot and pays them `back` of it; true only for the call that did it, and
+ * never once the pot was shared out, which made it the crew's.
+ */
 export async function payRaidPoster(
 	guildId: string,
 	targetId: string,
@@ -263,7 +284,7 @@ export async function payRaidPoster(
 ): Promise<boolean> {
 	const book = heldAs({ "bounty-fee": back - amount });
 	return payFrom(
-		{ guildId, targetId, "raid.posters": { $elemMatch: { userId, amount } } },
+		{ guildId, targetId, "raid.posters": { $elemMatch: { userId, amount } }, "raid.share": null },
 		owing(userId, { "bounty-back": back }),
 		{ $pull: { "raid.posters": { userId } }, $inc: { "raid.pot": -amount, ...book.$inc }, $set: book.$set },
 	);
@@ -291,7 +312,15 @@ async function payPoster(guildId: string, targetId: string, { userId, amount }: 
 
 const CLOSING_ROUNDS = 5;
 
-const NOBODY = { "raid.crew.0": { $exists: false }, "posters.0": { $exists: false } };
+/**
+ * Nobody is left to pay. A raid being settled has the posters on it instead, and they are owed their money back until
+ * the pot is shared out, from when it is the crew's.
+ */
+const NOBODY = {
+	"raid.crew.0": { $exists: false },
+	"posters.0": { $exists: false },
+	$or: [{ "raid.posters.0": { $exists: false } }, { "raid.share": { $ne: null } }],
+};
 
 /**
  * Hands every held stake and every share of the pot back in full, then forgets the record. A payout that cannot arrive

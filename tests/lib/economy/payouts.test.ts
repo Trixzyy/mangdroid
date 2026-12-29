@@ -13,6 +13,7 @@ import { MangoStashEntry } from "@database/models/mangoStash.schema";
 import { type OwedNote } from "@database/models/moneyBook.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
 import {
+	addLoot,
 	addToBounty,
 	claimRaid,
 	dropBountiesOn,
@@ -165,7 +166,10 @@ const PAYOUTS: [name: string, to: string, sources: MoneySource[], amount: number
 		ALICE,
 		["raid-stake-back", "raid-won"],
 		5700,
-		() => raid("won"),
+		async () => {
+			await raid("won");
+			await addLoot(GUILD, CAROL, 0, 5000);
+		},
 		() => payRaider(GUILD, CAROL, { userId: ALICE, stake: 700, joinedAt: new Date() }, 5000),
 	],
 	[
