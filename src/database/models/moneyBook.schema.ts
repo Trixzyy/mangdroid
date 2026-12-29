@@ -43,6 +43,8 @@ export interface OwedNote {
 	into: MoneyIn;
 	/** Everything the account gets, for a payout made of several sources; otherwise it is `amount` as `into`. */
 	parts?: Partial<Record<MoneyIn, number>>;
+	/** Set when no account may be opened for it, so that it ends if theirs is gone. */
+	onlyIfOpen?: boolean;
 	/** Set once it is no longer to be delivered: it goes back to its sender, or ends when there is none. */
 	returning?: boolean;
 	/** How often the writer has failed to deliver it, and when it may try again. */
@@ -66,6 +68,7 @@ const owedNoteSchema = new Schema<OwedNote>(
 		amount: { type: Number, required: true },
 		into: { type: String, required: true },
 		parts: { type: Schema.Types.Mixed },
+		onlyIfOpen: { type: Boolean },
 		returning: { type: Boolean },
 		tries: { type: Number },
 		retryAt: { type: Number },

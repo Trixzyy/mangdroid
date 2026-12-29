@@ -117,24 +117,59 @@ export async function findClosure(guildId: string, userId: string): Promise<Paid
 async function letIn(account: EconomyAccount): Promise<EconomyAccount> {
 	const { guildId, userId } = account;
 	await refuseWhileLocked(guildId);
-	await Economy.updateOne({ guildId, userId, shut: "opening" }, { $unset: { shut: 1 } }, QUIET).exec();
-	const { shut: _opening, ...open } = account;
+	await Economy.updateOne({ guildId, userId, shut: "opening" }, { $unset: { shut: 1, openedFor: 1 } }, QUIET).exec();
+	const { shut: _opening, openedFor: _payout, ...open } = account;
 	return open;
+}
+
+/** Whether a payment is still on its way, wherever it is written. */
+async function stillOwed(guildId: string, noteId: string): Promise<boolean> {
+	for (const records of [...PAYERS, accountHolder({ guildId, userId: "" }).records]) {
+		if ((await noteState({ records, guildId, where: {} }, noteId)) === "owed") return true;
+	}
+	return false;
+}
+
+/**
+ * Takes away an account that was opened for a payout which had ended by then, as one does when its receiver's data is
+ * deleted while a worker is about to pay. Nobody has used it: whoever does lets it in, and it is theirs.
+ */
+async function closeUnused({ guildId, userId, openedFor }: EconomyAccount): Promise<boolean> {
+	if (openedFor === undefined || (await stillOwed(guildId, openedFor))) return false;
+	await Economy.updateOne(
+		{ guildId, userId, openedFor, shut: { $in: ["opening", "locked"] } },
+		closingStages(),
+		CLOSING,
+	).exec();
+	await finishClosing(guildId, userId);
+	return true;
 }
 
 /** Opens an account on first use; one closed here before gets no second starting wallet, achievement or quest reward. */
 export async function getOrCreateAccount(guildId: string, userId: string): Promise<EconomyAccount> {
+	const account = await openAccount(guildId, userId);
+	const ready = account.shut === "opening" ? await letIn(account) : account;
+	return (await current(ready)) ?? ready;
+}
+
+/** Opens one to pay into. The payout is looked at again after the account is there, since it may have ended meanwhile. */
+async function openForPayout(guildId: string, { id, toId }: OwedNote): Promise<void> {
+	const account = await openAccount(guildId, toId, id);
+	if (account.shut === "opening" && !(await closeUnused(account))) await letIn(account);
+}
+
+async function openAccount(guildId: string, userId: string, openedFor?: string): Promise<EconomyAccount> {
 	let existing = await findAccount(guildId, userId);
 	if (existing?.shut === "closing") {
 		await finishClosing(guildId, userId);
 		existing = await findAccount(guildId, userId);
 	}
-	if (existing !== null) return existing.shut === "opening" ? letIn(existing) : existing;
+	if (existing !== null) return existing;
 
 	const closure = await findClosure(guildId, userId);
 	const startingWallet = closure === null ? (await getTuning(guildId)).startingWallet : 0;
 	const starting = booked("wallet", { "starting-money": startingWallet + ECONOMY.startingBank });
-	const account = (await Economy.findOneAndUpdate(
+	return (await Economy.findOneAndUpdate(
 		{ guildId, userId },
 		{
 			$setOnInsert: {
@@ -148,6 +183,8 @@ export async function getOrCreateAccount(guildId: string, userId: string): Promi
 				convertedAt: new Date(),
 				shut: "opening",
 				mark: randomUUID(),
+				// Found by the writer when a stop leaves it before the payout was looked at again.
+				...(openedFor === undefined ? {} : { openedFor, unwritten: true }),
 				...(closure === null
 					? {}
 					: {
@@ -160,8 +197,6 @@ export async function getOrCreateAccount(guildId: string, userId: string): Promi
 		},
 		{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
 	).exec()) as EconomyAccount;
-	const ready = account.shut === "opening" ? await letIn(account) : account;
-	return (await current(ready)) ?? ready;
 }
 
 /** A refused change is told apart from a shut economy, so nobody reads "you cannot afford that" during maintenance. */
@@ -383,7 +418,12 @@ export async function deliver(from: Holder, note: OwedNote): Promise<void> {
 			return;
 		}
 		if (receiver === null || receiver.shut === "opening" || receiver.shut === "closing") {
-			await getOrCreateAccount(guildId, note.toId);
+			if (receiver === null && note.onlyIfOpen === true) {
+				await giveBack(from, note);
+				return;
+			}
+			if (receiver?.shut === "closing") await finishClosing(guildId, note.toId);
+			else await openForPayout(guildId, note);
 			continue;
 		}
 		if (!(receiver.settled ?? []).includes(note.id)) {
@@ -754,6 +794,7 @@ export async function writeAccount(account: EconomyAccount, now: number = Date.n
 		await finishClosing(guildId, userId);
 		return [];
 	}
+	if (account.shut === "opening" && (await closeUnused(account))) return [];
 	const failed = await deliverDue(accountHolder(account), account.owed, now);
 	await forgetArrived(account);
 	await flushWaiting(accountHolder(account));
@@ -768,7 +809,7 @@ export async function writeAccount(account: EconomyAccount, now: number = Date.n
 /** Every account with something on its way, leaving a locked server alone. */
 function unwrittenAccounts(): AsyncIterable<EconomyAccount> {
 	return Economy.find({ unwritten: true, shut: { $ne: "locked" } })
-		.select("guildId userId shut owed settled")
+		.select("guildId userId shut owed settled openedFor")
 		.lean<EconomyAccount[]>()
 		.cursor();
 }

@@ -268,12 +268,21 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		StaffSuspensionModel.updateMany({ liftedBy: userId }, { $set: { liftedBy: null } }).exec(),
 		ModmailThread.updateMany({ closedBy: userId }, { $set: { closedBy: null } }).exec(),
 		InviteJoin.updateMany({ inviterId: userId }, { $set: { inviterId: gone, inviterName: name } }).exec(),
-		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } }).exec(),
-		Lottery.updateMany(
-			{ "history.winners.userId": userId },
-			{ $set: { "history.$[draw].winners.$[winner].userId": gone, "history.$[draw].winners.$[winner].userTag": name } },
-			{ arrayFilters: [{ "draw.winners.userId": userId }, { "winner.userId": userId }] },
-		).exec(),
+		// The entry first: until it is gone, a draw may still put them in the history.
+		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } })
+			.exec()
+			.then(() =>
+				Lottery.updateMany(
+					{ "history.winners.userId": userId },
+					{
+						$set: {
+							"history.$[draw].winners.$[winner].userId": gone,
+							"history.$[draw].winners.$[winner].userTag": name,
+						},
+					},
+					{ arrayFilters: [{ "draw.winners.userId": userId }, { "winner.userId": userId }] },
+				).exec(),
+			),
 		Lottery.updateMany({ createdBy: userId }, { $set: { createdBy: gone } }).exec(),
 		Lottery.updateMany({ lastModifiedBy: userId }, { $set: { lastModifiedBy: gone } }).exec(),
 		TreasureConfig.updateMany({ createdBy: userId }, { $set: { createdBy: gone } }).exec(),
@@ -318,14 +327,31 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Heist.updateMany({ "crew.userId": userId }, rebooked(HELD.heist, "held-closed", { crew: without("$crew") }), {
 			updatePipeline: true,
 		}).exec(),
-		Bounty.updateMany({ "posters.userId": userId }, { $pull: { posters: { userId } } }).exec(),
+		// Both lists in one update, since a raid moves its posters from one to the other and back.
+		Bounty.updateMany(
+			{ $or: [{ "posters.userId": userId }, { "raid.posters.userId": userId }] },
+			[
+				{
+					$set: {
+						posters: without("$posters"),
+						raid: {
+							$cond: [
+								{ $eq: [{ $type: "$raid" }, "object"] },
+								{ $mergeObjects: ["$raid", { posters: without("$raid.posters") }] },
+								"$raid",
+							],
+						},
+					},
+				},
+			],
+			{ updatePipeline: true },
+		).exec(),
 		Bounty.updateMany({ "raid.leaderId": userId }, { $set: { "raid.leaderId": gone } }).exec(),
 		Bounty.updateMany(
 			{ "raid.crew.userId": userId },
 			rebooked(HELD.bounty, "held-closed", { "raid.crew": without("$raid.crew") }),
 			{ updatePipeline: true },
 		).exec(),
-		Bounty.updateMany({ "raid.posters.userId": userId }, { $pull: { "raid.posters": { userId } } }).exec(),
 
 		AppealSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		AutoResponderEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

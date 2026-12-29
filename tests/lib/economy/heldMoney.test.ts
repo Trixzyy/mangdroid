@@ -1,7 +1,7 @@
 import { gapsIn, leftovers, NO_GAPS, booksOf, totalOf, wealthIn } from "../../helpers/moneyRecord";
 import { describeWithMongo } from "../../helpers/mongo";
 import { holdBack, seeded, stoppingAt, withCrashes } from "../../helpers/unreliableDatabase";
-import { BOUNTIES } from "@config/constants";
+import { BOUNTIES, DAY_MS } from "@config/constants";
 import { Bounty } from "@database/models/bounty.schema";
 import { Economy } from "@database/models/economy.schema";
 import { ActivityDay, MoneyDay } from "@database/models/economyDay.schema";
@@ -354,7 +354,8 @@ describeWithMongo("many at once", () => {
 
 		for (const guildId of servers) await quietly(refundHeist(guildId));
 		await recoverRaids(client);
-		for (let pass = 0; pass < 3; pass += 1) await writeWaitingTotals();
+		// Late enough that a payout put off by one of those crashes has its turn again.
+		for (let pass = 0; pass < 3; pass += 1) await writeWaitingTotals(Date.now() + DAY_MS);
 		expect(await leftovers()).toBe(0);
 		for (const guildId of servers) {
 			const { undelivered, ...gaps } = await gapsIn(guildId);

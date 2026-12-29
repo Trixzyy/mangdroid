@@ -2,7 +2,7 @@ import { isDuplicateKey } from "@database/duplicateKey.util";
 import { DURABLE, heldAs, openedHolding, owing, rebooked } from "@database/economyBook.util";
 import { Heist, type HeistGear, type HeistRecord } from "@database/models/heist.schema";
 import { HELD } from "@database/moneyHeld.util";
-import { heistHolder } from "@database/repositories/economyDayRepository";
+import { hasRoom, heistHolder } from "@database/repositories/economyDayRepository";
 import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
 import { payOut, writeHolding } from "@database/repositories/moneyRepository";
 
@@ -15,14 +15,15 @@ export type NewHeist = Pick<HeistRecord, "guildId" | "channelId" | "leaderId" | 
 
 /**
  * Claims the server's one heist slot with the leader, whose stake is already taken, in the crew; null when another
- * heist already holds it. One that is done gives up its place, and the payouts it still owes stay on the record.
+ * heist already holds it. One that is done gives up its place, and the payouts it still owes stay on the record, up
+ * to `OWED_LIMIT` of them.
  */
 export async function openHeist(heist: NewHeist): Promise<HeistRecord | null> {
 	const crew = [{ userId: heist.leaderId, joinedAt: new Date() }];
 	const book = heldAs({ "heist-stake": heist.stake });
 	const takeOver = (): Promise<HeistRecord | null> =>
 		Heist.findOneAndUpdate(
-			{ guildId: heist.guildId, status: "done" },
+			{ guildId: heist.guildId, status: "done", ...hasRoom },
 			{ $set: { ...heist, crew, gear: null, messageId: null, status: "forming", ...book.$set }, $inc: book.$inc },
 			LEAN,
 		)

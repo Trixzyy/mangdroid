@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { DURABLE, owing } from "@database/economyBook.util";
-import { CasinoHand, CasinoRound } from "@database/models/retiredCasino.schema";
+import { type OwedNote } from "@database/models/moneyBook.schema";
+import { CasinoHand, type CasinoRefund, CasinoRound } from "@database/models/retiredCasino.schema";
 import { casinoHolder } from "@database/repositories/economyDayRepository";
 import { lockedGuilds } from "@database/repositories/economyLockRepository";
 import { writeHolding } from "@database/repositories/moneyRepository";
@@ -39,6 +40,17 @@ export function stakesOnTable(players: unknown): Map<string, number> {
 	}
 	return owed;
 }
+
+/** Only the refunds of whoever still has a seat, which deleting somebody's data takes away. */
+const seated = (owed: readonly OwedNote[]): object => ({
+	$filter: {
+		input: { $literal: owed },
+		as: "note",
+		cond: {
+			$in: ["$$note.toId", { $map: { input: { $objectToArray: "$players" }, as: "seat", in: "$$seat.k" } }],
+		},
+	},
+});
 
 export interface CasinoRefunds {
 	hands: number;
@@ -85,15 +97,26 @@ export async function refundRetiredCasino(): Promise<CasinoRefunds> {
 		const guildId = text(round.guildId);
 		const stakes = guildId === null ? [] : [...stakesOnTable(round.players)];
 		const owed = stakes.map(([userId, staked]) => owing(userId, { "casino-refund": staked }));
-		const ended = await CasinoRound.updateOne(
+		const ended = await CasinoRound.findOneAndUpdate(
 			{ _id, ...unfinished },
-			{ $set: { status: "settled", pocket: null, ...(owed.length === 0 ? {} : { owed, unwritten: true }) } },
-			DURABLE,
-		).exec();
-		if (ended.modifiedCount === 0) continue;
+			[
+				{
+					$set: {
+						status: "settled",
+						pocket: null,
+						...(owed.length === 0 ? {} : { owed: seated(owed), unwritten: true }),
+					},
+				},
+			],
+			{ ...DURABLE, updatePipeline: true, returnDocument: "after", projection: { owed: 1 } },
+		)
+			.lean<Pick<CasinoRefund, "owed">>()
+			.exec();
+		if (ended === null) continue;
 		if (guildId !== null && owed.length > 0) await writeHolding(casinoHolder(CasinoRound, { _id, guildId }));
 		refunds.rounds += 1;
-		refunds.coins += stakes.reduce((sum, [, staked]) => sum + staked, 0);
+		const written = new Set(ended.owed?.map(({ toId }) => toId));
+		refunds.coins += stakes.reduce((sum, [userId, staked]) => sum + (written.has(userId) ? staked : 0), 0);
 	}
 
 	return refunds;

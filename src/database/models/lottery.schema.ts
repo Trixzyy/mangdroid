@@ -38,6 +38,8 @@ export interface LotteryRecord extends Bookkeeping {
 	lastModifiedBy: string;
 	entries: LotteryEntry[];
 	history: LotteryDraw[];
+	/** The draw that was claimed and not recorded yet; only the one that claimed it last may record it. */
+	drawing?: string;
 	/** Set once it was deleted, until its last totals are written and the record goes. */
 	closing?: boolean;
 	createdAt: Date;
@@ -89,6 +91,7 @@ const lotterySchema = new Schema<LotteryRecord>(
 		lastModifiedBy: { type: String, required: true },
 		entries: { type: [entrySchema], required: true, default: [] },
 		history: { type: [drawSchema], required: true, default: [] },
+		drawing: { type: String },
 		closing: { type: Boolean },
 		...bookFields(),
 	},

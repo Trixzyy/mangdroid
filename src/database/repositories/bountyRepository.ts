@@ -10,7 +10,7 @@ import {
 } from "@database/models/bounty.schema";
 import { type OwedNote } from "@database/models/moneyBook.schema";
 import { HELD } from "@database/moneyHeld.util";
-import { bountyHolder } from "@database/repositories/economyDayRepository";
+import { bountyHolder, hasRoom } from "@database/repositories/economyDayRepository";
 import { economyLocked, refuseWhileLocked } from "@database/repositories/economyLockRepository";
 import { payOut, writeHolding } from "@database/repositories/moneyRepository";
 
@@ -86,7 +86,7 @@ export interface NewRaid {
 
 /**
  * Starts a raid with its leader, whose stake is already taken, in the crew: only on an open pot not raided since
- * `raidableBefore`, and never by a poster.
+ * `raidableBefore`, never by a poster, and not while `OWED_LIMIT` payouts wait on it.
  */
 export async function openRaid(
 	guildId: string,
@@ -102,6 +102,7 @@ export async function openRaid(
 			status: "open",
 			pot: { $gt: 0 },
 			"posters.userId": { $ne: raid.leaderId },
+			...hasRoom,
 			$or: [{ lastRaidAt: null }, { lastRaidAt: { $lte: raidableBefore } }],
 		},
 		{
@@ -169,24 +170,24 @@ export async function claimRaid(
 	raidedAt: Date | null,
 ): Promise<BountyRecord | null> {
 	await refuseWhileLocked(guildId);
-	const forming = await Bounty.findOne({ guildId, targetId, status: "raiding" }).lean<BountyRecord>().exec();
-	if (forming === null) return null;
-
+	// Moved over from the record as it is, never from a copy read before: somebody whose data was deleted since would be
+	// back among the posters, and paid.
 	return Bounty.findOneAndUpdate(
-		{ guildId, targetId, status: "raiding", pot: forming.pot },
-		{
-			$set: {
-				status: "settling",
-				pot: 0,
-				posters: [],
-				"raid.outcome": outcome,
-				"raid.odds": odds,
-				"raid.pot": forming.pot,
-				"raid.posters": forming.posters,
-				...(raidedAt !== null ? { lastRaidAt: raidedAt } : {}),
+		{ guildId, targetId, status: "raiding" },
+		[
+			{
+				$set: {
+					status: "settling",
+					pot: 0,
+					posters: [],
+					raid: {
+						$mergeObjects: ["$raid", { outcome, odds, pot: "$pot", posters: { $ifNull: ["$posters", []] } }],
+					},
+					...(raidedAt !== null ? { lastRaidAt: raidedAt } : {}),
+				},
 			},
-		},
-		LEAN,
+		],
+		{ ...LEAN, updatePipeline: true },
 	)
 		.lean<BountyRecord>()
 		.exec();

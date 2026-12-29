@@ -173,6 +173,8 @@ export interface EconomyAccount extends Bookkeeping {
 	/** A new random value whenever `settled` changes, so a payment worked out from an older read is refused. */
 	mark?: string;
 	shut?: AccountShut;
+	/** The payout it was opened for, until it is known that the payout had not ended by then. */
+	openedFor?: string;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -338,6 +340,7 @@ const economySchema = new Schema<EconomyAccount>(
 		settled: { type: [String], default: undefined },
 		mark: { type: String },
 		shut: { type: String },
+		openedFor: { type: String },
 		...bookFields(),
 	},
 	{ timestamps: true },

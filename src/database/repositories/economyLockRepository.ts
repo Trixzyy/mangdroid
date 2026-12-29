@@ -7,6 +7,8 @@ import { EconomyLock } from "@database/models/economyLock.schema";
  * not make safe: deleting a server's economy is for a stopped bot only.
  */
 
+const QUIET = { timestamps: false } as const;
+
 export const ECONOMY_SHUT = "The economy is closed for maintenance in this server. Nothing was changed.";
 
 export async function economyLocked(guildId: string): Promise<boolean> {
@@ -45,8 +47,12 @@ export async function lockEconomy(guildId: string, reason: string): Promise<void
 
 /** The lock goes last, so an unlock cut short leaves the server shut and is simply run again. */
 export async function unlockEconomy(guildId: string): Promise<void> {
-	await Economy.updateMany({ guildId, shut: "locked" }, { $unset: { shut: 1 } }, { timestamps: false }).exec();
+	// One opened for a payout is let in only once that payout was looked at again, which the writer now does.
+	const unused = { openedFor: { $exists: true } };
+	await Economy.updateMany({ guildId, shut: "locked", ...unused }, { $set: { shut: "opening" } }, QUIET).exec();
+	await Economy.updateMany({ guildId, shut: "locked" }, { $unset: { shut: 1 } }, QUIET).exec();
 	await EconomyLock.deleteOne({ guildId }).exec();
 	// Whoever was made in between met the lock and was left waiting for this.
-	await Economy.updateMany({ guildId, shut: "opening" }, { $unset: { shut: 1 } }, { timestamps: false }).exec();
+	const waiting = { guildId, shut: "opening" as const, openedFor: { $exists: false } };
+	await Economy.updateMany(waiting, { $unset: { shut: 1 } }, QUIET).exec();
 }

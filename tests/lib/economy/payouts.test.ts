@@ -37,7 +37,14 @@ import {
 	refundHeist,
 	settleGear,
 } from "@database/repositories/heistRepository";
-import { addEntry, deleteLottery, getLottery, recordDraw, saveLottery } from "@database/repositories/lotteryRepository";
+import {
+	addEntry,
+	claimDueDraw,
+	deleteLottery,
+	getLottery,
+	recordDraw,
+	saveLottery,
+} from "@database/repositories/lotteryRepository";
 import { addToStash, getStash, payFromStash, purgeStash } from "@database/repositories/mangoStashRepository";
 import {
 	adjustWallet,
@@ -105,8 +112,10 @@ async function lottery(entrants: readonly string[], guildId = GUILD): Promise<vo
 
 /** Pays everybody in the pot their own ticket back, once for as long as anybody is in it. */
 async function draw(guildId = GUILD): Promise<void> {
-	const drawn = await getLottery(guildId);
-	if (drawn === null || drawn.entries.length === 0) return;
+	if (((await getLottery(guildId))?.entries ?? []).length === 0) return;
+	await Lottery.updateOne({ guildId }, { $set: { nextDrawTime: new Date(Date.now() - DAY_MS) } }).exec();
+	const drawn = await claimDueDraw();
+	if (drawn === null) return;
 	const winners = drawn.entries.map(({ userId, userTag }) => ({ userId, userTag, prizeAmount: 100 }));
 	const totals = { totalPrizePool: drawn.prizePool, totalTickets: drawn.entries.length };
 	await recordDraw(drawn, { drawTime: new Date(), ...totals, winners });
@@ -193,7 +202,11 @@ const PAYOUTS: [name: string, to: string, sources: MoneySource[], amount: number
 		ALICE,
 		["stash-found"],
 		2500,
-		() => addToStash(GUILD, 10_000, "stash-catch"),
+		async () => {
+			// Whoever is out scouting has an account.
+			await fund(ALICE, 1);
+			await addToStash(GUILD, 10_000, "stash-catch");
+		},
 		// The second time there is too little left, as there is for a real second trip.
 		() => payFromStash(GUILD, ALICE, FIND),
 	],
@@ -284,8 +297,9 @@ describeWithMongo("a payout out of held money", () => {
 	it("is paid once each by many workers going through the same thirty prizes at once, in each server", async () => {
 		const crowd = Array.from({ length: 30 }, (_, index) => `2000000000000000${String(10 + index)}`);
 		for (const guildId of [GUILD, OTHER]) await lottery(crowd, guildId);
-		await stoppingAt(2, "before", () => draw());
-		await stoppingAt(2, "before", () => draw(OTHER));
+		// The first writes are the claim, then the draw with what it owes, then the first prize.
+		await stoppingAt(4, "before", () => draw());
+		await stoppingAt(4, "before", () => draw(OTHER));
 		expect(await owedNotes()).toHaveLength(60);
 
 		const crashes = await withCrashes(0.05, seeded(3), async () => {

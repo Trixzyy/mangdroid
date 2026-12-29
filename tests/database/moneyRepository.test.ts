@@ -2,6 +2,7 @@ import { setAccount } from "../helpers/economyAccount";
 import { bookedIn, gapsIn, leftovers, liquidIn, NO_GAPS } from "../helpers/moneyRecord";
 import { describeWithMongo } from "../helpers/mongo";
 import { holdBack, seeded, stoppingAt, withCrashes } from "../helpers/unreliableDatabase";
+import { DAY_MS } from "@config/constants";
 import { Economy, type EconomyAccount } from "@database/models/economy.schema";
 import { ActivityDay, MoneyDay } from "@database/models/economyDay.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
@@ -52,8 +53,8 @@ async function balanced(guildId = GUILD): Promise<void> {
 }
 
 /** The writer's next passes after a restart, with nothing failing any more. */
-async function recovered(): Promise<void> {
-	for (let pass = 0; pass < 3; pass += 1) expect((await writeWaitingTotals()).failed).toEqual([]);
+async function recovered(now?: number): Promise<void> {
+	for (let pass = 0; pass < 3; pass += 1) expect((await writeWaitingTotals(now)).failed).toEqual([]);
 	expect(await leftovers()).toBe(0);
 }
 
@@ -252,7 +253,8 @@ describeWithMongo("a batch on its way to the daily record", () => {
 			}
 		});
 		expect(crashes).toBeGreaterThan(50);
-		await recovered();
+		// Late enough that a payment put off by one of those crashes has its turn again.
+		await recovered(Date.now() + DAY_MS);
 		await balanced();
 		const lines = await bookedIn(GUILD);
 		// Every payment that left somebody arrived with somebody, once.

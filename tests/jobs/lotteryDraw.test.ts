@@ -2,11 +2,12 @@ import { PermissionsBitField } from "discord.js";
 import { type LotteryRecord } from "@database/models/lottery.schema";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
+import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 import { createMockChannel, createMockClient, GUILD_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/lotteryRepository", () => ({
 	claimDueDraw: jest.fn(),
-	recordDraw: jest.fn(() => Promise.resolve(true)),
+	recordDraw: jest.fn((_drawn: unknown, draw: { winners: unknown }) => Promise.resolve(draw.winners)),
 }));
 
 const claimed = jest.mocked(claimDueDraw);
@@ -47,6 +48,9 @@ async function draw(record: LotteryRecord): Promise<ReturnType<typeof createMock
 	return channel;
 }
 
+const sentBy = (channel: ReturnType<typeof createMockChannel>): string =>
+	JSON.stringify(jest.mocked(channel.send).mock.calls);
+
 beforeEach(() => jest.clearAllMocks());
 
 describe("the lottery draw", () => {
@@ -58,9 +62,28 @@ describe("the lottery draw", () => {
 	});
 
 	it("announces nobody from a lottery that was deleted as it was drawn, whose pot went with it", async () => {
-		recorded.mockResolvedValueOnce(false);
+		recorded.mockResolvedValueOnce(null);
 		const channel = await draw(lottery([{ userId: "a", tickets: 5 }], 3));
 		expect(channel.send).not.toHaveBeenCalled();
+	});
+
+	it("names nobody whose data was deleted while they were being drawn", async () => {
+		recorded.mockResolvedValueOnce([{ userId: DELETED_USER_ID, userTag: DELETED_USER_NAME, prizeAmount: 900 }]);
+		const alone = sentBy(await draw(lottery([{ userId: "77", tickets: 5 }], 1)));
+		expect(alone).toContain(`${DELETED_USER_NAME} won`);
+		expect(alone).not.toContain("77");
+
+		recorded.mockResolvedValueOnce([
+			{ userId: DELETED_USER_ID, userTag: DELETED_USER_NAME, prizeAmount: 450 },
+			{ userId: "88", userTag: "b", prizeAmount: 450 },
+		]);
+		const entries = [
+			{ userId: "77", tickets: 5 },
+			{ userId: "88", tickets: 5 },
+		];
+		const several = sentBy(await draw(lottery(entries, 2)));
+		expect(several).toContain("<@88>");
+		expect(several).not.toContain("77");
 	});
 
 	it("splits the pot between different people and never pays one twice", async () => {

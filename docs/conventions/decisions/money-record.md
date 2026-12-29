@@ -127,6 +127,36 @@ the note is what brings the writer back.
   it is logged as an error with its id, amount and source and no member. It is never given up: it arrives by itself once
   the account is mended. Waiting is only about how often it is tried. Nothing about being paid once depends on time.
 
+### Nobody is paid from an old copy
+
+Delete my data takes a person off every record. A draw, a refund or a raid that read the record before that and writes
+after it would put them back, owe them and open an account for them. So **the update that writes a payout asks the
+record itself who is still on it**, and never copies names from what was read:
+
+- `payCrew`, `settleGear`, `payRaider`, `payDefender`, `payRaidPoster` and a bounty's refunds match only while the member
+  is still there. `claimRaid` moves the posters from the record as it is. `refundRetiredCasino` owes only who still has a
+  seat.
+- **`recordDraw` looks each winner's entry up again**, by who and when they entered, so somebody who came back since is
+  not paid for the ticket that was deleted. A winner who is gone is neither owed nor named, in the history or in the
+  announcement. Their prize is booked `held-closed`, as a payout on its way to them would be, and is not shared out: the
+  others get what they were drawn for.
+- **A draw is recorded only by whoever claimed it last** (`drawing`), once. A copy from before the lottery was claimed
+  again, or deleted and set up anew, changes nothing.
+- **Deleting takes the entry first and the name in the history second**, and both of a bounty's lists of posters in one
+  update, so nothing can move a name to where the deletion has already been.
+- **An account opened for a payout is looked at once more** (`openedFor`): if the payout ended before the account was
+  there, the account goes again. A find in the stash opens none at all (`onlyIfOpen`), since whoever is out scouting has
+  one. Nothing remembers that somebody was erased, because that would be a record of them.
+
+### A record has room for a thousand of them
+
+A payout nobody can receive stays, and a record can hold 16 MB, past which MongoDB refuses every change to it: a ticket
+would be paid for and not sold. So with `OWED_LIMIT` payouts waiting on one record (under half a megabyte), nothing that
+would add to them is started: no draw is claimed, the stash gives nothing, and no new heist or raid opens. Tickets and
+the pot stay as they are, and the draw follows once there is room. **Never drop a payout to make room.** What was already
+under way may go a little over, by one crew or one draw. A collection of its own for payouts would have no such limit,
+but taking the money and writing the payout would then be two writes, which a single server cannot do as one.
+
 ## An account that goes away
 
 `closeAccount`, `deleteAccount`, `resetGuild` and Delete my data empty the balance and the property into `account-closed` and set `shut`

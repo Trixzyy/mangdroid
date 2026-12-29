@@ -1,7 +1,8 @@
 import { DURABLE, heldAs, owing, rebooked } from "@database/economyBook.util";
 import { MangoStashEntry } from "@database/models/mangoStash.schema";
+import { type OwedNote } from "@database/models/moneyBook.schema";
 import { HELD } from "@database/moneyHeld.util";
-import { NOTHING_WAITING, stashHolder } from "@database/repositories/economyDayRepository";
+import { hasRoom, NOTHING_WAITING, stashHolder } from "@database/repositories/economyDayRepository";
 import { payOut, writeHolding } from "@database/repositories/moneyRepository";
 
 export async function getStash(guildId: string): Promise<number> {
@@ -27,8 +28,12 @@ const TAKES = 20;
 
 /**
  * Pays somebody `share` of the stash, at most `cap`, and answers how much that was; null when it holds less than
- * `floor`. Taken only from the amount it was worked out from, so two finds at once each get a share of what is really
- * there, and written on the stash as owed in the same update, so it arrives whatever happens.
+ * `floor`, or when `OWED_LIMIT` finds are still to be paid out of it. Taken only from the amount it was worked out
+ * from, so two finds at once each get a share of what is really there, and written on the stash as owed in the same
+ * update, so it arrives whatever happens.
+ *
+ * Whoever finds it has an account, so one that is gone by then was deleted while they were out: the find ends there
+ * rather than open another for them.
  */
 export async function payFromStash(
 	guildId: string,
@@ -39,13 +44,16 @@ export async function payFromStash(
 		const held = await getStash(guildId);
 		if (held < floor) return null;
 		const found = Math.min(Math.floor(held * share), cap);
-		const note = owing(userId, { "stash-found": found });
+		const note: OwedNote = { ...owing(userId, { "stash-found": found }), onlyIfOpen: true };
 		const taken = await MangoStashEntry.updateOne(
-			{ guildId, held },
+			{ guildId, held, ...hasRoom },
 			{ $inc: { held: -found }, $push: { owed: note }, $set: { unwritten: true } },
 			DURABLE,
 		).exec();
-		if (taken.modifiedCount !== 1) continue;
+		if (taken.modifiedCount !== 1) {
+			if ((await MangoStashEntry.exists({ guildId, ...hasRoom }).exec()) === null) return null;
+			continue;
+		}
 		await payOut(stashHolder(guildId), note);
 		return found;
 	}

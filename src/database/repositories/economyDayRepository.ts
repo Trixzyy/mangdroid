@@ -79,6 +79,15 @@ const EVERY_BOOK = [Economy, Heist, Bounty, Lottery, MangoStashEntry].map(asReco
 /** Everything but an account that can owe somebody a payout. */
 export const PAYERS = [Heist, Bounty, Lottery, MangoStashEntry, CasinoHand, CasinoRound].map(asRecords);
 
+/**
+ * How many payouts may wait on one record before nothing new that would add to them is started there. A record can hold
+ * some 16 MB, past which every change to it is refused; this many take up well under one.
+ */
+export const OWED_LIMIT = 1_000;
+
+/** Asked before any money is taken, so what does not fit is not started rather than lost. */
+export const hasRoom = { [`owed.${String(OWED_LIMIT - 1)}`]: { $exists: false } };
+
 /** For a deletion: a record goes only once everything it booked is on the daily records and everybody is paid. */
 export const NOTHING_WAITING = {
 	waiting: { $exists: false },
