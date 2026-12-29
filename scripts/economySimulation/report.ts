@@ -1,6 +1,6 @@
 import { type PlayingGroup, POPULATION } from "./people";
-import { coffeeFor, FACILITY_PRICES, PROFESSIONS, RULES, type RulesName } from "./rules";
-import { averageShifts, calibrate, type Habit, HABITS } from "./schedule";
+import { coffeeFor, FACILITY_PRICES, PROFESSIONS, RULES, type RulesName, type Step } from "./rules";
+import { calibrate, countShifts, type Habit, HABITS, type ShiftCount } from "./schedule";
 import { type Result, simulate } from "./simulate";
 import { shiftPay } from "@lib/economy/rewards.util";
 
@@ -122,51 +122,59 @@ export const TOP_SHIFT = shiftPay(PROFESSIONS.doctor.pay, 10, 100).pay;
 
 export interface CoffeeRow {
 	name: string;
+	/** The share of calendar days somebody in the group plays, as measured. */
+	active: number;
 	shifts: number;
-	extra: [number, number];
+	/** Extra shifts at each level, on a day played and on any calendar day. */
+	played: [number, number];
+	calendar: [number, number];
+	/** Calendar days until each level has paid for itself, the second counted on what it adds to the first. */
 	payback: [number, number];
 }
 
 /** The same visits on the same days, with and without the facility; every group is first fitted to its measured shifts. */
-export function coffeeRows(kind: "shorter" | "early", days = 6000): CoffeeRow[] {
-	const rules = RULES[kind === "early" ? "launchEarly" : "launch"];
+export function coffeeRows(days = 6000): CoffeeRow[] {
 	const [first, second] = FACILITY_PRICES.coffee_shop!;
 	return HABIT_CASES.map(({ name, group, habit }) => {
-		const fitted = { ...habit, visits: calibrate(habit, POPULATION[group].shifts, WAIT) };
-		const without = averageShifts(fitted, WAIT, null, days);
-		const one = averageShifts(fitted, WAIT, coffeeFor(rules, 1), days) - without;
-		const two = averageShifts(fitted, WAIT, coffeeFor(rules, 2), days) - without;
-		const daily = TOP_SHIFT * POPULATION[group].active;
+		const { active, shifts } = POPULATION[group];
+		const fitted = { ...habit, visits: calibrate(habit, shifts, WAIT) };
+		const [without, one, two] = [0, 1, 2].map((level) =>
+			countShifts(fitted, WAIT, coffeeFor(RULES.launch, level), { active, days }),
+		) as [ShiftCount, ShiftCount, ShiftCount];
+		const calendar: [number, number] = [
+			one.aCalendarDay - without.aCalendarDay,
+			two.aCalendarDay - without.aCalendarDay,
+		];
 		return {
 			name,
-			shifts: without,
-			extra: [one, two],
-			payback: [first / (one * daily), second / ((two - one) * daily)],
+			active,
+			shifts: without.aDayPlayed,
+			played: [one.aDayPlayed - without.aDayPlayed, two.aDayPlayed - without.aDayPlayed],
+			calendar,
+			payback: [first / (calendar[0] * TOP_SHIFT), second / ((calendar[1] - calendar[0]) * TOP_SHIFT)],
 		};
 	});
 }
 
-function coffeeTable(kind: "shorter" | "early"): string {
+function coffeeTable(): string {
 	return table(
 		[
 			"Who",
-			"Shifts a day",
-			"Extra shifts, level 1",
-			"level 2",
-			"Mesos a day, level 1",
-			"level 2",
-			"Days to pay back, 1",
-			"2",
+			"Plays on",
+			"Shifts, day played",
+			"Extra shifts, day played (1, 2)",
+			"Mesos, **day played** (1, 2)",
+			"Mesos, **calendar day** (1, 2)",
+			"Pays back in **calendar days** (1, then 2)",
 		],
-		coffeeRows(kind).map((row) => [
+		coffeeRows().map((row) => [
 			row.name,
+			percent(row.active),
 			row.shifts.toFixed(2),
-			`+${row.extra[0].toFixed(3)}`,
-			`+${row.extra[1].toFixed(3)}`,
-			whole(row.extra[0] * TOP_SHIFT),
-			whole(row.extra[1] * TOP_SHIFT),
-			whole(row.payback[0]),
-			whole(row.payback[1]),
+			row.played.map((extra) => `+${extra.toFixed(3)}`).join(", "),
+			row.played.map((extra) => whole(extra * TOP_SHIFT)).join(", "),
+			row.calendar.map((extra) => whole(extra * TOP_SHIFT)).join(", "),
+			row.payback.map(whole).join(", "),
 		]),
 	);
 }
@@ -188,6 +196,44 @@ function featureLines(runs: Result[]): string {
 	].join("\n");
 }
 
+function ruleLines(runs: Record<string, Result[]>): string {
+	const share = (all: Result[], part: (run: Result) => number, of: (run: Result) => number): string =>
+		range(
+			all.map((run) => part(run) / Math.max(1, of(run))),
+			percent,
+		);
+	const launch = runs.launch!;
+	const followers = launch.map((run) => Math.max(...Object.values(run.steps)));
+	return [
+		`- Attempts refused because the target was robbed less than an hour before: ${share(
+			launch,
+			(run) => run.robberies.protectedTarget,
+			(run) => run.robberies.tried,
+		)}.`,
+		`- Days with a daily quest finished on which all three were: ${share(
+			launch,
+			(run) => run.questDays.all,
+			(run) => run.questDays.any,
+		)}.`,
+		`- People who finished at least one First step: ${range(followers, whole)}. All of these, by step: ${(
+			Object.keys(launch[0]!.steps) as Step[]
+		)
+			.map((name) => `${STEP_NAMES[name]} ${whole(middle(launch.map((run) => run.steps[name])))}`)
+			.join(", ")}.`,
+	].join("\n");
+}
+
+const STEP_NAMES: Record<Step, string> = {
+	daily: "claim the daily",
+	shift: "work a shift",
+	job: "take a job",
+	fiveCasts: "fish five times",
+	sale: "sell a catch",
+	quest: "finish a daily quest",
+	bank: "bank 1,000",
+	profession: "ten shifts",
+};
+
 function sources(runs: Result[], group: PlayingGroup): string {
 	const names = [...new Set(runs.flatMap((run) => Object.keys(run.perDay[group])))];
 	return table(
@@ -200,7 +246,7 @@ function sources(runs: Result[], group: PlayingGroup): string {
 }
 
 export function report({ seeds = SEEDS, days = 180 } = {}): string {
-	const main = ["today", "approved", "launch", "launchEarly"] as const;
+	const main = ["today", "approved", "launch"] as const;
 	const single = ["optionA", "noSteps", "noCareers", "noFacilities", "noContracts"] as const;
 	const all = [...main, ...single];
 	const runs = runAll(all, seeds, days);
@@ -216,10 +262,11 @@ export function report({ seeds = SEEDS, days = 180 } = {}): string {
 		prestigeTable(runs, ["today", "approved", "launch", "optionA"]),
 		"## Contracts, kits and facilities at launch",
 		featureLines(runs.launch!),
-		"## Coffee Shop as approved: every wait 5%, then 10% shorter",
-		coffeeTable("shorter"),
-		"## Coffee break: one shift a day up to 30, then 60 minutes early",
-		coffeeTable("early"),
+		"## Robbery, daily quests and First steps",
+		ruleLines(runs),
+		"## Coffee break: one shift in any 24 hours, up to 30, then 60 minutes early",
+		`An extra shift is counted at ${whole(TOP_SHIFT)} mesos, a level 10 Doctor's, so these are the shortest paybacks: a lower job takes longer. The shifts a day and the share of days played are measured. When people come by is assumed, which is why several habits are shown.`,
+		coffeeTable(),
 		"## Where the money comes from at launch",
 		sources(runs.launch!, "heavy"),
 		sources(runs.launch!, "regular"),

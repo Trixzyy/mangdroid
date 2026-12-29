@@ -19,7 +19,6 @@ export interface Rules {
 	steps: boolean;
 	careers: boolean;
 	facilities: boolean;
-	coffee: "shorter" | "early";
 	contracts: boolean;
 }
 
@@ -33,7 +32,6 @@ const TODAY: Rules = {
 	steps: false,
 	careers: false,
 	facilities: false,
-	coffee: "shorter",
 	contracts: false,
 };
 
@@ -60,7 +58,6 @@ export const RULES = {
 	today: TODAY,
 	approved: APPROVED,
 	launch: LAUNCH,
-	launchEarly: { ...LAUNCH, name: "Launch, with the Coffee break instead", coffee: "early" },
 	optionA: { ...LAUNCH, name: "Launch, with prestige Option A", widePrestige: false },
 	noSteps: { ...LAUNCH, name: "Launch without First steps", steps: false },
 	noCareers: { ...LAUNCH, name: "Launch without Careers", careers: false },
@@ -78,19 +75,11 @@ export const FACILITY_PRICES: Record<string, readonly [number, number]> = {
 	tech_company: [50_000, 100_000],
 };
 
-const COFFEE = {
-	shorter: [
-		{ kind: "shorter", share: 0.05 },
-		{ kind: "shorter", share: 0.1 },
-	],
-	early: [
-		{ kind: "early", minutes: 30 },
-		{ kind: "early", minutes: 60 },
-	],
-} as const satisfies Record<Rules["coffee"], readonly Coffee[]>;
+/** Approved: how early one shift in any 24 hours may start, for each level of the owner's Coffee Shop. */
+const COFFEE = [{ minutes: 30 }, { minutes: 60 }] as const satisfies readonly Coffee[];
 
 export function coffeeFor(rules: Rules, level: number): Coffee {
-	return rules.facilities && level > 0 ? COFFEE[rules.coffee][level - 1]! : null;
+	return rules.facilities && level > 0 ? COFFEE[level - 1]! : null;
 }
 
 /** Off everything in Items, for each level of the Supermarket. */
@@ -109,8 +98,24 @@ export type Profession = keyof typeof PROFESSIONS;
 /** Planned: one kit a shift, three held, and never more given back over a tool's life than it had when new. */
 export const KITS = { held: 3, uses: { rod: 10, carbon: 10, rifle: 3 } } as const;
 
-/** Planned: 1,000 mesos over eight milestones; the starter rod is counted, the bait and the Padlock are not. */
-export const STEPS = { daily: 100, work: 100, sale: 150, bank: 150, profession: 500, rodCasts: 15 } as const;
+/** Approved: the eight First steps, each paid once in a lifetime. Three give a thing instead of mesos. */
+export const STEPS = {
+	daily: { mesos: 100 },
+	shift: { mesos: 100 },
+	job: { starterCasts: 15 },
+	fiveCasts: { bait: 3 },
+	sale: { mesos: 150 },
+	quest: { padlocks: 1 },
+	bank: { mesos: 150 },
+	profession: { mesos: 500 },
+} as const satisfies Record<string, { mesos?: number; starterCasts?: number; bait?: number; padlocks?: number }>;
+export type Step = keyof typeof STEPS;
+
+/** What the bank step and the fishing step ask for. */
+export const STEP_NEEDS = { banked: 1000, casts: 5, shifts: 10 } as const;
+
+/** Approved: a robbery that took something protects its target for this many minutes. */
+export const PROTECTED_MINUTES = 60;
 
 export const CONTRACT = {
 	days: 3,

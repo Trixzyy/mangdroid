@@ -19,10 +19,13 @@ import {
 	type Profession,
 	PROFESSIONS,
 	type Rules,
+	PROTECTED_MINUTES,
+	type Step,
+	STEP_NEEDS,
 	STEPS,
 	SUPERMARKET_SHARE,
 } from "./rules";
-import { HABITS, MINUTES_A_DAY, shiftsOn, type WorkState } from "./schedule";
+import { HABITS, MINUTES_A_DAY, newWork, shiftsOn, type WorkState } from "./schedule";
 import { ECONOMY, ECONOMY_COOLDOWNS, MINUTE_MS, QUESTS } from "@config/constants";
 import { rollCatch, scoutExpectedCoins, TOOLS } from "@lib/economy/gathering.util";
 import { prestigeCost, QUEST_POOL } from "@lib/economy/quests.util";
@@ -33,6 +36,7 @@ import { BUSINESSES, findShopItem, HOUSES } from "@lib/economy/shop.util";
 /** One server of 54 people, a day at a time, through the bot's own payouts and the planned rules. */
 
 const WORK_WAIT = ECONOMY_COOLDOWNS.work / MINUTE_MS;
+const ROB_WAIT = ECONOMY_COOLDOWNS.rob / MINUTE_MS;
 const QUEST_REWARD = QUEST_POOL.reduce((sum, quest) => sum + quest.reward, 0) / QUEST_POOL.length;
 /** ASSUMED: one common pet, what it costs, eats in a day and adds to shifts and gathering. */
 const PET = { price: 30_000, food: 48, boost: 0.16, buysAbove: 60_000 } as const;
@@ -67,8 +71,13 @@ interface Person extends Temperament {
 	kits: number;
 	/** The day somebody last mended one of their tools. */
 	mendedOn: number;
-	robbedOn: number;
-	stepsDone: Set<string>;
+	/** The minute, counted from the start of the run, until which nobody can rob them. */
+	protectedUntil: number;
+	casts: number;
+	starterCasts: number;
+	bait: number;
+	padlocks: number;
+	stepsDone: Set<Step>;
 	firsts: Partial<Record<string, number>>;
 	flows: Record<string, number>;
 	daysPlayed: number;
@@ -94,6 +103,12 @@ export interface Result {
 	/** Mesos earned on a day played, by group and source. */
 	perDay: Record<PlayingGroup, Record<string, number>>;
 	mostRepaired: number;
+	robberies: { tried: number; took: number; protectedTarget: number; padlocked: number };
+	/** How many of the people who follow First steps finished each. */
+	steps: Record<Step, number>;
+	/** Every robbery that took something, so the hour between two on one person can be checked. */
+	taken: { target: number; minute: number }[];
+	questDays: { all: number; any: number };
 }
 
 const median = (values: number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
@@ -134,7 +149,7 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 		businesses: [],
 		facilities: {},
 		prestige: 0,
-		work: { lastWorked: -MINUTES_A_DAY },
+		work: newWork(),
 		lastActive: -9,
 		streak: 0,
 		shifts: 0,
@@ -145,7 +160,11 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 		tools: {},
 		kits: 0,
 		mendedOn: -1,
-		robbedOn: -9,
+		protectedUntil: 0,
+		casts: 0,
+		starterCasts: 0,
+		bait: 0,
+		padlocks: 0,
 		stepsDone: new Set(),
 		firsts: {},
 		flows: {},
@@ -157,6 +176,9 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 	const kits = { made: 0, used: 0, saved: 0, bestDay: 0, mechanicDays: 0 };
 	const done: Record<Activity, number>[] = [];
 	const played: Set<number>[] = [];
+	const robbed = { tried: 0, took: 0, protectedTarget: 0, padlocked: 0 };
+	const taken: Result["taken"] = [];
+	const questDays = { all: 0, any: 0 };
 	let contract: Contract | null = null;
 	let prestiges = 0;
 	let mostRepaired = 0;
@@ -182,11 +204,18 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 			const expert = contract.professions.some((name) => (person.experience[name] ?? 0) >= CONTRACT.expertShifts);
 			contribute(contract, person.id, activity, rules.careers && expert);
 		};
-		const step = (person: Person, name: keyof typeof STEPS): void => {
+		const step = (person: Person, name: Step): void => {
 			if (!rules.steps || !person.followsSteps || person.stepsDone.has(name)) return;
 			person.stepsDone.add(name);
-			if (name === "rodCasts") person.tools.rod ??= { left: STEPS.rodCasts, repaired: Number.POSITIVE_INFINITY };
-			else pay(person, "first steps", STEPS[name]);
+			const { mesos = 0, starterCasts = 0, bait = 0, padlocks = 0 }: Partial<Record<string, number>> = STEPS[name];
+			person.starterCasts += starterCasts;
+			person.bait += bait;
+			person.padlocks += padlocks;
+			if (mesos > 0) pay(person, "first steps", mesos);
+		};
+		const sell = (person: Person, price: number): void => {
+			pay(person, "gathering", price);
+			if (price > 0) step(person, "sale");
 		};
 
 		if (rules.contracts && (day - 1) % CONTRACT.days === 0) {
@@ -256,6 +285,7 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 				const [luck, extraRoll, second] = [task(), task(), task()];
 				let base = 150 + luck * 450;
 				if (job !== null) {
+					step(person, "job");
 					const { pay: basePay, extra, chance } = PROFESSIONS[job];
 					const works = extraRoll < (chance === "answersRight" ? assumed.answersRight : chance);
 					base = basePay * (rules.careers && works ? 1 + extra : 1);
@@ -266,18 +296,15 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 				if (job !== null) person.experience[job] = (person.experience[job] ?? 0) + 1;
 				if (rules.careers && job === "ranger") {
 					const table = luck < 0.5 ? (["rifle"] as const) : (["carbon", "carbon"] as const);
-					table.forEach((name, index) =>
-						pay(person, "gathering", rollCatch(name, index === 0 ? extraRoll : second).price * boost),
-					);
+					table.forEach((name, index) => sell(person, rollCatch(name, index === 0 ? extraRoll : second).price * boost));
 				}
 				if (rules.careers && job === "mechanic" && person.kits < KITS.held) {
 					person.kits += 1;
 					kits.made += 1;
 				}
 				record(person, "work");
-				step(person, "work");
-				step(person, "rodCasts");
-				if (person.shifts >= 10) {
+				step(person, "shift");
+				if (person.shifts >= STEP_NEEDS.shifts) {
 					step(person, "profession");
 					person.firsts.profession ??= day;
 				}
@@ -297,16 +324,25 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 				for (let left = countOf(roll, habits[activity] * busy); left > 0; left -= 1) {
 					const luck = roll();
 					let table = tables.find((name) => (person.tools[name]?.left ?? 0) > 0);
-					if (table === undefined) {
+					const starter = table === undefined && activity === "fish" && person.starterCasts > 0;
+					if (starter) {
+						table = "rod";
+						person.starterCasts -= 1;
+					} else if (table === undefined) {
 						table = tables.find((name) => person.money > toolPrice(name) * discount(person) * 1.2);
 						if (table === undefined) return;
 						pay(person, "tools", -toolPrice(table) * discount(person));
 						person.tools[table] = { left: toolFor(table).uses, repaired: 0 };
 					}
-					person.tools[table]!.left -= 1;
-					pay(person, "gathering", rollCatch(table, luck).price * boost);
+					if (!starter) person.tools[table]!.left -= 1;
+					const baited = activity === "fish" && person.bait > 0;
+					if (baited) person.bait -= 1;
+					sell(person, rollCatch(table, luck, baited).price * boost);
 					record(person, activity);
-					step(person, "sale");
+					if (activity === "fish") {
+						person.casts += 1;
+						if (person.casts >= STEP_NEEDS.casts) step(person, "fiveCasts");
+					}
 				}
 			};
 			gather("fish", ["carbon", "rod"]);
@@ -319,11 +355,20 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 			// A swapped quest is finished about as often as not by somebody who finishes them anyway.
 			const swaps = rules.facilities && habits.quests > 0 ? 0.25 * (person.facilities.tech_company ?? 0) : 0;
 			const questing = on("quest", person);
-			for (let left = countOf(questing, Math.min(3, habits.quests * busy + swaps)); left > 0; left -= 1) {
-				pay(person, "quests", QUEST_REWARD * (rules.widePrestige ? 1 + share : 1));
+			const finishes = Math.min(1, (habits.quests * busy + swaps) / QUESTS.perDay);
+			const finished = Array.from({ length: QUESTS.perDay }, () => questing() < finishes).filter(Boolean).length;
+			const questShare = rules.widePrestige ? 1 + share : 1;
+			for (let left = finished; left > 0; left -= 1) {
+				pay(person, "quests", QUEST_REWARD * questShare);
 				record(person, "quest");
+				step(person, "quest");
 			}
-			if (person.money >= 1000) step(person, "bank");
+			if (finished > 0) questDays.any += 1;
+			if (finished === QUESTS.perDay) {
+				questDays.all += 1;
+				pay(person, "all three quests", QUESTS.allDoneBonus * questShare);
+			}
+			if (person.money >= STEP_NEEDS.banked) step(person, "bank");
 
 			if (person.pet) {
 				const level = rules.facilities ? (person.facilities.restaurant ?? 0) : 0;
@@ -336,7 +381,7 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 
 		if (rules.careers) mend(day, online);
 		heists(online, on("heist"));
-		robberies(day, online, on("rob"));
+		robberies(day, online, (robber) => on("rob", robber));
 		for (const person of online) spend(day, person, on("spend", person));
 
 		if (contract !== null && (day % CONTRACT.days === 0 || isFilled(contract))) {
@@ -407,31 +452,53 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 		}
 	}
 
-	function robberies(day: number, online: Person[], roll: Roll): void {
+	/** Every attempt has a minute, at least the bot's own wait apart for one robber, and all are played in that order. */
+	function robberies(day: number, online: Person[], rollFor: (robber: Person) => Roll): void {
 		const carried = (person: Person): number =>
 			Math.floor(Math.min(MOST_CARRIED, person.money * (1 - POPULATION[person.group].banked)));
-		for (const robber of online) {
-			for (let left = countOf(roll, POPULATION[robber.group].rob * assumed.activity); left > 0; left -= 1) {
-				const target = online[Math.floor(roll() * online.length)]!;
-				const [emptied, sameHour, ...scene] = [roll(), roll(), roll(), roll(), roll()];
-				if (target === robber || carried(target) < 100) continue;
-				if (rules.robbery && target.robbedOn === day && sameHour < 0.15) continue;
-				let next = 0;
-				const plan = planRobbery({ robber: emptied < 0.36 ? 0 : carried(robber), target: carried(target) }, (max) =>
-					Math.floor(scene[next++ % scene.length]! * max),
-				);
-				if (plan.rule.success) {
-					target.money -= plan.amount;
-					robber.money += plan.amount;
-					target.robbedOn = day;
-				} else if (plan.rule.fine !== undefined) {
-					const least = rules.robbery ? MINIMUM_FINE : 0;
-					const fine = Math.min(robber.money, Math.max(least, plan.amount));
-					if (plan.rule.toTarget === true) {
-						robber.money -= fine;
-						target.money += fine;
-					} else pay(robber, "fines", -fine);
-				}
+		const attempts = online.flatMap((robber) => {
+			const roll = rollFor(robber);
+			const tries = countOf(roll, POPULATION[robber.group].rob * assumed.activity);
+			const room = HABITS[robber.group as PlayingGroup].window - (tries - 1) * ROB_WAIT;
+			const minutes = Array.from({ length: tries }, () => roll() * room).sort((a, b) => a - b);
+			return minutes.map((minute, index) => ({
+				robber,
+				minute: day * MINUTES_A_DAY + minute + index * ROB_WAIT,
+				target: online[Math.floor(roll() * online.length)]!,
+				emptied: roll() < 0.36,
+				scene: [roll(), roll(), roll()],
+			}));
+		});
+		for (const { robber, minute, target, emptied, scene } of attempts.sort((a, b) => a.minute - b.minute)) {
+			if (target === robber || carried(target) < 100) continue;
+			robbed.tried += 1;
+			if (rules.robbery && minute < target.protectedUntil) {
+				robbed.protectedTarget += 1;
+				continue;
+			}
+			if (target.padlocks > 0) {
+				target.padlocks -= 1;
+				robbed.padlocked += 1;
+				continue;
+			}
+			let next = 0;
+			const plan = planRobbery({ robber: emptied ? 0 : carried(robber), target: carried(target) }, (max) =>
+				Math.floor(scene[next++ % scene.length]! * max),
+			);
+			if (plan.rule.success) {
+				target.money -= plan.amount;
+				robber.money += plan.amount;
+				if (plan.amount <= 0) continue;
+				robbed.took += 1;
+				taken.push({ target: target.id, minute });
+				target.protectedUntil = minute + PROTECTED_MINUTES;
+			} else if (plan.rule.fine !== undefined) {
+				const least = rules.robbery ? MINIMUM_FINE : 0;
+				const fine = Math.min(robber.money, Math.max(least, plan.amount));
+				if (plan.rule.toTarget === true) {
+					robber.money -= fine;
+					target.money += fine;
+				} else pay(robber, "fines", -fine);
 			}
 		}
 	}
@@ -529,5 +596,14 @@ export function simulate(rules: Rules, { seed = 1, days = 180, fixed = {} } = {}
 		kits,
 		perDay: { heavy: perDay("heavy"), regular: perDay("regular"), occasional: perDay("occasional") },
 		mostRepaired,
+		robberies: robbed,
+		steps: Object.fromEntries(
+			(Object.keys(STEPS) as Step[]).map((name) => [
+				name,
+				people.filter((person) => person.stepsDone.has(name)).length,
+			]),
+		) as Record<Step, number>,
+		taken,
+		questDays,
 	};
 }

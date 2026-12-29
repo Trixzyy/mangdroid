@@ -22,13 +22,17 @@ export const HABITS: Record<PlayingGroup, Habit> = {
 	occasional: { window: 6 * 60, visits: 0.38, returns: 0, lateness: 60 },
 };
 
-/** How the Coffee Shop helps. `shorter` is the approved rule; `early` lets one shift a day start before its time. */
-export type Coffee = { kind: "shorter"; share: number } | { kind: "early"; minutes: number } | null;
+/** The Coffee Shop's Coffee break: one shift in any 24 hours may start up to this many minutes early. */
+export type Coffee = { minutes: number } | null;
 
 export interface WorkState {
 	/** Minutes since the run began, as the account's own `lastWorked` is. */
 	lastWorked: number;
+	/** When the last early shift was, which the 24 hours are counted from. */
+	lastEarly: number;
 }
+
+export const newWork = (): WorkState => ({ lastWorked: -MINUTES_A_DAY, lastEarly: -MINUTES_A_DAY });
 
 /** The minutes at which shifts were worked on one day, from the visits and the real wait between shifts. */
 export function shiftsOn(
@@ -40,7 +44,6 @@ export function shiftsOn(
 	busy: number,
 	roll: (name: string) => Roll,
 ): number[] {
-	const cooldown = coffee?.kind === "shorter" ? wait * (1 - coffee.share) : wait;
 	const start = day * MINUTES_A_DAY;
 	const end = start + habit.window;
 	const visiting = roll("visits");
@@ -50,15 +53,14 @@ export function shiftsOn(
 	);
 	const coming = roll("returns");
 	const shifts: number[] = [];
-	let earlyLeft = coffee?.kind === "early" ? 1 : 0;
 
 	while (planned.length > 0) {
 		planned.sort((a, b) => b - a);
 		const now = planned.pop()!;
-		const left = state.lastWorked + cooldown - now;
+		const left = state.lastWorked + wait - now;
 		if (left > 0) {
-			if (coffee?.kind !== "early" || earlyLeft === 0 || left > coffee.minutes) continue;
-			earlyLeft = 0;
+			if (coffee === null || left > coffee.minutes || now - state.lastEarly < MINUTES_A_DAY) continue;
+			state.lastEarly = now;
 		}
 		state.lastWorked = now;
 		shifts.push(now);
@@ -66,29 +68,40 @@ export function shiftsOn(
 		const comes = coming() < habit.returns;
 		const late = -Math.log(1 - coming()) * habit.lateness;
 		// Somebody who comes back on purpose aims for the earliest minute they are allowed to work.
-		const ready = now + cooldown - (coffee?.kind === "early" && earlyLeft > 0 ? coffee.minutes : 0);
+		const early = coffee === null ? 0 : Math.max(now + wait - coffee.minutes, state.lastEarly + MINUTES_A_DAY);
+		const ready = coffee === null ? now + wait : Math.min(now + wait, early);
 		if (comes && ready + late < end) planned.push(ready + late);
 	}
 	return shifts;
 }
 
-/** Average shifts on a day played, over many made-up days. */
-export function averageShifts(habit: Habit, wait: number, coffee: Coffee, days = 4000, seed = 1, busy = 1): number {
-	const state: WorkState = { lastWorked: -MINUTES_A_DAY };
-	let total = 0;
-	for (let day = 0; day < days; day += 1) {
-		total += shiftsOn(day, habit, state, wait, coffee, busy, (name) => stream(seed, name, day)).length;
-	}
-	return total / days;
+export interface ShiftCount {
+	/** On a day they play. */
+	aDayPlayed: number;
+	/** On any day, the ones they stay away included. */
+	aCalendarDay: number;
 }
 
-/** The number of unprompted visits that gives the measured number of shifts. */
+/** Counts shifts over many made-up days, on `active` of which the person plays at all. */
+export function countShifts(habit: Habit, wait: number, coffee: Coffee, { active = 1, days = 4000 } = {}): ShiftCount {
+	const state = newWork();
+	let total = 0;
+	let played = 0;
+	for (let day = 0; day < days; day += 1) {
+		if (stream(1, "plays", day)() >= active) continue;
+		played += 1;
+		total += shiftsOn(day, habit, state, wait, coffee, 1, (name) => stream(1, name, day)).length;
+	}
+	return { aDayPlayed: total / Math.max(1, played), aCalendarDay: total / days };
+}
+
+/** The number of unprompted visits that gives the measured number of shifts on a day played. */
 export function calibrate(habit: Omit<Habit, "visits">, shifts: number, wait: number): number {
 	let low = 0;
 	let high = 40;
 	for (let step = 0; step < 30; step += 1) {
 		const visits = (low + high) / 2;
-		if (averageShifts({ ...habit, visits }, wait, null) < shifts) low = visits;
+		if (countShifts({ ...habit, visits }, wait, null).aDayPlayed < shifts) low = visits;
 		else high = visits;
 	}
 	return (low + high) / 2;

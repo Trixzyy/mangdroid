@@ -1,8 +1,8 @@
 import { contribute, isFilled, openContract, paidFor, targetFor } from "../../scripts/economySimulation/contracts";
 import { POPULATION } from "../../scripts/economySimulation/people";
 import { stream } from "../../scripts/economySimulation/random";
-import { ACTIVITIES, type Activity, CONTRACT, CONTRACTS, RULES } from "../../scripts/economySimulation/rules";
-import { averageShifts, HABITS, shiftsOn } from "../../scripts/economySimulation/schedule";
+import { ACTIVITIES, type Activity, CONTRACT, CONTRACTS, RULES, STEPS } from "../../scripts/economySimulation/rules";
+import { countShifts, HABITS, newWork, shiftsOn } from "../../scripts/economySimulation/schedule";
 import { simulate } from "../../scripts/economySimulation/simulate";
 import { ECONOMY } from "@config/constants";
 
@@ -54,11 +54,11 @@ describe("when people work", () => {
 	it.each(["heavy", "regular", "occasional"] as const)("matches the shifts measured for the %s group", (group) => {
 		const measured = POPULATION[group].shifts;
 
-		expect(Math.abs(averageShifts(HABITS[group], 180, null) - measured)).toBeLessThan(measured * 0.05);
+		expect(Math.abs(countShifts(HABITS[group], 180, null).aDayPlayed - measured)).toBeLessThan(measured * 0.05);
 	});
 
 	it("never works two shifts closer together than the wait, over many days", () => {
-		const state = { lastWorked: -10_000 };
+		const state = newWork();
 		const times = Array.from({ length: 200 }, (_, day) =>
 			shiftsOn(day, HABITS.heavy, state, 180, null, 2, (name) => stream(1, name, day)),
 		).flat();
@@ -68,24 +68,81 @@ describe("when people work", () => {
 		expect(Math.min(...gaps)).toBeGreaterThanOrEqual(180);
 	});
 
-	it("gives far less than 10% more shifts for a 10% shorter wait", () => {
-		const before = averageShifts(HABITS.heavy, 180, null);
-		const after = averageShifts(HABITS.heavy, 180, { kind: "shorter", share: 0.1 });
+	it.each([30, 60])("starts a shift up to %i minutes early, and never twice within 24 hours", (minutes) => {
+		const state = newWork();
+		const times = Array.from({ length: 400 }, (_, day) =>
+			shiftsOn(day, HABITS.heavy, state, 180, { minutes }, 2, (name) => stream(1, name, day)),
+		).flat();
+		// Each wait runs from the shift that was really worked, so a gap is never shorter than the wait less the break.
+		const gaps = times.slice(1).map((time, index) => ({ time, gap: time - times[index]! }));
+		const early = gaps.filter(({ gap }) => gap < 180).map(({ time }) => time);
+		const apart = early.slice(1).map((time, index) => time - early[index]!);
 
-		expect(after).toBeGreaterThan(before);
-		expect(after / before - 1).toBeLessThan(0.08);
+		expect(early.length).toBeGreaterThan(50);
+		expect(Math.min(...gaps.map(({ gap }) => gap))).toBeGreaterThanOrEqual(180 - minutes);
+		expect(Math.min(...apart)).toBeGreaterThanOrEqual(1440);
 	});
 
-	it("starts at most one shift a day early", () => {
-		const state = { lastWorked: -10_000 };
-		const early = Array.from({ length: 200 }, (_, day) => {
-			const times = shiftsOn(day, HABITS.heavy, state, 180, { kind: "early", minutes: 60 }, 2, (name) =>
-				stream(1, name, day),
-			);
-			return times.slice(1).filter((time, index) => time - times[index]! < 180).length;
+	it("pays back later in calendar days for somebody who does not play every day", () => {
+		const every = countShifts(HABITS.heavy, 180, null);
+		const some = countShifts(HABITS.heavy, 180, null, { active: 0.5 });
+
+		expect(every.aCalendarDay).toBe(every.aDayPlayed);
+		expect(some.aDayPlayed).toBeCloseTo(every.aDayPlayed, 0);
+		expect(some.aCalendarDay).toBeLessThan(some.aDayPlayed * 0.6);
+	});
+});
+
+describe("the approved rules", () => {
+	const gapsBetween = (rules: (typeof RULES)[keyof typeof RULES]): number[] =>
+		SEEDS.flatMap((seed) => {
+			const { taken } = simulate(rules, { seed, days: DAYS });
+			return taken.flatMap(({ target, minute }, index) => {
+				const next = taken.slice(index + 1).find((later) => later.target === target);
+				return next === undefined ? [] : [next.minute - minute];
+			});
 		});
 
-		expect(Math.max(...early)).toBe(1);
+	it("leaves an hour between two robberies that took something from one person, and today does not", () => {
+		expect(Math.min(...gapsBetween(RULES.launch))).toBeGreaterThanOrEqual(60);
+		expect(Math.min(...gapsBetween(RULES.today))).toBeLessThan(60);
+	});
+
+	it("pays 500 on a day all three quests were finished, and the prestige share only on top of that", () => {
+		for (const seed of SEEDS) {
+			const today = simulate(RULES.today, { seed, days: 180 });
+			const launch = simulate(RULES.launch, { seed, days: 180 });
+
+			expect(today.questDays.all).toBeGreaterThan(0);
+			expect(today.ledger["all three quests"]).toBe(today.questDays.all * 500);
+			expect(launch.ledger["all three quests"]).toBeGreaterThanOrEqual(launch.questDays.all * 500);
+		}
+		const prestiged = SEEDS.map((seed) => simulate(RULES.launch, { seed, days: 180 }));
+		expect(prestiged.some((run) => run.ledger["all three quests"]! > run.questDays.all * 500)).toBe(true);
+	});
+
+	it("has the eight First steps, worth 1,000 mesos, and pays each once", () => {
+		const mesos: number[] = Object.values(STEPS).map((step) => ("mesos" in step ? step.mesos : 0));
+		expect(mesos).toHaveLength(8);
+		expect(mesos.reduce((sum, amount) => sum + amount, 0)).toBe(1000);
+
+		for (const seed of SEEDS) {
+			const run = simulate(RULES.launch, { seed, days: DAYS });
+			const paid = Object.entries(STEPS).reduce(
+				(sum, [name, step]) => sum + ("mesos" in step ? step.mesos : 0) * run.steps[name as keyof typeof STEPS],
+				0,
+			);
+			expect(run.ledger["first steps"]).toBe(paid);
+			expect(run.steps.fiveCasts).toBeGreaterThan(0);
+			expect(run.steps.job).toBe(run.steps.shift);
+		}
+	});
+
+	it("uses the Padlock from a daily quest on the next attempt", () => {
+		const runs = SEEDS.map((seed) => simulate(RULES.launch, { seed, days: DAYS }));
+
+		expect(runs.some((run) => run.robberies.padlocked > 0)).toBe(true);
+		for (const run of runs) expect(run.robberies.padlocked).toBeLessThanOrEqual(run.steps.quest);
 	});
 });
 
