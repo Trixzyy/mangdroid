@@ -7,7 +7,7 @@ import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { COSMETICS, ownsCosmetic } from "@lib/economy/cosmetics.util";
+import { type Cosmetic, COSMETICS, ownsCosmetic } from "@lib/economy/cosmetics.util";
 import { BALANCE_PANEL_ID, SHOP_SECTIONS, PET_RARITIES, SHOP_ID } from "@lib/economy/economy.constants";
 import {
 	type ShopSection,
@@ -204,8 +204,12 @@ export function jobNeeds(
 
 function cosmeticEntries(slot: "title" | "style", balances: Balances): Entry[] {
 	const { owned = [], worn = [] } = balances.cosmetics ?? {};
-	return COSMETICS.filter((cosmetic) => cosmetic.slot === slot).map((cosmetic) => {
-		const isMine = owned.includes(cosmetic.id);
+	const inSlot = COSMETICS.filter((cosmetic) => cosmetic.slot === slot);
+	const isTheirs = (cosmetic: Cosmetic): boolean => owned.includes(cosmetic.id);
+	// Theirs first, so an earned title is not two pages behind the ones for sale.
+	const sorted = [...inSlot.filter(isTheirs), ...inSlot.filter((cosmetic) => !isTheirs(cosmetic))];
+	return sorted.map((cosmetic) => {
+		const isMine = isTheirs(cosmetic);
 		const isWorn = worn.includes(cosmetic.id);
 		return {
 			id: cosmetic.id,

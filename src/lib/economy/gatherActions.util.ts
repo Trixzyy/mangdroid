@@ -25,7 +25,7 @@ import {
 import { payFromStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { collectionLuck, type LogNews, logNews, sizeOf, sizeText } from "@lib/economy/collection.util";
-import { STASH_TITLE } from "@lib/economy/cosmetics.util";
+import { SET_TITLES, STASH_TITLE } from "@lib/economy/cosmetics.util";
 import {
 	type Activity,
 	BAG_STACKS,
@@ -51,6 +51,7 @@ import { boosted, petEffects, type PetEffects, petWait } from "@lib/economy/petE
 import { haulOf, stackMangoTakes, type Visit, visitKind, visitText } from "@lib/economy/plantation.util";
 import { type ProgressNews, progressNote, recordProgress } from "@lib/economy/questActions.util";
 import { findItem, findShopItem } from "@lib/economy/shop.util";
+import { wonTitleText } from "@lib/economy/wonTitle.util";
 import { formatDuration, formatMesos, formatNumber } from "@lib/format/format.util";
 import { atRate, type ServerTuning } from "@testify/shared";
 
@@ -163,6 +164,11 @@ const RARITY_LABEL = {
 	legendary: "legendary",
 } as const;
 
+/** The title a catch won by finishing a set. */
+export function titleWonBy(result: GatherResult): string | undefined {
+	return result.log?.finished === undefined ? undefined : SET_TITLES[result.log.finished.id];
+}
+
 /** The size of the catch, and whatever it changed in the collection. */
 function logLines(result: GatherResult): string[] {
 	const { log, caught } = result;
@@ -177,8 +183,10 @@ function logLines(result: GatherResult): string[] {
 	];
 	if (log.finished !== undefined) {
 		lines.push(
-			`${animatedIcon("trophy")} That finishes the **${log.finished.name}** set: **+${String(log.finished.luck)} luck** for good.`,
+			`${animatedIcon("trophy")} That finishes the **${log.finished.name}**: **+${String(log.finished.luck)} luck** for good.`,
 		);
+		const title = titleWonBy(result);
+		if (title !== undefined) lines.push(wonTitleText(title));
 	}
 	return lines;
 }
@@ -254,6 +262,8 @@ export interface ScoutResult extends ScoutOutcome {
 	/** Set for the plantation, which pays or takes in its own way. */
 	visit?: Visit;
 	news?: ProgressNews;
+	/** A title the trip gave them that they are not wearing yet. */
+	title?: string;
 }
 
 async function robbedBy(guildId: string, account: EconomyAccount, gatherRate: number): Promise<Visit> {
@@ -311,7 +321,14 @@ export async function finishScout(
 	if (place.risk === "secret") {
 		const visit = await visitPlantation(account, tuning.gatherRate, roll);
 		const coins = visit.kind === "robbed" ? 0 : visit.amount;
-		return { place, coins, visit, news: await recordProgress(guildId, userId, "scout") };
+		const won = visit.kind === "stash" && account.title !== STASH_TITLE;
+		return {
+			place,
+			coins,
+			visit,
+			news: await recordProgress(guildId, userId, "scout"),
+			...(won ? { title: STASH_TITLE } : {}),
+		};
 	}
 	const found = scoutOutcome(place.risk, [roll(), roll(), roll()], tuning.gatherRate);
 	const pet = petEffects(account.pet, Date.now(), tuning.petStrength);
@@ -341,6 +358,7 @@ export function scoutText(result: ScoutResult, roll = 0): string {
 			`${mango?.emoji ?? ""} You also found a **${mango?.name ?? ""}**. Use it from \`/inventory\` for **+${String(LUCK.goldenMango.luck)} luck**.`,
 		);
 	}
+	if (result.title !== undefined) lines.push(wonTitleText(result.title));
 	const note = result.news ? progressNote(result.news) : "";
 	if (note !== "") lines.push(note);
 	return lines.join("\n");
@@ -361,6 +379,8 @@ function tripLines(result: ScoutResult): string[] {
 export interface ItemUse {
 	note: string;
 	news?: ProgressNews | undefined;
+	/** A title it won. */
+	title?: string | undefined;
 }
 
 /** The inventory's button beside an item: a cast with a rod, a hunt with a rifle, or a drink of something lucky. */
@@ -369,7 +389,11 @@ export async function useItem(guildId: string, userId: string, itemId: string, r
 	const tool = findTool(itemId);
 	if (!tool) throw new UserFacingError("That is not something you can use.");
 	const result = await gather(guildId, userId, tool.activity, roll);
-	return { note: gatherText(result, (await getTuning(guildId)).gatherRate), news: result.news };
+	return {
+		note: gatherText(result, (await getTuning(guildId)).gatherRate),
+		news: result.news,
+		title: titleWonBy(result),
+	};
 }
 
 async function drink(guildId: string, userId: string, itemId: string): Promise<string> {

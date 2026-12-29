@@ -11,6 +11,7 @@ import {
 	sellBag,
 	sellStack,
 	startScout,
+	titleWonBy,
 	useItem,
 } from "@lib/economy/gatherActions.util";
 
@@ -216,7 +217,9 @@ describe("luck on a cast", () => {
 
 		repo.logCatch.mockResolvedValueOnce({ tin_can: { count: 1, best: 9 }, broken_antler: { count: 1, best: 9 } });
 		const done = await gather(GUILD, ALICE, "fish", () => 0, NOW);
-		expect(gatherText(done, 100)).toContain("finishes the **Junk drawer** set: **+2 luck**");
+		expect(gatherText(done, 100)).toContain("finishes the **Junk collection**: **+2 luck**");
+		expect(gatherText(done, 100)).toContain("The title **Bin Inspector** is yours.");
+		expect([titleWonBy(first), titleWonBy(bigger), titleWonBy(done)]).toEqual([undefined, undefined, "bin_inspector"]);
 	});
 
 	it("drinks from the inventory, and says why when it cannot", async () => {
@@ -310,6 +313,16 @@ describe("Mango's Plantation", () => {
 			expect.objectContaining({ itemId: "golden_mango" }),
 		);
 		expect(scoutText(result)).toContain("Golden Mango");
+		expect(result.title).toBe("stash_finder");
+		expect(scoutText(result)).toContain("The title **Stash Finder** is yours.");
+	});
+
+	it("does not offer the stash's title to somebody already wearing it", async () => {
+		stash.payFromStash.mockResolvedValueOnce(7500);
+		repo.getOrCreateAccount.mockResolvedValueOnce(account({ title: "stash_finder" }));
+		const result = await visit([KIND.stash, 0]);
+		expect(result.title).toBeUndefined();
+		expect(scoutText(result)).not.toContain("Stash Finder");
 	});
 
 	it("pays a haul instead when the stash is nearly empty", async () => {

@@ -17,6 +17,7 @@ import {
 	sellBag,
 	sellStack,
 	visitNews,
+	wearTitleRow,
 } from "@lib/economy";
 import { escapeMarkdown, mesosText, formatNumber } from "@lib/format";
 
@@ -55,7 +56,13 @@ export default defineButton({
 				const at = Number.parseInt(rawAt, 10);
 				if (!Number.isFinite(at)) throw new UserFacingError("That trip has expired. `/gather scout` starts another.");
 				const result = await finishScout(guildId, userId, placeId, new Date(at), roll);
-				await interaction.update(scoutDoneScreen(scoutText(result, roll()), result.place));
+				await interaction.update(
+					scoutDoneScreen(
+						scoutText(result, roll()),
+						result.place,
+						result.title === undefined ? undefined : wearTitleRow(result.title, userId),
+					),
+				);
 				if (result.visit !== undefined) {
 					await sayInPublic(context.client, interaction.channel, visitNews(nameOf(interaction), result.visit));
 				}

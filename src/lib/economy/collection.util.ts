@@ -18,11 +18,11 @@ const idsOf = (unit: Catch["unit"]): string[] =>
 
 /** The three sets add up to 10 luck, the most a collection can give. */
 export const CATCH_SETS: readonly CatchSet[] = [
-	{ id: "fish", name: "Fish", ids: idsOf("cm"), luck: 4 },
-	{ id: "game", name: "Game", ids: idsOf("kg"), luck: 4 },
+	{ id: "fish", name: "Fishing collection", ids: idsOf("cm"), luck: 4 },
+	{ id: "game", name: "Hunting collection", ids: idsOf("kg"), luck: 4 },
 	{
 		id: "junk",
-		name: "Junk drawer",
+		name: "Junk collection",
 		ids: CATCHES.filter((entry) => entry.rarity === "junk").map((entry) => entry.id),
 		luck: 2,
 	},

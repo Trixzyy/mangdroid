@@ -16,6 +16,8 @@ import {
 	scoutScreen,
 	sellBag,
 	startScout,
+	titleWonBy,
+	wearTitleRow,
 } from "@lib/economy";
 import { discordTime, formatMesos, formatNumber } from "@lib/format";
 
@@ -27,6 +29,7 @@ async function goGathering(interaction: CommandInput, client: TestifyClient, act
 	const guild = inGuild(interaction);
 	const result = await gather(guild.id, interaction.user.id, activity, roll);
 	const { gatherRate } = await getTuning(guild.id);
+	const title = titleWonBy(result);
 
 	await reply(interaction, {
 		embeds: [
@@ -37,6 +40,7 @@ async function goGathering(interaction: CommandInput, client: TestifyClient, act
 				description: `${gatherText(result, gatherRate)}\n\nNext: ${discordTime(result.readyAt, "R")}`,
 			}),
 		],
+		...(title === undefined ? {} : { components: [wearTitleRow(title, interaction.user.id)] }),
 	});
 	await announceGoal(client, interaction.channel, result.news?.goalReached);
 }
