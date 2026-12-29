@@ -20,8 +20,10 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Economy
 
+- **A Money screen on the dashboard** shows what a server's economy holds, where its mesos come from and go, how that changes
+  day by day, and whether the books match. It only shows totals, for days that are over.
 - **Every meso is counted by where it came from or went**, added up for the whole server each day with no names and no list
-  of who did what. The totals are kept from now on; the screen that shows them comes later.
+  of who did what. The totals are kept from now on, and the Money screen shows them.
 - **Money the bot is holding is counted too**: stakes, pots, the lottery and Mango's Stash, and what houses and businesses
   cost. Once a day all of it is counted for real, and anything that does not match is written down with its amount.
 - **A raid cut short by a restart pays the same share to everybody**, instead of only the stake to whoever was still waiting.

@@ -793,6 +793,7 @@ a gap; jsdom computes no styles, so it pins the class and a browser measurement 
 | `/guilds/:id/auto-responders`     | Trigger words and their replies, each edited in its own row                                 |
 | `/guilds/:id/scheduled-messages`  | Posts for later, timed in the reader's own time zone, soonest first                         |
 | `/guilds/:id/announcements`       | A message posted as the bot, previewed, pinging nobody unless chosen                        |
+| `/guilds/:id/money`               | What the economy holds, its sources day by day, and whether the books match; read-only      |
 | `/guilds/:id/treasure`            | Random money drops; ranges validated as pairs                                               |
 | `/guilds/:id/tickets`             | Destinations, panel wording, explicit publish, and every open ticket                        |
 | `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                  |

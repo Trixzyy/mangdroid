@@ -160,3 +160,29 @@ export async function closeMoneyDay(guildId: string, day: string, snapshot: Mone
 	const saved = await MoneyDay.updateOne({ _id, snapshot: { $exists: false } }, { $set: { snapshot } }, DURABLE).exec();
 	return saved.modifiedCount === 1;
 }
+
+/** A server's daily records from `from` up to, and never including, `before`. */
+export async function moneyDaysBetween(guildId: string, from: string, before: string): Promise<MoneyDayRecord[]> {
+	return MoneyDay.find({ guildId, day: { $gte: from, $lt: before } })
+		.select("day sources held property snapshot")
+		.sort({ day: 1 })
+		.lean<MoneyDayRecord[]>()
+		.exec();
+}
+
+type CountedDay = Pick<MoneyDayRecord, "day" | "snapshot">;
+
+/** The first day with a record of any kind, and the first and the newest that were counted. */
+export async function moneyRecordEnds(
+	guildId: string,
+	before: string,
+): Promise<{ first: string | null; firstCounted: string | null; newest: CountedDay | null }> {
+	const end = async (counted: boolean, direction: 1 | -1): Promise<CountedDay | null> =>
+		MoneyDay.findOne({ guildId, day: { $lt: before }, ...(counted ? { snapshot: { $exists: true } } : {}) })
+			.select("day snapshot")
+			.sort({ day: direction })
+			.lean<CountedDay>()
+			.exec();
+	const [first, firstCounted, newest] = await Promise.all([end(false, 1), end(true, 1), end(true, -1)]);
+	return { first: first?.day ?? null, firstCounted: firstCounted?.day ?? null, newest };
+}

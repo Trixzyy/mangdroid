@@ -64,6 +64,7 @@ compared with, so it is where a server's books start.
   never at work beside it.
 - **Only the day is stored**, with no time and nobody named. Days the bot was away for are covered by the next count, whose
   `since` says from when.
+- **The dashboard shows these records and never adds to them**: [money.md](../dashboard/money.md).
 
 ## A batch is added once, whatever happens
 
