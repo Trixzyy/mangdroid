@@ -155,6 +155,10 @@ export class TimerRegistry {
 		);
 	}
 
+	has(name: string): boolean {
+		return this.handles.has(name);
+	}
+
 	stop(name: string): void {
 		const handle = this.handles.get(name);
 		if (handle === undefined) return;

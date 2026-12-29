@@ -41,7 +41,7 @@ export function eventTitle(event: WeekEvent, channels: readonly ChannelSummary[]
 		case "lottery":
 			return t("week.lottery");
 		case "giveaway":
-			return t("week.giveaway", { prize: event.prize });
+			return t(event.starts ? "week.giveawayStarts" : "week.giveaway", { prize: event.prize });
 		case "birthday":
 			return t("week.birthday", { name: event.name });
 	}

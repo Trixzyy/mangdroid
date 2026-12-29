@@ -149,3 +149,14 @@ export async function sayInPublic(
 		client.logger.warn({ err: toError(error), channelId: channel.id }, "[CHANNEL] Could not post a public line.");
 	});
 }
+
+/** Discord's answers that mean the channel will never take a post, as opposed to failing for now. */
+const NEVER = new Set<number>([
+	RESTJSONErrorCodes.UnknownChannel,
+	RESTJSONErrorCodes.MissingAccess,
+	RESTJSONErrorCodes.MissingPermissions,
+]);
+
+export function refusedForGood(error: unknown): boolean {
+	return error instanceof DiscordAPIError && typeof error.code === "number" && NEVER.has(error.code);
+}

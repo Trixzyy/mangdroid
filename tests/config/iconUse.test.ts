@@ -25,7 +25,7 @@ const STANDARD_EMOJI: Record<string, { reason: string; emoji?: string }> = {
 	"src/lib/economy/gathering.util.ts": { reason: "catches, tools and places keep their own emoji" },
 	"src/database/models/economy.schema.ts": { reason: "an item's stored emoji", emoji: "📦🏠🏢" },
 	"src/database/models/tickets.schema.ts": { reason: "a ticket button's emoji, which a server chooses", emoji: "🎫" },
-	"src/lib/giveaways/giveaways.util.ts": { reason: "the reaction members enter with", emoji: "🎉" },
+	"src/lib/giveaways/giveawayReactions.util.ts": { reason: "the reaction members used to enter with", emoji: "🎉" },
 	"src/lib/modmail/modmailActions.util.ts": { reason: "a reaction, which works before the sync", emoji: "✅" },
 	"src/lib/ideas/ideaPanel.util.ts": { reason: "the vote buttons, which the set has no icon for", emoji: "👍👎" },
 	"src/commands/fun/how.command.ts": { reason: "each meter is its emoji", emoji: "🌈🤨🤓🥺🍺🍁" },

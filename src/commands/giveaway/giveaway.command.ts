@@ -1,133 +1,185 @@
 import { PermissionFlagsBits } from "discord.js";
-import { type TestifyClient } from "@core/client";
 import { type CommandInput, type CommandOption, defineCommand, inGuild, textChannelOption } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
+import { type StoredGiveaway } from "@database/repositories/giveawayRepository";
 import { reply, requirePostable, successEmbed } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatDurationLong, parseDuration, problemText, truncate } from "@lib/format";
+import { discordTime, escapeMarkdown, truncate } from "@lib/format";
 import {
 	deleteGiveaway,
 	endGiveaway,
-	findGiveaway,
-	GIVEAWAY_PERMISSIONS,
+	GIVEAWAY_COMMAND,
+	giveawayFrom,
+	giveawayPanel,
+	lengthFrom,
 	listGiveaways,
 	rerollGiveaway,
 	startGiveaway,
 } from "@lib/giveaways";
-import { giveawayProblem, type GiveawayRow } from "@testify/shared";
+import { GIVEAWAY_LIMITS, type GiveawayStatus } from "@testify/shared";
 
-const MESSAGE_ID: CommandOption = {
-	name: "message-id",
-	description: "Pick the giveaway, or paste the ID of its message.",
+const WHICH: CommandOption = {
+	name: "giveaway",
+	description: "Pick the giveaway, or paste a link to its message.",
 	type: "string",
 	required: true,
 	autocomplete: true,
 };
 
-/** `discord-giveaways` finds a message wherever the bot is, so this keeps a manager inside their own server. */
-async function giveawayHere(interaction: CommandInput, client: TestifyClient): Promise<GiveawayRow> {
-	const messageId = interaction.options.getString("message-id", true).trim();
-	const found = await findGiveaway(client, inGuild(interaction).id, messageId);
-	if (found === null) throw new UserFacingError("There is no giveaway with that message ID in this server.");
-
-	return found;
+async function giveawayHere(interaction: CommandInput): Promise<StoredGiveaway> {
+	return giveawayFrom(inGuild(interaction).id, interaction.options.getString("giveaway", true));
 }
 
-const prizeOf = (giveaway: GiveawayRow): string => `**${escapeMarkdown(giveaway.prize)}**`;
+const prizeOf = (giveaway: Pick<StoredGiveaway, "prize">): string => `**${escapeMarkdown(giveaway.prize)}**`;
+
+/** Which ones a subcommand can act on; the rest take any. */
+const OFFERED: Record<string, readonly GiveawayStatus[]> = { end: ["running"], reroll: ["ended"] };
+
+const WORDS: Record<GiveawayStatus, string> = {
+	scheduled: "scheduled",
+	running: "running",
+	ended: "ended",
+	failed: "could not start",
+};
 
 export default defineCommand({
-	name: "giveaway",
+	name: GIVEAWAY_COMMAND,
 	description: "Runs giveaways.",
 	category: "giveaway",
 	private: true,
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.ManageGuild],
-	botPermissions: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks],
 	subcommands: [
 		{
 			name: "start",
-			description: "Start a giveaway.",
+			description: "Start a giveaway now, or schedule one for later.",
 			options: [
-				{ name: "prize", description: "What is being given away.", type: "string", required: true, maxLength: 256 },
+				{
+					name: "prize",
+					description: "What is being given away.",
+					type: "string",
+					required: true,
+					maxLength: GIVEAWAY_LIMITS.maxPrize,
+				},
 				{ name: "duration", description: "How long it runs, for example 1h or 3d.", type: "string", required: true },
 				{
 					name: "winners",
 					description: "How many winners to draw. 1 unless you say.",
 					type: "integer",
-					min: 1,
-					max: 20,
+					min: GIVEAWAY_LIMITS.minWinners,
+					max: GIVEAWAY_LIMITS.maxWinners,
 				},
 				{
 					name: "channel",
 					description: "Where to post it. Defaults to this channel.",
 					type: "channel",
 				},
+				{
+					name: "starts-in",
+					description: "Schedule it for later, for example 2h or 3d. It starts now unless you say.",
+					type: "string",
+				},
+				{
+					name: "details",
+					description: "Anything else to say about it, such as how the prize is handed over.",
+					type: "string",
+					maxLength: GIVEAWAY_LIMITS.maxDescription,
+				},
 			],
 			async run(interaction, client) {
 				const guild = inGuild(interaction);
-
-				const durationMs = parseDuration(interaction.options.getString("duration", true));
-				if (durationMs === null || durationMs <= 0) {
-					throw new UserFacingError("That duration is not valid. Try `1h`, `12h` or `3d`.");
-				}
 
 				const channel = textChannelOption(interaction, "channel") ?? interaction.channel;
 				if (!channel?.isTextBased() || !("guild" in channel)) {
 					throw new UserFacingError("Pick a text channel in this server.");
 				}
-				requirePostable(channel, readerLanguage(interaction), GIVEAWAY_PERMISSIONS);
+				requirePostable(channel, readerLanguage(interaction));
 
-				const prize = interaction.options.getString("prize", true);
-				const winnerCount = interaction.options.getInteger("winners") ?? 1;
-				const problem = giveawayProblem({ channelId: channel.id, prize, winnerCount, durationMs });
-				if (problem !== null) throw new UserFacingError(problemText(problem));
-
-				await startGiveaway(client, guild, {
+				const startsIn = interaction.options.getString("starts-in");
+				const giveaway = await startGiveaway(client, guild, {
 					channelId: channel.id,
-					prize,
-					winnerCount,
-					durationMs,
-					hostedBy: interaction.user,
+					prize: interaction.options.getString("prize", true),
+					description: interaction.options.getString("details") ?? "",
+					winnerCount: interaction.options.getInteger("winners") ?? 1,
+					durationMs: lengthFrom(interaction.options.getString("duration", true)),
+					startAt: startsIn === null ? null : new Date(Date.now() + lengthFrom(startsIn)),
+					hostedBy: interaction.user.id,
 				});
 
+				if (giveaway.status !== "running" || giveaway.endAt === null) {
+					await reply(interaction, await giveawayPanel(client, giveaway, interaction.user.id, { note: "Scheduled." }));
+					return;
+				}
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`The giveaway for **${escapeMarkdown(prize)}** is up in ${channel.toString()}. It ends ${discordTime(Date.now() + durationMs, "R")}, after **${formatDurationLong(durationMs)}**.`,
+							`The giveaway for ${prizeOf(giveaway)} is up in ${channel.toString()}. It ends ${discordTime(giveaway.endAt, "R")}. Change it any time with \`/giveaway edit\`.`,
 						),
 					],
 				});
 			},
 		},
 		{
-			name: "end",
-			description: "End a running giveaway early.",
-			options: [MESSAGE_ID],
+			name: "edit",
+			description: "Change a giveaway's prize, details, winners or time, while it runs or before it starts.",
+			options: [WHICH],
 			async run(interaction, client) {
-				const giveaway = await giveawayHere(interaction, client);
-				await endGiveaway(client, inGuild(interaction).id, giveaway.messageId);
+				await reply(interaction, await giveawayPanel(client, await giveawayHere(interaction), interaction.user.id));
+			},
+		},
+		{
+			name: "end",
+			description: "End a running giveaway early and draw the winners.",
+			options: [WHICH],
+			async run(interaction, client) {
+				const giveaway = await giveawayHere(interaction);
+				const drawn = await endGiveaway(client, inGuild(interaction).id, giveaway.id);
 
-				await reply(interaction, { embeds: [successEmbed(`Ended the giveaway for ${prizeOf(giveaway)}.`)] });
+				await reply(interaction, {
+					embeds: [
+						successEmbed(
+							drawn === null
+								? `The giveaway for ${prizeOf(giveaway)} is being drawn right now.`
+								: `Ended the giveaway for ${prizeOf(giveaway)} and drew the winners.`,
+						),
+					],
+				});
 			},
 		},
 		{
 			name: "reroll",
-			description: "Pick new winners for a finished giveaway.",
-			options: [MESSAGE_ID],
+			description: "Draw new winners for a finished giveaway.",
+			options: [
+				WHICH,
+				{
+					name: "replace",
+					description: "Draw somebody new in place of this winner alone. Every winner is redrawn unless you say.",
+					type: "user",
+				},
+			],
 			async run(interaction, client) {
-				const giveaway = await giveawayHere(interaction, client);
-				await rerollGiveaway(client, inGuild(interaction).id, giveaway.messageId);
+				const giveaway = await giveawayHere(interaction);
+				const replacing = interaction.options.getUser("replace")?.id ?? null;
+				await rerollGiveaway(client, inGuild(interaction), giveaway.id, replacing);
 
-				await reply(interaction, { embeds: [successEmbed(`Drew new winners for ${prizeOf(giveaway)}.`)] });
+				await reply(interaction, {
+					embeds: [
+						successEmbed(
+							replacing === null
+								? `Drew new winners for ${prizeOf(giveaway)}.`
+								: `Drew somebody new for ${prizeOf(giveaway)} in place of <@${replacing}>.`,
+						),
+					],
+				});
 			},
 		},
 		{
 			name: "delete",
 			description: "Deletes a giveaway and its message, without drawing anybody.",
-			options: [MESSAGE_ID],
+			options: [WHICH],
 			async run(interaction, client) {
-				const giveaway = await giveawayHere(interaction, client);
-				await deleteGiveaway(client, inGuild(interaction).id, giveaway.messageId);
+				const giveaway = await giveawayHere(interaction);
+				await deleteGiveaway(client, inGuild(interaction).id, giveaway.id);
 
 				await reply(interaction, { embeds: [successEmbed(`Deleted the giveaway for ${prizeOf(giveaway)}.`)] });
 			},
@@ -141,17 +193,17 @@ export default defineCommand({
 			return;
 		}
 
-		const subcommand = interaction.options.getSubcommand(false);
+		const statuses = OFFERED[interaction.options.getSubcommand(false) ?? ""];
 		const typed = interaction.options.getFocused().trim().toLowerCase();
 		const offered = (await listGiveaways(client, guildId))
-			.filter((row) => (subcommand === "end" ? !row.ended : subcommand === "reroll" ? row.ended : true))
-			.filter((row) => row.prize.toLowerCase().includes(typed) || row.messageId.startsWith(typed))
+			.filter((row) => statuses?.includes(row.status) ?? true)
+			.filter((row) => row.prize.toLowerCase().includes(typed) || row.messageId?.startsWith(typed) === true)
 			.slice(0, 25);
 
 		await interaction.respond(
 			offered.map((row) => ({
-				name: truncate(`${row.prize} · ${row.ended ? "ended" : "running"}`, 100),
-				value: row.messageId,
+				name: `${truncate(row.prize, 80)} · ${WORDS[row.status]}`,
+				value: row.id,
 			})),
 		);
 	},

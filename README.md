@@ -149,7 +149,7 @@ Everything the old bot did is still here, apart from the integrations that neede
 
 ### 🎉 Community
 
-- **Giveaways** that survive a restart
+- **Giveaways** people enter with a button: scheduled ahead, changed while they run, and drawn fairly after a rush or a restart
 - **Role menus** members pick their own roles from, never one that moderates
 - **An idea board** members post to and vote on, and staff accept or decline
 - **A starboard** that reposts the messages with enough ⭐, without pinging anybody again
@@ -481,7 +481,7 @@ generated list.
 | 💬 Feedback   |     2     | Suggestions and bug reports                                                  |
 | 🎵 Music      |     2     | Play by link or search, queue, loop, shuffle, skip, volume, DJ roles         |
 | 🎯 Games      |     1     | Guess the number, Pokémon, fast type, RPS, 8ball                             |
-| 🎁 Giveaways  |     1     | Start, end, reroll, delete                                                   |
+| 🎁 Giveaways  |     1     | Start or schedule, edit, end, reroll, delete                                 |
 | 🎫 Tickets    |     1     | Setup, status, disable                                                       |
 
 Some categories look small but hold a lot: `/game`, `/fun` and `/lookup` group many subcommands
