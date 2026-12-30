@@ -1,115 +1,146 @@
-import { PET_TRIPS } from "@config/constants";
-import { type Pet } from "@database/models/economy.schema";
-import { type Catch, findCatch } from "@lib/economy/gathering.util";
+import { DAY_MS, PET_TRIPS } from "@config/constants";
+import { type Pet, type PetTrip } from "@database/models/economy.schema";
+import { type PetRarity } from "@lib/economy/economy.types";
+import { BAIT_EMOJI, type Catch, type LootTable, rollCatch } from "@lib/economy/gathering.util";
+import { percentText } from "@lib/economy/petEffects.util";
+import { nextQuestDay } from "@lib/economy/quests.util";
+import { formatMesos, formatNumber } from "@lib/format/format.util";
 
-/** Where a pet goes when it is sent on a trip, what it writes home, and what it carries back, with the rolls passed in. */
+/** Where a pet can be sent, which places are open on a day, and what it brings back, with the rolls passed in. */
+
+type Haul = keyof typeof PET_TRIPS.hauls;
 
 export interface TripPlace {
 	id: string;
 	name: string;
-	/** What the postcard says, in the pet's own words. */
-	cards: readonly [string, string];
-	/** The catch it may bring back from there. */
-	catchId: string;
+	emoji: string;
+	haul: Haul;
+	/** What it brings, as one and as several. */
+	unit: readonly [one: string, many: string];
+	/** The item it brings, or the table its catches are rolled on; mesos and bait are neither. */
+	itemId?: string;
+	table?: LootTable;
 }
 
-export const TRIP_PLACES: readonly TripPlace[] = [
-	{
-		id: "beach",
-		name: "the beach",
-		cards: [
-			"I dug a hole. It filled with water. I dug it again.",
-			"The sea keeps coming back. I have warned it twice.",
-		],
-		catchId: "squid",
-	},
+const LOCK_SHOP: TripPlace = {
+	id: "lock_shop",
+	name: "the lock shop",
+	emoji: "🔒",
+	haul: "padlocks",
+	unit: ["padlock", "padlocks"],
+	itemId: "padlock",
+};
+
+const TOWN_SQUARE: TripPlace = {
+	id: "town_square",
+	name: "the town square",
+	emoji: "⛲",
+	haul: "mesos",
+	unit: ["meso", "mesos"],
+};
+
+/** Two of these are open beside the lock shop or the town square. */
+const OTHERS: readonly [TripPlace, TripPlace, TripPlace, TripPlace] = [
+	{ id: "tackle_shop", name: "the tackle shop", emoji: BAIT_EMOJI, haul: "bait", unit: ["bait", "bait"] },
 	{
 		id: "woods",
 		name: "the woods",
-		cards: ["Every tree here is excellent.", "I followed a noise for an hour. It was me."],
-		catchId: "broken_antler",
+		emoji: "🌲",
+		haul: "hunt",
+		unit: ["hunting catch", "hunting catches"],
+		table: "rifle",
 	},
-	{
-		id: "river",
-		name: "the river",
-		cards: ["I crossed it on the stones. All but one stone.", "The fish here are rude, so I brought evidence."],
-		catchId: "trout",
-	},
-	{
-		id: "market",
-		name: "the market",
-		cards: [
-			"Somebody dropped a sausage. I will say no more.",
-			"I was told not to touch anything. I touched everything.",
-		],
-		catchId: "mackerel",
-	},
-	{
-		id: "lighthouse",
-		name: "the lighthouse",
-		cards: ["Two hundred steps up, and then two hundred down.", "I chased the light all night. I nearly had it."],
-		catchId: "herring",
-	},
-	{
-		id: "farm",
-		name: "the farm",
-		cards: ["I am friends with a cow now.", "The chickens have a system. I am not allowed to join."],
-		catchId: "rabbit",
-	},
-	{
-		id: "town",
-		name: "the big town",
-		cards: ["Eleven people said I was good.", "I rode the tram to the end and back. Nobody asked for a ticket."],
-		catchId: "tin_can",
-	},
+	{ id: "harbour", name: "the harbour", emoji: "⚓", haul: "fish", unit: ["fish", "fish"], table: "carbon" },
 	{
 		id: "mango_grove",
 		name: "the mango grove",
-		cards: ["Mango was here first. He made that very clear.", "I ate one off the ground. Worth it."],
-		catchId: "pheasant",
+		emoji: "🥭",
+		haul: "smoothies",
+		unit: ["Mango Smoothie", "Mango Smoothies"],
+		itemId: "mango_smoothie",
 	},
 ];
 
+export const TRIP_PLACES: readonly TripPlace[] = [LOCK_SHOP, TOWN_SQUARE, ...OTHERS];
+
+/** Every pair of the others, ordered so that no pair follows itself. */
+const PAIRS = [
+	[0, 1],
+	[2, 3],
+	[0, 2],
+	[1, 3],
+	[0, 3],
+	[1, 2],
+] as const;
+
+/** The three places open on the UTC day of `now`, the same for everybody. */
+export function openPlaces(now: number): TripPlace[] {
+	const day = Math.floor(now / DAY_MS);
+	const first = day % PET_TRIPS.padlockEvery === 0 ? LOCK_SHOP : TOWN_SQUARE;
+	// One step further each round, or a padlock day would always have the same places beside it.
+	const [one, two] = PAIRS[(day + Math.floor(day / PAIRS.length)) % PAIRS.length]!;
+	return [first, OTHERS[one], OTHERS[two]];
+}
+
+/** The place a stored trip went to; one that no longer exists counts as the town square. */
+export function placeOf({ place }: Pick<PetTrip, "place">): TripPlace {
+	return TRIP_PLACES.find((entry) => entry.id === place) ?? TOWN_SQUARE;
+}
+
 export type TripState =
 	| { kind: "home" }
-	/** Home and welcomed, but not ready to go out again yet. */
+	/** Home and seen, but it has had its trip for today. */
 	| { kind: "resting"; nextAt: Date }
-	| { kind: "away"; backAt: Date }
-	/** Back, with a postcard nobody has read. */
-	| { kind: "back"; leftAt: Date };
+	| { kind: "away"; trip: PetTrip; backAt: Date }
+	/** Back, with something nobody has taken yet. */
+	| { kind: "back"; trip: PetTrip };
 
 export function tripState({ trip }: Pick<Pet, "trip">, now: number): TripState {
 	if (!trip) return { kind: "home" };
 	const leftAt = new Date(trip.leftAt).getTime();
 	if (!trip.welcomed) {
-		return now < leftAt + PET_TRIPS.awayMs
-			? { kind: "away", backAt: new Date(leftAt + PET_TRIPS.awayMs) }
-			: { kind: "back", leftAt: new Date(leftAt) };
+		const backAt = leftAt + PET_TRIPS.awayMs;
+		return now < backAt ? { kind: "away", trip, backAt: new Date(backAt) } : { kind: "back", trip };
 	}
-	return now < leftAt + PET_TRIPS.everyMs
-		? { kind: "resting", nextAt: new Date(leftAt + PET_TRIPS.everyMs) }
-		: { kind: "home" };
+	const nextAt = nextQuestDay(leftAt);
+	return now < nextAt ? { kind: "resting", nextAt: new Date(nextAt) } : { kind: "home" };
+}
+
+/** What a pet brings for certain, and the chance of one more. */
+export interface HaulSize {
+	sure: number;
+	chance: number;
+}
+
+/** Scaled by how well the pet is kept, but never less than one, so no trip is for nothing. */
+export function haulSize(place: TripPlace, rarity: PetRarity, strength: number): HaulSize {
+	const hundredths = Math.max(100, Math.round(PET_TRIPS.hauls[place.haul][rarity] * strength * 100));
+	const sure = Math.floor(hundredths / 100);
+	return { sure, chance: place.haul === "mesos" ? 0 : (hundredths % 100) / 100 };
+}
+
+function amountText(place: TripPlace, amount: number): string {
+	if (place.haul === "mesos") return formatMesos(amount, { bold: true });
+	return `**${formatNumber(amount)} ${place.unit[amount === 1 ? 0 : 1]}**`;
+}
+
+/** "**1 padlock**, and a 40% chance of a second", so the choice is made knowing what it is for. */
+export function haulText(place: TripPlace, { sure, chance }: HaulSize): string {
+	return amountText(place, sure) + (chance === 0 ? "" : `, and a ${percentText(chance * 100)} chance of one more`);
 }
 
 export interface TripFind {
 	place: TripPlace;
-	card: string;
-	bait: number;
-	caught: Catch | undefined;
+	amount: number;
+	text: string;
+	catches: Catch[];
 }
 
-/** The place, which of its two cards, and whether there is bait, a catch or only the card. */
-export function rollTrip([where, wrote, brought]: readonly [number, number, number]): TripFind {
-	const place = TRIP_PLACES[Math.floor(where * TRIP_PLACES.length)]!;
-	const card = place.cards[wrote < 0.5 ? 0 : 1];
-	if (brought < PET_TRIPS.baitChance) return { place, card, bait: PET_TRIPS.bait, caught: undefined };
-	if (brought < PET_TRIPS.baitChance + PET_TRIPS.catchChance) {
-		return { place, card, bait: 0, caught: findCatch(place.catchId) };
-	}
-	return { place, card, bait: 0, caught: undefined };
-}
-
-/** The places somebody has a postcard from, in the order of the list. */
-export function postcardsFrom(ids: readonly string[] | undefined): TripPlace[] {
-	return TRIP_PLACES.filter((place) => ids?.includes(place.id));
+export function rollTrip(trip: Pick<PetTrip, "place" | "strength">, rarity: PetRarity, roll: () => number): TripFind {
+	const place = placeOf(trip);
+	const { sure, chance } = haulSize(place, rarity, trip.strength);
+	const amount = sure + (chance > 0 && roll() < chance ? 1 : 0);
+	const { table } = place;
+	const catches = table === undefined ? [] : Array.from({ length: amount }, () => rollCatch(table, roll(), true));
+	return { place, amount, text: amountText(place, amount), catches };
 }

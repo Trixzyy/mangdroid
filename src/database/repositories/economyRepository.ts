@@ -1,5 +1,5 @@
 import { type PipelineStage } from "mongoose";
-import { ECONOMY, type EconomyCooldownKey, PET_TRIPS } from "@config/constants";
+import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
 import { type Activity, activityOf, type MoneyOut, type PropertySource } from "@config/moneySources";
 import {
 	booked,
@@ -24,6 +24,7 @@ import {
 	type JobTask,
 	type LuckBoost,
 	type Pet,
+	type PetTrip,
 } from "@database/models/economy.schema";
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { businessWorth, LIQUID, PROPERTY } from "@database/moneyHeld.util";
@@ -653,43 +654,46 @@ export async function updatePet(
 	return result.matchedCount === 1;
 }
 
-/** Sends the pet out unless it is still out, unseen since it came back, or left too lately; one press wins. */
-export async function sendPetOut(guildId: string, userId: string, petId: string, now: Date): Promise<boolean> {
+/** Sends the pet out unless it is still out, unseen since it came back, or left after `dayStart`; one press wins. */
+export async function sendPetOut(
+	guildId: string,
+	userId: string,
+	petId: string,
+	trip: Pick<PetTrip, "leftAt" | "place" | "strength">,
+	dayStart: Date,
+): Promise<boolean> {
 	const result = await Economy.updateOne(
 		{
 			guildId,
 			userId,
 			"pet.petId": petId,
-			$or: [
-				{ "pet.trip": null },
-				{ "pet.trip.welcomed": true, "pet.trip.leftAt": { $lte: new Date(now.getTime() - PET_TRIPS.everyMs) } },
-			],
+			$or: [{ "pet.trip": null }, { "pet.trip.welcomed": true, "pet.trip.leftAt": { $lt: dayStart } }],
 		},
-		{ $set: { "pet.trip": { leftAt: now, welcomed: false } } },
+		{ $set: { "pet.trip": { ...trip, welcomed: false } } },
 	).exec();
 	return result.modifiedCount === 1;
 }
 
-/** Sees the pet home from that trip, once, with its postcard, any bait and a walk's cheer when it left well kept. */
+/** Sees the pet home from that trip, once, with its mesos, its bait and a walk's cheer when it left well kept. */
 export async function welcomePetHome(
 	guildId: string,
 	userId: string,
 	petId: string,
 	leftAt: Date,
-	{ place, bait, walkedAt }: { place: string; bait: number; walkedAt?: Date },
+	{ mesos, bait, walkedAt }: { mesos: number; bait: number; walkedAt?: Date },
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, "pet.petId": petId, "pet.trip.leftAt": leftAt, "pet.trip.welcomed": false },
+	return movedWith(
+		{ guildId, userId },
+		{ "pet.petId": petId, "pet.trip.leftAt": leftAt, "pet.trip.welcomed": false },
+		{ "pet-trip": mesos },
 		{
 			$set: {
 				"pet.trip.welcomed": true,
 				...(walkedAt === undefined ? {} : { "pet.happiness": 100, "pet.lastWalked": walkedAt }),
 			},
-			$addToSet: { postcards: place },
 			$inc: { bait },
 		},
-	).exec();
-	return result.modifiedCount === 1;
+	);
 }
 
 /** Adds a business unless it is already owned, taking its price in the same update; false when owned or too dear. */

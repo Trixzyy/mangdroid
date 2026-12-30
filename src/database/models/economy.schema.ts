@@ -41,6 +41,15 @@ export interface Business {
 	lastCollected: Date | null;
 }
 
+export interface PetTrip {
+	leftAt: Date;
+	welcomed: boolean;
+	/** The id of the place it was sent to. */
+	place: string;
+	/** How much of its effect it was giving when it left, which is how much of a full haul it brings. */
+	strength: number;
+}
+
 export interface Pet {
 	petId: string | null;
 	name: string | null;
@@ -52,7 +61,7 @@ export interface Pet {
 	lastFed: Date | null;
 	lastWalked: Date | null;
 	/** The last trip it was sent on, and whether its owner has seen it home; added later. */
-	trip?: { leftAt: Date; welcomed: boolean } | null;
+	trip?: PetTrip | null;
 }
 
 /** Today's quests: which were picked, how far each kind of task has got, and which were paid. */
@@ -201,8 +210,6 @@ export interface EconomyAccount extends Bookkeeping {
 	scoutPlaces?: string[];
 	/** Every kind of catch found so far, by id; added later, so absent until the next catch. */
 	catchLog?: Record<string, CollectionEntry>;
-	/** The places a pet has written home from, which stay when the pet does not. */
-	postcards?: string[];
 	luckBoost?: LuckBoost | null;
 	/** Added with quests, so absent on older records. */
 	quests?: QuestDay | null;
@@ -402,7 +409,6 @@ const economySchema = new Schema<EconomyAccount>(
 		scoutOffered: { type: Date, default: null },
 		scoutPlaces: { type: [String], default: [] },
 		catchLog: { type: Schema.Types.Mixed },
-		postcards: { type: [String], default: undefined },
 		luckBoost: { type: luckBoostSchema, default: null },
 		quests: { type: questDaySchema, default: null },
 		deeds: { type: Schema.Types.Mixed },

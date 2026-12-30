@@ -291,7 +291,7 @@
 	"pet view": "Check on your pet and see what it does for you.",
 	"pet feed": "Feed your pet.",
 	"pet walk": "Take your pet out and cheer it up.",
-	"pet trip": "Send your pet on a trip, or see what it brought back.",
+	"pet trip": "Send your pet to fetch something, or see what it brought.",
 	"play": "Plays a track, or adds it to the queue.",
 	"play --query": "A link to play, or something to search for.",
 	"play --next": "Put it straight after the current track.",

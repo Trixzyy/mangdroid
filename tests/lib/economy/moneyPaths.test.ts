@@ -10,6 +10,7 @@ import beg from "@commands/economy/beg.command";
 import pet from "@commands/economy/pet.command";
 import transferCommand from "@commands/economy/transfer.command";
 import work from "@commands/economy/work.command";
+import { PET_TRIPS } from "@config/constants";
 import {
 	ACTIVITY_OF_DEED,
 	HELD_ONLY_SOURCES,
@@ -59,7 +60,7 @@ import { PLANTATION_PLACE } from "@lib/economy/gathering.util";
 import { beginHeist, buyGear, joinHeist, playHeist } from "@lib/economy/heistActions.util";
 import { buyTickets } from "@lib/economy/lotteryCard.util";
 import { changeMoney } from "@lib/economy/memberActions.util";
-import { feedPet } from "@lib/economy/petActions.util";
+import { feedPet, seePetHome } from "@lib/economy/petActions.util";
 import { claimQuest, takePrestige } from "@lib/economy/questActions.util";
 import { type Deed, findQuest, QUEST_POOL, questDay } from "@lib/economy/quests.util";
 import { ROBBERY_SCENES } from "@lib/economy/robbery.util";
@@ -178,6 +179,18 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		},
 	],
 	["a scouting trip", ["scout-trip"], () => visit("park", [0.5, 0.5, 0.5])],
+	[
+		"mesos a pet brings home",
+		["pet-trip"],
+		async () => {
+			const leftAt = new Date(Date.now() - PET_TRIPS.awayMs);
+			const trip = { leftAt, welcomed: false, place: "town_square", strength: 1 };
+			const pet = { petId: "dog", name: null, type: null, emoji: null, happiness: 100, hunger: 100 };
+			const dates = { purchasedAt: leftAt, lastFed: leftAt, lastWalked: leftAt };
+			await setAccount(GUILD, ALICE, { pet: { ...pet, ...dates, trip } });
+			await seePetHome(GUILD, ALICE);
+		},
+	],
 	["a haul at the plantation", ["plantation"], () => visit(PLANTATION_PLACE.id, [0.99, 0.5])],
 	[
 		"being robbed at the plantation",

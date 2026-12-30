@@ -86,18 +86,39 @@ A pet starts to fade when its happiness or its fullness is under 80%, whichever 
 
 ## Pet trips
 
-Press **Send on a trip** on its card, or use `/pet trip`, and your pet is away for 4 hours. It comes back with a postcard, and sometimes with bait or something from the place it went.
+Send your pet to fetch something. Press **Send on a trip** on its card, or use `/pet trip`, and choose one of three places. It is away for 4 hours, and then you press **See what it brought**.
+
+The places change every day, so you cannot fetch a padlock every time. Each one shows what your pet would bring before you choose, and what there is tomorrow.
 
 ### Pet trips: what people ask
 
+**When can I get padlocks?** One day in three. On the other days your pet can fetch mesos instead.
+
 **Does it still help me while it is out?** Yes, as usual, and you can feed it. Only a walk has to wait until it is back.
 
-**What if I forget about it?** Nothing is lost. The postcard waits for as long as it takes, and your pet cannot get lost or hurt.
+**What if I forget about it?** Nothing is lost. What it brought waits for as long as it takes, and your pet cannot get lost or hurt.
 
-**Can I choose where it goes?** No. It decides.
+**How do I get more from a trip?** Look after your pet before it leaves, or adopt a rarer one.
 
 ### Pet trips: nerdy details
 
-A pet can leave on a trip 8 hours after it last left. It brings 2 pieces of bait 35% of the time and a catch from where it went, worth about 100 mesos on average, 35% of the time. A pet that left with both bars at 80% or more comes back as happy as after a walk.
+What a well-kept pet brings. A part of one is the chance of one more, so 1.4 padlocks is one for certain and a 40% chance of two.
 
-There are 8 places, with two postcards each. The postcards you have found stay with you, also when the pet does not.
+| Place              | Brings          | Common | Uncommon | Rare | Epic | Legendary |
+| ------------------ | --------------- | -----: | -------: | ---: | ---: | --------: |
+| 🔒 The lock shop   | Padlocks        |      1 |      1.2 |  1.4 |  1.7 |         2 |
+| ⛲ The town square | Mesos           |    300 |      450 |  650 |  900 |     1,300 |
+| 🪱 The tackle shop | Bait            |      6 |        8 |   11 |   14 |        18 |
+| 🌲 The woods       | Hunting catches |      1 |      1.3 |  1.7 |  2.3 |       3.2 |
+| ⚓ The harbour     | Fish            |    1.5 |        2 |    3 |    4 |       5.5 |
+| 🥭 The mango grove | Mango Smoothies |    1.4 |      1.8 |  2.5 |  3.5 |         5 |
+
+The day turns over at midnight UTC. The lock shop is open one day in three and the town square on all the others, and two of the other four places are open beside it. Everybody has the same three.
+
+A hunting catch is rolled like one of yours with a Hunting Rifle, and a fish like one from the pier with a Carbon Rod, both without the junk.
+
+A pet brings the same share of a haul as it was giving of its help when it left, and never less than one of anything. One that gives no help at all has to be fed and walked before it can go.
+
+**Worked example.** A Husky whose lower bar is at 65% gives 75% of its help. From the town square it brings 487 mesos instead of 650 mesos, and from the lock shop 1 padlock, and a 5% chance of one more.
+
+A pet that left with both bars at 80% or more comes back as happy as after a walk.

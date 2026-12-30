@@ -156,18 +156,23 @@ export const PLANTATION = {
 	stashFloor: 10_000,
 } as const;
 
-/** Luck makes uncommon and better catches likelier: their weight is multiplied by `1 + luck / 100`. */
-/** A pet's trips: nothing is lost by leaving one, or by never sending it. */
+/** A pet's trips: one a day, to one of three places. Nothing is lost by leaving one, or by never sending it. */
 export const PET_TRIPS = {
 	awayMs: 4 * HOUR_MS,
-	/** From one leaving to the next, so three a day at most. */
-	everyMs: 8 * HOUR_MS,
-	baitChance: 0.35,
-	bait: 2,
-	/** Something from the place itself, worth about 100 mesos; the rest of the time it is only the postcard. */
-	catchChance: 0.35,
+	/** The lock shop is open one day in this many, and the town square on all the others. */
+	padlockEvery: 3,
+	/** What a well-kept pet brings on average; a part of one is the chance of one more. */
+	hauls: {
+		padlocks: { Common: 1, Uncommon: 1.2, Rare: 1.4, Epic: 1.7, Legendary: 2 },
+		mesos: { Common: 300, Uncommon: 450, Rare: 650, Epic: 900, Legendary: 1_300 },
+		bait: { Common: 6, Uncommon: 8, Rare: 11, Epic: 14, Legendary: 18 },
+		hunt: { Common: 1, Uncommon: 1.3, Rare: 1.7, Epic: 2.3, Legendary: 3.2 },
+		fish: { Common: 1.5, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5.5 },
+		smoothies: { Common: 1.4, Uncommon: 1.8, Rare: 2.5, Epic: 3.5, Legendary: 5 },
+	},
 } as const;
 
+/** Luck makes uncommon and better catches likelier: their weight is multiplied by `1 + luck / 100`. */
 export const LUCK = {
 	/** However many things add luck, it never counts for more than this. */
 	cap: 50,
