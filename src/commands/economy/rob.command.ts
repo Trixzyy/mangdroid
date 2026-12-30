@@ -5,15 +5,15 @@ import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { type EconomyAccount } from "@database/models/economy.schema";
 import {
+	breakPadlock,
 	claimCooldown,
-	debitWallet,
 	findAccount,
 	getOrCreateAccount,
 	incrementCounters,
-	removeInventoryItem,
+	releaseCooldown,
 	sendMoney,
+	takeFine,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
@@ -45,25 +45,6 @@ function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
 		),
 		thumbnail: target.displayAvatarURL(),
 	});
-}
-
-/** A fine owed to the target reaches them the way a transfer does; any other is gone. Null when it was not there. */
-async function payFine(
-	guildId: string,
-	robberId: string,
-	amount: number,
-	targetId: string | null,
-): Promise<EconomyAccount | null> {
-	if (targetId === null) return debitWallet(guildId, robberId, amount, "robbery-fine");
-	const sent = await sendMoney({
-		guildId,
-		fromId: robberId,
-		toId: targetId,
-		amount,
-		out: "compensation-paid",
-		into: "compensation-received",
-	});
-	return sent?.from ?? null;
 }
 
 export default defineCommand({
@@ -100,7 +81,15 @@ export default defineCommand({
 			throw new UserFacingError(`${escapeMarkdown(target.username)} does not have enough on them to be worth robbing.`);
 		}
 
-		if (!(await claimCooldown(guild.id, interaction.user.id, "rob", account.lastRobbed, new Date(now)))) {
+		const protectedUntil = victim.robberyProtectedUntil?.getTime() ?? 0;
+		if (now < protectedUntil) {
+			throw new UserFacingError(
+				`${escapeMarkdown(target.username)} was robbed not long ago and is watching their pockets. Nobody can rob them for another **${formatDuration(protectedUntil - now)}**.`,
+			);
+		}
+
+		const at = new Date(now);
+		if (!(await claimCooldown(guild.id, interaction.user.id, "rob", account.lastRobbed, at))) {
 			throw new UserFacingError("You are already in the middle of a robbery.");
 		}
 		const nextTry = now + wait;
@@ -113,8 +102,7 @@ export default defineCommand({
 		};
 
 		// Consumed atomically, so two simultaneous robberies cannot both spend one padlock.
-		const padlocked = await removeInventoryItem(guild.id, target.id, "padlock", 1);
-		if (padlocked) {
+		if (await breakPadlock(guild.id, target.id, at)) {
 			await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 			await send({
 				icon: "lock",
@@ -144,9 +132,14 @@ export default defineCommand({
 					amount,
 					out: "robbery-lost",
 					into: "robbery-gained",
+					protect: { now: at, until: new Date(now + ECONOMY.robProtectionMs) },
 				}));
-			if (!taken)
-				throw new UserFacingError(`${escapeMarkdown(target.username)} emptied their wallet before you got there.`);
+			if (!taken) {
+				await releaseCooldown(guild.id, interaction.user.id, "rob", at, account.lastRobbed);
+				throw new UserFacingError(
+					`Somebody got to ${escapeMarkdown(target.username)} first, or they emptied their wallet. You can try somebody else now.`,
+				);
+			}
 
 			const after = await getOrCreateAccount(guild.id, interaction.user.id);
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
@@ -165,11 +158,10 @@ export default defineCommand({
 			return;
 		}
 
-		// A fine is taken only if the wallet still holds it; one spent since the robbery began costs nothing.
 		const toTarget = plan.rule.toTarget === true;
-		const paid =
-			plan.amount > 0 ? await payFine(guild.id, interaction.user.id, plan.amount, toTarget ? target.id : null) : null;
-		const lost = paid === null ? 0 : plan.amount;
+		const fined =
+			plan.amount > 0 ? await takeFine(guild.id, interaction.user.id, plan.amount, toTarget ? target.id : null) : null;
+		const lost = fined?.paid ?? 0;
 		await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 
 		await send({
@@ -177,14 +169,17 @@ export default defineCommand({
 			title: `Your robbery of ${escapeMarkdown(target.displayName)} failed`,
 			line:
 				lost > 0 || plan.amount === 0
-					? line(lost)
-					: `${line(0)}\n-# Your wallet was already empty, so it cost you nothing.`,
+					? line(lost) +
+						(fined !== null && fined.fromBank > 0
+							? `\n-# Your wallet was short, so ${formatMesos(fined.fromBank)} of it came out of your bank.`
+							: "")
+					: `${line(0)}\n-# You had nothing for them to take, so it cost you nothing.`,
 			result:
 				lost > 0
 					? `−${formatMesos(lost)}${toTarget ? ` to ${escapeMarkdown(target.displayName)}` : ""}`
 					: "Nothing lost",
 			colour: lost > 0 ? theme.colours.error : theme.colours.warning,
-			wallet: paid?.wallet ?? null,
+			wallet: lost > 0 ? (fined?.from.wallet ?? null) : null,
 		});
 	},
 });

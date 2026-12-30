@@ -38,6 +38,10 @@ export const ECONOMY = {
 	robMinTargetWallet: 100,
 	robSuccessChance: 0.4,
 	robFinePercent: 0.15,
+	/** The least a fine costs, taken from the bank too when the wallet is short, so an empty wallet is no shield. */
+	robFineLeast: 250,
+	/** How long somebody who was just robbed cannot be robbed again. */
+	robProtectionMs: HOUR_MS,
 	heistMinPlayers: 2,
 	heistMaxPlayers: 5,
 	heistJoinWindowMs: 60 * SECOND_MS,

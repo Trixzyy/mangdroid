@@ -102,7 +102,7 @@ const SCENE_NAMES: Record<SceneRule["scene"], string> = {
 function sceneResult({ take, fine, toTarget }: SceneRule): string {
 	if (take !== undefined) return `You take ${pct(take[0])} to ${pct(take[1])} of their wallet`;
 	if (fine === undefined) return "Nothing happens";
-	return `You lose ${pct(fine)} of your wallet${toTarget === true ? ", and they get it" : ""}`;
+	return `You lose ${pct(fine)} of your wallet, at least ${n(ECONOMY.robFineLeast)}${toTarget === true ? ", and they get it" : ""}`;
 }
 
 function bank(): string {
@@ -111,6 +111,10 @@ function bank(): string {
 	const share = wins.reduce((sum, { take = [0, 0], ...rule }) => sum + (rule.weight * (take[0] + take[1])) / 2, 0);
 	const lost = ROBBERY_SCENES.reduce((sum, rule) => sum + (rule.weight * (rule.fine ?? 0)) / 100, 0);
 	const average = share / weight;
+	const leastFines = ROBBERY_SCENES.reduce(
+		(sum, rule) => sum + (rule.fine === undefined ? 0 : (rule.weight * ECONOMY.robFineLeast) / 100),
+		0,
+	);
 	const target = 5000;
 	const padlock = findShopItem("padlock")!;
 	return topic({
@@ -123,7 +127,7 @@ function bank(): string {
 		questions: [
 			[
 				"Can I lose money in the bank?",
-				"Not to `/rob`, ever. The one thing that can reach a bank is a [bounty raid](together.md#bounties), and only if you are rich enough for somebody to put a bounty on you.",
+				"Not to somebody robbing you, ever. A fine for a robbery of your own that fails can reach it, and so can a [bounty raid](together.md#bounties), but only if you are rich enough for somebody to put a bounty on you.",
 			],
 			[
 				"How do I stop people robbing me?",
@@ -131,11 +135,11 @@ function bank(): string {
 			],
 			[
 				"Is robbing worth it?",
-				"With an almost empty wallet, yes, since a fine is a share of what you carry. Bank first, then rob.",
+				`Only when they are carrying a lot. A fine is a share of what you carry, but never less than ${n(ECONOMY.robFineLeast)}, and it comes out of your bank when your wallet is short.`,
 			],
 			[
 				"Why can't I rob somebody?",
-				`They need at least ${n(ECONOMY.robMinTargetWallet)} in their wallet. Some servers turn robbing off altogether.`,
+				`They need at least ${n(ECONOMY.robMinTargetWallet)} in their wallet, and nobody can be robbed again for ${wait(ECONOMY.robProtectionMs)} after losing money to a robbery. Some servers turn robbing off altogether.`,
 			],
 		],
 		nerdy: [
@@ -145,7 +149,7 @@ function bank(): string {
 				ROBBERY_SCENES.map((rule) => [SCENE_NAMES[rule.scene], pct(rule.weight / 100), sceneResult(rule)]),
 				[1],
 			),
-			`**Worked example.** You rob somebody carrying ${n(target)}. When it works you take ${pct(average)} on average, about ${n(target * average)}. Over many tries that is ${n(target * average * ECONOMY.robSuccessChance)} a try. The fines average ${pct(lost)} of your own wallet a try, so carrying more than about ${n((target * average * ECONOMY.robSuccessChance) / lost)} yourself makes it a losing game.`,
+			`**Worked example.** You rob somebody carrying ${n(target)}. When it works you take ${pct(average)} on average, about ${n(target * average)}. Over many tries that is ${n(target * average * ECONOMY.robSuccessChance)} a try. The fines average ${pct(lost)} of your own wallet a try, so carrying more than about ${n((target * average * ECONOMY.robSuccessChance) / lost)} yourself makes it a losing game. The smallest fines average ${n(leastFines)} a try, so somebody carrying less than about ${n(leastFines / (average * ECONOMY.robSuccessChance))} is not worth it even with an empty wallet.`,
 			`A Guard pet at full care stops ${pct(PETS.guardShare)} of what would have been taken.`,
 		],
 	});

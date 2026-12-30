@@ -10,8 +10,11 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	getOrCreateAccount: jest.fn(() => Promise.resolve({ wallet: 1_000, lastRobbed: null })),
 	findAccount: jest.fn(() => Promise.resolve({ wallet: 10_000 })),
 	claimCooldown: jest.fn(() => Promise.resolve(true)),
-	removeInventoryItem: jest.fn(() => Promise.resolve(false)),
-	debitWallet: jest.fn(() => Promise.resolve({ wallet: 850 })),
+	breakPadlock: jest.fn(() => Promise.resolve(false)),
+	releaseCooldown: jest.fn(() => Promise.resolve()),
+	takeFine: jest.fn((_guildId: string, _userId: string, fine: number) =>
+		Promise.resolve({ from: { wallet: 850 }, paid: fine, fromBank: 0 }),
+	),
 	sendMoney: jest.fn(() => Promise.resolve({ from: { wallet: 900 }, arrived: true })),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 }));
@@ -48,7 +51,7 @@ describe("/rob", () => {
 
 		await expect(robbed()).rejects.toThrow(/switched off/);
 		expect(repository.getOrCreateAccount).not.toHaveBeenCalled();
-		expect(repository.debitWallet).not.toHaveBeenCalled();
+		expect(repository.takeFine).not.toHaveBeenCalled();
 	});
 
 	/** The old embed said "Robbery successful" and nothing about whose money it was. */
@@ -82,9 +85,7 @@ describe("/rob", () => {
 
 		expect(built.description).toMatch(/^## \S+ Your robbery of Bob failed\n/);
 		expect(built.description).toContain("\n**−100 mesos to Bob**\n");
-		expect(repository.sendMoney).toHaveBeenCalledWith(
-			expect.objectContaining({ toId: "300000000000000003", amount: 100, into: "compensation-received" }),
-		);
+		expect(repository.takeFine).toHaveBeenCalledWith(expect.any(String), expect.any(String), 100, TARGET.id);
 	});
 
 	it("keeps a police fine, rather than giving it to anybody", async () => {
@@ -93,7 +94,7 @@ describe("/rob", () => {
 		await robbed();
 
 		expect(repository.sendMoney).not.toHaveBeenCalled();
-		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 150, "robbery-fine");
+		expect(repository.takeFine).toHaveBeenCalledWith(expect.any(String), expect.any(String), 150, null);
 	});
 
 	it("says nothing was lost when the robber just walks away", async () => {
@@ -102,11 +103,46 @@ describe("/rob", () => {
 		const built = await robbed();
 
 		expect(built.description).toContain("\n**Nothing lost**\n");
-		expect(repository.debitWallet).not.toHaveBeenCalled();
+		expect(repository.takeFine).not.toHaveBeenCalled();
+	});
+
+	it("says what a fine really cost, and how much of it came out of the bank", async () => {
+		planRobbery.mockReturnValue({ rule: scene("caught"), amount: 250, line: "Fined **{amount}**." });
+		repository.takeFine.mockResolvedValueOnce({ from: { wallet: 0 }, paid: 180, fromBank: 80 });
+
+		const built = await robbed();
+
+		expect(built.description).toContain("**−180 mesos**");
+		expect(built.description).toContain("Your wallet was short, so 80 mesos of it came out of your bank.");
+	});
+
+	it("refuses somebody robbed a moment ago without using up the robber's try", async () => {
+		repository.findAccount.mockResolvedValueOnce({
+			wallet: 10_000,
+			robberyProtectedUntil: new Date(Date.now() + 30 * 60_000),
+		});
+
+		await expect(robbed()).rejects.toThrow(/robbed not long ago.*\*\*(30m|29m)/);
+		expect(repository.claimCooldown).not.toHaveBeenCalled();
+	});
+
+	it("gives the try back when somebody else robbed them first", async () => {
+		planRobbery.mockReturnValue({ rule: scene("clean"), amount: 1_000, line: "{target} lost **{amount}**." });
+		repository.sendMoney.mockResolvedValueOnce(null);
+
+		await expect(robbed()).rejects.toThrow(/first/);
+		const claimedAt = repository.claimCooldown.mock.calls[0][4];
+		expect(repository.releaseCooldown).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.any(String),
+			"rob",
+			claimedAt,
+			null,
+		);
 	});
 
 	it("names whose padlock held", async () => {
-		repository.removeInventoryItem.mockResolvedValueOnce(true);
+		repository.breakPadlock.mockResolvedValueOnce(true);
 
 		const built = await robbed();
 

@@ -39,4 +39,17 @@ describe("planning a robbery", () => {
 
 		expect(planRobbery({ robber: 1_000, target: 5_000 }, script(start)).amount).toBe(0);
 	});
+
+	/** Banking everything first used to make every fine nothing. */
+	it("fines at least the minimum, on the three outcomes that fine and no others", () => {
+		const cost = (scene: string, robber: number): number => {
+			const index = ROBBERY_SCENES.findIndex((rule) => rule.scene === scene);
+			const start = ROBBERY_SCENES.slice(0, index).reduce((sum, rule) => sum + rule.weight, 0);
+			return planRobbery({ robber, target: 5_000 }, script(start)).amount;
+		};
+		expect(["caught", "fought", "dog", "slipped", "dropped"].map((scene) => cost(scene, 0))).toEqual([
+			250, 250, 250, 0, 0,
+		]);
+		expect(cost("caught", 10_000)).toBe(1_500);
+	});
 });
