@@ -104,7 +104,7 @@ describe("the screens", () => {
 
 	it("offer a ticket until there is one, and name only the fish already caught", () => {
 		const none = spotScreen({ catchLog: { perch: { count: 1, best: 20 } } }, ALICE, at(12));
-		expect(textOf(none)).toContain("Biting now: Perch, 3 you have not caught yet");
+		expect(textOf(none)).toContain("Biting: Perch and 3 new to you");
 		expect(buttonsOf(none).map((entry) => entry.label)).toEqual([
 			"You are here",
 			"Fish here",

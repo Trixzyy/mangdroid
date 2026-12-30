@@ -34,8 +34,9 @@ function biting(spot: FishingSpot, account: Angler, now: number): string {
 		.filter((entry) => entry.rarity !== "junk");
 	const known = fish.filter((entry) => foundIn(account.catchLog, entry.id) !== undefined).map((entry) => entry.name);
 	const unknown = fish.length - known.length;
-	const rest = unknown > 0 ? [`${String(unknown)} you have not caught yet`] : [];
-	return `Biting now: ${[...known, ...rest].join(", ")}`;
+	if (unknown === 0) return `Biting: ${known.join(", ")}`;
+	const fresh = `${String(unknown)} new to you`;
+	return `Biting: ${known.length === 0 ? fresh : `${known.join(", ")} and ${fresh}`}`;
 }
 
 /** `/gather spots`: the four places to fish, what bites in each right now, and the boat. */
@@ -50,13 +51,15 @@ export function spotScreen(account: Angler, ownerId: string, now: number, note?:
 		divider(),
 	];
 
-	for (const spot of SPOTS) {
+	for (const [index, spot] of SPOTS.entries()) {
+		if (index > 0) parts.push(divider());
 		const sailing = spot.ticket !== undefined && aboard(account, now) && account.boatUntil;
 		const locked = spot.ticket !== undefined && !sailing;
 		parts.push(
 			sectionWithButton(
 				[
-					`**${spot.emoji} ${spot.name}** · ${spot.about}`,
+					`**${spot.emoji} ${spot.name}**`,
+					`-# ${spot.about}`,
 					biting(spot, account, now),
 					...(sailing ? [`-# Your boat ticket ends ${discordTime(sailing, "R")}`] : []),
 					...(locked ? [`-# A boat ticket costs ${formatMesos(spot.ticket ?? 0)} and lasts a day`] : []),

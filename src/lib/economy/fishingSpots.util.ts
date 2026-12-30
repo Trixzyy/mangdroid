@@ -91,7 +91,7 @@ export const SPOTS: readonly FishingSpot[] = [
 		name: "The deep sea",
 		emoji: "🚤",
 		where: "out at sea",
-		about: "Mostly small fry, once in a while a giant",
+		about: "Small fry, now and then a giant",
 		ticket: FISHING_SPOTS.boatTicket,
 		rows: {
 			rod: [...rodJunk, row("herring", 40), row("squid", 23), row("sea_bass", 7), row("marlin", 4), row("oarfish", 1)],
