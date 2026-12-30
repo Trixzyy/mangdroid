@@ -2,7 +2,7 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
-## Unreleased
+## 3.2.0
 
 ### Giveaways
 
@@ -38,6 +38,20 @@ What changed in each release of mangdroid. The newest release is first.
   plays in the first week gets Day One. `/balance` tells you and puts one on.
 - **The economy guide is a section of its own** in the docs, with a page to a subject. It now covers repair kits, town
   contracts, first steps, pet trips and the titles you can earn. Old links still land on the right topic.
+- **A new shop.** `/shop` opens on a front page with six parts: items, property, jobs, pets, looks and roles. Everything has a page of
+  its own that says what it does, what it costs and what your wallet has left, before you buy.
+- **Jobs are more than a button.** A Delivery Driver picks a road, a Programmer finds a bug, a Doctor matches the remedy, a new **Ranger**
+  brings back catches and a new **Mechanic** makes repair kits, for their own tools or a friend's. It all happens on the shift's own
+  card. 10, 25 and 50 shifts in a job each earn a title. You can change jobs once a day.
+- **First steps.** `/quests` shows new members eight things to try, and each one pays by itself. Members who have done some already are
+  paid for those too.
+- **Four places to fish.** `/gather spots` has the pier, the pond, the river and the deep sea, with fish that come and go through the
+  day and a collection to finish. `/gather repair` mends a rod or a rifle with a repair kit.
+- **Improve your businesses.** A Coffee Shop, Supermarket, Restaurant or Tech Company can be improved twice, for a shift that starts
+  early, cheaper items, cheaper pet food or daily quests you can swap.
+- **Prestige counts your businesses** and its bonus now reaches property and daily quests too.
+- **Your title and colour show on the leaderboards and the rank card**, not only on your profile.
+- **The two dearest properties pay less.** A Mansion pays 700 mesos an hour, down from 900, and a Tech Company 1,300, down from 1,700.
 - **Send your pet to fetch something.** `/pet trip` offers three places a day: padlocks one day in three, mesos on the others, and bait,
   fish, hunting catches or Mango Smoothies. You see what it would bring before you choose, and a rarer, well-kept pet brings more.
 - **Town contracts** are jobs for the whole server, filled by playing as usual. The more people help, the more everybody gets: 500

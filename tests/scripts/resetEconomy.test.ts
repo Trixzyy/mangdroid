@@ -4,6 +4,7 @@ import { join } from "node:path";
 import mongoose from "mongoose";
 import { planLines, readRequest, reset, undo } from "../../scripts/resetEconomy";
 import { setAccount } from "../helpers/economyAccount";
+import { CHANNEL, fakeDiscord, GUILD, HOST, people } from "../helpers/giveaways";
 import { gapsIn, NO_GAPS } from "../helpers/moneyRecord";
 import { describeWithMongo } from "../helpers/mongo";
 import { DAY_MS } from "@config/constants";
@@ -32,6 +33,8 @@ import {
 } from "@database/repositories/economyResetRepository";
 import * as steps from "@database/repositories/economyResetRepository";
 import { closeMoneyDay, compareReading, readWealth } from "@database/repositories/economySnapshotRepository";
+import { endGiveaway, startGiveaway } from "@lib/giveaways/giveawayActions.util";
+import { enterGiveaway } from "@lib/giveaways/giveawayEntries.util";
 
 let mockFolder = "";
 jest.mock("../../scripts/database/tools", () => ({
@@ -43,6 +46,7 @@ jest.mock("@database/repositories/economyResetRepository", () => ({
 	...jest.requireActual<object>("@database/repositories/economyResetRepository"),
 }));
 
+const [ANN = ""] = people(1);
 const HERE = "100000000000000001";
 const OTHER = "100000000000000002";
 const [ALICE, BOB, CAROL] = ["200000000000000001", "200000000000000002", "200000000000000003"] as const;
@@ -134,6 +138,49 @@ describeWithMongo("resetting one server's economy", () => {
 		expect(await EconomyLock.countDocuments()).toBe(0);
 		expect(await unbookedIn(HERE)).toEqual(nothingUnbooked);
 	}
+
+	it("leaves a running prize giveaway alone, and it then pays into the new economy, once", async () => {
+		const discord = fakeDiscord();
+		const gift = { kind: "pet", id: "phoenix", amount: 1 } as const;
+		await getOrCreateAccount(GUILD, ANN);
+		await setAccount(GUILD, ANN, {
+			received: ["an earlier one"],
+			cosmetics: ["leaf"],
+			pet: {
+				petId: "dog",
+				trip: { leftAt: new Date(), welcomed: false, place: "town_square", strength: 1 },
+			} as never,
+		});
+		const { id } = await startGiveaway(
+			discord.client,
+			discord.guild,
+			{
+				channelId: CHANNEL,
+				prize: "Phoenix",
+				description: "",
+				winnerCount: 1,
+				durationMs: DAY_MS,
+				startAt: null,
+				hostedBy: HOST,
+				gift,
+			},
+			{ mayGive: true },
+		);
+		await enterGiveaway(discord.client, GUILD, id, ANN);
+
+		await reset(GUILD);
+		expect(await findAccount(GUILD, ANN)).toBeNull();
+		await endGiveaway(discord.client, GUILD, id);
+		await endGiveaway(discord.client, GUILD, id).catch(() => null);
+
+		const after = await findAccount(GUILD, ANN);
+		expect(after?.pet).toMatchObject({ petId: "phoenix", gift: true });
+		expect(after?.pet?.trip ?? null).toBeNull();
+		expect(after?.received).toEqual([id]);
+		expect(after?.cosmetics).toEqual(expect.arrayContaining(["old_money", "day_one"]));
+		expect(after?.cosmetics).not.toContain("leaf");
+		discord.client.timers.stopAll();
+	});
 
 	it("changes nothing at all when it only looks", async () => {
 		const before = [await everything(HERE), await fingerprintElsewhere(HERE), await MoneyDay.find().lean()];
