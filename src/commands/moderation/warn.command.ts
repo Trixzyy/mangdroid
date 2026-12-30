@@ -35,6 +35,7 @@ export default defineCommand({
 		{
 			name: "create",
 			description: "Warn a member.",
+			defer: true,
 			options: [
 				USER_OPTION,
 				{

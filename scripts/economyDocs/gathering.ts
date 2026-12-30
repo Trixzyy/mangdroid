@@ -14,7 +14,7 @@ import {
 	topic,
 	wait,
 } from "./text";
-import { ECONOMY_COOLDOWNS, FISHING_SPOTS, HOUR_MS, LUCK, PETS } from "@config/constants";
+import { ECONOMY_COOLDOWNS, FISHING_SPOTS, HOUR_MS, LUCK, PET_TRIPS, PETS } from "@config/constants";
 import { CATCH_SETS } from "@lib/economy/collection.util";
 import { type FishingSpot, SPOTS } from "@lib/economy/fishingSpots.util";
 import {
@@ -284,6 +284,10 @@ function pets(): string {
 			],
 			["Can my pet die or run away?", "Never. The worst it does is sulk."],
 			[
+				"What are trips?",
+				`**Send on a trip** on its card sends it out for ${wait(PET_TRIPS.awayMs)}. It comes back with a postcard, and sometimes with bait or something from the place it went. Forgetting about it costs nothing: the postcard waits, and your pet helps you as usual while it is out.`,
+			],
+			[
 				"Which pet should I get?",
 				`Any. Even a ${n(cheapest?.price ?? 0)} ${cheapest?.name ?? ""} adds ${pct((cheapest?.boost ?? 0) / 100)}, and food always costs less than a pet earns you if you play most days. An Epic or Legendary one also pays you by the hour.`,
 			],
@@ -307,6 +311,7 @@ function pets(): string {
 				],
 			),
 			"A pet has every perk of its own rarity and of the ones below it.",
+			`A pet can leave on a trip ${wait(PET_TRIPS.everyMs)} after it last left. It brings ${n(PET_TRIPS.bait)} pieces of bait ${pct(PET_TRIPS.baitChance)} of the time and a catch from where it went, worth about 100 mesos on average, ${pct(PET_TRIPS.catchChance)} of the time. A pet that left with both bars at ${pct(PETS.careFull / 100)} or more comes back as happy as after a walk.`,
 			table(
 				["Pet", "Rarity", "Price", "Adds to pay", "Food", "Pays an hour", "In a heist"],
 				ALL_PETS.map((pet) => [

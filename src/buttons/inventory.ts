@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
 import { lookAtAccount } from "@database/repositories/economyRepository";
 import {
+	announceContract,
 	announceGoal,
 	BALANCE_PANEL_ID,
 	balancePanel,
@@ -35,6 +36,7 @@ export default defineButton({
 					inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note, true, title),
 				);
 				await announceGoal(context.client, interaction.channel, news?.goalReached);
+				await announceContract(context.client, interaction.channel, news?.contract);
 				return;
 			}
 

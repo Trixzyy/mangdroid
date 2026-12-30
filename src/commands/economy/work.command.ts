@@ -16,6 +16,7 @@ import {
 import { getTuning } from "@database/repositories/tuningRepository";
 import { button, embed, groupsOf, iconFact, linesOf, reply, row } from "@lib/discord";
 import {
+	announceContract,
 	boosted,
 	careerTitleAt,
 	coffeeBreakAt,
@@ -52,7 +53,7 @@ export default defineCommand({
 	private: true,
 	guildOnly: true,
 
-	async run(interaction) {
+	async run(interaction, client) {
 		const guild = inGuild(interaction);
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
 		const tuning = await getTuning(guild.id);
@@ -105,7 +106,8 @@ export default defineCommand({
 		const level = jobLevelFor(account.worked + 1, account.jobLevel);
 		const promoted = level > account.jobLevel;
 		if (promoted) await raiseJobLevel(guild.id, interaction.user.id, level);
-		const note = progressNote(await recordProgress(guild.id, interaction.user.id, "work"));
+		const news = await recordProgress(guild.id, interaction.user.id, "work");
+		const note = progressNote(news);
 
 		const task =
 			job === undefined
@@ -165,5 +167,6 @@ export default defineCommand({
 						]),
 			],
 		});
+		await announceContract(client, interaction.channel, news.contract);
 	},
 });

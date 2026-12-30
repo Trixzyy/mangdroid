@@ -40,6 +40,7 @@ export const SOURCE_LABELS: Readonly<Record<string, TranslationKey>> = {
 	plantation: "money.sources.plantation",
 	quest: "money.sources.quest",
 	"quest-bonus": "money.sources.questBonus",
+	"town-contract": "money.sources.townContract",
 	"weekly-goal": "money.sources.weeklyGoal",
 	achievement: "money.sources.achievement",
 	"first-step": "money.sources.firstStep",

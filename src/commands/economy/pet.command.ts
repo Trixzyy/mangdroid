@@ -13,6 +13,7 @@ import {
 	readPetCard,
 	shopBalances,
 	shopScreen,
+	tripPet,
 	walkPet,
 } from "@lib/economy";
 import { formatMesos } from "@lib/format";
@@ -120,6 +121,15 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				await reply(interaction, { embeds: [successEmbed(await walkPet(guild.id, interaction.user.id))] });
+			},
+		},
+		{
+			name: "trip",
+			private: true,
+			description: "Send your pet on a trip, or see what it brought back.",
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				await reply(interaction, { embeds: [successEmbed(await tripPet(guild.id, interaction.user.id))] });
 			},
 		},
 	],

@@ -28,6 +28,7 @@ import {
 	adjustWallet,
 	buyBoatTicket,
 	buyCosmetic,
+	claimContractShare,
 	claimGoalShare,
 	deleteAccount,
 	fillSlot,
@@ -220,6 +221,14 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		async () => {
 			await setAccount(GUILD, ALICE, { goal: { week: "2026-12-28", trips: 10, paid: false } });
 			await claimGoalShare(GUILD, ALICE, "2026-12-28", 10, 1000, "title");
+		},
+	],
+	[
+		"a share of a town contract",
+		["town-contract"],
+		async () => {
+			await setAccount(GUILD, ALICE, { contract: { turn: "2026-12-28", parts: { fish: 3 }, actions: 3, paid: false } });
+			await claimContractShare(GUILD, ALICE, "2026-12-28", 3, { mesos: 750, bait: 3 });
 		},
 	],
 	[
@@ -576,7 +585,7 @@ describe("the list of money sources", () => {
 		expect(PAIRED_SOURCES.filter((source) => source in HELD_ONLY_SOURCES)).toEqual([]);
 	});
 
-	it("counts only deeds the bot has, besides the contracts still to come", () => {
+	it("counts only deeds the bot has, besides a contract, which is nobody's deed", () => {
 		const { contract, ...recorded } = ACTIVITY_OF_DEED;
 		const deeds: readonly Deed[] = Object.keys(recorded) as (keyof typeof recorded)[];
 		expect(deeds).toEqual(["work", "fish", "hunt", "scout", "quest"]);

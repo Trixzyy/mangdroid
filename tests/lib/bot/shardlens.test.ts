@@ -18,6 +18,7 @@ import {
 	shardlensStatus,
 	spoolDir,
 	startShardlens,
+	startShardlensWithin,
 } from "@lib/bot/shardlens.util";
 
 // The bot has no dry-run setting, so a test that reads what would be sent asks the SDK for one itself.
@@ -117,6 +118,33 @@ afterEach(async () => {
 	mockOptedOut = Promise.resolve([]);
 	mockInBot = null;
 	await Promise.all(running.splice(0).map(async (client) => client.shardlens?.shutdown()));
+});
+
+describe("startShardlensWithin", () => {
+	/** An upgrade of the collector rewrote its records for longer than the update allowed, so the bot never signed in. */
+	it("lets the bot start while analytics are still getting ready, and attaches them afterwards", async () => {
+		const { client } = clientWith(CONFIGURED);
+		running.push(client);
+		let ready = (_: string[]): void => undefined;
+		mockOptedOut = new Promise((resolve) => (ready = resolve));
+
+		expect(await startShardlensWithin(client, 5)).toBe("late");
+		expect(client.shardlens).toBeNull();
+
+		ready([]);
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(client.shardlens).not.toBeNull();
+	});
+
+	it("says whether they started or are off", async () => {
+		const { client } = clientWith(CONFIGURED);
+		running.push(client);
+		expect(await startShardlensWithin(client, 5_000)).toBe("started");
+
+		const { client: without } = clientWith({});
+		expect(await startShardlensWithin(without, 5_000)).toBe("off");
+		await without.destroy();
+	});
 });
 
 describe("startShardlens", () => {

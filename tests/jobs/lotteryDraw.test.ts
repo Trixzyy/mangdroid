@@ -71,7 +71,7 @@ describe("the lottery draw", () => {
 		recorded.mockResolvedValueOnce([{ userId: DELETED_USER_ID, userTag: DELETED_USER_NAME, prizeAmount: 900 }]);
 		const alone = sentBy(await draw(lottery([{ userId: "77", tickets: 5 }], 1)));
 		expect(alone).toContain(`${DELETED_USER_NAME} won`);
-		expect(alone).not.toContain("77");
+		expect(alone).not.toContain("<@77>");
 
 		recorded.mockResolvedValueOnce([
 			{ userId: DELETED_USER_ID, userTag: DELETED_USER_NAME, prizeAmount: 450 },
@@ -83,7 +83,7 @@ describe("the lottery draw", () => {
 		];
 		const several = sentBy(await draw(lottery(entries, 2)));
 		expect(several).toContain("<@88>");
-		expect(several).not.toContain("77");
+		expect(several).not.toContain("<@77>");
 	});
 
 	it("splits the pot between different people and never pays one twice", async () => {

@@ -95,6 +95,8 @@ Somebody with 1,000,000 in the bank could lose no more than 30,000 to that same 
 
 The **weekly goal** is for the whole server. Everybody's fishing, hunting and scouting counts towards one number, and when you get there, everybody who made at least 10 trips can claim a share.
 
+A **town contract** is for the whole server too: a job of 3 days that you fill by playing as you always do. Everybody who helped at least 3 times can claim a reward when it is done.
+
 There are 17 **achievements** too. They pay by themselves, once each.
 
 New here? The **First steps** tab has eight small goals that show you round. Each pays by itself, once, and none of them runs out.
@@ -128,6 +130,15 @@ New here? The **First steps** tab has eight small goals that show you round. Eac
 The weekly goal pays 1,000 and the title Team Player. Each goal asks for 10% more than the server managed the week before, rounded up to the next ten, and never less than 100 trips.
 
 **Worked example.** The server made 320 trips last week, so this week's goal is 360. A quiet week makes the next one easier.
+
+| Town contract        | Asks for                                     | These two count double  |
+| -------------------- | -------------------------------------------- | ----------------------- |
+| The harbour festival | casts, shifts, scouting trips                | Ranger, Delivery Driver |
+| Mend the old lodge   | hunts, shifts, daily quests claimed          | Mechanic, Doctor        |
+| Map the lost river   | scouting trips, shifts, casts                | Ranger, Programmer      |
+| Market day           | shifts, daily quests claimed, scouting trips | Doctor, Delivery Driver |
+
+A contract lasts 3 days and pays 750 and 3 bait. Each part is 60% of what the server did in a usual 3 days over the last two weeks, and one person can fill 25% of it. Counting double takes 25 shifts in that job.
 
 | First step                                   | Gives                       |
 | -------------------------------------------- | --------------------------- |

@@ -11,6 +11,7 @@ import { PET_PANEL_ID } from "@lib/economy/economy.constants";
 import { guideLink } from "@lib/economy/guide.util";
 import { careFactor, careOf, percentText, petEffects } from "@lib/economy/petEffects.util";
 import { findPet, petLook, petMeters, petStatus } from "@lib/economy/pets.util";
+import { postcardsFrom, TRIP_PLACES, tripState, type TripState } from "@lib/economy/petTrips.util";
 import { discordTime, escapeMarkdown, formatMesos, formatNumber, progressBar } from "@lib/format/format.util";
 
 /** `/pet view`: how the pet is, and exactly what it is doing for its owner right now. */
@@ -22,6 +23,19 @@ function careLine(care: number): string {
 	if (care >= PETS.careFull) return "Well looked after, so it gives its whole effect.";
 	if (care <= PETS.careNone) return "Neglected, so it does nothing until it is fed and walked.";
 	return `It gives **${String(share)}%** of its effect. Keep both bars at ${String(PETS.careFull)}% or more for all of it.`;
+}
+
+function tripLine(trip: TripState): string {
+	switch (trip.kind) {
+		case "away":
+			return `Out on a trip, back ${discordTime(trip.backAt, "R")}.`;
+		case "back":
+			return "Home again, with a postcard for you.";
+		case "resting":
+			return `Resting. It can go again ${discordTime(trip.nextAt, "R")}.`;
+		case "home":
+			return "Ready to go out for a few hours and write home.";
+	}
 }
 
 /** Each perk as a sentence about what its owner gets, rather than a name and a number to look up. */
@@ -42,14 +56,15 @@ export function petCard(
 	now: number,
 	petStrength: number,
 	ownerId: string,
-	note?: string,
-	food?: number,
+	{ note, food, postcards = [] }: { note?: string | undefined; food?: number; postcards?: readonly string[] } = {},
 ): ContainerMessage {
 	const look = petLook(pet);
 	const species = pet.petId === null ? undefined : findPet(pet.petId);
 	const { happiness, hunger } = petMeters(pet, now);
 	const status = petStatus(happiness, hunger);
 	const effects = petEffects(pet, now, petStrength);
+	const trip = tripState(pet, now);
+	const cards = postcardsFrom(postcards);
 
 	return withoutPings(
 		card({
@@ -84,6 +99,15 @@ export function petCard(
 									...perkLines(effects),
 								],
 				},
+				{
+					icon: "image",
+					title: "Trips",
+					lines: [
+						tripLine(trip),
+						cards.length > 0 &&
+							`**${formatNumber(cards.length)} of ${formatNumber(TRIP_PLACES.length)}** postcards: ${cards.map((place) => place.name.replace("the ", "")).join(", ")}`,
+					],
+				},
 			],
 			hint: factsInline(
 				species !== undefined && `${species.rarity} ${species.name.toLowerCase()}`,
@@ -106,6 +130,14 @@ export function petCard(
 						id: customId(PET_PANEL_ID, "walk", ownerId),
 						label: "Walk",
 						style: happiness < PETS.careFull ? ButtonStyle.Success : ButtonStyle.Secondary,
+						disabled: trip.kind === "away",
+					}),
+					button({
+						id: customId(PET_PANEL_ID, "trip", ownerId),
+						label:
+							trip.kind === "back" ? "Read its postcard" : trip.kind === "away" ? "Out on a trip" : "Send on a trip",
+						style: trip.kind === "back" ? ButtonStyle.Success : ButtonStyle.Secondary,
+						disabled: trip.kind === "away" || trip.kind === "resting",
 					}),
 				),
 			],

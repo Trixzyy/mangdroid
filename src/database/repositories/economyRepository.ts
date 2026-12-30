@@ -1,6 +1,6 @@
 import { type PipelineStage } from "mongoose";
-import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
-import { activityOf, type MoneyOut, type PropertySource } from "@config/moneySources";
+import { ECONOMY, type EconomyCooldownKey, PET_TRIPS } from "@config/constants";
+import { type Activity, activityOf, type MoneyOut, type PropertySource } from "@config/moneySources";
 import {
 	booked,
 	bookedAs,
@@ -40,6 +40,7 @@ import {
 	sendMoney,
 } from "@database/repositories/moneyRepository";
 import { purgeGoals } from "@database/repositories/serverGoalRepository";
+import { purgeContracts } from "@database/repositories/townContractRepository";
 
 export {
 	adjustBank,
@@ -652,6 +653,45 @@ export async function updatePet(
 	return result.matchedCount === 1;
 }
 
+/** Sends the pet out unless it is still out, unseen since it came back, or left too lately; one press wins. */
+export async function sendPetOut(guildId: string, userId: string, petId: string, now: Date): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			"pet.petId": petId,
+			$or: [
+				{ "pet.trip": null },
+				{ "pet.trip.welcomed": true, "pet.trip.leftAt": { $lte: new Date(now.getTime() - PET_TRIPS.everyMs) } },
+			],
+		},
+		{ $set: { "pet.trip": { leftAt: now, welcomed: false } } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Sees the pet home from that trip, once, with its postcard, any bait and a walk's cheer when it left well kept. */
+export async function welcomePetHome(
+	guildId: string,
+	userId: string,
+	petId: string,
+	leftAt: Date,
+	{ place, bait, walkedAt }: { place: string; bait: number; walkedAt?: Date },
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, "pet.petId": petId, "pet.trip.leftAt": leftAt, "pet.trip.welcomed": false },
+		{
+			$set: {
+				"pet.trip.welcomed": true,
+				...(walkedAt === undefined ? {} : { "pet.happiness": 100, "pet.lastWalked": walkedAt }),
+			},
+			$addToSet: { postcards: place },
+			$inc: { bait },
+		},
+	).exec();
+	return result.modifiedCount === 1;
+}
+
 /** Adds a business unless it is already owned, taking its price in the same update; false when owned or too dear. */
 export async function addBusiness(
 	guildId: string,
@@ -727,6 +767,7 @@ export async function resetGuild(guildId: string): Promise<number> {
 	await EconomyClosureEntry.deleteMany({ guildId }).exec();
 	await purgeStash(guildId);
 	await purgeGoals(guildId);
+	await purgeContracts(guildId);
 	return removed;
 }
 
@@ -1133,6 +1174,80 @@ export async function claimGoalShare(
 			},
 			{ "weekly-goal": reward },
 			{ $set: { [`${field}.paid`]: true }, $addToSet: { cosmetics: titleId } },
+		);
+		if (paid) return true;
+	}
+	return false;
+}
+
+/** Whether at least `least` people here have used the economy since then. */
+export async function hasActiveAccounts(guildId: string, since: Date, least: number): Promise<boolean> {
+	return (await Economy.countDocuments({ guildId, lastActive: { $gte: since } }, { limit: least }).exec()) >= least;
+}
+
+/** Books one of something the whole server finished, on the account that finished it, with none of its own deeds changed. */
+export async function countActivity(guildId: string, userId: string, activity: Activity, day: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, countedActivity(activity, 1, day)).exec();
+}
+
+/**
+ * Counts one action towards somebody's part of a contract and answers how much of it counted: `weight`, or less where
+ * the limit cuts it, or nothing at the limit. The limit is checked in the update that adds, so no crowd of presses can
+ * pass it. A new contract puts the one before aside.
+ */
+export async function countOwnContract(
+	guildId: string,
+	userId: string,
+	{ turn, part }: { turn: string; part: string },
+	weight: number,
+	limit: number,
+): Promise<number> {
+	await Economy.updateOne(
+		{ guildId, userId, ...OPEN, "contract.turn": { $ne: turn } },
+		[
+			{
+				$set: {
+					lastContract: { $ifNull: ["$contract", null] },
+					contract: { $literal: { turn, parts: {}, actions: 0, paid: false } },
+				},
+			},
+		],
+		{ updatePipeline: true },
+	).exec();
+	for (let amount = Math.min(weight, limit); amount > 0; amount -= 1) {
+		const counted = await Economy.updateOne(
+			{
+				guildId,
+				userId,
+				...OPEN,
+				"contract.turn": turn,
+				[`contract.parts.${part}`]: { $not: { $gt: limit - amount } },
+			},
+			{ $inc: { [`contract.parts.${part}`]: amount, "contract.actions": 1 } },
+		).exec();
+		if (counted.modifiedCount === 1) return amount;
+	}
+	return 0;
+}
+
+/** Pays a share of a filled contract and marks it paid in one update. */
+export async function claimContractShare(
+	guildId: string,
+	userId: string,
+	turn: string,
+	minActions: number,
+	{ mesos, bait }: { mesos: number; bait: number },
+): Promise<boolean> {
+	for (const field of ["contract", "lastContract"] as const) {
+		const paid = await movedWith(
+			{ guildId, userId },
+			{
+				[`${field}.turn`]: turn,
+				[`${field}.actions`]: { $gte: minActions },
+				[`${field}.paid`]: { $ne: true },
+			},
+			{ "town-contract": mesos },
+			{ $set: { [`${field}.paid`]: true }, $inc: { bait } },
 		);
 		if (paid) return true;
 	}

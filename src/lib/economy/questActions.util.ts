@@ -15,6 +15,7 @@ import {
 	swapQuest,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { type ContractNews, contributeTo } from "@lib/economy/contractActions.util";
 import { facilityLevel, swapsLeft } from "@lib/economy/facilities.util";
 import { dueSteps, type FirstStep, nextStep, stepsNote } from "@lib/economy/firstSteps.util";
 import { countsForGoal } from "@lib/economy/goal.util";
@@ -49,6 +50,8 @@ export interface ProgressNews {
 	prestige: number;
 	/** The size of the server's weekly goal, when this was the trip that reached it. */
 	goalReached?: number;
+	/** What it did for the town contract, if it asks for this. */
+	contract?: ContractNews;
 }
 
 const NOTHING: ProgressNews = { finished: [], achievements: [], steps: [], questRate: 100, prestige: 0 };
@@ -115,6 +118,7 @@ export async function recordProgress(
 	if (!account) return NOTHING;
 	const { questRate } = await getTuning(guildId);
 	const goalReached = countsForGoal(deed) ? await countTrip(guildId, userId, now) : null;
+	const contract = await contributeTo(account, deed, now);
 	return {
 		finished: justFinished(account, day, deed, amount),
 		achievements: await award(account, questRate, now),
@@ -122,6 +126,7 @@ export async function recordProgress(
 		questRate,
 		prestige: account.prestige ?? 0,
 		...(goalReached === null ? {} : { goalReached }),
+		...(contract === null ? {} : { contract }),
 	};
 }
 
@@ -139,6 +144,7 @@ export function progressNote(news: ProgressNews): string {
 				".",
 		),
 		...stepsNote(news.steps, news.nextStep, news.questRate),
+		...(news.contract === undefined ? [] : [news.contract.line]),
 	];
 	return lines.join("\n");
 }
@@ -175,6 +181,7 @@ export interface ClaimResult {
 	bonus: number;
 	/** Achievements the claim reached, such as the 25th quest. */
 	granted: Achievement[];
+	contract?: ContractNews;
 }
 
 /** Pays one of today's finished quests, and the bonus when it is the last of them. */
@@ -204,7 +211,8 @@ export async function claimQuest(
 	const size = account.quests?.ids.length ?? 0;
 	const bonus = size > 0 && (await claimQuestBonus(guildId, userId, day, size, bonusAmount)) ? bonusAmount : 0;
 	const granted = await award(account, questRate, now);
-	return { reward, bonus, granted };
+	const contract = await contributeTo(account, "quest", now);
+	return { reward, bonus, granted, ...(contract === null ? {} : { contract }) };
 }
 
 /** Trades money and properties for the next prestige; refuses when it is not affordable or already taken. */

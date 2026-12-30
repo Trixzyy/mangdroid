@@ -157,6 +157,17 @@ export const PLANTATION = {
 } as const;
 
 /** Luck makes uncommon and better catches likelier: their weight is multiplied by `1 + luck / 100`. */
+/** A pet's trips: nothing is lost by leaving one, or by never sending it. */
+export const PET_TRIPS = {
+	awayMs: 4 * HOUR_MS,
+	/** From one leaving to the next, so three a day at most. */
+	everyMs: 8 * HOUR_MS,
+	baitChance: 0.35,
+	bait: 2,
+	/** Something from the place itself, worth about 100 mesos; the rest of the time it is only the postcard. */
+	catchChance: 0.35,
+} as const;
+
 export const LUCK = {
 	/** However many things add luck, it never counts for more than this. */
 	cap: 50,
@@ -220,6 +231,26 @@ export const FISHING_SPOTS = { boatTicket: 1_500, boatMs: 24 * HOUR_MS } as cons
 
 /** Casts in the rod a newcomer is given for taking their first job; no shop sells or mends one. */
 export const STARTER_ROD_USES = 15;
+
+/** Town contracts: a job for the whole server that ordinary play fills. */
+export const CONTRACT = {
+	days: 3,
+	/** Each part is this share of what the server did in an average stretch as long, over `historyDays`. */
+	share: 0.6,
+	historyDays: 14,
+	/** The smallest each part can be. Multiples of four, like every size. */
+	least: { work: 12, fish: 12, hunt: 8, scout: 12, quest: 4 },
+	/** One account fills at most this share of a part, so four people have to take part. */
+	limit: 0.25,
+	/** Fewer people than this in `historyDays` and no contract opens. */
+	leastPeople: 4,
+	/** Shifts in one of a contract's two jobs before somebody's help counts double. */
+	expertAt: 25,
+	/** What counts as having helped, and what everybody who did is paid. */
+	minActions: 3,
+	reward: 750,
+	bait: 3,
+} as const;
 
 /** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */
 export const GOAL = {

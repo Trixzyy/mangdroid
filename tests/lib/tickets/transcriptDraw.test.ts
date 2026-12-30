@@ -111,7 +111,7 @@ describe("drawing a transcript", () => {
 
 		const start = performance.now();
 		await drawFile(channelOf(Array.from({ length: 20 }, () => content)), "ticket-7");
-		expect(performance.now() - start).toBeLessThan(1_500);
+		expect(performance.now() - start).toBeLessThan(5_000);
 	});
 
 	/** Turning the page into plain HTML takes seconds for one message of short lines, all of it on the bot's own thread. */

@@ -80,6 +80,8 @@ with a million has something to spend it on at last. The first stage has to be s
 
 ### Send your pet on a trip
 
+**Built 30 December 2026**, without any mesos: bait or a catch instead.
+
 **The loop.** Your pet goes off for a few hours and comes back with a postcard, sometimes with bait or a small gift. It cannot be
 hurt or lost, and a well-kept pet comes back happier.
 

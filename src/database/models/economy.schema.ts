@@ -51,6 +51,8 @@ export interface Pet {
 	purchasedAt: Date | null;
 	lastFed: Date | null;
 	lastWalked: Date | null;
+	/** The last trip it was sent on, and whether its owner has seen it home; added later. */
+	trip?: { leftAt: Date; welcomed: boolean } | null;
 }
 
 /** Today's quests: which were picked, how far each kind of task has got, and which were paid. */
@@ -89,6 +91,15 @@ export interface GoalShare {
 	/** The Monday the week starts on, as `YYYY-MM-DD`. */
 	week: string;
 	trips: number;
+	paid: boolean;
+}
+
+/** What one member put into a town contract: how much into each part, how many actions counted, and whether they were paid. */
+export interface ContractShare {
+	/** The day the contract opened, as `YYYY-MM-DD`. */
+	turn: string;
+	parts: Record<string, number>;
+	actions: number;
 	paid: boolean;
 }
 
@@ -190,6 +201,8 @@ export interface EconomyAccount extends Bookkeeping {
 	scoutPlaces?: string[];
 	/** Every kind of catch found so far, by id; added later, so absent until the next catch. */
 	catchLog?: Record<string, CollectionEntry>;
+	/** The places a pet has written home from, which stay when the pet does not. */
+	postcards?: string[];
 	luckBoost?: LuckBoost | null;
 	/** Added with quests, so absent on older records. */
 	quests?: QuestDay | null;
@@ -204,6 +217,9 @@ export interface EconomyAccount extends Bookkeeping {
 	lastGoal?: GoalShare | null;
 	/** The first steps already paid, by id. */
 	firstSteps?: string[];
+	/** Their part in the town contract, and in the one before it. */
+	contract?: ContractShare | null;
+	lastContract?: ContractShare | null;
 	/** Titles and styles bought, or earned in a way the rest of the account does not show. */
 	cosmetics?: string[];
 	/** The title and style they chose to wear. */
@@ -276,6 +292,7 @@ const petSchema = new Schema<Pet>(
 		purchasedAt: { type: Date, default: null },
 		lastFed: { type: Date, default: null },
 		lastWalked: { type: Date, default: null },
+		trip: { type: Schema.Types.Mixed, default: null },
 	},
 	{ _id: false },
 );
@@ -385,6 +402,7 @@ const economySchema = new Schema<EconomyAccount>(
 		scoutOffered: { type: Date, default: null },
 		scoutPlaces: { type: [String], default: [] },
 		catchLog: { type: Schema.Types.Mixed },
+		postcards: { type: [String], default: undefined },
 		luckBoost: { type: luckBoostSchema, default: null },
 		quests: { type: questDaySchema, default: null },
 		deeds: { type: Schema.Types.Mixed },
@@ -393,6 +411,8 @@ const economySchema = new Schema<EconomyAccount>(
 		goal: { type: goalShareSchema, default: null },
 		lastGoal: { type: goalShareSchema, default: null },
 		firstSteps: { type: [String], default: undefined },
+		contract: { type: Schema.Types.Mixed, default: null },
+		lastContract: { type: Schema.Types.Mixed, default: null },
 		cosmetics: { type: [String], default: [] },
 		title: { type: String, default: null },
 		style: { type: String, default: null },

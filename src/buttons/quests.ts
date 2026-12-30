@@ -3,6 +3,9 @@ import { animatedIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { getTuning } from "@database/repositories/tuningRepository";
 import {
+	announceContract,
+	BAIT_EMOJI,
+	claimContract,
 	claimGoal,
 	claimQuest,
 	GOAL_TITLE,
@@ -12,6 +15,7 @@ import {
 	type QuestTab,
 	questScreen,
 	QUESTS_PANEL_ID,
+	readContracts,
 	readGoal,
 	swapToday,
 	takePrestige,
@@ -32,7 +36,13 @@ export default defineButton({
 			const now = Date.now();
 			const { account, granted, steps } = await openQuests(guildId, userId, now);
 			const { questRate } = await getTuning(guildId);
-			const goal = tab === "goal" ? { goal: await readGoal(guildId, account, now) } : {};
+			const goal =
+				tab === "goal"
+					? {
+							goal: await readGoal(guildId, account, now),
+							contract: await readContracts(guildId, account, now),
+						}
+					: {};
 			const earned = granted.map((entry) => `${animatedIcon("trophy")} Achievement: **${entry.name}**.`);
 			const lines = [note, ...earned, steps].filter((line) => line !== undefined && line !== "");
 			await interaction.update(
@@ -71,6 +81,7 @@ export default defineButton({
 							: "") +
 						earned,
 				);
+				await announceContract(context.client, interaction.channel, result.contract);
 				return;
 			}
 
@@ -89,6 +100,16 @@ export default defineButton({
 					`Claimed ${formatMesos(reward, { bold: true, icon: "animated" })}.\n${wonTitleText(GOAL_TITLE)}`,
 					false,
 					GOAL_TITLE,
+				);
+				return;
+			}
+
+			case "help": {
+				const [turn = ""] = context.args;
+				const { mesos, bait } = await claimContract(guildId, userId, turn);
+				await show(
+					"goal",
+					`Claimed ${formatMesos(mesos, { bold: true, icon: "animated" })} and ${BAIT_EMOJI} **${String(bait)} bait**.`,
 				);
 				return;
 			}
