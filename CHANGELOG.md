@@ -27,7 +27,7 @@ What changed in each release of mangdroid. The newest release is first.
 
 - **An opening week after a reset.** Everybody who had an account before gets the title Old Money when they come back, and whoever
   plays in the first week gets Day One. `/balance` tells you and puts one on.
-- **The economy guide is a section of its own** on the website and in help, with a page to a subject. It now covers repair kits, town
+- **The economy guide is a section of its own** in the docs, with a page to a subject. It now covers repair kits, town
   contracts, first steps, pet trips and the titles you can earn. Old links still land on the right topic.
 - **Town contracts** are jobs for the whole server, filled by playing as usual. The more people help, the more everybody gets: 500
   mesos for each of them, up to 7,500 mesos each.
