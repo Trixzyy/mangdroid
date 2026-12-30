@@ -228,13 +228,13 @@ describeWithMongo("bounties", () => {
 		await beginRaid({ guildId: GUILD, channelId: CHANNEL, leaderId: LEADER, targetId: TARGET });
 		await playRaid(client, GUILD, TARGET, () => 0);
 		expect(await wallet(LEADER)).toBe(10_000);
-		expect((await findBounty(GUILD, TARGET))?.lastRaidAt).not.toBeNull();
+		// It never played, so somebody can open another straight away from the same message.
+		expect((await findBounty(GUILD, TARGET))?.lastRaidAt).toBeNull();
+		expect(JSON.stringify(sent.at(-1))).toContain("Open a raid");
 
-		await Bounty.updateOne({ guildId: GUILD, targetId: TARGET }, { $set: { lastRaidAt: null } }).exec();
 		await beginRaid({ guildId: GUILD, channelId: CHANNEL, leaderId: LEADER, targetId: TARGET });
 		await recoverRaids(client);
 		expect(await wallet(LEADER)).toBe(10_000);
-		// A restart is not the target's raid for the day.
 		expect(await findBounty(GUILD, TARGET)).toMatchObject({ status: "open", pot: 20_000, lastRaidAt: null });
 		expect(await callOffRaid(client, GUILD, TARGET, "gone")).toBe(false);
 	});

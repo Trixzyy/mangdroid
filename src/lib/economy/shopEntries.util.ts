@@ -3,6 +3,7 @@ import { icon, inlineIcon } from "@core/emoji";
 import { type FactBlock } from "@lib/discord/card.util";
 import { nextCareerTitle } from "@lib/economy/careers.util";
 import { type Cosmetic, COSMETICS } from "@lib/economy/cosmetics.util";
+import { SHOP_BULK } from "@lib/economy/economy.constants";
 import { type Balances, type PetSpecies, type ShopState } from "@lib/economy/economy.types";
 import { FACILITY_TEXT, hasFacility, itemPrice, nextFacility, petFoodPrice } from "@lib/economy/facilities.util";
 import { propertyIncome } from "@lib/economy/passiveIncome.util";
@@ -46,6 +47,8 @@ export interface Entry {
 	wear?: "wear" | "off";
 	/** What improving this business once more costs. */
 	improve?: number;
+	/** How many its page also sells in one press, never more than they may hold. */
+	bulk?: readonly number[];
 }
 
 function petEntry(pet: PetSpecies, balances: Balances): Entry {
@@ -292,12 +295,15 @@ function itemEntry(item: (typeof SHOP_ITEMS)[number], balances: Balances): Entry
 	const held = balances.held?.[item.id] ?? 0;
 	const full = item.maxHeld !== undefined && held >= item.maxHeld;
 	const price = itemPrice(item.price, balances.facilities?.supermarket ?? 0);
+	const bulk =
+		item.oneIsEnough === true ? [] : SHOP_BULK.filter((amount) => held + amount <= (item.maxHeld ?? Infinity));
 	return {
 		id: item.id,
 		name: item.name,
 		emoji: item.emoji,
 		price,
 		description: item.description,
+		...(bulk.length > 0 ? { bulk } : {}),
 		...(held > 0 && !full ? { small: `You hold ${formatNumber(held)}` } : {}),
 		facts: [
 			...(price < item.price

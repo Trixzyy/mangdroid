@@ -111,6 +111,24 @@ describe("the shop", () => {
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
 	});
 
+	it("takes five times the price for five, in the one write that hands them over", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		repository.addInventoryItem.mockResolvedValue(ACCOUNT);
+		const interaction = pressed();
+
+		await shopPress("buy-5", "items", "padlock", [1_000], interaction);
+
+		expect(repository.addInventoryItem).toHaveBeenCalledTimes(1);
+		expect(repository.addInventoryItem).toHaveBeenCalledWith(
+			GUILD,
+			USER_ID,
+			expect.objectContaining({ itemId: "padlock", quantity: 5 }),
+			undefined,
+			5_000,
+		);
+		expect(JSON.stringify(interaction.update.mock.calls)).toContain("Bought **5**");
+	});
+
 	/** A bot update or an admin can move a price while the shop is open, and the press charged the new one unseen. */
 	it("shows a price that changed since the button was drawn instead of charging it", async () => {
 		repository.lookAtAccount.mockResolvedValue(ACCOUNT);

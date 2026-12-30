@@ -94,7 +94,7 @@ function bounties(): string {
 			],
 			[
 				"How much can I lose?",
-				`At most ${pct(BOUNTIES.takeMax)} of your bank and wallet together, and never more than ${n(BOUNTIES.takeCap)} times the bounty. It can happen once ${each(BOUNTIES.raidEveryMs)}, win or lose.`,
+				`At most ${pct(BOUNTIES.takeMax)} of your bank and wallet together, and never more than ${n(BOUNTIES.takeCap)} times the bounty. It can happen once ${each(BOUNTIES.raidEveryMs)}, win or lose. A raid that is called off does not count.`,
 			],
 			["Can I raid somebody I put a bounty on?", "No. Somebody else has to."],
 			[

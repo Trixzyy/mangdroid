@@ -478,7 +478,7 @@ describeWithMongo("giveaways", () => {
 			expect(await countEntries(giveaway.id)).toBe(250);
 			expect(discord.patch).toHaveBeenCalledTimes(1);
 			expect(discord.patch.mock.calls[0]?.[1]).toMatchObject({
-				body: { content: null, embeds: null, flags: MessageFlags.IsComponentsV2 },
+				body: { content: null, embeds: [], flags: MessageFlags.IsComponentsV2 },
 			});
 			expect((await enter(giveaway.id, "299999999999999999")).kind).toBe("entered");
 		});

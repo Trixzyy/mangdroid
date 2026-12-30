@@ -9,8 +9,7 @@ about it are load-bearing:
 - **Every stake and share is taken off its list in the update that writes down the payout** (`payRaider`, `payDefender`,
   `payRaidPoster`), like a heist's crew, so a second settler finds nobody to pay and a stop loses nobody's:
   [money-record.md](money-record.md#a-payout-is-owed-until-it-has-arrived). `sweepRaids`, and `sweepHeists` for heists, finish one still on record ten
-  minutes after its start, which a database outage leaves behind. A restart calls off a forming raid without counting it as the
-  target's raid for the day, and finishes a pay-out cut short. A win stores its loot and each raider's `share` on the raid
+  minutes after its start, which a database outage leaves behind. A restart calls off a forming raid and finishes a pay-out cut short. A win stores its loot and each raider's `share` on the raid
   before anybody is paid (`addLoot`), so the rest get the same share out of what is left; one cut short before that pays
   stakes only and gives the loot back to the bank: [money-record.md](money-record.md#money-on-its-way-into-a-game-is-in-there-or-back).
 - **A bounty is handed back while its raid may be settling**, when its target deletes their data or the bot leaves. It ends
@@ -31,5 +30,8 @@ about it are load-bearing:
   names the target and never the poster, pings nobody, and says the most a raid can take, not what the target has.
 - **A bounty has one message at a time.** The raid replaces the Wanted post, as a new message because an edit pings nobody, and
   the result is drawn over the raid. It is posted by itself only when that message was deleted.
+- **A raid called off never counts as the target's raid for the day**, whether too few joined, its leader stopped it or the
+  bot restarted, like a heist. Alber decided this on 30 December 2026: members read "raided recently" about a raid that never
+  happened. Its message keeps an Open a raid button. A raid that played or met a Vault Lock does count.
 - **It follows robbing, and has a switch of its own** (`bounties` on `servertuning`). Leaving a server and Delete my
   data hand every pot and stake back before the records go.

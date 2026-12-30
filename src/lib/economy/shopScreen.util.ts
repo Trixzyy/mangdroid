@@ -10,7 +10,14 @@ import { container, containerMessage, divider, sectionWithButton, text } from "@
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { jobFreeAt } from "@lib/economy/careers.util";
 import { COSMETICS, findCosmetic, ownsCosmetic } from "@lib/economy/cosmetics.util";
-import { BALANCE_PANEL_ID, PET_RARITIES, SHOP_ID, SHOP_PARTS, SHOP_SECTIONS } from "@lib/economy/economy.constants";
+import {
+	BALANCE_PANEL_ID,
+	PET_RARITIES,
+	SHOP_BULK,
+	SHOP_ID,
+	SHOP_PARTS,
+	SHOP_SECTIONS,
+} from "@lib/economy/economy.constants";
 import {
 	type Balances,
 	type PetRarityKey,
@@ -82,6 +89,7 @@ const HALVES: Readonly<Partial<Record<ShopPart, readonly { section: ShopSection;
 /** `-` stands in for an absent part, because a custom ID cannot hold an empty one. */
 const NONE = "-";
 const FROM_BALANCE = "bal";
+const BUY_SEVERAL = "buy-";
 const ANY_RARITY = "all";
 
 /** The part of the state every screen passes on, so the way back to the balance panel survives each press. */
@@ -103,6 +111,12 @@ function isShopSection(value: string): value is ShopSection {
 export function sectionFor(word: string): ShopSection {
 	if ((SHOP_PARTS as readonly string[]).includes(word)) return PARTS[word as ShopPart].opens;
 	return isShopSection(word) ? word : "home";
+}
+
+/** How many a buy button asks for; null for any other button, or an amount the shop does not sell at once. */
+export function amountBought(action: string): number | null {
+	if (action === "buy") return 1;
+	return SHOP_BULK.find((amount) => action === `${BUY_SEVERAL}${String(amount)}`) ?? null;
 }
 
 export function isPetRarity(value: string): value is PetRarityKey {
@@ -485,6 +499,14 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 				style: ButtonStyle.Success,
 				disabled: reason !== undefined,
 			});
+	const several = (mine ? [] : (entry.bulk ?? [])).map((amount) =>
+		button({
+			id: encodeShopState(`${BUY_SEVERAL}${String(amount)}`, { ...chosen, price: entry.price }, ownerId),
+			label: `Buy ${String(amount)} for ${mesosText(entry.price * amount)}`,
+			style: ButtonStyle.Secondary,
+			disabled: entry.blocked !== undefined || balances.wallet < entry.price * amount,
+		}),
+	);
 	const improve =
 		entry.improve === undefined
 			? []
@@ -510,6 +532,7 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 				row(
 					...improve,
 					act,
+					...several,
 					button({ id: encodeShopState("nav", listState(state), ownerId), label: "Back", icon: "previous" }),
 				),
 			],

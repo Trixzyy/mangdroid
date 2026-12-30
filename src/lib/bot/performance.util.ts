@@ -51,6 +51,7 @@ interface Timing {
 const KEPT_TIMINGS = 500;
 const timings: Timing[] = [];
 
+/** `ok` is false for a bug alone: a mistake the bot explained is a run like any other, as analytics counts it. */
 export function recordCommandTime(ms: number, ok: boolean, at = Date.now()): void {
 	timings.push({ at, ms, ok });
 	if (timings.length > KEPT_TIMINGS) timings.shift();

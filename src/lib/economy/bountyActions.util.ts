@@ -163,16 +163,18 @@ export function bountyPoster(guildId: string, targetId: string, amount: number, 
 			`Whoever opens or joins a raid puts in ${String(BOUNTIES.stakeShare * 100)}% of their wallet, at least ${formatMesos(BOUNTIES.minStake)}.`,
 			guideLink("bounties"),
 		),
-		controls: [
-			row(
-				button({
-					id: customId(BOUNTY_ID, "open", guildId, targetId),
-					label: "Open a raid",
-					style: ButtonStyle.Danger,
-				}),
-			),
-		],
+		controls: [openRaidRow(guildId, targetId)],
 	});
+}
+
+function openRaidRow(guildId: string, targetId: string): ReturnType<typeof row> {
+	return row(
+		button({
+			id: customId(BOUNTY_ID, "open", guildId, targetId),
+			label: "Open a raid",
+			style: ButtonStyle.Danger,
+		}),
+	);
 }
 
 /** `/bounty list`: who is wanted here and for how much. */
@@ -519,6 +521,7 @@ function raidResult(view: RaidView, result: RaidResult, reason?: string): Contai
 		...shapes[result.outcome],
 		sections: [{ lines: [iconFact("community", "Crew", result.paid.map((id) => `<@${id}>`).join(", "))] }],
 		hint: result.odds !== null && `The odds were ${percentText(result.odds * 100)}.`,
+		...(result.outcome === "calledOff" ? { controls: [openRaidRow(view.guildId, view.targetId)] } : {}),
 	});
 }
 
@@ -536,16 +539,15 @@ async function closeWith(
 	});
 }
 
-/** Ends a forming raid with every stake back; a raid called off by its crew still counts as the target's raid for the day. */
+/** Ends a forming raid with every stake back. It never played, so another can be opened straight away, like a heist. */
 export async function callOffRaid(
 	client: TestifyClient,
 	guildId: string,
 	targetId: string,
 	reason: string,
-	counts = true,
 ): Promise<boolean> {
 	// Claimed before the timer goes, or a failed claim would leave a raid nothing starts.
-	const record = await claimRaid(guildId, targetId, "calledOff", null, counts ? new Date() : null);
+	const record = await claimRaid(guildId, targetId, "calledOff", null, null);
 	client.timers.stop(raidTimer(guildId, targetId));
 	if (record === null) return false;
 	await closeWith(client, record, await settleRaid(record), reason);
@@ -645,7 +647,7 @@ export async function sweepRaids(client: TestifyClient, now = Date.now()): Promi
 async function finishAll(client: TestifyClient, records: readonly StoredBounty[], reason: string): Promise<void> {
 	for (const record of records) {
 		if (record.status === "raiding") {
-			await callOffRaid(client, record.guildId, record.targetId, reason, false);
+			await callOffRaid(client, record.guildId, record.targetId, reason);
 		} else {
 			await settleRaid(record, Math.random, true);
 		}

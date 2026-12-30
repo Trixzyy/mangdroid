@@ -51,6 +51,9 @@ export const SHOP_SECTIONS = [
 /** What the shop's menu and `/shop` offer; property and looks hold two lists each. */
 export const SHOP_PARTS = ["items", "property", "jobs", "pets", "looks", "roles"] as const;
 
+/** How many of an item its page sells in one press, beside one at a time. */
+export const SHOP_BULK = [5, 10] as const;
+
 export const PET_RARITIES = ["common", "uncommon", "rare", "epic", "legendary"] as const;
 
 /** The manager's panel behind `/economy settings`. */
