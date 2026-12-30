@@ -6,23 +6,30 @@ import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
 	claimCooldown,
+	countShift,
 	getOrCreateAccount,
-	incrementCounters,
 	raiseJobLevel,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import {
 	boosted,
+	careerTitleAt,
 	cooldownOf,
 	findJob,
 	jobLevelFor,
+	offerTask,
 	petEffects,
 	progressNote,
 	recordProgress,
 	shiftPay,
+	taskRow,
+	wearTitleRow,
+	wonTitleText,
 } from "@lib/economy";
 import { discordTime, formatDuration, formatMesos, formatNumber } from "@lib/format";
+
+const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
 const SCENARIOS = [
 	"You covered a shift and nobody noticed you were on your phone.",
@@ -69,13 +76,24 @@ export default defineCommand({
 		const fromPrestige = pay - shift.pay - fromPet;
 
 		await adjustWallet(guild.id, interaction.user.id, pay, "shift");
-		await incrementCounters(guild.id, interaction.user.id, { worked: 1, hoursWorked: 1 });
+		await countShift(guild.id, interaction.user.id, job?.id);
+		const experience = job === undefined ? 0 : (account.careers?.[job.id] ?? 0) + 1;
+		const title = job === undefined ? undefined : careerTitleAt(job.id, experience);
 		const level = jobLevelFor(account.worked + 1, account.jobLevel);
 		const promoted = level > account.jobLevel;
 		if (promoted) await raiseJobLevel(guild.id, interaction.user.id, level);
 		const note = progressNote(await recordProgress(guild.id, interaction.user.id, "work"));
 
+		const task =
+			job === undefined
+				? null
+				: await offerTask(guild.id, interaction.user.id, { jobId: job.id, experience, pay }, roll, now);
+
 		await reply(interaction, {
+			components: [
+				...(task === null ? [] : [taskRow(task, interaction.user.id)]),
+				...(title === undefined ? [] : [wearTitleRow(title, interaction.user.id)]),
+			],
 			embeds: [
 				embed({
 					category: "economy",
@@ -87,6 +105,7 @@ export default defineCommand({
 						SCENARIOS[randomInt(SCENARIOS.length)],
 						promoted &&
 							`${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`,
+						title !== undefined && wonTitleText(title),
 						note,
 						linesOf(
 							iconFact("clock", "Next shift", discordTime(now + wait, "R")),
@@ -102,6 +121,15 @@ export default defineCommand({
 						),
 					),
 				}),
+				...(task === null
+					? []
+					: [
+							embed({
+								category: "economy",
+								title: "On this shift",
+								description: `${task.question}\n\n-# Extra pay, until ${discordTime(task.until, "t")}. Nothing is lost if you leave it.`,
+							}),
+						]),
 			],
 		});
 	},

@@ -1,5 +1,5 @@
 import { type EconomyPage, list, each, n, pageTop, pct, petAt, RATES_NOTE, table, topic, wait } from "./text";
-import { ECONOMY, ECONOMY_COOLDOWNS, PETS, QUESTS } from "@config/constants";
+import { CAREERS, ECONOMY, ECONOMY_COOLDOWNS, PETS, QUESTS } from "@config/constants";
 import { COSMETICS } from "@lib/economy/cosmetics.util";
 import { boosted } from "@lib/economy/petEffects.util";
 import { dailyPay, sellBack, shiftPay } from "@lib/economy/rewards.util";
@@ -56,6 +56,7 @@ function jobs(): string {
 		plain: [
 			`\`/work\` pays for one shift, and you can work again after ${wait(ECONOMY_COOLDOWNS.work)}. Without a job you do odd jobs, so take a real one from the **Jobs** section of \`/shop\`. Jobs are free to take.`,
 			`Your job level goes up as you work, every ${String(ECONOMY.jobShiftsPerLevel)} shifts, and each level adds 10% to your pay.`,
+			`Some jobs bring a small **task** with a shift: choose a road, find a bug or match a remedy. Your pay is yours either way. The task only adds to it, and it waits ten minutes.`,
 		],
 		questions: [
 			[
@@ -63,6 +64,7 @@ function jobs(): string {
 				`${DRIVER.name}, straight away, since it needs nothing. Then buy a ${LAPTOP.name} and become a Programmer, and a ${DOCTOR.name} once you have worked ${n(DOCTOR.shifts ?? 0)} shifts in any job. The ${LAPTOP.name} costs ${n(LAPTOP.price)}, and a ${DOCTOR.name}'s better pay earns that back in ${String(shifts)} shifts.`,
 			],
 			["Do I lose my level if I change job?", "No. Your level is yours, whichever job you do."],
+			["How often can I change jobs?", "Once a day. The shifts you have done in a job stay counted when you leave it."],
 			["Does the laptop wear out?", "No. Buy it once and keep it."],
 		],
 		nerdy: [
@@ -88,6 +90,19 @@ function jobs(): string {
 				[2, 3],
 			),
 			`One level for every ${String(ECONOMY.jobShiftsPerLevel)} shifts, up to level ${String(ECONOMY.jobLevelCap)}. A pet's boost and any prestige are added together, then put on top.`,
+			table(
+				["Job", "Its task", "What it adds to the shift"],
+				[
+					[
+						DRIVER.name,
+						"Choose a road",
+						`${pct(CAREERS.road.sure)} for sure, ${pct(CAREERS.road.risky)} half of the time, or ${n(CAREERS.road.bait)} bait`,
+					],
+					["Programmer", "Find the wrong line", `${pct(CAREERS.right.bug)} if you are right`],
+					[DOCTOR.name, "Match a remedy", `${pct(CAREERS.right.remedy)} if you are right`],
+				],
+			),
+			`After ${n(CAREERS.secondKindAt)} shifts in a job, half of its tasks are of a second kind, worth about the same. 10, 25 and 50 shifts in a job each earn a title.`,
 			`**Worked example.** A level 5 ${DOCTOR.name} earns ${n(example.base)} and ${n(example.bonus)} for the level, which is ${n(example.pay)}. A well-kept ${pet.species.name} adds ${pct(pet.boost / 100)} and one prestige adds ${pct(QUESTS.prestigeShare)}, so the shift pays **${n(boosted(example.pay, pet, 1))}**.`,
 		],
 	});

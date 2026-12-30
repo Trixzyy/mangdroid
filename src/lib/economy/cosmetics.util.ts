@@ -1,12 +1,14 @@
 import { type HexColorString } from "discord.js";
 import { type IconName } from "@config/icons";
 import { type EconomyAccount } from "@database/models/economy.schema";
+import { CAREER_TITLES } from "@lib/economy/careers.util";
 import { CATCH_SETS, setDone } from "@lib/economy/collection.util";
+import { JOBS } from "@lib/economy/shop.util";
 
 /** Titles and profile styles: something to spend on, or to earn, that never changes what anything pays. */
 
 type CosmeticSlot = "title" | "style";
-type Owner = Pick<EconomyAccount, "cosmetics" | "catchLog" | "prestige">;
+type Owner = Pick<EconomyAccount, "cosmetics" | "catchLog" | "prestige" | "careers">;
 
 interface CosmeticBase {
 	id: string;
@@ -17,6 +19,8 @@ interface CosmeticBase {
 	price?: number;
 	/** How it is earned, for one that is not for sale. */
 	how?: string;
+	/** Left out of the shop until it is theirs, for one of many that belong to somewhere else. */
+	hidden?: true;
 	/** Whether the account shows it was earned; one granted at the time is in `cosmetics` instead. */
 	earned?: (account: Owner) => boolean;
 }
@@ -169,6 +173,20 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 	},
 ];
 
+/** A profession's titles, shown on its own page in the shop until they are earned. */
+const careerTitles = (): Omit<Title, "slot">[] =>
+	JOBS.flatMap((job) =>
+		(CAREER_TITLES[job.id] ?? []).map(({ id, name, at }) => ({
+			id,
+			name,
+			description: `For ${String(at)} shifts as a ${job.name}.`,
+			icon: "briefcase" as const,
+			how: `work ${String(at)} shifts as a ${job.name}`,
+			hidden: true as const,
+			earned: (account: Owner) => (account.careers?.[job.id] ?? 0) >= at,
+		})),
+	);
+
 const STYLES: readonly Omit<Style, "slot">[] = [
 	{
 		id: "leaf",
@@ -221,7 +239,7 @@ const STYLES: readonly Omit<Style, "slot">[] = [
 ];
 
 export const COSMETICS: readonly Cosmetic[] = [
-	...TITLES.map((entry) => ({ ...entry, slot: "title" as const })),
+	...[...TITLES, ...careerTitles()].map((entry) => ({ ...entry, slot: "title" as const })),
 	...STYLES.map((entry) => ({ ...entry, slot: "style" as const })),
 ];
 

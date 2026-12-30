@@ -35,6 +35,8 @@ interface JobItem {
 	name: string;
 	description: string;
 	basePay: number;
+	/** What a shift asks beside turning up. */
+	task?: string;
 	/** Items that have to be held when the job is taken. */
 	requirements: string[];
 	/** Shifts worked in any job before this one can be taken. */
@@ -213,6 +215,7 @@ export const JOBS: readonly JobItem[] = [
 		id: "delivery_driver",
 		name: "Delivery Driver",
 		description: "Deliver goods around the city",
+		task: "Choose your road: a sure tip, a bigger gamble, or bait",
 		basePay: 400,
 		requirements: [],
 		emoji: "🚚",
@@ -221,6 +224,7 @@ export const JOBS: readonly JobItem[] = [
 		id: "programmer",
 		name: "Programmer",
 		description: "Write code for companies",
+		task: "Find the bug. Get it right for 75% more",
 		basePay: 800,
 		requirements: ["laptop"],
 		emoji: "💻",
@@ -229,6 +233,7 @@ export const JOBS: readonly JobItem[] = [
 		id: "doctor",
 		name: "Doctor",
 		description: "Save lives, earn big",
+		task: "Match the remedy. Get it right for 10% more",
 		basePay: 1500,
 		shifts: 10,
 		requirements: ["laptop"],

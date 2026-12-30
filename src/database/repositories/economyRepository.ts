@@ -21,6 +21,7 @@ import {
 	type Revenge,
 	type House,
 	type InventoryItem,
+	type JobTask,
 	type LuckBoost,
 	type Pet,
 } from "@database/models/economy.schema";
@@ -483,8 +484,50 @@ export async function removeInventoryItem(
 	return findAccount(guildId, userId);
 }
 
-export async function setJob(guildId: string, userId: string, job: string): Promise<void> {
-	await Economy.updateOne({ guildId, userId }, { $set: { job } }).exec();
+/** Takes a job, unless one was taken after `notSince`; the time is claimed in the same update. */
+export async function takeJob(
+	guildId: string,
+	userId: string,
+	job: string,
+	{ at, notSince }: { at: Date; notSince: Date },
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, jobChangedAt: { $not: { $gt: notSince } } },
+		{ $set: { job, jobChangedAt: at } },
+	).exec();
+	return result.matchedCount === 1;
+}
+
+export async function leaveJob(guildId: string, userId: string, without: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { job: without } }).exec();
+}
+
+/** Counts a shift, and one more in the profession it was worked in. */
+export async function countShift(guildId: string, userId: string, jobId: string | undefined): Promise<void> {
+	await Economy.updateOne(
+		{ guildId, userId },
+		{ $inc: { worked: 1, hoursWorked: 1, ...(jobId === undefined ? {} : { [`careers.${jobId}`]: 1 }) } },
+	).exec();
+}
+
+export async function saveTask(guildId: string, userId: string, task: JobTask): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { task } }).exec();
+}
+
+/** Clears a task and pays what came of it in one update, so only the first press gets anything. */
+export async function settleTask(
+	guildId: string,
+	userId: string,
+	taskId: string,
+	now: Date,
+	{ mesos, bait }: { mesos: number; bait: number },
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ "task.id": taskId, "task.until": { $gt: now } },
+		{ "shift-extra": mesos },
+		{ $set: { task: null }, $inc: { bait } },
+	);
 }
 
 type Slot = "house" | "pet";
@@ -1002,7 +1045,7 @@ export async function wearCosmetic(
 	await Economy.updateOne({ guildId, userId }, { $set: { [slot]: id } }).exec();
 }
 
-type Dressed = Pick<EconomyAccount, "userId" | "cosmetics" | "catchLog" | "prestige" | "title" | "style">;
+type Dressed = Pick<EconomyAccount, "userId" | "cosmetics" | "catchLog" | "prestige" | "careers" | "title" | "style">;
 
 /** Those of these members who wear a title or a colour, with what shows that it is still theirs. */
 export async function findDressed(guildId: string, userIds: readonly string[]): Promise<Dressed[]> {
@@ -1011,7 +1054,7 @@ export async function findDressed(guildId: string, userIds: readonly string[]): 
 		userId: { $in: [...userIds] },
 		$or: [{ title: { $type: "string" } }, { style: { $type: "string" } }],
 	})
-		.select({ userId: 1, cosmetics: 1, catchLog: 1, prestige: 1, title: 1, style: 1 })
+		.select({ userId: 1, cosmetics: 1, catchLog: 1, prestige: 1, careers: 1, title: 1, style: 1 })
 		.lean<Dressed[]>()
 		.exec();
 }
