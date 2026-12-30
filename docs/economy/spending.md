@@ -137,6 +137,8 @@ Some are for sale. The others have to be earned, and money cannot buy them.
 
 **Do I lose them?** No. They are yours to keep, also after a [prestige](goals.md#prestige). Put them on and take them off as you like.
 
+**How do I get Old Money or Day One?** They come only with a fresh start, when a server's whole economy begins again. **Old Money** goes to everybody who had an account before, when they come back. **Day One** goes to everybody who opens an account within 7 days of the start. After that week, Day One is never given again.
+
 **Do they follow me to other servers?** No. What you own belongs to the server you got it in.
 
 ### Titles and colours: nerdy details

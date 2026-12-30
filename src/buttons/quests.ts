@@ -109,7 +109,7 @@ export default defineButton({
 				const { mesos, bait } = await claimContract(guildId, userId, turn);
 				await show(
 					"goal",
-					`Claimed ${formatMesos(mesos, { bold: true, icon: "animated" })} and ${BAIT_EMOJI} **${String(bait)} bait**.`,
+					`Claimed ${formatMesos(mesos, { bold: true, icon: "animated" })}${bait > 0 ? ` and ${BAIT_EMOJI} **${String(bait)} bait**` : ""}.`,
 				);
 				return;
 			}

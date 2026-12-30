@@ -1,11 +1,11 @@
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { type TownContract, TownContractEntry } from "@database/models/townContract.schema";
 
-export type ContractCount = Pick<TownContract, "turn" | "kind" | "targets" | "totals" | "filled">;
+export type ContractCount = Pick<TownContract, "turn" | "kind" | "targets" | "totals" | "helpers" | "filled">;
 
 export async function getContract(guildId: string, turn: string): Promise<ContractCount | null> {
 	return TownContractEntry.findOne({ guildId, turn })
-		.select("turn kind targets totals filled")
+		.select("turn kind targets totals helpers filled")
 		.lean<ContractCount>()
 		.exec();
 }
@@ -23,16 +23,17 @@ export async function openContract(
 	return getContract(guildId, contract.turn);
 }
 
-/** Adds to one part and answers the contract as it stands; null when the server is gone. */
+/** Adds to one part, and one to the people who helped when this is somebody's deciding action; answers the contract as it stands; null when the server is gone. */
 export async function addToContract(
 	guildId: string,
 	turn: string,
 	part: string,
 	amount: number,
+	newHelper: boolean,
 ): Promise<ContractCount | null> {
 	return TownContractEntry.findOneAndUpdate(
 		{ guildId, turn },
-		{ $inc: { [`totals.${part}`]: amount } },
+		{ $inc: { [`totals.${part}`]: amount, helpers: newHelper ? 1 : 0 } },
 		{ returnDocument: "after" },
 	)
 		.lean<ContractCount>()

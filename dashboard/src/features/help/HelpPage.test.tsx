@@ -55,12 +55,13 @@ describe("HelpPage", () => {
 		);
 	});
 
-	it("gives the economy a section of its own, with every page of its guide", async () => {
+	/** The economy guide lives in the docs, like a wiki, and has no section on this page. */
+	it("leaves the economy guide to the docs", async () => {
 		renderPage();
+		await screen.findByRole("link", { name: /Support server/ });
 
-		expect(await screen.findByRole("heading", { level: 2, name: "The economy" })).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "The economy guide" })).toHaveAttribute("href", "/docs/economy");
-		expect(screen.getByRole("link", { name: "For server owners" })).toHaveAttribute("href", "/docs/economy-owners");
+		expect(screen.queryByRole("heading", { name: "The economy" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: "The economy guide" })).not.toBeInTheDocument();
 	});
 
 	it("has no accessibility violations", async () => {

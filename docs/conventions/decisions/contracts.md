@@ -14,4 +14,8 @@ keeps the server's side and `CONTRACT` in `constants.ts` every number.
   activity record of the fourteen whole days before.
 - **A reward waits through the next contract** (`lastContract`), or a contract filled in its last hour would pay nobody.
 - **Closing an account keeps both parts in `economyclosures`**, so coming back does not start a new quarter.
-- **It pays the same to everybody.** No prestige bonus touches it.
+- **It pays the same to everybody, and more the more people help.** A share is `perPerson` for each of them, up to `mostPeople`; no
+  prestige bonus touches it. Somebody who claims early can claim the difference later (`paidFor`), so nobody loses by pressing first.
+- **The most is a cap on purpose.** Without it every extra account would raise everybody's pay. Checked with the economy simulation
+  on 30 December 2026: about 6% of a busy member's income, and a bit over a quarter of what a regular one gets from work.
+- **It says what to do and nothing else.** No made-up people and no voice lines, here or in daily quests: Alber turned them down.
