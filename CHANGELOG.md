@@ -20,6 +20,12 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Economy
 
+- **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
+  their wallet with 1,000 of yours at risk. Only you see the choice.
+- **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.
+- **Bounties pay more and are easier to find.** A raid takes 10 to 15% of what the target has in their bank and wallet together, instead
+  of 5 to 10% of the bank. Placing one posts a Wanted message with a button to open a raid, and never says who paid.
+- **A raid's result says where the money came from**, also when the target had nothing to take.
 - **A Money screen on the dashboard** shows what a server's economy holds, where its mesos come from and go, how that changes
   day by day, and whether the books match. It only shows totals, for days that are over.
 - **Every meso is counted by where it came from or went**, added up for the whole server each day with no names and no list

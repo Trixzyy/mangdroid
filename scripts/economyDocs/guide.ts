@@ -61,7 +61,7 @@ function questions(): string {
 			],
 			[
 				"Can I lose money in the bank?",
-				`Not to a robber. Only a [bounty raid](${TOGETHER}#bounties) reaches a bank, and only a rich member's.`,
+				`Not your own, to a robber. A [bounty raid](${TOGETHER}#bounties) reaches a rich member's bank, and somebody you robbed can take their money back from yours.`,
 			],
 			[
 				"Why did my pet stop helping?",

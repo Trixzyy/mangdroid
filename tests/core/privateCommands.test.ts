@@ -100,6 +100,7 @@ describe("which commands answer privately", () => {
 				"remind list",
 				"remind me",
 				"reset",
+				"rob",
 				"role",
 				"role-menu",
 				"role-info",
