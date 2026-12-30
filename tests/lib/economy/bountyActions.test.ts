@@ -2,7 +2,7 @@ import { setAccount } from "../../helpers/economyAccount";
 import { describeWithMongo } from "../../helpers/mongo";
 import { UserFacingError } from "@core/errors";
 import { Bounty } from "@database/models/bounty.schema";
-import { addToBounty, findBounty, purgeBounties } from "@database/repositories/bountyRepository";
+import { addToBounty, findBounty, purgeBounties, setRaidMessage } from "@database/repositories/bountyRepository";
 import { addInventoryItem, findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
 import {
 	beginRaid,
@@ -37,7 +37,7 @@ const channel = {
 		sent.push(message);
 		return Promise.resolve({});
 	}),
-	messages: { edit: jest.fn(() => Promise.resolve({})) },
+	messages: { edit: jest.fn((..._args: unknown[]) => Promise.resolve({})) },
 };
 const client = createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as never);
 
@@ -156,6 +156,24 @@ describeWithMongo("bounties", () => {
 		expect(text).toContain("The crew shares the bounty of **20,000** mesos");
 		expect(text).toContain("nothing was taken from them");
 		expect(await wallet(LEADER)).toBe(20_000);
+	});
+
+	/** A raid used to end as an edit and a second message, and members asked for less of the bot in their chat. */
+	it("draws the result over the forming raid, and posts it only when that message is gone", async () => {
+		await formed();
+		await setRaidMessage(GUILD, TARGET, "777");
+		await playRaid(client, GUILD, TARGET, () => 0);
+		expect(channel.messages.edit).toHaveBeenLastCalledWith("777", expect.anything());
+		expect(JSON.stringify(channel.messages.edit.mock.calls.at(-1))).toContain("The raid succeeded");
+		expect(sent).toHaveLength(0);
+
+		await Bounty.deleteMany({}).exec();
+		await formed();
+		await setRaidMessage(GUILD, TARGET, "778");
+		channel.messages.edit.mockRejectedValueOnce(new Error("Unknown Message"));
+		await callOffRaid(client, GUILD, TARGET, "Whoever led it called it off.");
+		expect(sent).toHaveLength(1);
+		expect(JSON.stringify(sent)).toContain("Whoever led it called it off.");
 	});
 
 	it("shows a raid, pings only the target and plays it when its minute is up", async () => {

@@ -277,6 +277,9 @@ export async function robMember(
 	return { embeds: [failed], allowedMentions: quiet };
 }
 
+/** What the robbery's message loses once it was answered: the line that pinged, and the button. */
+const answered = { content: "", components: [], allowedMentions: quiet };
+
 /**
  * The one try somebody has at getting stolen money back. It never costs them anything, and it cannot be answered in
  * turn, so two members do not go back and forth for ever.
@@ -296,7 +299,6 @@ export async function takeRevenge(
 		throw new UserFacingError("You have already tried to get this back, or it was too long ago.");
 	}
 
-	const mentions = { users: [robber.id] };
 	if (roll() >= ECONOMY.revengeChance) {
 		const missed = told(victim, robber, {
 			icon: "alarm",
@@ -305,7 +307,7 @@ export async function takeRevenge(
 			result: "Nothing taken, nothing lost",
 			colour: theme.colours.warning,
 		});
-		return { embeds: [missed], allowedMentions: quiet };
+		return { ...answered, embeds: [missed] };
 	}
 
 	// Read again when the money moved between their wallet and bank in the meantime.
@@ -335,5 +337,5 @@ export async function takeRevenge(
 		colour: theme.colours.success,
 		wallet: after.wallet,
 	});
-	return { content: `<@${robber.id}>, they came back for it.`, embeds: [won], allowedMentions: mentions };
+	return { ...answered, embeds: [won] };
 }

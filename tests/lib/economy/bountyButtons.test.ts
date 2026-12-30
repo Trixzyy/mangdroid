@@ -35,6 +35,7 @@ function press(userId: string, action: string, args: string[]) {
 		isButton: () => true,
 		deferUpdate: jest.fn(() => Promise.resolve()),
 		followUp: jest.fn(() => Promise.resolve()),
+		deleteReply: jest.fn(() => Promise.resolve()),
 	};
 	return { interaction, run: bounty.run(interaction as never, { client, action, args }) };
 }
@@ -62,7 +63,9 @@ describe("the raid's buttons", () => {
 	});
 
 	it("opens a raid led by whoever presses the Wanted post, unless bounties were switched off", async () => {
-		await press(OTHER, "open", [GUILD, TARGET]).run;
+		const { interaction, run } = press(OTHER, "open", [GUILD, TARGET]);
+		await run;
+		expect(interaction.deleteReply).toHaveBeenCalled();
 		expect(startRaid).toHaveBeenCalledWith(
 			client,
 			{ guildId: GUILD, channelId: "400000000000000001", leaderId: OTHER, targetId: TARGET },

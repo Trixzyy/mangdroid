@@ -29,5 +29,7 @@ about it are load-bearing:
   30 December 2026, "the reward isn't worth it" won and nobody minded bank raids.
 - **`/bounty place` posts a Wanted message** with a button that opens a raid, because members did not know bounties existed. It
   names the target and never the poster, pings nobody, and says the most a raid can take, not what the target has.
+- **A bounty has one message at a time.** The raid replaces the Wanted post, as a new message because an edit pings nobody, and
+  the result is drawn over the raid. It is posted by itself only when that message was deleted.
 - **It follows robbing, and has a switch of its own** (`bounties` on `servertuning`). Leaving a server and Delete my
   data hand every pot and stake back before the records go.

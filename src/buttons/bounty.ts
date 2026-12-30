@@ -49,6 +49,8 @@ export default defineButton({
 		if (context.action === "open") {
 			const start = { guildId, channelId: interaction.channelId, leaderId: interaction.user.id, targetId };
 			await startRaid(context.client, start, (message) => interaction.followUp(message));
+			// The raid takes the Wanted post's place; it is a new message because an edit would not ping the target.
+			await interaction.deleteReply().catch(() => undefined);
 			return;
 		}
 

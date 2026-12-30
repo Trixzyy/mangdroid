@@ -30,7 +30,7 @@ import {
 	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { card, factsInline, groupsOf, iconFact } from "@lib/discord/card.util";
+import { card, factsInline, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
@@ -255,16 +255,6 @@ export function raidForming(view: RaidView): ContainerMessage {
 	});
 }
 
-function raidClosed(view: RaidView, outcome: string): ContainerMessage {
-	return card({
-		category: "economy",
-		icon: "target",
-		title: "Raid",
-		headline: [`**${outcome}**`],
-		sections: [{ lines: [crewLines(view.crew), iconFact("moneybag", "Pot", formatMesos(view.pot))] }],
-	});
-}
-
 const STAKE = { into: "bounty", out: "raid-stake", back: "raid-stake-back" } as const;
 
 /** Opens a raid on a member with the leader's stake held, or explains why it cannot. */
@@ -364,19 +354,20 @@ export function raidJoinAnswer(outcome: RaidJoin): string {
 	}
 }
 
-async function editMessage(client: TestifyClient, record: BountyRecord, message: ContainerMessage): Promise<void> {
+async function editMessage(client: TestifyClient, record: BountyRecord, message: ContainerMessage): Promise<boolean> {
 	const raid = record.raid;
-	if (!raid?.messageId) return;
+	if (!raid?.messageId) return false;
 	const channel = await client.channels.fetch(raid.channelId).catch(() => null);
-	if (!channel?.isTextBased()) return;
+	if (!channel?.isTextBased()) return false;
 	await channel.messages.edit(raid.messageId, { ...message, allowedMentions: { parse: [] } });
+	return true;
 }
 
-async function post(client: TestifyClient, record: BountyRecord, message: EmbedBuilder): Promise<void> {
+async function post(client: TestifyClient, record: BountyRecord, message: ContainerMessage): Promise<void> {
 	if (record.raid === null) return;
 	const channel = await client.channels.fetch(record.raid.channelId).catch(() => null);
 	if (!channel?.isSendable()) return;
-	await channel.send({ embeds: [message], allowedMentions: { parse: [] } });
+	await channel.send({ ...message, allowedMentions: { parse: [] } });
 }
 
 /** Brings the raid's message up to date, sharing one edit between presses that land together. */
@@ -490,54 +481,57 @@ export async function settleRaid(
 	return result;
 }
 
-function resultEmbed(view: RaidView, result: RaidResult): EmbedBuilder {
-	const crew = iconFact("community", "Crew", result.paid.map((id) => `<@${id}>`).join(", "));
-	const odds = result.odds !== null && `-# The odds were ${percentText(result.odds * 100)}.`;
+/** How a raid went, drawn over the message its crew formed on. */
+function raidResult(view: RaidView, result: RaidResult, reason?: string): ContainerMessage {
 	const target = `<@${view.targetId}>`;
-	const shapes: Record<RaidOutcome, { icon: IconName; title: string; description: string }> = {
+	const shapes: Record<RaidOutcome, { icon: IconName; title: string; headline: (string | undefined)[] }> = {
 		won: {
 			icon: "moneybag",
 			title: "The raid succeeded",
-			description: groupsOf(
+			headline: [
 				`Everybody gets ${formatMesos(result.share, { bold: true, icon: "animated" })}.`,
 				result.take > 0
 					? `The crew shares the bounty of ${formatMesos(view.pot, { bold: true })} and ${formatMesos(result.take, { bold: true })} taken from ${target}.`
 					: `The crew shares the bounty of ${formatMesos(view.pot, { bold: true })}. ${target} had no mesos on them or in the bank, so nothing was taken from them.`,
-				crew,
-				odds,
-			),
+			],
 		},
 		lost: {
 			icon: "alarm",
 			title: "The raid failed",
-			description: groupsOf(
+			headline: [
 				`${target}'s vault held, and they keep the crew's stakes: ${formatMesos(result.stakes, { bold: true })}.`,
 				`The pot goes back to whoever posted it, less ${String(BOUNTIES.refundFee * 100)}%.`,
-				crew,
-				odds,
-			),
+			],
 		},
 		locked: {
 			icon: "shield",
 			title: "Vault Lock",
-			description: groupsOf(
-				`${target} locked their vault in time. Every stake is back, and the bounty stays on them.`,
-				crew,
-			),
+			headline: [`${target} locked their vault in time. Every stake is back, and the bounty stays on them.`],
 		},
 		calledOff: {
 			icon: "target",
 			title: "Raid called off",
-			description: groupsOf("Every stake is back, and the bounty stays where it was.", crew),
+			headline: [reason, "Every stake is back, and the bounty stays where it was."],
 		},
 	};
-	return embed({ category: "economy", ...shapes[result.outcome] });
+	return card({
+		category: "economy",
+		...shapes[result.outcome],
+		sections: [{ lines: [iconFact("community", "Crew", result.paid.map((id) => `<@${id}>`).join(", "))] }],
+		hint: result.odds !== null && `The odds were ${percentText(result.odds * 100)}.`,
+	});
 }
 
-async function closeWith(client: TestifyClient, record: BountyRecord, result: RaidResult, line: string): Promise<void> {
-	const view = raidView(record);
-	await editMessage(client, record, raidClosed(view, line)).catch(() => undefined);
-	await post(client, record, resultEmbed(view, result)).catch((error: unknown) => {
+/** The result takes the place of the forming raid, and is a message of its own only when that one is gone. */
+async function closeWith(
+	client: TestifyClient,
+	record: BountyRecord,
+	result: RaidResult,
+	reason?: string,
+): Promise<void> {
+	const message = raidResult(raidView(record), result, reason);
+	if (await editMessage(client, record, message).catch(() => false)) return;
+	await post(client, record, message).catch((error: unknown) => {
 		client.logger.warn({ err: toError(error), guildId: record.guildId }, "[BOUNTY] Could not post how the raid went.");
 	});
 }
@@ -554,7 +548,7 @@ export async function callOffRaid(
 	const record = await claimRaid(guildId, targetId, "calledOff", null, counts ? new Date() : null);
 	client.timers.stop(raidTimer(guildId, targetId));
 	if (record === null) return false;
-	await closeWith(client, record, await settleRaid(record), `Called off. ${reason}`);
+	await closeWith(client, record, await settleRaid(record), reason);
 	return true;
 }
 
@@ -578,7 +572,7 @@ export async function lockRaid(client: TestifyClient, guildId: string, targetId:
 		throw new UserFacingError("That raid has already finished, so your Vault Lock is still yours.");
 	}
 
-	await closeWith(client, record, await settleRaid(record), "Stopped by a Vault Lock.");
+	await closeWith(client, record, await settleRaid(record));
 	return true;
 }
 
@@ -618,7 +612,7 @@ export async function playRaid(
 	if (record === null) return;
 
 	const result = await settleRaid(record, roll);
-	await closeWith(client, record, result, outcome === "won" ? "The crew got in." : "The vault held.");
+	await closeWith(client, record, result);
 }
 
 /** A raid's timer lives in memory, so after a restart every raid still recorded is called off, or its pay-out finished. */
