@@ -61,7 +61,7 @@ Placing one posts a **Wanted** message in the channel, and its **Open a raid** b
 
 **Who put it there?** The bot never says. It posts that you are wanted in the channel the bounty was placed in, and leaves the name out.
 
-**How much can I lose?** At most 15% of your bank and wallet together, and never more than 3 times the bounty. It can happen once every day, win or lose.
+**How much can I lose?** At most 15% of your bank and wallet together, and never more than 3 times the bounty. It can happen once every day, win or lose. A raid that is called off does not count.
 
 **Can I raid somebody I put a bounty on?** No. Somebody else has to.
 
