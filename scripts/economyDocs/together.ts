@@ -1,7 +1,7 @@
 import { capital, economyPage, type EconomyPage, each, word, n, pct, petAt, points, table, topic, wait } from "./text";
 import { BOUNTIES, ECONOMY, ECONOMY_COOLDOWNS, CONTRACT, GOAL, HEIST_GEAR, PETS } from "@config/constants";
 import { afterFee, raidChance, raidStake, raidTake, shareEach } from "@lib/economy/bounty.util";
-import { CONTRACTS, limitOf, PART_WORDS, partSize } from "@lib/economy/contracts.util";
+import { contractReward, CONTRACTS, limitOf, PART_WORDS, partSize } from "@lib/economy/contracts.util";
 import { targetAfter } from "@lib/economy/goal.util";
 import { gearFor, heistChanceWithPets } from "@lib/economy/petEffects.util";
 import { heistChance } from "@lib/economy/rewards.util";
@@ -172,7 +172,7 @@ function contracts(): string {
 		title: "Town contracts",
 		plain: [
 			`A town contract is a job for the whole server that lasts ${n(CONTRACT.days)} days, such as catching fish and working shifts for a festival. You fill it by playing as you always do. There is nothing to sign up for.`,
-			`Everybody who helped at least ${n(CONTRACT.minActions)} times can claim a reward when it is done. \`/quests goal\` shows it, under the weekly goal.`,
+			`Everybody who helped at least ${n(CONTRACT.minActions)} times can claim a reward when it is done, and it is bigger the more of you there are. \`/quests goal\` shows it, under the weekly goal.`,
 		],
 		questions: [
 			[
@@ -198,7 +198,7 @@ function contracts(): string {
 					entry.jobs.map((id) => findJob(id)?.name ?? id).join(", "),
 				]),
 			),
-			`They take turns in that order. The reward is ${n(CONTRACT.reward)} and ${n(CONTRACT.bait)} bait. Counting double takes ${n(CONTRACT.expertAt)} shifts in that job, and the limit stays the same.`,
+			`They take turns in that order. Everybody who helped gets ${n(CONTRACT.perPerson)} for each person who did, counting at least ${n(CONTRACT.leastPeople)} and at most ${n(CONTRACT.mostPeople)} of them, so ${n(contractReward(0))} to ${n(contractReward(CONTRACT.mostPeople))}, and ${n(CONTRACT.bait)} bait. If more people help after you claimed, you can claim the difference. Counting double takes ${n(CONTRACT.expertAt)} shifts in that job, and the limit stays the same.`,
 			`Each part is ${pct(CONTRACT.share)} of what the server did in a usual ${n(CONTRACT.days)} days over the last two weeks, rounded up to a multiple of four.`,
 			`**Worked example.** The server cast ${n(did)} times in two weeks, which is ${n((did / CONTRACT.historyDays) * CONTRACT.days)} in ${n(CONTRACT.days)} days. The contract asks for ${n(size)} casts, and one person can add ${n(limitOf(size))} of them.`,
 		],

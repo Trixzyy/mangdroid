@@ -10,8 +10,9 @@ import { container, containerMessage, divider, sectionWithButton, text } from "@
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { type ContractStatus } from "@lib/economy/contractActions.util";
 import {
-	contractClaimable,
+	contractOwed,
 	type ContractPart,
+	contractReward,
 	type ContractView,
 	findContract,
 	isExpert,
@@ -225,20 +226,35 @@ function goalParts({ goal, questRate }: QuestView, ownerId: string): ContainerPa
 
 const CONTRACT_BAR = 10;
 
-function contractReward(questRate: number): string {
-	return `${formatMesos(atRate(CONTRACT.reward, questRate))} and ${String(CONTRACT.bait)} bait`;
-}
-
 function contractClaimPart(contract: ContractView, label: string, questRate: number, ownerId: string): ContainerPart {
-	const paid = contract.mine?.paid === true;
+	const owed = contractOwed(contract);
+	const isPaid = (contract.mine?.paidFor ?? 0) > 0;
+	const worth = formatMesos(atRate(contractReward(contract.helpers), questRate));
+	const more = formatMesos(atRate(owed, questRate));
 	return sectionWithButton(
-		`${icon(paid ? "check" : "gift")} **${label}**\n${contractReward(questRate)}`,
+		`${icon(isPaid && owed === 0 ? "check" : "gift")} **${label}**\n` +
+			(isPaid && owed > 0
+				? `${more} more, for the people who joined in since`
+				: `${worth} and ${String(CONTRACT.bait)} bait`),
 		button({
 			id: customId(QUESTS_PANEL_ID, "help", contract.turn, ownerId),
-			label: paid ? "Claimed" : "Claim",
+			label: isPaid && owed === 0 ? "Claimed" : "Claim",
 			style: ButtonStyle.Success,
-			disabled: !contractClaimable(contract),
+			disabled: owed === 0,
 		}),
+	);
+}
+
+/** How the reward grows with everybody who joins in. */
+function helpersLine({ helpers }: ContractView, questRate: number): string {
+	const each = formatMesos(atRate(CONTRACT.perPerson, questRate));
+	const most = formatMesos(atRate(contractReward(CONTRACT.mostPeople), questRate));
+	const people = `**${formatNumber(helpers)} ${helpers === 1 ? "person has" : "people have"} helped**`;
+	return (
+		`${icon("community")} ${people}\n` +
+		(helpers >= CONTRACT.mostPeople
+			? "-# The reward is as big as it gets."
+			: `-# Each one adds ${each} to everybody's reward, up to ${most} each.`)
 	);
 }
 
@@ -259,7 +275,7 @@ function contractParts({ contract, questRate, account }: QuestView, ownerId: str
 	if (contract === undefined) return [];
 	const { current, last } = contract;
 	const before =
-		last !== null && contractClaimable(last)
+		last !== null && contractOwed(last) > 0
 			? [
 					contractClaimPart(
 						last,
@@ -284,9 +300,10 @@ function contractParts({ contract, questRate, account }: QuestView, ownerId: str
 	return [
 		divider(),
 		text(
-			`## ${icon("community")} ${kind.name}\n${kind.story}\n-# A town contract for everybody. It ends ${discordTime(Date.parse(current.turn) + CONTRACT.days * DAY_MS, "R")}`,
+			`## ${icon("community")} ${kind.name}\n${kind.what}\n-# A town contract for everybody. It ends ${discordTime(Date.parse(current.turn) + CONTRACT.days * DAY_MS, "R")}`,
 		),
 		...kind.parts.map((part) => text(contractPartLine(current, part))),
+		text(helpersLine(current, questRate)),
 		contractClaimPart(
 			current,
 			current.filled ? "It is done!" : `You helped ${formatNumber(helped)} ${helped === 1 ? "time" : "times"}`,
@@ -295,7 +312,7 @@ function contractParts({ contract, questRate, account }: QuestView, ownerId: str
 		),
 		...before,
 		text(
-			`-# Helping ${String(CONTRACT.minActions)} times earns the reward once it is done. ` +
+			`-# Helping ${String(CONTRACT.minActions)} times counts as having helped, and earns the reward once it is done. ` +
 				(isExpert(account.careers, kind)
 					? `You count double here, as a ${jobs}.`
 					: `With ${String(CONTRACT.expertAt)} shifts as a ${jobs}, you count double.`) +

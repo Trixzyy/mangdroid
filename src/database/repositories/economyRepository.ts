@@ -1,5 +1,5 @@
 import { type PipelineStage } from "mongoose";
-import { ECONOMY, type EconomyCooldownKey, PET_TRIPS } from "@config/constants";
+import { CONTRACT, ECONOMY, type EconomyCooldownKey, PET_TRIPS } from "@config/constants";
 import { type Activity, activityOf, type MoneyOut, type PropertySource } from "@config/moneySources";
 import {
 	booked,
@@ -1207,21 +1207,21 @@ export async function countOwnContract(
 	{ turn, part }: { turn: string; part: string },
 	weight: number,
 	limit: number,
-): Promise<number> {
+): Promise<{ amount: number; actions: number }> {
 	await Economy.updateOne(
 		{ guildId, userId, ...OPEN, "contract.turn": { $ne: turn } },
 		[
 			{
 				$set: {
 					lastContract: { $ifNull: ["$contract", null] },
-					contract: { $literal: { turn, parts: {}, actions: 0, paid: false } },
+					contract: { $literal: { turn, parts: {}, actions: 0, paidFor: 0 } },
 				},
 			},
 		],
 		{ updatePipeline: true },
 	).exec();
 	for (let amount = Math.min(weight, limit); amount > 0; amount -= 1) {
-		const counted = await Economy.updateOne(
+		const counted = await Economy.findOneAndUpdate(
 			{
 				guildId,
 				userId,
@@ -1230,18 +1230,22 @@ export async function countOwnContract(
 				[`contract.parts.${part}`]: { $not: { $gt: limit - amount } },
 			},
 			{ $inc: { [`contract.parts.${part}`]: amount, "contract.actions": 1 } },
-		).exec();
-		if (counted.modifiedCount === 1) return amount;
+			{ returnDocument: "after" },
+		)
+			.select("contract")
+			.lean<Pick<EconomyAccount, "contract">>()
+			.exec();
+		if (counted !== null) return { amount, actions: counted.contract?.actions ?? 0 };
 	}
-	return 0;
+	return { amount: 0, actions: 0 };
 }
 
-/** Pays a share of a filled contract and marks it paid in one update. */
+/** Pays a share of a filled contract, from what was claimed before up to `to` people's worth, in one update. */
 export async function claimContractShare(
 	guildId: string,
 	userId: string,
 	turn: string,
-	minActions: number,
+	{ from, to }: { from: number; to: number },
 	{ mesos, bait }: { mesos: number; bait: number },
 ): Promise<boolean> {
 	for (const field of ["contract", "lastContract"] as const) {
@@ -1249,11 +1253,11 @@ export async function claimContractShare(
 			{ guildId, userId },
 			{
 				[`${field}.turn`]: turn,
-				[`${field}.actions`]: { $gte: minActions },
-				[`${field}.paid`]: { $ne: true },
+				[`${field}.actions`]: { $gte: CONTRACT.minActions },
+				[`${field}.paidFor`]: from,
 			},
 			{ "town-contract": mesos },
-			{ $set: { [`${field}.paid`]: true }, $inc: { bait } },
+			{ $set: { [`${field}.paidFor`]: to }, $inc: { bait } },
 		);
 		if (paid) return true;
 	}
