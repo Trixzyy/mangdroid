@@ -16,3 +16,5 @@ Alber approved this layout from drawings, because eight section buttons under ev
 - **Each profile colour has its own swatch icon.** Its tile in `palette.json` is the same colour as in `cosmetics.util.ts`,
   and a test compares the two.
 - **Leaving a job asks first**, since a retired job cannot be taken again.
+- **A retired job stays in `JOBS`** with `retired`, since `/work` looks up the pay of whoever still has it there. The shop
+  and the guide leave it out.

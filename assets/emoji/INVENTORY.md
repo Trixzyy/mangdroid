@@ -66,10 +66,10 @@ Versions: the **tile** is the coloured square, the **coloured glyph** (`_g`) the
 | `src/commands/economy/rob.command.ts:36` | (chosen at run time) | tile | heading |
 | `src/commands/economy/rob.command.ts:42` | wallet | coloured glyph | row of facts |
 | `src/commands/economy/rob.command.ts:43` | clock | coloured glyph | row of facts |
-| `src/commands/economy/rob.command.ts:108` | lock | tile | heading |
-| `src/commands/economy/rob.command.ts:147` | moneybag | tile | heading |
-| `src/commands/economy/rob.command.ts:154` | mesos | coloured glyph | headline amount |
-| `src/commands/economy/rob.command.ts:168` | alarm | tile | heading |
+| `src/commands/economy/rob.command.ts:120` | lock | tile | heading |
+| `src/commands/economy/rob.command.ts:154` | moneybag | tile | heading |
+| `src/commands/economy/rob.command.ts:161` | mesos | coloured glyph | headline amount |
+| `src/commands/economy/rob.command.ts:176` | alarm | tile | heading |
 | `src/commands/economy/treasureConfig.command.ts:95` | gift | tile | heading |
 | `src/commands/economy/treasureConfig.command.ts:101` | on | tile | message text |
 | `src/commands/economy/treasureConfig.command.ts:102` | off | tile | message text |
