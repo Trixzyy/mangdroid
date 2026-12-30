@@ -3,6 +3,7 @@ import { UserFacingError } from "@core/errors";
 import { getLevelSettings, getRank, getUserLevel } from "@database/repositories/levelRepository";
 import { renderRankCard } from "@lib/canvas";
 import { reply } from "@lib/discord";
+import { drawnLook, looksOf } from "@lib/economy";
 import { escapeMarkdown } from "@lib/format";
 import { multiplierFor, normaliseSettings, progressOf } from "@lib/levelling";
 
@@ -14,7 +15,7 @@ export default defineCommand({
 	guildOnly: true,
 	options: [{ name: "user", description: "Whose rank to check. Defaults to you.", type: "user" }],
 
-	async run(interaction) {
+	async run(interaction, client) {
 		const guild = inGuild(interaction);
 		const target = interaction.options.getUser("user") ?? interaction.user;
 
@@ -24,10 +25,11 @@ export default defineCommand({
 		// Drawing the card and fetching the avatar outlasts Discord's three-second window.
 		await interaction.deferReply();
 
-		const [rank, settings, member] = await Promise.all([
+		const [rank, settings, member, looks] = await Promise.all([
 			getRank(guild.id, target.id),
 			getLevelSettings(guild.id),
 			guild.members.fetch(target.id).catch(() => null),
+			client.featuresOff.has("economy") ? null : looksOf(guild.id, [target.id]),
 		]);
 
 		const config = normaliseSettings(settings);
@@ -42,6 +44,7 @@ export default defineCommand({
 			progress: progress.progress,
 			needed: progress.needed,
 			multiplier: member === null ? 1 : multiplierFor(config, [...member.roles.cache.keys()]),
+			...drawnLook(looks?.get(target.id)),
 		});
 
 		await reply(interaction, { files: [card] });

@@ -15,6 +15,7 @@ import {
 	sellHouse,
 	fillSlot,
 	findAccount,
+	findDressed,
 	countGlobalAccounts,
 	getEconomyRank,
 	getEconomyStanding,
@@ -45,6 +46,16 @@ describe("a negative debit", () => {
 });
 
 describeWithMongo("economyRepository", () => {
+	it("finds who wears something in one server, and leaves out everybody else", async () => {
+		await Economy.create([
+			{ guildId: GUILD, userId: ALICE, title: "team_player" },
+			{ guildId: GUILD, userId: BOB },
+			{ guildId: "111111111111111112", userId: BOB, style: "leaf" },
+		]);
+		const found = await findDressed(GUILD, [ALICE, BOB]);
+		expect(found.map((account) => account.userId)).toEqual([ALICE]);
+	});
+
 	it("creates an account on first use and reuses it after", async () => {
 		const first = await getOrCreateAccount(GUILD, ALICE);
 		const second = await getOrCreateAccount(GUILD, ALICE);

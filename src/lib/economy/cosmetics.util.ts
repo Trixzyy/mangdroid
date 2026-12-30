@@ -1,4 +1,4 @@
-import { type ColorResolvable } from "discord.js";
+import { type HexColorString } from "discord.js";
 import { type IconName } from "@config/icons";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { CATCH_SETS, setDone } from "@lib/economy/collection.util";
@@ -27,7 +27,7 @@ interface Title extends CosmeticBase {
 
 interface Style extends CosmeticBase {
 	slot: "style";
-	colour: ColorResolvable;
+	colour: HexColorString;
 }
 
 export type Cosmetic = Title | Style;
@@ -227,7 +227,7 @@ export function ownsCosmetic(account: Owner, cosmetic: Cosmetic): boolean {
 export interface WornLook {
 	title?: string;
 	icon?: IconName;
-	colour?: ColorResolvable;
+	colour?: HexColorString;
 }
 
 /** What somebody chose to wear, as it shows on their profile and stats; nothing for what they no longer have. */

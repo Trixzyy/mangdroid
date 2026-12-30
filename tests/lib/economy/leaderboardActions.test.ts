@@ -1,5 +1,6 @@
 import { ButtonStyle, type Guild } from "discord.js";
 import { parseCustomId } from "@core/button";
+import { findDressed } from "@database/repositories/economyRepository";
 import { renderBoardImage } from "@lib/canvas/boardCard.util";
 import { type BoardCard } from "@lib/canvas/canvas.types";
 import { boardEntries, decorateRows, standingOnBoard } from "@lib/economy/boards.util";
@@ -19,6 +20,7 @@ jest.mock("@lib/economy/boards.util", () => ({
 	standingOnBoard: jest.fn(),
 	decorateRows: jest.fn(),
 }));
+jest.mock("@database/repositories/economyRepository", () => ({ findDressed: jest.fn(() => Promise.resolve([])) }));
 jest.mock("@lib/canvas/boardCard.util", () => ({
 	renderBoardImage: jest.fn(() => Promise.resolve({ setDescription: jest.fn() })),
 }));
@@ -124,6 +126,25 @@ describe("boardMessage", () => {
 
 		expect(drawn().viewer).toMatchObject({ rank: 27, primary: "50", secondary: "5 banked", you: true });
 		expect(drawn().unranked).toBeNull();
+	});
+
+	it("gives each row its owner's worn title and colour, the reader's included, from this server alone", async () => {
+		jest.mocked(standingOnBoard).mockResolvedValue({ rank: 27, entry: { userId: OWNER, primary: 50, secondary: 5 } });
+		jest.mocked(findDressed).mockResolvedValue([
+			{ userId: "201", cosmetics: ["leaf"], style: "leaf", title: null },
+			{ userId: "202", cosmetics: [], title: "team_player" },
+			{ userId: OWNER, cosmetics: ["team_player"], title: "team_player" },
+		]);
+		await boardMessage(GUILD, board({ scope: "global" }), OWNER, [GUILD.id, "1"]);
+
+		expect(findDressed).toHaveBeenCalledWith(GUILD.id, expect.arrayContaining(["200", OWNER]));
+		expect(drawn().rows[1]).toMatchObject({ colour: "#4caf50" });
+		expect(drawn().rows[2]).not.toHaveProperty("title");
+		expect(drawn().viewer).toMatchObject({ title: "Team Player" });
+
+		jest.mocked(findDressed).mockClear();
+		await boardMessage(GUILD, board({ kind: "levels" }), OWNER, [GUILD.id], false);
+		expect(findDressed).not.toHaveBeenCalled();
 	});
 
 	/** Somebody already in the top ten would otherwise appear twice. */

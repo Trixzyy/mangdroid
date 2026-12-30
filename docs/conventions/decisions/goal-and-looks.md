@@ -13,6 +13,9 @@ The weekly goal lives in `goal.util.ts`, `goalActions.util.ts` and `serverGoalRe
 - **Titles and styles change nothing that is earned.** One that did would sell an advantage. Earned ones are worked out from
   the account where it shows them (`earned`) and stored only where it does not.
 - **`wornLook` checks that what is worn is still owned**, since a finished set or a prestige can go with the account.
+- **A look shows wherever others see its owner**: `/profile`, `/economy stats`, `/rank` and `/leaderboard`. The drawn cards
+  take it from `looksOf`, which reads this server's accounts alone, on the board of every server too. With the economy
+  switched off, nobody wears anything.
 - **What somebody owns comes first in the shop**, among both titles and colours, so an earned title is not behind the ones for sale.
 - **A title is offered where it is won**: the weekly goal, Mango's stash, a finished collection and a prestige all send
   `wonTitleText` and the button from `wonTitle.util.ts`. `SET_TITLES` and `PRESTIGE_TITLES` say which title belongs to what.
