@@ -132,6 +132,7 @@ function firstStepParts({ account, questRate }: QuestView): ContainerPart[] {
 		),
 		divider(),
 		...lines.map((line) => text(line)),
+		...(next === undefined ? [] : [text("-# Not sure how something works? `/ask` answers questions about the bot.")]),
 	];
 }
 
