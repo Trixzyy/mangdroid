@@ -71,9 +71,7 @@ describe("the giveaways page", () => {
 		const user = userEvent.setup();
 		const sent = recordBodies("post", "");
 		renderPage();
-		await user.click(
-			await screen.findByRole("button", { name: /mangdroid/i }),
-		);
+		await user.click(await screen.findByRole("button", { name: "Testify" }));
 
 		await user.selectOptions(screen.getByLabelText("What to give"), "Big Spender");
 		expect(screen.getByLabelText("Prize")).toHaveValue("Big Spender");

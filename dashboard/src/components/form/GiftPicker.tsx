@@ -20,6 +20,7 @@ const BLOCKED: Record<GiftBlock, TranslationKey> = {
 };
 
 const FIRST_MESOS = 10_000;
+const MESOS_KEY = keyOfGift({ kind: "mesos", id: MESOS_GIFT_ID });
 
 /** One thing from the economy, and how many of it. `withMesos` is left out where money has a card of its own. */
 export function GiftPicker({
@@ -39,7 +40,7 @@ export function GiftPicker({
 	const max = value === null ? 1 : maxOfGift(value, choices);
 
 	function pick(key: string): void {
-		if (key === `mesos:${MESOS_GIFT_ID}`) {
+		if (key === MESOS_KEY) {
 			onChange({ kind: "mesos", id: MESOS_GIFT_ID, amount: FIRST_MESOS });
 			return;
 		}
@@ -61,7 +62,7 @@ export function GiftPicker({
 					<option value="" disabled>
 						{t("gifts.pickOne")}
 					</option>
-					{withMesos && <option value={`mesos:${MESOS_GIFT_ID}`}>{t("gifts.mesos")}</option>}
+					{withMesos && <option value={MESOS_KEY}>{t("gifts.mesos")}</option>}
 					{GIFT_KINDS.filter((kind) => kind !== "mesos").map((kind) => (
 						<optgroup key={kind} label={t(GROUPS[kind])}>
 							{choices

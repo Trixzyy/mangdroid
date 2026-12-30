@@ -12,8 +12,8 @@ import {
 } from "@/features/giveaways/giveaways.utils";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { i18next } from "@/i18n";
-import { giftChoices } from "@/test/fixtures/gifts";
 import { dateAndTime } from "@/lib/datetime";
+import { giftChoices } from "@/test/fixtures/gifts";
 
 const NOW = new Date("2026-08-01T12:00:00.000Z");
 const HOUR = 3_600_000;

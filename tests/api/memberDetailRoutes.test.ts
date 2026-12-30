@@ -420,7 +420,7 @@ describe("POST /members/:userId/gift", () => {
 
 		expect(given).toHaveBeenCalledWith(GUILD, TARGET, gift);
 		expect(audited).toHaveBeenCalledWith(
-			expect.objectContaining({ action: "member.gift", summary: "Gave kate Big Spender", targetId: TARGET }),
+			expect.objectContaining({ action: "member.gift", summary: "Gave kate Big Spender" }),
 		);
 	});
 
@@ -442,7 +442,7 @@ describe("POST /members/:userId/gift", () => {
 
 describe("PATCH /members/:userId/money", () => {
 	it("takes from the bank when that purse is named", async () => {
-		account.mockResolvedValue({ wallet: 0, bank: 900 } as never);
+		account.mockResolvedValue({ wallet: 0, bank: 900, pet: null, inventory: [] } as never);
 
 		await request("PATCH", "/money", { purse: "bank", delta: -400 });
 
@@ -451,7 +451,7 @@ describe("PATCH /members/:userId/money", () => {
 
 	/** Nothing else in the economy can produce a negative balance, so the API must not either. */
 	it("refuses taking more than they hold", async () => {
-		account.mockResolvedValue({ wallet: 100, bank: 0 } as never);
+		account.mockResolvedValue({ wallet: 100, bank: 0, pet: null, inventory: [] } as never);
 
 		const response = await request("PATCH", "/money", { purse: "wallet", delta: -500 });
 

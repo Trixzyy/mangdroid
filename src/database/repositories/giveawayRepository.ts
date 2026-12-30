@@ -31,8 +31,8 @@ function toGiveaway(row: Lean): StoredGiveaway {
 		countsReactions: row.countsReactions,
 		embedPost: row.embedPost,
 		gift: row.gift ?? null,
-		prizesDue: row.prizesDue ?? [],
-		prizesWaiting: row.prizesWaiting ?? [],
+		prizeDueIds: row.prizeDueIds ?? [],
+		prizeWaitingIds: row.prizeWaitingIds ?? [],
 	};
 }
 
@@ -110,7 +110,7 @@ export async function claimDueGiveaway(now: Date, leaseMs: number, id?: string):
 						{ status: "scheduled", startAt: { $lte: now } },
 						{ status: "running", endAt: { $lte: now } },
 						{ announcePending: true },
-						{ prizesDue: { $gt: "" } },
+						{ prizeDueIds: { $gt: "" } },
 					],
 				},
 			],
@@ -151,7 +151,7 @@ export async function recordWinners(
 			status: "ended",
 			announcePending: true,
 			countsReactions: false,
-			...(claimed.gift === null ? {} : { prizesDue: drawn.winnerIds }),
+			...(claimed.gift === null ? {} : { prizeDueIds: drawn.winnerIds }),
 		},
 	);
 }
@@ -167,22 +167,22 @@ export async function markAnnounced(claimed: StoredGiveaway, retryAt: Date | nul
 
 /** Whether a prize is still owed to somebody, asked right before it is handed over. */
 export async function isPrizeDue(giveaway: StoredGiveaway, userId: string): Promise<boolean> {
-	const owed = { _id: giveaway.id, guildId: giveaway.guildId, prizesDue: userId };
+	const owed = { _id: giveaway.id, guildId: giveaway.guildId, prizeDueIds: userId };
 	return (await Giveaway.exists(owed).exec()) !== null;
 }
 
 /** Notes that a prize has arrived, or that it waits for its winner to choose. */
 export async function settlePrize(giveaway: StoredGiveaway, userId: string, waits: boolean): Promise<void> {
 	await Giveaway.updateOne(
-		{ _id: giveaway.id, guildId: giveaway.guildId, prizesDue: userId },
-		{ $pull: { prizesDue: userId }, ...(waits ? { $addToSet: { prizesWaiting: userId } } : {}) },
+		{ _id: giveaway.id, guildId: giveaway.guildId, prizeDueIds: userId },
+		{ $pull: { prizeDueIds: userId }, ...(waits ? { $addToSet: { prizeWaitingIds: userId } } : {}) },
 	).exec();
 }
 
 export async function clearWaitingPrize(giveaway: StoredGiveaway, userId: string): Promise<void> {
 	await Giveaway.updateOne(
 		{ _id: giveaway.id, guildId: giveaway.guildId },
-		{ $pull: { prizesWaiting: userId } },
+		{ $pull: { prizeWaitingIds: userId } },
 	).exec();
 }
 
@@ -241,8 +241,8 @@ export async function replaceWinners(
 					...(before.gift === null
 						? {}
 						: {
-								prizesDue: { $setUnion: [without("$prizesDue"), fresh] },
-								prizesWaiting: without("$prizesWaiting"),
+								prizeDueIds: { $setUnion: [without("$prizeDueIds"), fresh] },
+								prizeWaitingIds: without("$prizeWaitingIds"),
 							}),
 				},
 			},

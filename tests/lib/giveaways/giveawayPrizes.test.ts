@@ -79,7 +79,7 @@ describeWithMongo("prizes from the economy", () => {
 		expect((await account(ANN))?.cosmetics).toEqual(["big_spender"]);
 		expect((await account(BEN))?.cosmetics).toEqual(["big_spender"]);
 		expect((await account(ANN))?.title ?? null).toBeNull();
-		expect((await stored(id)).prizesDue).toEqual([]);
+		expect((await stored(id)).prizeDueIds).toEqual([]);
 		expect(saidIn(discord.send.mock.lastCall)).toContain("Wear it");
 
 		expect(await wearPrize(GUILD, id, ANN)).toBe("Big Spender");
@@ -93,13 +93,20 @@ describeWithMongo("prizes from the economy", () => {
 		await end(id);
 		const paid = (await account(ANN))?.wallet;
 
-		await Giveaway.updateOne({ _id: id }, { $set: { prizesDue: [ANN], announcePending: true } }).exec();
+		await Giveaway.updateOne({ _id: id }, { $set: { prizeDueIds: [ANN], announcePending: true } }).exec();
 		await letGo(id);
 		await runDueGiveaways(discord.client);
 		await Promise.all(Array.from({ length: 8 }, () => handPrize(GUILD, ANN, id, MESOS)));
 
 		expect((await account(ANN))?.wallet).toBe(paid);
-		expect((await stored(id)).prizesDue).toEqual([]);
+		expect((await stored(id)).prizeDueIds).toEqual([]);
+	});
+
+	it("pays once when several workers reach a winner at the same moment", async () => {
+		await getOrCreateAccount(GUILD, ANN);
+		const before = (await findAccount(GUILD, ANN))?.wallet ?? 0;
+		await Promise.all(Array.from({ length: 8 }, () => handPrize(GUILD, ANN, "b".repeat(24), MESOS)));
+		expect((await findAccount(GUILD, ANN))?.wallet).toBe(before + MESOS.amount);
 	});
 
 	it("names the winners while the economy is shut, and hands the prize over once it opens", async () => {
@@ -110,16 +117,16 @@ describeWithMongo("prizes from the economy", () => {
 		await end(id);
 
 		expect(saidIn(discord.send.mock.lastCall)).toContain("is on its way");
-		expect(await stored(id)).toMatchObject({ winnerIds: [ANN], prizesDue: [ANN], announcePending: false });
+		expect(await stored(id)).toMatchObject({ winnerIds: [ANN], prizeDueIds: [ANN], announcePending: false });
 		const said = discord.send.mock.calls.length;
 
 		await unlockEconomy(GUILD);
 		await runDueGiveaways(discord.client);
-		expect((await stored(id)).prizesDue).toEqual([ANN]);
+		expect((await stored(id)).prizeDueIds).toEqual([ANN]);
 		await letGo(id);
 		await runDueGiveaways(discord.client);
 
-		expect((await stored(id)).prizesDue).toEqual([]);
+		expect((await stored(id)).prizeDueIds).toEqual([]);
 		expect((await account(ANN))?.wallet).toBe(5_500);
 		expect(discord.send).toHaveBeenCalledTimes(said);
 	});
@@ -143,14 +150,14 @@ describeWithMongo("prizes from the economy", () => {
 		await end(id);
 
 		expect((await account(ANN))?.pet?.petId).toBe("dog");
-		expect(await stored(id)).toMatchObject({ prizesDue: [], prizesWaiting: [ANN] });
+		expect(await stored(id)).toMatchObject({ prizeDueIds: [], prizeWaitingIds: [ANN] });
 		expect(await petChoice(GUILD, id, ANN)).toMatchObject({ won: "phoenix", refund: 12_500 });
 		await expect(collectPet(GUILD, id, ANN, "cat")).rejects.toThrow(/changed/);
 
 		const presses = await Promise.allSettled([1, 2, 3].map(() => collectPet(GUILD, id, ANN, "dog")));
 		expect(presses.some(({ status }) => status === "fulfilled")).toBe(true);
 		expect(await account(ANN)).toMatchObject({ pet: { petId: "phoenix", gift: true }, wallet: 12_500 });
-		expect((await stored(id)).prizesWaiting).toEqual([]);
+		expect((await stored(id)).prizeWaitingIds).toEqual([]);
 	});
 
 	it("gives a new winner the prize, leaves the last one theirs, and takes back a pet that was never collected", async () => {
@@ -167,7 +174,7 @@ describeWithMongo("prizes from the economy", () => {
 		);
 		await rerollGiveaway(discord.client, discord.guild, id, first, ADMIN);
 
-		expect(await stored(id)).toMatchObject({ winnerIds: [second], prizesDue: [], prizesWaiting: [second] });
+		expect(await stored(id)).toMatchObject({ winnerIds: [second], prizeDueIds: [], prizeWaitingIds: [second] });
 		await expect(collectPet(GUILD, id, first, "dog")).rejects.toThrow(/Only the winners/);
 	});
 
@@ -206,7 +213,7 @@ describeWithMongo("prizes from the economy", () => {
 		await letGo(id);
 		await runDueGiveaways(discord.client);
 
-		expect(await stored(id)).toMatchObject({ prizesDue: [], prizesWaiting: [] });
+		expect(await stored(id)).toMatchObject({ prizeDueIds: [], prizeWaitingIds: [] });
 		expect(await Economy.countDocuments({ userId: ANN })).toBe(0);
 	});
 

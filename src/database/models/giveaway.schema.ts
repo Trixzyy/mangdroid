@@ -32,9 +32,9 @@ export interface GiveawayRecord {
 	/** What the bot hands the winners itself; null or absent when staff do. Never changes once it is made. */
 	gift?: Gift | null;
 	/** Winners the gift has not reached yet. */
-	prizesDue?: string[];
+	prizeDueIds?: string[];
 	/** Winners who already have a pet, and choose whether to swap it for the one they won. */
-	prizesWaiting?: string[];
+	prizeWaitingIds?: string[];
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -61,8 +61,8 @@ const giveawaySchema = new Schema<GiveawayRecord>(
 		countsReactions: { type: Boolean, required: true, default: false },
 		embedPost: { type: Boolean, required: true, default: false },
 		gift: { type: Schema.Types.Mixed, default: null },
-		prizesDue: { type: [String], default: undefined },
-		prizesWaiting: { type: [String], default: undefined },
+		prizeDueIds: { type: [String], default: undefined },
+		prizeWaitingIds: { type: [String], default: undefined },
 	},
 	{ timestamps: true },
 );
@@ -71,7 +71,7 @@ giveawaySchema.index({ guildId: 1, status: 1, startAt: -1 });
 giveawaySchema.index({ status: 1, startAt: 1 });
 giveawaySchema.index({ status: 1, endAt: 1 });
 giveawaySchema.index({ announcePending: 1 }, { partialFilterExpression: { announcePending: true } });
-giveawaySchema.index({ prizesDue: 1 }, { sparse: true });
+giveawaySchema.index({ prizeDueIds: 1 }, { sparse: true });
 giveawaySchema.index({ messageId: 1 }, { unique: true, partialFilterExpression: { messageId: { $type: "string" } } });
 
 export const Giveaway = model<GiveawayRecord>("giveaways", giveawaySchema);

@@ -46,11 +46,11 @@ it("finds one by a link to its message as well as by picking it, and replaces on
 
 	const guildId = await run("reroll", { giveaway: `https://discord.com/channels/9/4/${MESSAGE}` });
 	expect(findGiveawayByMessage).toHaveBeenCalledWith(guildId, MESSAGE);
-	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, null, { mayGive: true });
+	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, null, { mayGive: false });
 
 	await run("reroll", { giveaway: ID, replace: createMockUser({ id: "100000000000000009" }) });
 	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, "100000000000000009", {
-		mayGive: true,
+		mayGive: false,
 	});
 });
 

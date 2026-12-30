@@ -358,6 +358,6 @@ export async function listGiveaways(client: TestifyClient, guildId: string): Pro
 		canReroll: canReroll(giveaway),
 		hostedBy: giveaway.hostedBy,
 		gift: giveaway.gift === null ? null : giftShown(giveaway.gift),
-		waiting: giveaway.prizesWaiting.map(named),
+		waiting: giveaway.prizeWaitingIds.map(named),
 	}));
 }

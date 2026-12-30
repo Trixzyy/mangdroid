@@ -15,14 +15,14 @@ mesos. `gifts.util.ts` holds the list, `giftActions.util.ts` hands over, and `gi
 
 **A prize that is won**
 
-- **The winners and what they are owed (`prizesDue`) are stored in one update**, and the account takes the prize and the giveaway's id
+- **The winners and what they are owed (`prizeDueIds`) are stored in one update**, and the account takes the prize and the giveaway's id
   (`received`) in another. So a stop between the two hands it over once, with no limit on how much later. The ids stay on
   the account: forgetting one would let a worker that slept pay it again.
 - **Winners are named whatever happens to a prize.** One that cannot arrive, because the economy is shut, is tried again every five
   minutes by the same job, and the message says it is on its way.
 - **Somebody who owns the title or colour is not entered.** Whoever bought it after entering is paid its price, which is what they
   just spent. The gift never changes once a giveaway is made, or that would not hold.
-- **A pet never replaces another by itself.** It waits in `prizesWaiting` until its winner presses Collect. The button carries the pet
+- **A pet never replaces another by itself.** It waits in `prizeWaitingIds` until its winner presses Collect. The button carries the pet
   they agreed to give up, and the swap matches only that one.
 - **Drawing again takes nothing back**, since mesos may be spent. The new winner gets the prize too, and only a pet nobody had
   collected goes with the place.

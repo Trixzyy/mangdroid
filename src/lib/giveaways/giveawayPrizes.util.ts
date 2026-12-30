@@ -1,5 +1,6 @@
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
+import { type Pet } from "@database/models/economy.schema";
 import { lookAtAccount, wearCosmetic } from "@database/repositories/economyRepository";
 import {
 	clearWaitingPrize,
@@ -12,7 +13,6 @@ import { findCosmetic, ownsCosmetic } from "@lib/economy/cosmetics.util";
 import { handPrize, takeWonPet } from "@lib/economy/giftActions.util";
 import { giftBlock } from "@lib/economy/gifts.util";
 import { petRefund } from "@lib/economy/pets.util";
-import { type Pet } from "@database/models/economy.schema";
 import { type Gift } from "@testify/shared";
 
 /** Handing a prize from the economy to whoever won it, without staff having to. */
@@ -33,7 +33,7 @@ export async function handOutPrizes(client: TestifyClient, giveaway: StoredGivea
 	const { gift, guildId, id } = giveaway;
 	if (gift === null) return handed;
 
-	for (const userId of giveaway.prizesDue) {
+	for (const userId of giveaway.prizeDueIds) {
 		try {
 			// Somebody replaced or erased since is no longer owed anything.
 			if (!(await isPrizeDue(giveaway, userId))) continue;
@@ -63,10 +63,10 @@ async function wonGiveaway(
 	userId: string,
 ): Promise<{ giveaway: StoredGiveaway; gift: Gift }> {
 	const giveaway = await findGiveaway(guildId, id);
-	if (giveaway?.gift == null) throw new UserFacingError("That giveaway has been deleted.");
+	if (!giveaway?.gift) throw new UserFacingError("That giveaway has been deleted.");
 	if (!giveaway.winnerIds.includes(userId))
 		throw new UserFacingError("Only the winners of that giveaway can press this.");
-	if (giveaway.prizesDue.includes(userId)) {
+	if (giveaway.prizeDueIds.includes(userId)) {
 		throw new UserFacingError("Your prize is still on its way to your account. Try again in a few minutes.");
 	}
 	return { giveaway, gift: giveaway.gift };
@@ -93,7 +93,7 @@ export interface PetChoice {
 
 export async function petChoice(guildId: string, id: string, userId: string): Promise<PetChoice> {
 	const { giveaway, gift } = await wonGiveaway(guildId, id, userId);
-	if (!giveaway.prizesWaiting.includes(userId)) throw new UserFacingError("Your pet has already come home with you.");
+	if (!giveaway.prizeWaitingIds.includes(userId)) throw new UserFacingError("Your pet has already come home with you.");
 	const { pet } = await lookAtAccount(guildId, userId);
 	return { giveaway, won: gift.id, current: pet, refund: pet === null ? 0 : petRefund(pet) };
 }

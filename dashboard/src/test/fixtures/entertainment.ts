@@ -1,5 +1,5 @@
-import { giftChoices } from "@/test/fixtures/gifts";
 import { type GiveawayList, type MusicSettings } from "@testify/shared";
+import { giftChoices } from "@/test/fixtures/gifts";
 
 export const musicSettings: MusicSettings = {
 	enabled: true,

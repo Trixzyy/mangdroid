@@ -36,6 +36,7 @@ import {
 	unwrittenHoldings,
 } from "@database/repositories/economyDayRepository";
 import { economyLocked, lockedGuilds, refuseWhileLocked } from "@database/repositories/economyLockRepository";
+import { openingTitlesFor } from "@database/repositories/economyOpeningRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 
 /**
@@ -178,6 +179,7 @@ async function openAccount(guildId: string, userId: string, openedFor?: string):
 
 	const closure = await findClosure(guildId, userId);
 	const startingWallet = closure === null ? (await getTuning(guildId)).startingWallet : 0;
+	const titles = await openingTitlesFor(guildId, userId);
 	const starting = booked("wallet", { "starting-money": startingWallet + ECONOMY.startingBank });
 	return (await Economy.findOneAndUpdate(
 		{ guildId, userId },
@@ -193,6 +195,7 @@ async function openAccount(guildId: string, userId: string, openedFor?: string):
 				convertedAt: new Date(),
 				shut: "opening",
 				mark: randomUUID(),
+				...(titles.length === 0 ? {} : { cosmetics: titles }),
 				// Found by the writer when a stop leaves it before the payout was looked at again.
 				...(openedFor === undefined ? {} : { openedFor, unwritten: true }),
 				...(closure === null

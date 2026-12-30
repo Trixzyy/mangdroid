@@ -153,7 +153,7 @@ function prizeLines(giveaway: StoredGiveaway, winnerIds: readonly string[], hand
 	const several = (ids: readonly string[], one: string, more: string): string => (ids.length === 1 ? one : more);
 	return [
 		has.length > 0 &&
-			`${icon("check")} ${capitalise(giftWords(gift))} is already ${several(has, "yours", "with")}${has.length === 1 ? "" : ` ${mentions(has)}`}.`,
+			`${icon("check")} ${capitalise(giftWords(gift))} is already ${winnerIds.length === 1 ? "yours" : `with ${mentions(has)}`}.`,
 		paid.length > 0 &&
 			`${icon("moneybag")} ${mentions(paid)} already had it, so ${formatMesos(giftPrice(gift), { bold: true })} went to their wallet instead.`,
 		waiting.length > 0 &&
@@ -170,7 +170,7 @@ function prizeControls(
 	if (gift?.kind === "title" || gift?.kind === "colour") {
 		return [
 			row(
-				button({ id: customId(GIVEAWAY_ID, "wear", id), label: "Wear it", style: ButtonStyle.Success, icon: "crown" }),
+				button({ id: customId(GIVEAWAY_ID, "wear", id), label: "Wear it", style: ButtonStyle.Success, icon: "star" }),
 			),
 		];
 	}
@@ -212,7 +212,7 @@ export function petChoiceCard({ giveaway, won, current, refund }: PetChoice): Qu
 					],
 				},
 			],
-			hint: current !== null && "A pet that was rehomed cannot come back. Not sure? Yours waits here until you decide.",
+			hint: current !== null && "A pet that was rehomed cannot come back. Not sure? The one you won waits for you.",
 			controls: [
 				row(
 					button({

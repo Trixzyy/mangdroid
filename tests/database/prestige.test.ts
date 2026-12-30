@@ -29,7 +29,7 @@ const KEPT = [
 	..."lastHunted lastScouted scoutOffered scoutPlaces catchLog luckBoost deeds achievements goal lastGoal firstSteps contract lastContract fishSpot boatUntil careers jobChangedAt earlyShift kits repairedOn task postcards".split(
 		" ",
 	),
-	..."cosmetics title style sent createdAt".split(" "),
+	..."cosmetics title style sent received createdAt".split(" "),
 ];
 
 const AT = new Date(Date.UTC(2026, 11, 8, 12));

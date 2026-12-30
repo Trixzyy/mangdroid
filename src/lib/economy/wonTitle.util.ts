@@ -14,12 +14,21 @@ export function wonTitleText(titleId: string): string {
 
 /** Answered privately by the shop's handler, so the message it sits on stays as it is. */
 export function wearTitleRow(titleId: string, ownerId: string): ActionRowBuilder<MessageActionRowComponentBuilder> {
+	return wearTitlesRow([titleId], ownerId);
+}
+
+export function wearTitlesRow(
+	titleIds: readonly string[],
+	ownerId: string,
+): ActionRowBuilder<MessageActionRowComponentBuilder> {
 	return row(
-		button({
-			id: customId(SHOP_ID, "put-on", titleId, ownerId),
-			label: `Wear ${findCosmetic(titleId)?.name ?? "it"}`,
-			style: ButtonStyle.Primary,
-		}),
+		...titleIds.map((titleId) =>
+			button({
+				id: customId(SHOP_ID, "put-on", titleId, ownerId),
+				label: `Wear ${findCosmetic(titleId)?.name ?? "it"}`,
+				style: ButtonStyle.Primary,
+			}),
+		),
 	);
 }
 

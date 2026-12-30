@@ -50,9 +50,9 @@ function questionOf(giveaway: StoredGiveaway, confirming: Confirming): string {
 	if (giveaway.gift === null || giveaway.status !== "ended") return ask;
 	if (confirming === "reroll")
 		return `${ask} They keep what they were already given, and the new winners get theirs too.`;
-	return giveaway.prizesWaiting.length === 0
+	return giveaway.prizeWaitingIds.length === 0
 		? "Delete this giveaway, its post and who entered? The winners keep what they were given."
-		: `Delete this giveaway? ${mentions(giveaway.prizesWaiting)} has not collected the pet yet, and would lose it.`;
+		: `Delete this giveaway? ${mentions(giveaway.prizeWaitingIds)} has not collected the pet yet, and would lose it.`;
 }
 
 function statusOf(giveaway: StoredGiveaway): string {
@@ -90,9 +90,9 @@ function rowsOf({ giveaway, entries }: EditorState): ScreenRow[] {
 				label: "Won by",
 				value: giveaway.winnerIds.length === 0 ? "Nobody" : mentions(giveaway.winnerIds),
 			},
-			...(giveaway.prizesWaiting.length === 0
+			...(giveaway.prizeWaitingIds.length === 0
 				? []
-				: [{ label: "Still to collect", value: mentions(giveaway.prizesWaiting) }]),
+				: [{ label: "Still to collect", value: mentions(giveaway.prizeWaitingIds) }]),
 		];
 	}
 	if (giveaway.status === "running" && giveaway.endAt !== null) {

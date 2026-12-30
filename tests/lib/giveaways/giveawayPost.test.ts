@@ -29,8 +29,8 @@ const giveaway = (overrides: Partial<StoredGiveaway> = {}): StoredGiveaway => ({
 	countsReactions: false,
 	embedPost: false,
 	gift: null,
-	prizesDue: [],
-	prizesWaiting: [],
+	prizeDueIds: [],
+	prizeWaitingIds: [],
 	...overrides,
 });
 

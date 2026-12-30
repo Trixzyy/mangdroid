@@ -23,6 +23,7 @@ import { DashboardAudits } from "@database/models/dashboardAudit.schema";
 import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
+import { EconomyOpeningEntry } from "@database/models/economyOpening.schema";
 import { Giveaway, GiveawayEntry } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
 import { Heist } from "@database/models/heist.schema";
@@ -98,6 +99,7 @@ export const ERASURE = {
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise", "owed.toId": "remove" },
 	economyclosures: { userId: "delete" },
+	economyopenings: { memberIds: "remove" },
 	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove", "owed.toId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
@@ -116,8 +118,8 @@ export const ERASURE = {
 		hostedBy: "anonymise",
 		winnerIds: "anonymise",
 		drawnIds: "remove",
-		prizesDue: "remove",
-		prizesWaiting: "remove",
+		prizeDueIds: "remove",
+		prizeWaitingIds: "remove",
 	},
 	giveawayentries: { userId: "delete" },
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
@@ -215,8 +217,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	// A prize on its way would open an account for them again.
 	await GiveawayEntry.deleteMany({ userId }).exec();
 	await Giveaway.updateMany(
-		{ $or: [{ prizesDue: userId }, { prizesWaiting: userId }] },
-		{ $pull: { prizesDue: userId, prizesWaiting: userId } },
+		{ $or: [{ prizeDueIds: userId }, { prizeWaitingIds: userId }] },
+		{ $pull: { prizeDueIds: userId, prizeWaitingIds: userId } },
 	).exec();
 	// Each account's last totals reach the server's anonymous record, and payments still on their way are finished.
 	await eraseAccounts(userId);
@@ -247,6 +249,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		UserLevel.deleteMany({ userId }).exec(),
 
 		Economy.updateMany({ lastRobbedBy: userId }, { $set: { lastRobbedBy: null } }).exec(),
+		EconomyOpeningEntry.updateMany({ memberIds: userId }, { $pull: { memberIds: userId } }).exec(),
 		Counting.updateMany({ lastUserId: userId }, { $set: { lastUserId: null } }).exec(),
 		Idea.updateMany(
 			{ $or: [{ upVoters: userId }, { downVoters: userId }] },
