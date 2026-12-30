@@ -20,7 +20,9 @@ const KEPT = [
 	..."guildId userId worked gambled begged dailyStreak lastDaily hoursWorked lastWorked commandsRan moderated".split(
 		" ",
 	),
-	..."inventory job jobLevel robberySuccess robberyFailed lastRobbed lastRobbedBy heistSuccess heistFailed".split(" "),
+	..."inventory job jobLevel robberySuccess robberyFailed lastRobbed lastRobbedBy revenges heistSuccess heistFailed".split(
+		" ",
+	),
 	..."lastHeist lastBegged pet incomeHour lastActive economyVersion convertedAt upgradeRefund bait lastFished".split(
 		" ",
 	),

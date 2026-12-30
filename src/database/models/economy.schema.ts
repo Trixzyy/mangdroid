@@ -86,6 +86,12 @@ export interface GoalShare {
 	paid: boolean;
 }
 
+/** One try at getting back what a robbery took. It names nobody; the button on the robbery's message does. */
+export interface Revenge {
+	id: string;
+	until: Date;
+}
+
 /** What an account sent with `/transfer` on one UTC day; kept only while the account is new. */
 export interface SentDay {
 	day: string;
@@ -121,6 +127,8 @@ export interface EconomyAccount extends Bookkeeping {
 	robberyFailed: number;
 	lastRobbed: Date | null;
 	lastRobbedBy: string | null;
+	/** Tries at taking stolen money back that are still open; added later, so absent on older records. */
+	revenges?: Revenge[];
 	heistSuccess: number;
 	heistFailed: number;
 	lastHeist: Date | null;
@@ -277,6 +285,14 @@ const sentDaySchema = new Schema<SentDay>(
 	{ _id: false },
 );
 
+const revengeSchema = new Schema<Revenge>(
+	{
+		id: { type: String, required: true },
+		until: { type: Date, required: true },
+	},
+	{ _id: false },
+);
+
 const goalShareSchema = new Schema<GoalShare>(
 	{
 		week: { type: String, required: true },
@@ -310,6 +326,7 @@ const economySchema = new Schema<EconomyAccount>(
 		robberyFailed: { type: Number, required: true, default: 0 },
 		lastRobbed: { type: Date, default: null },
 		lastRobbedBy: { type: String, default: null },
+		revenges: { type: [revengeSchema], default: [] },
 		heistSuccess: { type: Number, required: true, default: 0 },
 		heistFailed: { type: Number, required: true, default: 0 },
 		lastHeist: { type: Date, default: null },

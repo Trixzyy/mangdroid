@@ -33,6 +33,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [tuning.md](tuning.md)                             | Pay and XP rates scale the bot's numbers rather than replacing them                      |
 | [bounties.md](bounties.md)                         | Raiding a bank: where every coin is held, who may join, restarts                         |
 | [goal-and-looks.md](goal-and-looks.md)             | The weekly server goal, and titles and styles                                            |
+| [robbing.md](robbing.md)                           | Three ways to rob, one revenge, and why no hour of protection                            |
 | [economy-guide.md](economy-guide.md)               | The generated guide, and how a Discord screen links to a topic of it                     |
 | [gathering.md](gathering.md)                       | Luck, the collection, scouting trips, Mango's Plantation and his stash                   |
 | [prestige.md](prestige.md)                         | What counts, what is given up, what the bonus reaches                                    |

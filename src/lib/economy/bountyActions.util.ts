@@ -21,6 +21,7 @@ import {
 	payRaider,
 	payRaidPoster,
 	type StoredBounty,
+	setRaidMessage,
 } from "@database/repositories/bountyRepository";
 import {
 	addInventoryItem,
@@ -37,6 +38,7 @@ import { redrawOnce } from "@lib/discord/redrawOnce.util";
 import {
 	afterFee,
 	bountiesRefusal,
+	mostLoot,
 	raidableAt,
 	raidChance,
 	raidStake,
@@ -135,8 +137,42 @@ export function bountyNotice(serverName: string, amount: number, pot: number): s
 	return (
 		`${icon("target")} Somebody has put a bounty of ${formatMesos(amount, { bold: true })} on you in **${escapeMarkdown(serverName)}**. ` +
 		`The pot on you is now ${formatMesos(pot, { bold: true })}.\n` +
-		`A crew can raid your bank once a day. A ${icon("shield")} **Vault Lock** from the shop blocks one raid if you press it in time.`
+		`A crew can raid what is in your bank and wallet once a day. A ${icon("shield")} **Vault Lock** from the shop blocks one raid if you press it in time.`
 	);
+}
+
+/** Tells the channel somebody is worth raiding, with a button that opens a crew. It never says who paid. */
+export function bountyPoster(guildId: string, targetId: string, amount: number, pot: number): ContainerMessage {
+	return card({
+		category: "economy",
+		icon: "target",
+		title: "Wanted",
+		headline: [
+			`**${formatMesos(pot, { icon: true })}** for raiding <@${targetId}>`,
+			amount < pot ? `Somebody just added ${formatMesos(amount, { bold: true })}.` : "",
+		],
+		sections: [
+			{
+				lines: [
+					iconFact("moneybag", "On top of that", `up to ${formatMesos(mostLoot(pot))} of theirs`),
+					iconFact("community", "Crew", `${String(BOUNTIES.minCrew)} to ${String(BOUNTIES.maxCrew)} people share it`),
+				],
+			},
+		],
+		hint: factsInline(
+			`Whoever opens or joins a raid puts in ${String(BOUNTIES.stakeShare * 100)}% of their wallet, at least ${formatMesos(BOUNTIES.minStake)}.`,
+			guideLink("bounties"),
+		),
+		controls: [
+			row(
+				button({
+					id: customId(BOUNTY_ID, "open", guildId, targetId),
+					label: "Open a raid",
+					style: ButtonStyle.Danger,
+				}),
+			),
+		],
+	});
 }
 
 /** `/bounty list`: who is wanted here and for how much. */
@@ -149,7 +185,7 @@ export function bountyBoard(records: readonly BountyRecord[], now: number = Date
 				: raidableAt(record.lastRaidAt) > now
 					? `can be raided ${discordTime(raidableAt(record.lastRaidAt), "R")}`
 					: "can be raided now";
-		return `**${String(index + 1)}.** <@${record.targetId}> · ${formatMesos(pot, { bold: true })} · ${when}`;
+		return `**${String(index + 1)}.** <@${record.targetId}> · ${formatMesos(pot, { bold: true })}, plus up to ${formatMesos(mostLoot(pot), { bold: true })} of theirs · ${when}`;
 	});
 	return embed({
 		category: "economy",
@@ -181,7 +217,7 @@ export function raidForming(view: RaidView): ContainerMessage {
 		title: "A raid is forming",
 		headline: [
 			`**Starts ${discordTime(view.startsAt, "R")}**`,
-			`<@${leaderId}> is going after <@${targetId}>'s bank, with ${formatMesos(view.pot, { bold: true })} on top.`,
+			`<@${leaderId}> is going after <@${targetId}>. The crew shares the bounty of ${formatMesos(view.pot, { bold: true })}, plus up to ${formatMesos(mostLoot(view.pot), { bold: true })} of theirs.`,
 		],
 		sections: [
 			{ lines: [crewLines(view.crew), short > 0 && `It needs ${String(short)} more to go ahead.`] },
@@ -371,7 +407,10 @@ async function takeLoot(
 	raid: BountyRaid,
 	roll: () => number,
 ): Promise<{ take: number; share: number } | null> {
-	const place = async (take: number): Promise<{ take: number; share: number } | "short" | null> => {
+	const place = async (
+		take: number,
+		purse: "bank" | "wallet",
+	): Promise<{ take: number; share: number } | "short" | null> => {
 		const share = shareEach(take + raid.pot, raid.crew.length);
 		const placed = await placeMoney(
 			{
@@ -382,21 +421,23 @@ async function takeLoot(
 				id: String(_id),
 				out: "raid-loot-lost",
 				back: "raid-loot-back",
-				purse: "bank",
+				purse,
 			},
 			async (on) => ((await addLoot(guildId, targetId, take, share, on)) ? { take, share } : null),
 		);
 		if (placed.outcome === "placed") return placed.record;
 		return placed.outcome === "short" ? "short" : null;
 	};
-	// Taken in one conditional debit; a bank that moved since it was read is read again once.
+	// Taken from one purse in one conditional debit, the bank first; money that moved since it was read is read again once.
 	for (let attempt = 0; attempt < 2; attempt += 1) {
-		const take = raidTake((await findAccount(guildId, targetId))?.bank ?? 0, raid.pot, roll());
+		const { bank = 0, wallet = 0 } = (await findAccount(guildId, targetId)) ?? {};
+		const take = raidTake(bank + wallet, raid.pot, roll());
 		if (take <= 0) break;
-		const loot = await place(take);
+		// A raid takes well under half of the two together, so one of them always holds all of it.
+		const loot = await place(take, bank >= take ? "bank" : "wallet");
 		if (loot !== "short") return loot;
 	}
-	const loot = await place(0);
+	const loot = await place(0, "bank");
 	return loot === "short" ? null : loot;
 }
 
@@ -459,7 +500,9 @@ function resultEmbed(view: RaidView, result: RaidResult): EmbedBuilder {
 			title: "The raid succeeded",
 			description: groupsOf(
 				`Everybody gets ${formatMesos(result.share, { bold: true, icon: "animated" })}.`,
-				`The crew took ${formatMesos(result.take, { bold: true })} from ${target}'s vault, and the pot of ${formatMesos(view.pot, { bold: true })}.`,
+				result.take > 0
+					? `The crew shares the bounty of ${formatMesos(view.pot, { bold: true })} and ${formatMesos(result.take, { bold: true })} taken from ${target}.`
+					: `The crew shares the bounty of ${formatMesos(view.pot, { bold: true })}. ${target} had no mesos on them or in the bank, so nothing was taken from them.`,
 				crew,
 				odds,
 			),
@@ -581,6 +624,20 @@ export async function playRaid(
 /** A raid's timer lives in memory, so after a restart every raid still recorded is called off, or its pay-out finished. */
 export async function recoverRaids(client: TestifyClient): Promise<void> {
 	await finishAll(client, await listRaids(), "The bot restarted while it was forming.");
+}
+
+/** Opens a raid, shows it where it was asked for and starts its clock, for the command and the Wanted post alike. */
+export async function startRaid(
+	client: TestifyClient,
+	start: { guildId: string; channelId: string; leaderId: string; targetId: string },
+	show: (message: ContainerMessage & { allowedMentions: { users: string[] } }) => Promise<{ id: string }>,
+): Promise<void> {
+	const { guildId, targetId } = start;
+	const record = await beginRaid(start);
+	// The target alone is pinged, so they have the window to answer.
+	const { id } = await show({ ...raidForming(raidView(record)), allowedMentions: { users: [targetId] } });
+	await setRaidMessage(guildId, targetId, id);
+	client.timers.after(raidTimer(guildId, targetId), BOUNTIES.joinWindowMs, () => playRaid(client, guildId, targetId));
 }
 
 /** Finishes a raid long past its start, which the database going away as it played leaves on its target for good. */

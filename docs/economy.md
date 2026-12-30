@@ -35,7 +35,7 @@ Each topic starts in plain words, then answers what people ask, and ends with **
 
 **What should I buy first?** A Laptop, because it more than doubles what a shift pays. The [jobs](economy/earning.md#jobs) topic has the sums.
 
-**Can I lose money in the bank?** Not to a robber. Only a [bounty raid](economy/together.md#bounties) reaches a bank, and only a rich member's.
+**Can I lose money in the bank?** Not your own, to a robber. A [bounty raid](economy/together.md#bounties) reaches a rich member's bank, and somebody you robbed can take their money back from yours.
 
 **Why did my pet stop helping?** It is hungry or bored. Feed it and walk it and it helps again straight away. See [pets](economy/gathering.md#pets).
 
