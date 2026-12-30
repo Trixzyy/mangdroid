@@ -118,11 +118,11 @@ async function editPost(client: TestifyClient, guildId: string, id: string): Pro
 
 	const post = giveawayPost(giveaway, await entriesOf(giveaway));
 	if (giveaway.embedPost) {
-		// Discord only turns an embed into this kind of message when both of these are sent as null.
+		// Discord only turns an embed into this kind of message with the text null and the embeds an empty list, not null.
 		await client.rest.patch(Routes.channelMessage(giveaway.channelId, giveaway.messageId), {
 			body: {
 				content: null,
-				embeds: null,
+				embeds: [],
 				flags: post.flags,
 				allowed_mentions: post.allowedMentions,
 				components: post.components.map((part) => part.toJSON()),

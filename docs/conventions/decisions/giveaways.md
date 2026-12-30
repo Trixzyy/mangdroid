@@ -41,5 +41,6 @@ seconds. Load-bearing:
 
 - `giveaways_x` is what `discord-giveaways` stored. `carryOverLegacyGiveaways` copies each one once, at start-up, and never
   deletes it. A copied giveaway has `countsReactions`: the 🎉 reactions on its post are entries too, read again before each
-  draw, so nobody who entered the old way loses their place. The code can go once no such giveaway is running, and
+  draw, so nobody who entered the old way loses their place. Its embed becomes the button post in one edit with
+  `content: null` and `embeds: []`; Discord refuses `embeds: null` (tried live, error 50035). The code can go once no such giveaway is running, and
   drawing one of them again no longer matters.
