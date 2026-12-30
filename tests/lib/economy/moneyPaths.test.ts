@@ -8,7 +8,6 @@ import { describeWithMongo } from "../../helpers/mongo";
 import { addToStash } from "../../helpers/stash";
 import beg from "@commands/economy/beg.command";
 import pet from "@commands/economy/pet.command";
-import rob from "@commands/economy/rob.command";
 import transferCommand from "@commands/economy/transfer.command";
 import work from "@commands/economy/work.command";
 import {
@@ -58,6 +57,7 @@ import { feedPet } from "@lib/economy/petActions.util";
 import { claimQuest, takePrestige } from "@lib/economy/questActions.util";
 import { type Deed, findQuest, QUEST_POOL, questDay } from "@lib/economy/quests.util";
 import { ROBBERY_SCENES } from "@lib/economy/robbery.util";
+import { robMember } from "@lib/economy/robberyActions.util";
 import { buyShopRole } from "@lib/economy/shopRoles.util";
 import {
 	createMockClient,
@@ -74,12 +74,6 @@ jest.mock("@database/repositories/treasureRepository", () => ({
 		Promise.resolve({ isEnabled: true, minMessages: 1, maxMessages: 1, minAmount: 50, maxAmount: 50, cooldownMs: 0 }),
 	),
 }));
-jest.mock("@lib/economy", () => ({
-	...jest.requireActual<object>("@lib/economy"),
-	planRobbery: jest.fn(),
-}));
-
-const { planRobbery } = jest.requireMock<{ planRobbery: jest.Mock }>("@lib/economy");
 
 const GUILD = "900000000000000001";
 const VIP = "300000000000000001";
@@ -101,9 +95,12 @@ const walletOf = async (id: string): Promise<number> => (await findAccount(GUILD
 
 async function robbery(scene: string, amount: number): Promise<void> {
 	const rule = ROBBERY_SCENES.find((entry: EconomyLib.SceneRule) => entry.scene === scene);
-	planRobbery.mockReturnValue({ rule, amount, line: "{target} {amount}" });
 	await Economy.updateOne({ guildId: GUILD, userId: ALICE }, { $set: { lastRobbed: null } }).exec();
-	await rob.run?.(createMockInteraction({ options: { user: bob }, overrides: as(ALICE) }), client);
+	await robMember({ guildId: GUILD, robber: as(ALICE).user, target: bob }, "normal", Date.now(), () => ({
+		rule: rule!,
+		amount,
+		line: "{target} {amount}",
+	}));
 }
 
 async function visit(place: string, rolls: number[]): Promise<void> {

@@ -1,7 +1,6 @@
-# A bounty raids a bank, and every coin in it is held somewhere
+# A bounty raids a member, and every coin in it is held somewhere
 
-`/bounty place`, `/bounty list` and `/bounty raid` pool money on a rich member and let a crew raid their bank, which
-`/rob` never touches. `BOUNTIES` in `constants.ts` holds every number and `bounty.util.ts` the pure rules. Four things
+`/bounty place`, `/bounty list` and `/bounty raid` pool money on a rich member and let a crew raid them. `BOUNTIES` in `constants.ts` holds every number and `bounty.util.ts` the pure rules. These things
 about it are load-bearing:
 
 - **Nothing joins a pot while a raid on it forms or settles.** `addToBounty` matches only an `open` record, so a bounty
@@ -24,5 +23,11 @@ about it are load-bearing:
 - **Posters and the target never ride in the crew**, checked in the update that adds a raider, and a Vault Lock is
   spent before the raid is claimed and given back if the raid had already ended. A shop item with `maxHeld` is capped
   in the update that stacks it.
+- **The loot is a share of bank and wallet together** (10 to 15%), taken from whichever one holds all of it, the bank first. It was
+  5 to 10% of the bank alone, and a raid on a rich member with an empty bank read "took 0": the ping gives a target a
+  minute to move their money. The share must stay under half, or neither purse is sure to hold it. In the members' poll of
+  30 December 2026, "the reward isn't worth it" won and nobody minded bank raids.
+- **`/bounty place` posts a Wanted message** with a button that opens a raid, because members did not know bounties existed. It
+  names the target and never the poster, pings nobody, and says the most a raid can take, not what the target has.
 - **It follows robbing, and has a switch of its own** (`bounties` on `servertuning`). Leaving a server and Delete my
   data hand every pot and stake back before the records go.

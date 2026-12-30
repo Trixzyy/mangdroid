@@ -47,7 +47,7 @@ So a crew needs a chance of about 58.8% before heists make mesos over time.
 
 ## Bounties
 
-A bounty is a prize for raiding somebody rich. `/bounty place` puts your mesos on them, `/bounty list` shows who is wanted, and `/bounty raid` gets a crew together to go after their **bank**.
+A bounty is a prize for raiding somebody rich. `/bounty place` puts your mesos on them, `/bounty list` shows who is wanted, and `/bounty raid` gets a crew together to go after what they have in their **bank and wallet**.
 
 If the raid works, the crew shares what it takes and the bounty. If it fails, everything the crew put in goes to the person they tried to raid.
 
@@ -57,24 +57,24 @@ Nobody worth less than 50,000 can have a bounty on them, so new players are safe
 
 **There is a bounty on me. What do I do?** Buy a **Vault Lock** for 15,000. If a raid starts you are pinged, and pressing **Use a Vault Lock** in time stops it dead. A Guard pet makes a raid less likely to work.
 
-**Who put it there?** The bot never says.
+**Who put it there?** The bot never says. It posts that you are wanted in the channel the bounty was placed in, and leaves the name out.
 
-**How much can I lose?** At most 10% of your bank, and never more than 3 times the bounty. It can happen once every day, win or lose.
+**How much can I lose?** At most 15% of your bank and wallet together, and never more than 3 times the bounty. It can happen once every day, win or lose.
 
 **Can I raid somebody I put a bounty on?** No. Somebody else has to.
 
 ### Bounties: nerdy details
 
-| Rule                                    | Number                                            |
-| --------------------------------------- | ------------------------------------------------- |
-| The least a bounty can be               | 5,000                                             |
-| Crew                                    | 2 to 5 people, with 1 minute to join              |
-| What each of them puts in               | 10% of their wallet, at least 1,000               |
-| The odds                                | 35%, plus 8 points each, at most 75%              |
-| A Guard pet at its best                 | takes 10 points off the odds                      |
-| A win takes                             | 5% to 10% of the bank, at most 3 times the bounty |
-| Taken from the bounty when a raid fails | 10%, and the rest goes back to whoever put it up  |
-| Vault Locks you can hold                | 2                                                 |
+| Rule                                    | Number                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| The least a bounty can be               | 5,000                                                                  |
+| Crew                                    | 2 to 5 people, with 1 minute to join                                   |
+| What each of them puts in               | 10% of their wallet, at least 1,000                                    |
+| The odds                                | 35%, plus 8 points each, at most 75%                                   |
+| A Guard pet at its best                 | takes 10 points off the odds                                           |
+| A win takes                             | 10% to 15% of the bank and wallet together, at most 3 times the bounty |
+| Taken from the bounty when a raid fails | 10%, and the rest goes back to whoever put it up                       |
+| Vault Locks you can hold                | 2                                                                      |
 
 | Crew | Chance | Against a Guard pet |
 | ---- | -----: | ------------------: |
@@ -85,7 +85,7 @@ Nobody worth less than 50,000 can have a bounty on them, so new players are safe
 
 Each raider's pet adds the same as it does in a [heist](#heists).
 
-**Worked example.** There is 10,000 on somebody with 200,000 in the bank. A crew of three has a 59% chance. They win and take 15,000, which with the bounty is 8,333 each. A raider with 20,000 in their wallet had 2,000 at risk. Had they lost, the posters would have got 9,000 back.
+**Worked example.** There is 10,000 on somebody with 200,000 in the bank. A crew of three has a 59% chance. They win and take 25,000, which with the bounty is 11,666 each. A raider with 20,000 in their wallet had 2,000 at risk. Had they lost, the posters would have got 9,000 back.
 
 Somebody with 1,000,000 in the bank could lose no more than 30,000 to that same bounty.
 

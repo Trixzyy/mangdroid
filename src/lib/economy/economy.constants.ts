@@ -17,6 +17,9 @@ export const LEADERBOARD_ID = "board";
 export const HEIST_ID = "heist";
 export const BOUNTY_ID = "bounty";
 
+/** Choosing how to rob somebody, and getting it back. */
+export const ROB_ID = "rob";
+
 export const LOTTERY_ID = "lottery";
 
 /** Feeding and walking from `/pet view`. */

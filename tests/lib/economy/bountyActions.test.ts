@@ -11,7 +11,9 @@ import {
 	lockRaid,
 	placeBounty,
 	playRaid,
+	raidTimer,
 	recoverRaids,
+	startRaid,
 	sweepRaids,
 } from "@lib/economy/bountyActions.util";
 import { createMockClient } from "@tests/helpers/mocks";
@@ -122,16 +124,48 @@ describeWithMongo("bounties", () => {
 		await formed();
 		await playRaid(client, GUILD, TARGET, () => 0);
 
-		// 5% of 200,000 is 10,000; with the 20,000 pot that is 15,000 each.
-		expect((await findAccount(GUILD, TARGET))?.bank).toBe(190_000);
-		expect(await wallet(LEADER)).toBe(25_000);
-		expect(await wallet(RAIDER)).toBe(25_000);
+		// 10% of 200,000 is 20,000; with the 20,000 pot that is 20,000 each.
+		expect((await findAccount(GUILD, TARGET))?.bank).toBe(180_000);
+		expect(await wallet(LEADER)).toBe(30_000);
+		expect(await wallet(RAIDER)).toBe(30_000);
 		const after = await findBounty(GUILD, TARGET);
 		expect(after).toMatchObject({ status: "open", pot: 0, raid: null });
 		expect(after?.lastRaidAt).not.toBeNull();
 		await expect(beginRaid({ guildId: GUILD, channelId: CHANNEL, leaderId: LEADER, targetId: TARGET })).rejects.toThrow(
 			"no bounty",
 		);
+	});
+
+	/** A target is pinged a minute ahead, and one who emptied their bank used to cost the crew all of the loot. */
+	it("takes the loot from the wallet when the target moved their bank there", async () => {
+		await formed();
+		await fund(TARGET, 200_000);
+		await playRaid(client, GUILD, TARGET, () => 0);
+
+		expect(await wallet(TARGET)).toBe(180_000);
+		expect(await wallet(LEADER)).toBe(30_000);
+	});
+
+	/** "The crew took 0" read like a bug when a raid on somebody with nothing paid out the pot. */
+	it("says the crew shares the bounty when the target has nothing to take", async () => {
+		await formed();
+		await fund(TARGET, 0);
+		await playRaid(client, GUILD, TARGET, () => 0);
+
+		const text = JSON.stringify(sent);
+		expect(text).toContain("The crew shares the bounty of **20,000** mesos");
+		expect(text).toContain("nothing was taken from them");
+		expect(await wallet(LEADER)).toBe(20_000);
+	});
+
+	it("shows a raid, pings only the target and plays it when its minute is up", async () => {
+		await wanted();
+		const show = jest.fn((_message: unknown) => Promise.resolve({ id: "777" }));
+		await startRaid(client, { guildId: GUILD, channelId: CHANNEL, leaderId: LEADER, targetId: TARGET }, show);
+
+		expect(show).toHaveBeenCalledWith(expect.objectContaining({ allowedMentions: { users: [TARGET] } }));
+		expect((await findBounty(GUILD, TARGET))?.raid?.messageId).toBe("777");
+		expect(client.timers.after).toHaveBeenCalledWith(raidTimer(GUILD, TARGET), 60_000, expect.any(Function));
 	});
 
 	it("pays a losing crew's stakes to the target and the pot back less the fee", async () => {

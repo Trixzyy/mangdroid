@@ -11,6 +11,7 @@ import {
 	raidJoinAnswer,
 	redrawRaid,
 	requireBounties,
+	startRaid,
 } from "@lib/economy";
 
 export default defineButton({
@@ -42,8 +43,14 @@ export default defineButton({
 			return;
 		}
 
-		if (context.action !== "join") return;
+		if (context.action !== "join" && context.action !== "open") return;
 		await requireBounties(guildId);
+
+		if (context.action === "open") {
+			const start = { guildId, channelId: interaction.channelId, leaderId: interaction.user.id, targetId };
+			await startRaid(context.client, start, (message) => interaction.followUp(message));
+			return;
+		}
 
 		const outcome = await joinRaidAs(guildId, targetId, interaction.user.id);
 		if (outcome.kind !== "joined") throw new UserFacingError(raidJoinAnswer(outcome));

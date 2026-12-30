@@ -314,18 +314,20 @@ export interface Payment {
 	/** What it is booked as when it leaves, and when it arrives. */
 	out: MoneyOut;
 	into: MoneyIn;
+	/** Where it is taken from; the wallet unless said otherwise. It always arrives in a wallet. */
+	from?: Purse;
 	/** Holds the sender to a day's limit. */
 	daily?: DailySend;
 }
 
 /** The day's total is checked in the update that takes the money, so two transfers at once cannot both fit under it. */
 async function takeForNote(payment: Payment, note: OwedNote): Promise<EconomyAccount | null> {
-	const { guildId, fromId, amount, out, daily } = payment;
-	const book = booked("wallet", { [out]: -amount });
+	const { guildId, fromId, amount, out, daily, from = "wallet" } = payment;
+	const book = booked(from, { [out]: -amount });
 	const held = heldAs({ [out]: amount });
 	const take = (where: object, $inc: object, $set: object): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
-			{ guildId, userId: fromId, ...OPEN, wallet: { $gte: amount }, ...where },
+			{ guildId, userId: fromId, ...OPEN, [from]: { $gte: amount }, ...where },
 			{ $inc: { ...book.$inc, ...held.$inc, ...$inc }, $set: { ...book.$set, ...$set }, $push: { owed: note } },
 			{ ...LEAN, ...DURABLE },
 		)

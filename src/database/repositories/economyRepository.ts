@@ -18,6 +18,7 @@ import {
 	type Business,
 	Economy,
 	type EconomyAccount,
+	type Revenge,
 	type House,
 	type InventoryItem,
 	type LuckBoost,
@@ -202,6 +203,23 @@ export async function claimCooldown(
 ): Promise<boolean> {
 	const field = COOLDOWN_FIELDS[key];
 	const result = await Economy.updateOne({ guildId, userId, [field]: readAt }, { $set: { [field]: at } }).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Opens a try at getting stolen money back. */
+export async function offerRevenge(guildId: string, userId: string, revenge: Revenge): Promise<void> {
+	await Economy.updateOne(
+		{ guildId, userId },
+		{ $push: { revenges: { $each: [revenge], $slice: -ECONOMY.revengesKept } } },
+	).exec();
+}
+
+/** Uses that try up; true only for the call that did it, and never once its time has passed. */
+export async function claimRevenge(guildId: string, userId: string, id: string, now: Date): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, revenges: { $elemMatch: { id, until: { $gt: now } } } },
+		{ $pull: { revenges: { id } } },
+	).exec();
 	return result.modifiedCount === 1;
 }
 

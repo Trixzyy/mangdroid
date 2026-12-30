@@ -21,6 +21,7 @@ import { CATCH_SETS } from "@lib/economy/collection.util";
 import { BAG_STACKS, BAIT_PER_FIND, CATCHES, findTool } from "@lib/economy/gathering.util";
 import { ALL_PETS } from "@lib/economy/pets.util";
 import { ACHIEVEMENTS } from "@lib/economy/quests.util";
+import { styleOdds } from "@lib/economy/robbery.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
@@ -132,6 +133,11 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"gather.baitPerFind": formatNumber(BAIT_PER_FIND),
 	"economy.robChance": `${String(Math.round(ECONOMY.robSuccessChance * 100))}%`,
 	"economy.robFine": `${String(Math.round(ECONOMY.robFinePercent * 100))}%`,
+	"economy.robQuickChance": `${String(Math.round(styleOdds("quick").chance * 100))}%`,
+	"economy.robBigChance": `${String(Math.round(styleOdds("big").chance * 100))}%`,
+	"economy.robBigStake": formatNumber(ECONOMY.robBigStake),
+	"economy.revengeChance": `${String(Math.round(ECONOMY.revengeChance * 100))}%`,
+	"economy.revengeTime": formatDurationLong(ECONOMY.revengeMs),
 	"economy.robMinWallet": formatNumber(ECONOMY.robMinTargetWallet),
 	"economy.heistMin": formatNumber(ECONOMY.heistMinPlayers),
 	"economy.heistMax": formatNumber(ECONOMY.heistMaxPlayers),

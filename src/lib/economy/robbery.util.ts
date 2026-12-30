@@ -10,18 +10,21 @@ type RobberyScene = "pickpocket" | "clean" | "jackpot" | "scraps" | "caught" | "
 export interface SceneRule {
 	scene: RobberyScene;
 	success: boolean;
-	/** Out of 100; the successes add up to `ECONOMY.robSuccessChance`. */
+	/** Out of 100 within its style. */
 	weight: number;
 	/** A success takes this share of the target's wallet, from the first figure to the second. */
 	take?: readonly [number, number];
 	/** A failure costs this share of the robber's own wallet. */
 	fine?: number;
+	/** A failure costs this much, whatever the wallet holds, instead of a share. */
+	stake?: number;
 	/** Whether a fine goes to the person they tried to rob, rather than vanishing. */
 	toTarget?: boolean;
 	/** `{target}` and `{amount}` are filled in. */
 	lines: readonly string[];
 }
 
+/** A normal robbery; its successes add up to `ECONOMY.robSuccessChance`. */
 export const ROBBERY_SCENES: readonly SceneRule[] = [
 	{
 		scene: "pickpocket",
@@ -118,6 +121,72 @@ export const ROBBERY_SCENES: readonly SceneRule[] = [
 	},
 ];
 
+function sceneOf(scene: RobberyScene, changes: Partial<SceneRule>): SceneRule {
+	const { fine: _share, ...rule } = ROBBERY_SCENES.find((found) => found.scene === scene)!;
+	return { ...rule, ...changes };
+}
+
+export const ROBBERY_STYLE_NAMES = ["quick", "normal", "big"] as const;
+export type RobberyStyle = (typeof ROBBERY_STYLE_NAMES)[number];
+
+interface StyleRule {
+	label: string;
+	scenes: readonly SceneRule[];
+	/** What the robber must have in their wallet to try, because a failure takes it. */
+	stake: number;
+}
+
+/** The three ways to rob somebody: nothing to lose, the usual, or a lot either way. */
+export const ROBBERY_STYLES: Readonly<Record<RobberyStyle, StyleRule>> = {
+	quick: {
+		label: "Quick grab",
+		stake: 0,
+		scenes: [
+			sceneOf("pickpocket", { weight: 50, take: [0.03, 0.08] }),
+			sceneOf("scraps", { weight: 5, take: [0.01, 0.03] }),
+			sceneOf("slipped", { weight: 27 }),
+			sceneOf("dropped", { weight: 18 }),
+		],
+	},
+	normal: { label: "Normal", stake: 0, scenes: ROBBERY_SCENES },
+	big: {
+		label: "Go big",
+		stake: ECONOMY.robBigStake,
+		scenes: [
+			sceneOf("jackpot", { weight: 20, take: [0.4, 0.6] }),
+			sceneOf("caught", { weight: 45, stake: ECONOMY.robBigStake }),
+			sceneOf("fought", { weight: 35, stake: ECONOMY.robBigStake }),
+		],
+	},
+};
+
+export function isRobberyStyle(value: string): value is RobberyStyle {
+	return (ROBBERY_STYLE_NAMES as readonly string[]).includes(value);
+}
+
+/** What a style wins and how often, for the buttons, the help and the guide. */
+export function styleOdds(style: RobberyStyle): { chance: number; take: [number, number]; fine: number } {
+	const { scenes } = ROBBERY_STYLES[style];
+	const wins = scenes.filter((rule) => rule.success);
+	return {
+		chance: wins.reduce((sum, rule) => sum + rule.weight, 0) / scenes.reduce((sum, rule) => sum + rule.weight, 0),
+		take: [
+			Math.min(...wins.map(({ take = [0, 0] }) => take[0])),
+			Math.max(...wins.map(({ take = [0, 0] }) => take[1])),
+		],
+		fine: Math.max(...scenes.map((rule) => rule.fine ?? 0)),
+	};
+}
+
+/** Where stolen money is taken back from: the wallet, or the bank when it was hidden there. */
+export function takeBackFrom(
+	stolen: number,
+	robber: { wallet: number; bank: number },
+): { from: "wallet" | "bank"; amount: number } {
+	const from = robber.wallet >= stolen || robber.wallet >= robber.bank ? "wallet" : "bank";
+	return { from, amount: Math.max(0, Math.min(stolen, robber[from])) };
+}
+
 interface RobberyPlan {
 	rule: SceneRule;
 	/** What was taken on a success, or lost on a failure; zero when nothing moved. */
@@ -126,20 +195,24 @@ interface RobberyPlan {
 	line: string;
 }
 
-function pickScene(roll: Roll = randomInt): SceneRule {
-	const total = ROBBERY_SCENES.reduce((sum, rule) => sum + rule.weight, 0);
+function pickScene(scenes: readonly SceneRule[], roll: Roll): SceneRule {
+	const total = scenes.reduce((sum, rule) => sum + rule.weight, 0);
 	let point = roll(total);
 
-	for (const rule of ROBBERY_SCENES) {
+	for (const rule of scenes) {
 		if (point < rule.weight) return rule;
 		point -= rule.weight;
 	}
-	return ROBBERY_SCENES[0]!;
+	return scenes[0]!;
 }
 
 /** Decides the robbery; the caller moves the money and fills in `{target}` and `{amount}`. */
-export function planRobbery(wallets: { robber: number; target: number }, roll: Roll = randomInt): RobberyPlan {
-	const rule = pickScene(roll);
+export function planRobbery(
+	wallets: { robber: number; target: number },
+	style: RobberyStyle,
+	roll: Roll = randomInt,
+): RobberyPlan {
+	const rule = pickScene(ROBBERY_STYLES[style].scenes, roll);
 	const line = rule.lines[roll(rule.lines.length)]!;
 
 	if (rule.take !== undefined) {
@@ -149,5 +222,5 @@ export function planRobbery(wallets: { robber: number; target: number }, roll: R
 		return { rule, amount: least + roll(most - least + 1), line };
 	}
 
-	return { rule, amount: Math.floor(wallets.robber * (rule.fine ?? 0)), line };
+	return { rule, amount: rule.stake ?? Math.floor(wallets.robber * (rule.fine ?? 0)), line };
 }

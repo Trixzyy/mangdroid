@@ -91,7 +91,7 @@ function bounties(): string {
 	return topic({
 		title: "Bounties",
 		plain: [
-			"A bounty is a prize for raiding somebody rich. `/bounty place` puts your mesos on them, `/bounty list` shows who is wanted, and `/bounty raid` gets a crew together to go after their **bank**.",
+			"A bounty is a prize for raiding somebody rich. `/bounty place` puts your mesos on them, `/bounty list` shows who is wanted, and `/bounty raid` gets a crew together to go after what they have in their **bank and wallet**.",
 			"If the raid works, the crew shares what it takes and the bounty. If it fails, everything the crew put in goes to the person they tried to raid.",
 			`Nobody worth less than ${n(BOUNTIES.minTargetWorth)} can have a bounty on them, so new players are safe.`,
 		],
@@ -100,10 +100,13 @@ function bounties(): string {
 				"There is a bounty on me. What do I do?",
 				`Buy a **Vault Lock** for ${n(BOUNTIES.vaultLockPrice)}. If a raid starts you are pinged, and pressing **Use a Vault Lock** in time stops it dead. A Guard pet makes a raid less likely to work.`,
 			],
-			["Who put it there?", "The bot never says."],
+			[
+				"Who put it there?",
+				"The bot never says. It posts that you are wanted in the channel the bounty was placed in, and leaves the name out.",
+			],
 			[
 				"How much can I lose?",
-				`At most ${pct(BOUNTIES.takeMax)} of your bank, and never more than ${n(BOUNTIES.takeCap)} times the bounty. It can happen once ${each(BOUNTIES.raidEveryMs)}, win or lose.`,
+				`At most ${pct(BOUNTIES.takeMax)} of your bank and wallet together, and never more than ${n(BOUNTIES.takeCap)} times the bounty. It can happen once ${each(BOUNTIES.raidEveryMs)}, win or lose.`,
 			],
 			["Can I raid somebody I put a bounty on?", "No. Somebody else has to."],
 		],
@@ -127,7 +130,7 @@ function bounties(): string {
 					["A Guard pet at its best", `takes ${points(guard * BOUNTIES.guardOddsPerShare)} off the odds`],
 					[
 						"A win takes",
-						`${pct(BOUNTIES.takeMin)} to ${pct(BOUNTIES.takeMax)} of the bank, at most ${n(BOUNTIES.takeCap)} times the bounty`,
+						`${pct(BOUNTIES.takeMin)} to ${pct(BOUNTIES.takeMax)} of the bank and wallet together, at most ${n(BOUNTIES.takeCap)} times the bounty`,
 					],
 					[
 						"Taken from the bounty when a raid fails",
