@@ -1,11 +1,12 @@
 import { randomInt } from "node:crypto";
-import { ECONOMY } from "@config/constants";
+import { DAY_MS, ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
-import { animatedIcon } from "@core/emoji";
+import { animatedIcon, icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
 	adjustWallet,
 	claimCooldown,
+	claimEarlyShift,
 	countShift,
 	getOrCreateAccount,
 	raiseJobLevel,
@@ -15,7 +16,9 @@ import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
 import {
 	boosted,
 	careerTitleAt,
+	coffeeBreakAt,
 	cooldownOf,
+	facilityLevel,
 	findJob,
 	jobLevelFor,
 	offerTask,
@@ -53,14 +56,31 @@ export default defineCommand({
 		const wait = cooldownOf("work", tuning);
 		const now = Date.now();
 
-		if (account.lastWorked !== null) {
-			const readyAt = account.lastWorked.getTime() + wait;
-			if (now < readyAt) {
-				throw new UserFacingError(`You are still tired. Try again in **${formatDuration(readyAt - now)}**.`);
+		const readyAt = account.lastWorked === null ? 0 : account.lastWorked.getTime() + wait;
+		const early = now < readyAt;
+		if (early) {
+			const breakAt = coffeeBreakAt(account, readyAt);
+			if (breakAt === null || now < breakAt) {
+				throw new UserFacingError(
+					`You are still tired. Try again in **${formatDuration((breakAt ?? readyAt) - now)}**` +
+						(breakAt === null ? "." : ", when your Coffee break lets you start early."),
+				);
 			}
 		}
 
-		if (!(await claimCooldown(guild.id, interaction.user.id, "work", account.lastWorked, new Date(now)))) {
+		const claimed = early
+			? await claimEarlyShift(
+					guild.id,
+					interaction.user.id,
+					{
+						lastWorked: account.lastWorked,
+						earlyShift: account.earlyShift ?? null,
+						facility: facilityLevel(account.businesses, "coffee_shop"),
+					},
+					new Date(now),
+				)
+			: await claimCooldown(guild.id, interaction.user.id, "work", account.lastWorked, new Date(now));
+		if (!claimed) {
 			throw new UserFacingError("You have only just started a shift.");
 		}
 
@@ -103,6 +123,8 @@ export default defineCommand({
 					description: groupsOf(
 						`You earned ${formatMesos(pay, { bold: true, icon: "animated" })}.`,
 						SCENARIOS[randomInt(SCENARIOS.length)],
+						early &&
+							`${icon("clock")} Your Coffee break let you start **${formatDuration(readyAt - now)}** early. The next one is ${discordTime(now + DAY_MS, "R")}.`,
 						promoted &&
 							`${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`,
 						title !== undefined && wonTitleText(title),

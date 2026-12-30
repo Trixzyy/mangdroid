@@ -12,8 +12,10 @@ import {
 	prestigeAccount,
 	recordDeed,
 	startQuestDay,
+	swapQuest,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { facilityLevel, swapsLeft } from "@lib/economy/facilities.util";
 import { dueSteps, type FirstStep, nextStep, stepsNote } from "@lib/economy/firstSteps.util";
 import { countsForGoal } from "@lib/economy/goal.util";
 import { countTrip } from "@lib/economy/goalActions.util";
@@ -29,6 +31,8 @@ import {
 	questPay,
 	type Quest,
 	questDay,
+	questStates,
+	replacementFor,
 } from "@lib/economy/quests.util";
 import { findItem } from "@lib/economy/shop.util";
 import { formatMesos } from "@lib/format/format.util";
@@ -220,4 +224,28 @@ export async function takePrestige(guildId: string, userId: string, level: numbe
 	}
 	await award(await getOrCreateAccount(guildId, userId), tuning.questRate, now);
 	return level + 1;
+}
+
+/** Swaps one of today's quests for another, for the owner of a Tech Company with a Quest desk. */
+export async function swapToday(guildId: string, userId: string, questId: string, now = Date.now()): Promise<Quest> {
+	const day = questDay(now);
+	const account = await lookAtAccount(guildId, userId);
+	const state = questStates(account, day).find(({ quest }) => quest.id === questId);
+	if (state === undefined) throw new UserFacingError("That quest is no longer one of today's.");
+	if (state.progress > 0 || state.claimed)
+		throw new UserFacingError("You have already started that quest, so it stays.");
+	if (swapsLeft(account, day) === 0) throw new UserFacingError("You have no swaps left today.");
+
+	const into = replacementFor(seedOf(guildId, userId, day), account, questId);
+	if (into === undefined) throw new UserFacingError("There is no other quest left for you today.");
+	const read = {
+		day,
+		ids: account.quests?.ids ?? [],
+		swapped: account.quests?.swapped?.length ?? 0,
+		facility: facilityLevel(account.businesses, "tech_company"),
+	};
+	if (!(await swapQuest(guildId, userId, read, state.quest, into))) {
+		throw new UserFacingError("Your quests have just changed. Have another look.");
+	}
+	return into;
 }

@@ -33,6 +33,8 @@ export interface Business {
 	income: number;
 	/** The price paid; absent on one bought before it was stored, which counts at its shop price. */
 	value?: number;
+	/** How far it has been improved, up to 2; absent on one that never was. `level` is older and means nothing. */
+	facility?: number;
 	purchasedAt: Date;
 	lastCollected: Date | null;
 }
@@ -58,6 +60,8 @@ export interface QuestDay {
 	claimed: string[];
 	/** Whether the bonus for claiming every quest was paid. */
 	bonus: boolean;
+	/** The quests swapped away that day. */
+	swapped?: string[];
 }
 
 export interface EarnedAchievement {
@@ -166,6 +170,8 @@ export interface EconomyAccount extends Bookkeeping {
 	careers?: Record<string, number>;
 	/** When they last took a job. */
 	jobChangedAt?: Date | null;
+	/** When a Coffee break last let a shift start early. */
+	earlyShift?: Date | null;
 	task?: JobTask | null;
 	/** Where they cast, by the spot's id; the pier until they pick another. */
 	fishSpot?: string;
@@ -246,6 +252,7 @@ const businessSchema = new Schema<Business>(
 		level: { type: Number, required: true, default: 1 },
 		income: { type: Number, required: true, default: 0 },
 		value: { type: Number },
+		facility: { type: Number },
 		purchasedAt: { type: Date, required: true, default: Date.now },
 		lastCollected: { type: Date, default: null },
 	},
@@ -274,6 +281,7 @@ const questDaySchema = new Schema<QuestDay>(
 		progress: { type: Schema.Types.Mixed, default: {} },
 		claimed: { type: [String], default: [] },
 		bonus: { type: Boolean, default: false },
+		swapped: { type: [String], default: undefined },
 	},
 	{ _id: false, minimize: false },
 );
@@ -360,6 +368,7 @@ const economySchema = new Schema<EconomyAccount>(
 		lastFished: { type: Date, default: null },
 		careers: { type: Schema.Types.Mixed },
 		jobChangedAt: { type: Date, default: null },
+		earlyShift: { type: Date, default: null },
 		task: { type: Schema.Types.Mixed, default: null },
 		fishSpot: { type: String, default: undefined },
 		boatUntil: { type: Date, default: null },

@@ -13,6 +13,7 @@ export * from "./wonTitle.util";
 export * from "./economy.constants";
 export * from "./economy.types";
 export * from "./economyActions.util";
+export * from "./facilities.util";
 export * from "./firstSteps.util";
 export * from "./fishingSpots.util";
 export * from "./gatherActions.util";

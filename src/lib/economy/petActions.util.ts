@@ -5,6 +5,7 @@ import { type Pet } from "@database/models/economy.schema";
 import { adjustWallet, debitWallet, lookAtAccount, updatePet } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { type ContainerMessage } from "@lib/discord/discord.types";
+import { facilityLevel, petFoodPrice } from "@lib/economy/facilities.util";
 import { petCard } from "@lib/economy/petCard.util";
 import { findPet, petLook, petMeters } from "@lib/economy/pets.util";
 import { progressNote, recordProgress } from "@lib/economy/questActions.util";
@@ -17,35 +18,38 @@ export const PET_GONE = "Your pet has just been rehomed, so nothing changed.";
 
 const FEED_COST = 50;
 
-async function ownPet(guildId: string, userId: string): Promise<{ pet: Pet; petId: string; wallet: number }> {
-	const { pet, wallet } = await lookAtAccount(guildId, userId);
+async function ownPet(
+	guildId: string,
+	userId: string,
+): Promise<{ pet: Pet; petId: string; wallet: number; food: number }> {
+	const { pet, wallet, businesses } = await lookAtAccount(guildId, userId);
 	if (!pet?.petId) throw new UserFacingError(NO_PET);
-	return { pet, petId: pet.petId, wallet };
+	const food = petFoodPrice(findPet(pet.petId)?.feedCost ?? FEED_COST, facilityLevel(businesses, "restaurant"));
+	return { pet, petId: pet.petId, wallet, food };
 }
 
 export async function readPetCard(guildId: string, userId: string, note?: string): Promise<ContainerMessage> {
-	const { pet } = await ownPet(guildId, userId);
+	const { pet, food } = await ownPet(guildId, userId);
 	const { petStrength } = await getTuning(guildId);
-	return petCard(pet, Date.now(), petStrength, userId, note);
+	return petCard(pet, Date.now(), petStrength, userId, note, food);
 }
 
 /** Paid for first, and handed back if the pet went meanwhile. */
 export async function feedPet(guildId: string, userId: string): Promise<string> {
-	const { pet, petId, wallet } = await ownPet(guildId, userId);
-	const cost = findPet(petId)?.feedCost ?? FEED_COST;
+	const { pet, petId, wallet, food: cost } = await ownPet(guildId, userId);
 
-	const paid = await debitWallet(guildId, userId, cost, "pet-food");
+	const paid = cost === 0 || (await debitWallet(guildId, userId, cost, "pet-food"));
 	if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - wallet));
 
 	if (!(await updatePet(guildId, userId, petId, { hunger: 100, lastFed: new Date() }))) {
-		await adjustWallet(guildId, userId, cost, "pet-food-back");
+		if (cost > 0) await adjustWallet(guildId, userId, cost, "pet-food-back");
 		throw new UserFacingError(PET_GONE);
 	}
 
 	const hungry = petMeters(pet).hunger < QUESTS.careBelow;
 	const note = hungry ? progressNote(await recordProgress(guildId, userId, "feed")) : "";
 	return (
-		`You fed ${petLook(pet).emoji} **${petLook(pet).name}** for ${formatMesos(cost, { bold: true })}.` +
+		`You fed ${petLook(pet).emoji} **${petLook(pet).name}** ${cost === 0 ? "from your Restaurant, for free" : `for ${formatMesos(cost, { bold: true })}`}.` +
 		(note === "" ? "" : `\n\n${note}`)
 	);
 }

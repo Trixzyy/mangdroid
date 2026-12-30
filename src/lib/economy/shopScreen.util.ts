@@ -19,6 +19,7 @@ import {
 	type ShopSection,
 	type ShopState,
 } from "@lib/economy/economy.types";
+import { facilitiesPaid } from "@lib/economy/facilities.util";
 import { type GuideTopic, smallLink } from "@lib/economy/guide.util";
 import { propertyIncome } from "@lib/economy/passiveIncome.util";
 import { ALL_PETS, findPet, PETS_BY_RARITY } from "@lib/economy/pets.util";
@@ -471,6 +472,17 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 				style: ButtonStyle.Success,
 				disabled: reason !== undefined,
 			});
+	const improve =
+		entry.improve === undefined
+			? []
+			: [
+					button({
+						id: encodeShopState("improve", { ...chosen, price: entry.improve }, ownerId),
+						label: `Improve for ${mesosText(entry.improve)}`,
+						style: ButtonStyle.Success,
+						disabled: balances.wallet < entry.improve,
+					}),
+				];
 
 	return containerMessage(
 		container({
@@ -482,7 +494,11 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 				...(moved ? [text(`The price was ${formatMesos(state.price ?? 0)} when you opened the shop.`)] : []),
 				...(facts.length > 0 ? [divider()] : []),
 				...(reason !== undefined ? [factPart(reason)] : []),
-				row(act, button({ id: encodeShopState("nav", listState(state), ownerId), label: "Back", icon: "previous" })),
+				row(
+					...improve,
+					act,
+					button({ id: encodeShopState("nav", listState(state), ownerId), label: "Back", icon: "previous" }),
+				),
 			],
 		}),
 	);
@@ -526,6 +542,7 @@ export function sellConfirmScreen(
 		...origin(state),
 	};
 	const refund = entry.refund ?? 0;
+	const lost = facilitiesPaid([{ businessId: entry.id, facility: balances.facilities?.[entry.id] ?? 0 }]);
 	const share =
 		entry.fullRefund === true
 			? `The whole price, for ${String(DAYS_OF_FULL_SELL_BACK)} days after the economy update`
@@ -545,6 +562,16 @@ export function sellConfirmScreen(
 					lines: [formatMesos(refund, { bold: true })],
 					small: share,
 				}),
+				...(lost > 0
+					? [
+							factPart({
+								icon: "warning",
+								title: "This is lost",
+								lines: [`What you improved here, which cost ${formatMesos(lost, { bold: true })}`],
+								small: "Buying it again starts without it",
+							}),
+						]
+					: []),
 				factPart({
 					icon: "wallet",
 					title: "Your wallet after",
@@ -607,6 +634,7 @@ export function balancesOf(
 		ownsHouse: account.house !== null,
 		...(account.house !== null ? { houseId: account.house.houseId } : {}),
 		ownedBusinessIds: account.businesses.map((business) => business.businessId),
+		facilities: Object.fromEntries(account.businesses.map((owned) => [owned.businessId, owned.facility ?? 0])),
 		ownedItemIds: account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId),
 		job: account.job,
 		shifts: account.worked,

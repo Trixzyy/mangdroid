@@ -1,6 +1,7 @@
 import { type EconomyPage, list, each, n, pageTop, pct, petAt, RATES_NOTE, table, topic, wait } from "./text";
-import { CAREERS, ECONOMY, ECONOMY_COOLDOWNS, PETS, QUESTS } from "@config/constants";
+import { CAREERS, ECONOMY, ECONOMY_COOLDOWNS, FACILITIES, PETS, QUESTS } from "@config/constants";
 import { COSMETICS } from "@lib/economy/cosmetics.util";
+import { FACILITY_TEXT, type FacilityOwner } from "@lib/economy/facilities.util";
 import { boosted } from "@lib/economy/petEffects.util";
 import { dailyPay, sellBack, shiftPay } from "@lib/economy/rewards.util";
 import {
@@ -192,6 +193,26 @@ function bank(): string {
 	});
 }
 
+const IMPROVED: Record<FacilityOwner, string> = {
+	coffee_shop: "Only if you work several times a day. Once a day, it gains you nothing",
+	supermarket: "If you often buy tools",
+	restaurant: "For convenience: it saves less than it costs",
+	tech_company: "For convenience: it saves less than it costs",
+};
+
+function improvements(): string {
+	const rows = (Object.keys(FACILITIES) as FacilityOwner[]).map((id) => {
+		const [first, second] = FACILITIES[id].prices;
+		const business = BUSINESSES.find((entry) => entry.id === id)!;
+		const { does } = FACILITY_TEXT[id];
+		return [`${business.emoji} ${business.name}`, does[0], n(first), does[1], n(second), IMPROVED[id]];
+	});
+	return [
+		"**Improving a business.** Four businesses can be improved twice, on their page in the shop. An improvement goes when you sell the business or take a prestige, and nothing comes back for it.",
+		table(["Business", "First", "Price", "Then", "Price", "Worth it?"], rows, [2, 4]),
+	].join("\n\n");
+}
+
 function property(): string {
 	const places = [...HOUSES, ...BUSINESSES];
 	const cafe = BUSINESSES[0]!;
@@ -230,6 +251,7 @@ function property(): string {
 				]),
 				[1, 2, 3, 4, 5],
 			),
+			improvements(),
 			`**Worked example.** A ${cafe.name} costs ${n(cafe.price)} and pays ${n(cafe.income)} an hour. Play once a day and it never stops, so it makes ${n(day)} a day. Sell it after 10 days and you have had ${n(day * 10)} from it and get ${n(back)} back, ${n(Math.abs(day * 10 + back - cafe.price))} ${day * 10 + back >= cafe.price ? "more" : "less"} than you paid.`,
 		],
 	});

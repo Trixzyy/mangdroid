@@ -35,6 +35,7 @@ import {
 	getOrCreateAccount,
 	grantAchievement,
 	grantFirstStep,
+	improveBusiness,
 	saveTask,
 	settleTask,
 	payHourlyIncome,
@@ -378,6 +379,16 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 			await fund(ALICE, 2_000);
 			const now = new Date();
 			await buyBoatTicket(GUILD, ALICE, "sea", 1_500, { now, until: new Date(now.getTime() + 1_000) });
+		},
+	],
+	[
+		"improving a business",
+		["facility"],
+		async () => {
+			await fund(ALICE, 80_000);
+			const cafe = { businessId: "coffee_shop", name: "Coffee Shop", emoji: "☕", level: 1, income: 5 };
+			await addBusiness(GUILD, ALICE, { ...cafe, purchasedAt: new Date(), lastCollected: null }, 50_000);
+			await improveBusiness(GUILD, ALICE, cafe.businessId, 0, 15_000);
 		},
 	],
 	[

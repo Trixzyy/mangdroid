@@ -138,6 +138,15 @@ They pay while you are around. After 1 day without an economy command they stop 
 | 🛒 Supermarket     |   300,000 |     550 | 13,200 |          22.7 days |   180,000 |
 | 📱 Tech Company    | 1,000,000 |   1,300 | 31,200 |          32.1 days |   600,000 |
 
+**Improving a business.** Four businesses can be improved twice, on their page in the shop. An improvement goes when you sell the business or take a prestige, and nothing comes back for it.
+
+| Business        | First                                            |  Price | Then                                             |   Price | Worth it?                                                              |
+| --------------- | ------------------------------------------------ | -----: | ------------------------------------------------ | ------: | ---------------------------------------------------------------------- |
+| ☕ Coffee Shop  | Once a day, start a shift up to 30 minutes early | 15,000 | Once a day, start a shift up to 60 minutes early |  30,000 | Only if you work several times a day. Once a day, it gains you nothing |
+| 🛒 Supermarket  | 10% off everything in the shop's Items           | 15,000 | 20% off everything in the shop's Items           |  30,000 | If you often buy tools                                                 |
+| 🍽️ Restaurant   | Food for your pet at half price                  | 10,000 | Food for your pet, free                          |  20,000 | For convenience: it saves less than it costs                           |
+| 📱 Tech Company | Swap one daily quest a day                       | 50,000 | Swap two daily quests a day                      | 100,000 | For convenience: it saves less than it costs                           |
+
 **Worked example.** A Coffee Shop costs 50,000 and pays 110 an hour. Play once a day and it never stops, so it makes 2,640 a day. Sell it after 10 days and you have had 26,400 from it and get 30,000 back, 6,400 more than you paid.
 
 ## The shop

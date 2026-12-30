@@ -4,11 +4,12 @@ import { type FactBlock } from "@lib/discord/card.util";
 import { nextCareerTitle } from "@lib/economy/careers.util";
 import { type Cosmetic, COSMETICS } from "@lib/economy/cosmetics.util";
 import { type Balances, type PetSpecies, type ShopState } from "@lib/economy/economy.types";
+import { FACILITY_TEXT, hasFacility, itemPrice, nextFacility, petFoodPrice } from "@lib/economy/facilities.util";
 import { propertyIncome } from "@lib/economy/passiveIncome.util";
 import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { BUSINESSES, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
-import { discordTime, escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 /** What each part of the shop sells, as one member sees it. */
@@ -43,6 +44,8 @@ export interface Entry {
 	current?: boolean;
 	/** A title or colour already theirs, to put on or take off. */
 	wear?: "wear" | "off";
+	/** What improving this business once more costs. */
+	improve?: number;
 }
 
 function petEntry(pet: PetSpecies, balances: Balances): Entry {
@@ -56,7 +59,10 @@ function petEntry(pet: PetSpecies, balances: Balances): Entry {
 		description: pet.description,
 		tag: `${pet.rarity} pet`,
 		line: `**+${String(pet.boost)}%** to your pay`,
-		small: [...perks.map((perk) => perk.name), `Feeding costs ${formatMesos(pet.feedCost)}`].join(" · "),
+		small: [
+			...perks.map((perk) => perk.name),
+			`Feeding costs ${formatMesos(petFoodPrice(pet.feedCost, balances.facilities?.restaurant ?? 0))}`,
+		].join(" · "),
 		facts: [
 			{
 				icon: "briefcase",
@@ -80,6 +86,40 @@ function petEntry(pet: PetSpecies, balances: Balances): Entry {
 		],
 		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
 	};
+}
+
+/** What a business has been improved to, what comes next, and that it goes with the business. */
+function facilityFacts(businessId: string, level: number): FactBlock[] {
+	if (!hasFacility(businessId)) return [];
+	const { name, does, honest } = FACILITY_TEXT[businessId];
+	const now = does[level - 1];
+	const next = nextFacility(businessId, level);
+	return [
+		...(now === undefined ? [] : [{ icon: "check" as const, title: `${name}, level ${String(level)}`, lines: [now] }]),
+		...(next === undefined
+			? []
+			: [
+					{
+						icon: "star" as const,
+						title: now === undefined ? `Improve it: ${name}` : `${name}, level ${String(next.level)}`,
+						lines: [next.does, `Costs ${formatMesos(next.price, { bold: true })}`],
+						small: `${honest}. Selling the business or a prestige loses it, and nothing comes back`,
+					},
+				]),
+	];
+}
+
+function facilityOffer(businessId: string): FactBlock[] {
+	const next = nextFacility(businessId, 0);
+	if (next === undefined || !hasFacility(businessId)) return [];
+	return [
+		{
+			icon: "star",
+			title: `Can be improved: ${FACILITY_TEXT[businessId].name}`,
+			lines: [next.does],
+			small: `For ${mesosText(next.price)}, once it is yours`,
+		},
+	];
 }
 
 /** What a house or business pays, how soon that covers its price, and what selling it returns. */
@@ -110,6 +150,9 @@ function propertyEntry(
 		small: "While you are around at least once a day",
 	};
 
+	const level = owned ? (balances.facilities?.[property.id] ?? 0) : 0;
+	const next = nextFacility(property.id, level);
+
 	return {
 		id: property.id,
 		name: property.name,
@@ -120,15 +163,19 @@ function propertyEntry(
 		...(owned
 			? {
 					priceText: "Yours",
-					small: `Sells back for ${formatMesos(refund)}`,
-					facts: [pays, selling(refund)],
+					small: [
+						`Sells back for ${formatMesos(refund)}`,
+						...(next === undefined ? [] : [level === 0 ? "Can be improved" : "Can be improved again"]),
+					].join(" · "),
+					facts: [pays, selling(refund), ...facilityFacts(property.id, level)],
+					...(next === undefined ? {} : { improve: next.price }),
 					owned: true,
 					refund,
 					...(back?.full === true ? { fullRefund: true } : {}),
 				}
 			: {
 					small: `Pays for itself in about ${days}`,
-					facts: [pays, selling(usualRefund)],
+					facts: [pays, selling(usualRefund), ...facilityOffer(property.id)],
 					...(blocked !== undefined ? { blocked } : {}),
 				}),
 	};
@@ -243,14 +290,25 @@ function cosmeticEntries(slot: Cosmetic["slot"], balances: Balances): Entry[] {
 function itemEntry(item: (typeof SHOP_ITEMS)[number], balances: Balances): Entry {
 	const held = balances.held?.[item.id] ?? 0;
 	const full = item.maxHeld !== undefined && held >= item.maxHeld;
+	const price = itemPrice(item.price, balances.facilities?.supermarket ?? 0);
 	return {
 		id: item.id,
 		name: item.name,
 		emoji: item.emoji,
-		price: item.price,
+		price,
 		description: item.description,
 		...(held > 0 && !full ? { small: `You hold ${formatNumber(held)}` } : {}),
 		facts: [
+			...(price < item.price
+				? [
+						{
+							icon: "tag" as const,
+							title: "Your Supermarket",
+							lines: [`Saves you ${formatMesos(item.price - price, { bold: true })}`],
+							small: `Everybody else pays ${formatMesos(item.price)}`,
+						},
+					]
+				: []),
 			...(held > 0 ? [{ icon: "box" as const, title: "You hold", lines: [`**${formatNumber(held)}** already`] }] : []),
 			...(item.usable ? [{ icon: "check" as const, title: "Using it", lines: ["Press **Use** in `/inventory`"] }] : []),
 		],
