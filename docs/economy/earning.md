@@ -32,11 +32,15 @@ Treasure is set by each server. Out of the box it turns up every 15 to 50 messag
 
 Your job level goes up as you work, every 10 shifts, and each level adds 10% to your pay.
 
+Some jobs bring a small **task** with a shift: choose a road, find a bug or match a remedy. Your pay is yours either way. The task only adds to it, and it waits ten minutes.
+
 ### Jobs: what people ask
 
 **Which job should I take?** Delivery Driver, straight away, since it needs nothing. Then buy a Laptop and become a Programmer, and a Doctor once you have worked 10 shifts in any job. The Laptop costs 5,000, and a Doctor's better pay earns that back in 5 shifts.
 
 **Do I lose my level if I change job?** No. Your level is yours, whichever job you do.
+
+**How often can I change jobs?** Once a day. The shifts you have done in a job stay counted when you leave it.
 
 **Does the laptop wear out?** No. Buy it once and keep it.
 
@@ -50,6 +54,14 @@ Your job level goes up as you work, every 10 shifts, and each level adds 10% to 
 | 👨‍⚕️ Doctor          | Laptop and 10 shifts |              1,500 |        3,000 |
 
 One level for every 10 shifts, up to level 10. A pet's boost and any prestige are added together, then put on top.
+
+| Job             | Its task            | What it adds to the shift                     |
+| --------------- | ------------------- | --------------------------------------------- |
+| Delivery Driver | Choose a road       | 15% for sure, 40% half of the time, or 2 bait |
+| Programmer      | Find the wrong line | 75% if you are right                          |
+| Doctor          | Match a remedy      | 10% if you are right                          |
+
+After 25 shifts in a job, half of its tasks are of a second kind, worth about the same. 10, 25 and 50 shifts in a job each earn a title.
 
 **Worked example.** A level 5 Doctor earns 1,500 and 750 for the level, which is 2,250. A well-kept Husky adds 16% and one prestige adds 5%, so the shift pays **2,722**.
 

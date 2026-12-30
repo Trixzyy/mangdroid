@@ -8,6 +8,7 @@ import { type FactBlock, factPart } from "@lib/discord/card.util";
 import { button, option, row, select, selectRow } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { jobFreeAt } from "@lib/economy/careers.util";
 import { COSMETICS, findCosmetic, ownsCosmetic } from "@lib/economy/cosmetics.util";
 import { BALANCE_PANEL_ID, PET_RARITIES, SHOP_ID, SHOP_PARTS, SHOP_SECTIONS } from "@lib/economy/economy.constants";
 import {
@@ -583,6 +584,7 @@ export function balancesOf(
 	passiveRate = 100,
 	now: number = Date.now(),
 ): Balances {
+	const free = jobFreeAt(account.jobChangedAt, now);
 	const sellBacks: Record<string, SellBack> = {};
 	if (account.house !== null) {
 		sellBacks[account.house.houseId] = sellBack(
@@ -609,6 +611,8 @@ export function balancesOf(
 		job: account.job,
 		shifts: account.worked,
 		jobLevel: account.jobLevel,
+		careers: account.careers ?? {},
+		...(free === null ? {} : { jobFreeAt: free }),
 		hasPet: account.pet !== null,
 		...(typeof account.pet?.petId === "string" ? { petId: account.pet.petId } : {}),
 		rolesForSale,

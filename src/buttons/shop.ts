@@ -1,4 +1,5 @@
 import { type Guild, MessageFlags } from "discord.js";
+import { CAREERS } from "@config/constants";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { type EconomyAccount } from "@database/models/economy.schema";
@@ -10,13 +11,15 @@ import {
 	getOrCreateAccount,
 	removeBusiness,
 	sellHouse,
+	leaveJob,
 	lookAtAccount,
-	setJob,
+	takeJob,
 	wearCosmetic,
 } from "@database/repositories/economyRepository";
 import { linesOf, successEmbed } from "@lib/discord";
 import {
 	buyShopRole,
+	changeWait,
 	decodeShopState,
 	findBusiness,
 	findCosmetic,
@@ -28,9 +31,10 @@ import {
 	firstStepsNote,
 	isPetRarity,
 	JOBS,
+	NO_JOB,
+	jobFreeAt,
 	jobNeeds,
 	listState,
-	NO_JOB,
 	ownsCosmetic,
 	quitConfirmScreen,
 	sectionFor,
@@ -117,7 +121,13 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			if (missing !== null) throw new UserFacingError(missing);
 
 			await getOrCreateAccount(guildId, userId);
-			await setJob(guildId, userId, job.name);
+			const now = Date.now();
+			const changing = { at: new Date(now), notSince: new Date(now - CAREERS.changeMs) };
+			if (account.job === job.name) throw new UserFacingError("This is already your job.");
+			if (!(await takeJob(guildId, userId, job.name, changing))) {
+				const { jobChangedAt } = await getOrCreateAccount(guildId, userId);
+				throw new UserFacingError(changeWait(jobFreeAt(jobChangedAt, now) ?? now));
+			}
 			return linesOf(`You are now a ${job.emoji} **${job.name}**.`, await firstStepsNote(guildId, userId));
 		}
 
@@ -266,7 +276,7 @@ export default defineButton({
 				return;
 			}
 
-			await setJob(guildId, userId, NO_JOB);
+			await leaveJob(guildId, userId, NO_JOB);
 			const note = `You left your job as a **${balances.job}**.`;
 			const after = await shopBalances(guild, userId, await lookAtAccount(guildId, userId));
 			await interaction.update(shopScreen(listState(state), after, userId, note));

@@ -1,13 +1,14 @@
 import { ECONOMY } from "@config/constants";
 import { icon, inlineIcon } from "@core/emoji";
 import { type FactBlock } from "@lib/discord/card.util";
+import { nextCareerTitle } from "@lib/economy/careers.util";
 import { type Cosmetic, COSMETICS } from "@lib/economy/cosmetics.util";
 import { type Balances, type PetSpecies, type ShopState } from "@lib/economy/economy.types";
 import { propertyIncome } from "@lib/economy/passiveIncome.util";
 import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { BUSINESSES, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
-import { escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 /** What each part of the shop sells, as one member sees it. */
@@ -154,9 +155,17 @@ export function jobNeeds(
 	return needs.length > 0 ? `You need ${needs.join(", and ")}.` : null;
 }
 
+/** Why another job has to wait. */
+export function changeWait(freeAt: number): string {
+	return `You took a job today. You can take another ${discordTime(freeAt, "R")}.`;
+}
+
 function jobEntry(job: (typeof JOBS)[number], balances: Balances): Entry {
 	const current = balances.job === job.name;
 	const missing = current ? null : jobNeeds(job, balances.ownedItemIds, balances.shifts ?? 0);
+	const wait = balances.jobFreeAt !== undefined && !current ? changeWait(balances.jobFreeAt) : null;
+	const experience = balances.careers?.[job.id] ?? 0;
+	const next = nextCareerTitle(job.id, experience);
 	const pay = `${formatMesos(job.basePay)} a shift`;
 	return {
 		id: job.id,
@@ -173,16 +182,34 @@ function jobEntry(job: (typeof JOBS)[number], balances: Balances): Entry {
 				lines: [`${formatMesos(job.basePay, { bold: true })} a shift`],
 				small: "Rises with your job level",
 			},
-			{ icon: "check", title: "Cost", lines: ["Free to take"], small: "Your job level comes with you" },
+			...(job.task === undefined ? [] : [{ icon: "clipboard" as const, title: "On a shift", lines: [job.task] }]),
+			...(experience > 0 || next !== undefined
+				? [
+						{
+							icon: "star" as const,
+							title: "Experience",
+							lines: [`**${formatNumber(experience)}** ${experience === 1 ? "shift" : "shifts"} in this job`],
+							...(next === undefined ? {} : { small: `The title ${next.name} at ${String(next.at)}` }),
+						},
+					]
+				: []),
+			{
+				icon: "check",
+				title: "Cost",
+				lines: ["Free to take"],
+				small: "Your job level comes with you. You can change jobs once a day",
+			},
 		],
 		...(current ? { current: true, blocked: "This is already your job." } : {}),
-		...(missing !== null ? { blocked: missing } : {}),
+		...((missing ?? wait) !== null ? { blocked: missing ?? wait ?? "" } : {}),
 	};
 }
 
 function cosmeticEntries(slot: Cosmetic["slot"], balances: Balances): Entry[] {
 	const { owned = [], worn = [] } = balances.cosmetics ?? {};
-	const inSlot = COSMETICS.filter((cosmetic) => cosmetic.slot === slot);
+	const inSlot = COSMETICS.filter(
+		(cosmetic) => cosmetic.slot === slot && (cosmetic.hidden !== true || owned.includes(cosmetic.id)),
+	);
 	const isTheirs = (cosmetic: Cosmetic): boolean => owned.includes(cosmetic.id);
 	// Theirs first, so an earned title is not two pages behind the ones for sale.
 	const sorted = [...inSlot.filter(isTheirs), ...inSlot.filter((cosmetic) => !isTheirs(cosmetic))];

@@ -21,7 +21,8 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	removeBusiness: jest.fn(() => Promise.resolve(true)),
 	addInventoryItem: jest.fn(),
 	setFields: jest.fn(),
-	setJob: jest.fn(() => Promise.resolve()),
+	takeJob: jest.fn(() => Promise.resolve(true)),
+	leaveJob: jest.fn(() => Promise.resolve()),
 	getOrCreateAccount: jest.fn(() => Promise.resolve({})),
 	buyCosmetic: jest.fn(() => Promise.resolve(true)),
 	wearCosmetic: jest.fn(() => Promise.resolve()),
@@ -166,11 +167,11 @@ describe("the shop", () => {
 		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, inventory: [laptop], worked: 9 });
 		await expect(shopPress("buy", "jobs", "doctor")).rejects.toThrow(/10 shifts/);
 		await expect(shopPress("buy", "jobs", "cashier")).rejects.toThrow(/no longer going/);
-		expect(repository.setJob).not.toHaveBeenCalled();
+		expect(repository.takeJob).not.toHaveBeenCalled();
 
 		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, inventory: [laptop], worked: 10 });
 		await shopPress("buy", "jobs", "doctor");
-		expect(repository.setJob).toHaveBeenCalledWith(GUILD, USER_ID, "Doctor");
+		expect(repository.takeJob).toHaveBeenCalledWith(GUILD, USER_ID, "Doctor", expect.anything());
 	});
 
 	/** The button sits on whatever message the title was won on, which has to stay as it is. */
@@ -208,9 +209,9 @@ describe("the shop", () => {
 	it("leaves a job only after asking, and only when there is one", async () => {
 		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, job: "Doctor" });
 		await shopPress("quit", "jobs", "-");
-		expect(repository.setJob).not.toHaveBeenCalled();
+		expect(repository.leaveJob).not.toHaveBeenCalled();
 		await shopPress("quit-yes", "jobs", "-");
-		expect(repository.setJob).toHaveBeenCalledWith(GUILD, USER_ID, "Unemployed");
+		expect(repository.leaveJob).toHaveBeenCalledWith(GUILD, USER_ID, "Unemployed");
 
 		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, job: "Unemployed" });
 		await expect(shopPress("quit-yes", "jobs", "-")).rejects.toThrow(/no job to leave/);

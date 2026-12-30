@@ -36,6 +36,8 @@ import {
 	getOrCreateAccount,
 	grantAchievement,
 	grantFirstStep,
+	saveTask,
+	settleTask,
 	payHourlyIncome,
 	removeBusiness,
 	sellHouse,
@@ -148,6 +150,16 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		},
 	],
 	["/work", ["shift"], () => work.run?.(createMockInteraction({ overrides: as(ALICE) }), client) ?? Promise.resolve()],
+	[
+		"a task on a shift",
+		["shift-extra"],
+		async () => {
+			await getOrCreateAccount(GUILD, ALICE);
+			const until = new Date(Date.now() + 60_000);
+			await saveTask(GUILD, ALICE, { id: "a", kind: "bug", answer: 0, right: "Line 1", pay: 800, until });
+			await settleTask(GUILD, ALICE, "a", new Date(), { mesos: 600, bait: 0 });
+		},
+	],
 	["/daily", ["daily"], () => claimDaily(GUILD, ALICE)],
 	[
 		"/beg",

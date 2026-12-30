@@ -172,6 +172,19 @@ export const QUESTS = {
 	careBelow: 90,
 } as const;
 
+/** What a shift's task can add to its pay, how long it waits, and what working in one profession leads to. */
+export const CAREERS = {
+	taskMs: 10 * MINUTE_MS,
+	/** Taking another job is once in this long. */
+	changeMs: 24 * HOUR_MS,
+	/** Shifts in a profession before its second kind of task joins in. */
+	secondKindAt: 25,
+	/** As shares of the shift: a sure tip, or a bigger one on the toss of a coin, or bait. */
+	road: { sure: 0.15, risky: 0.4, chance: 0.5, bait: 2 },
+	/** What a right answer adds, as a share of the shift. */
+	right: { van: 0.2, bug: 0.75, output: 0.75, remedy: 0.1, course: 0.1 },
+} as const;
+
 /** The boat to the deep sea: what a ticket costs and how long it lasts. */
 export const FISHING_SPOTS = { boatTicket: 1_500, boatMs: 24 * HOUR_MS } as const;
 

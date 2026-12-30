@@ -98,6 +98,19 @@ export interface SentDay {
  */
 export type AccountShut = "opening" | "closing" | "locked";
 
+/** The task a shift left behind, with its answer, which no button ever carries. */
+export interface JobTask {
+	id: string;
+	kind: "road" | "van" | "bug" | "output" | "remedy" | "course";
+	/** Which option is right, or -1 where every option goes somewhere. */
+	answer: number;
+	/** The right option in words, for telling somebody who missed it. */
+	right: string;
+	/** What the shift paid, which the extra is a share of. */
+	pay: number;
+	until: Date;
+}
+
 export interface EconomyAccount extends Bookkeeping {
 	guildId: string;
 	userId: string;
@@ -141,6 +154,11 @@ export interface EconomyAccount extends Bookkeeping {
 	/** Bait from scouting; each cast uses one and catches no junk. */
 	bait?: number;
 	lastFished?: Date | null;
+	/** Shifts worked in each profession, by the job's id. */
+	careers?: Record<string, number>;
+	/** When they last took a job. */
+	jobChangedAt?: Date | null;
+	task?: JobTask | null;
 	/** Where they cast, by the spot's id; the pier until they pick another. */
 	fishSpot?: string;
 	/** When their boat ticket runs out. */
@@ -323,6 +341,9 @@ const economySchema = new Schema<EconomyAccount>(
 		bag: { type: [bagStackSchema], default: [] },
 		bait: { type: Number, default: 0 },
 		lastFished: { type: Date, default: null },
+		careers: { type: Schema.Types.Mixed },
+		jobChangedAt: { type: Date, default: null },
+		task: { type: Schema.Types.Mixed, default: null },
 		fishSpot: { type: String, default: undefined },
 		boatUntil: { type: Date, default: null },
 		lastHunted: { type: Date, default: null },

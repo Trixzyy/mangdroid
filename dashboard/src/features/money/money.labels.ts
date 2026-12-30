@@ -32,6 +32,7 @@ export const SOURCE_LABELS: Readonly<Record<string, TranslationKey>> = {
 	"starting-money": "money.sources.startingMoney",
 	"upgrade-refund": "money.sources.upgradeRefund",
 	shift: "money.sources.shift",
+	"shift-extra": "money.sources.shiftExtra",
 	daily: "money.sources.daily",
 	beg: "money.sources.beg",
 	"catch-sold": "money.sources.catchSold",

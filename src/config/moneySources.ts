@@ -17,6 +17,7 @@ export const MONEY_SOURCES = {
 	"starting-money": { kind: "created", flow: "in" },
 	"upgrade-refund": { kind: "created", flow: "in" },
 	shift: { kind: "created", flow: "in" },
+	"shift-extra": { kind: "created", flow: "in" },
 	daily: { kind: "created", flow: "in" },
 	beg: { kind: "created", flow: "in" },
 	"catch-sold": { kind: "created", flow: "in" },

@@ -81,6 +81,10 @@ export interface Balances {
 	/** Shifts worked in every job together. */
 	shifts?: number;
 	jobLevel?: number;
+	/** Shifts in each profession. */
+	careers?: Record<string, number>;
+	/** When another job can be taken, while that is still to come. */
+	jobFreeAt?: number;
 	hasPet: boolean;
 	petId?: string;
 	rolesForSale: RoleForSale[];
