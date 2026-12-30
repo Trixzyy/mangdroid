@@ -3,7 +3,13 @@ import { CAREERS, ECONOMY, ECONOMY_COOLDOWNS, PETS, QUESTS } from "@config/const
 import { COSMETICS } from "@lib/economy/cosmetics.util";
 import { boosted } from "@lib/economy/petEffects.util";
 import { dailyPay, sellBack, shiftPay } from "@lib/economy/rewards.util";
-import { ROBBERY_SCENES, type SceneRule } from "@lib/economy/robbery.util";
+import {
+	ROBBERY_SCENES,
+	ROBBERY_STYLE_NAMES,
+	ROBBERY_STYLES,
+	type SceneRule,
+	styleOdds,
+} from "@lib/economy/robbery.util";
 import { BUSINESSES, findJob, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
 import { TREASURE_DEFAULTS } from "@testify/shared";
 
@@ -127,26 +133,32 @@ function bank(): string {
 	const lost = ROBBERY_SCENES.reduce((sum, rule) => sum + (rule.weight * (rule.fine ?? 0)) / 100, 0);
 	const average = share / weight;
 	const target = 5000;
+	const big = styleOdds("big");
+	const bigTake = (big.take[0] + big.take[1]) / 2;
 	const padlock = findShopItem("padlock")!;
 	return topic({
 		title: "Bank and robbing",
 		plain: [
 			"Your mesos are in two places. The **wallet** is what you spend from, and what robbers go for. The **bank** is where you keep the rest.",
 			"`/bank deposit all` puts everything away. `/bank withdraw` takes it out again. Both are free, and you can do them as often as you like.",
-			`\`/rob\` tries to take some of another member's wallet, once ${each(ECONOMY_COOLDOWNS.rob)}. It fails more often than it works, and failing can cost you.`,
+			`\`/rob\` tries to take some of another member's wallet, once ${each(ECONOMY_COOLDOWNS.rob)}. You choose how: a **Quick grab** that takes little and costs nothing, a **Normal** try, or **Go big** for about half of what they carry, with ${n(ECONOMY.robBigStake)} of yours at risk. If you are robbed, you get one try at taking it back.`,
 		],
 		questions: [
 			[
 				"Can I lose money in the bank?",
-				"Not to `/rob`, ever. The one thing that can reach a bank is a [bounty raid](together.md#bounties), and only if you are rich enough for somebody to put a bounty on you.",
+				"Not your own money, to `/rob`. Two things can reach a bank: a [bounty raid](together.md#bounties), if you are rich enough for somebody to put a bounty on you, and somebody taking back exactly what you stole from them.",
 			],
 			[
 				"How do I stop people robbing me?",
 				`Bank your mesos. If you like to carry them, buy a ${padlock.name} for ${n(padlock.price)}: it stops one robbery, then breaks. A Guard pet stops part of every robbery.`,
 			],
 			[
-				"Is robbing worth it?",
-				"With an almost empty wallet, yes, since a fine is a share of what you carry. Bank first, then rob.",
+				"Somebody robbed me. What can I do?",
+				`Press **Get it back** on the message that told you. You have one try within ${wait(ECONOMY.revengeMs)}, it works ${pct(ECONOMY.revengeChance)} of the time and failing costs nothing. Hiding the money in a bank does not help them, and they cannot answer it in turn.`,
+			],
+			[
+				"Which way of robbing is best?",
+				`**Quick grab** when you have a lot on you, since it never costs anything. **Normal** when your own wallet is almost empty, since a fine is a share of what you carry. **Go big** only pays off over time against somebody carrying more than about ${n((ECONOMY.robBigStake * (1 - big.chance)) / (big.chance * bigTake))}.`,
 			],
 			[
 				"Why can't I rob somebody?",
@@ -154,13 +166,27 @@ function bank(): string {
 			],
 		],
 		nerdy: [
-			`A robbery works **${pct(ECONOMY.robSuccessChance)}** of the time. This is everything that can happen:`,
+			table(
+				["Way", "Chance", "Takes", "If it fails"],
+				ROBBERY_STYLE_NAMES.map((style) => {
+					const { chance, take, fine } = styleOdds(style);
+					const { label, stake } = ROBBERY_STYLES[style];
+					return [
+						label,
+						pct(chance),
+						`${pct(take[0])} to ${pct(take[1])} of their wallet`,
+						stake > 0 ? `${n(stake)} from your wallet` : fine > 0 ? `up to ${pct(fine)} of your wallet` : "nothing",
+					];
+				}),
+				[1],
+			),
+			`A **Normal** robbery works **${pct(ECONOMY.robSuccessChance)}** of the time. This is everything that can happen in one:`,
 			table(
 				["What happens", "Chance", "Result"],
 				ROBBERY_SCENES.map((rule) => [SCENE_NAMES[rule.scene], pct(rule.weight / 100), sceneResult(rule)]),
 				[1],
 			),
-			`**Worked example.** You rob somebody carrying ${n(target)}. When it works you take ${pct(average)} on average, about ${n(target * average)}. Over many tries that is ${n(target * average * ECONOMY.robSuccessChance)} a try. The fines average ${pct(lost)} of your own wallet a try, so carrying more than about ${n((target * average * ECONOMY.robSuccessChance) / lost)} yourself makes it a losing game.`,
+			`**Worked example.** You rob somebody the normal way who carries ${n(target)}. When it works you take ${pct(average)} on average, about ${n(target * average)}. Over many tries that is ${n(target * average * ECONOMY.robSuccessChance)} a try. The fines average ${pct(lost)} of your own wallet a try, so carrying more than about ${n((target * average * ECONOMY.robSuccessChance) / lost)} yourself makes it a losing game.`,
 			`A Guard pet at full care stops ${pct(PETS.guardShare)} of what would have been taken.`,
 		],
 	});

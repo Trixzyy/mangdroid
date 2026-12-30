@@ -38,6 +38,13 @@ export const ECONOMY = {
 	robMinTargetWallet: 100,
 	robSuccessChance: 0.4,
 	robFinePercent: 0.15,
+	/** What going big puts at risk, whatever the wallet holds. */
+	robBigStake: 1000,
+	/** How likely somebody who was robbed is to get their money back, and how long they have to try. */
+	revengeChance: 0.6,
+	revengeMs: DAY_MS,
+	/** Robberies one member can still answer at once; the oldest makes room. */
+	revengesKept: 5,
 	heistMinPlayers: 2,
 	heistMaxPlayers: 5,
 	heistJoinWindowMs: 60 * SECOND_MS,
@@ -104,9 +111,9 @@ export const BOUNTIES = {
 	chanceCap: 0.75,
 	/** A guard pet takes this much of its robbery share off the crew's chance: 10 points at the usual strength. */
 	guardOddsPerShare: 0.4,
-	/** A win takes between these shares of the target's bank, never more than `takeCap` times the pot. */
-	takeMin: 0.05,
-	takeMax: 0.1,
+	/** A win takes between these shares of the target's bank and wallet together, at most `takeCap` times the pot. */
+	takeMin: 0.1,
+	takeMax: 0.15,
 	takeCap: 3,
 	/** Each raider puts this share of their wallet at risk, held from joining, and paid to the target on a loss. */
 	stakeShare: 0.1,

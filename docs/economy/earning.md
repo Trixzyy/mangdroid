@@ -71,21 +71,29 @@ Your mesos are in two places. The **wallet** is what you spend from, and what ro
 
 `/bank deposit all` puts everything away. `/bank withdraw` takes it out again. Both are free, and you can do them as often as you like.
 
-`/rob` tries to take some of another member's wallet, once every hour. It fails more often than it works, and failing can cost you.
+`/rob` tries to take some of another member's wallet, once every hour. You choose how: a **Quick grab** that takes little and costs nothing, a **Normal** try, or **Go big** for about half of what they carry, with 1,000 of yours at risk. If you are robbed, you get one try at taking it back.
 
 ### Bank and robbing: what people ask
 
-**Can I lose money in the bank?** Not to `/rob`, ever. The one thing that can reach a bank is a [bounty raid](together.md#bounties), and only if you are rich enough for somebody to put a bounty on you.
+**Can I lose money in the bank?** Not your own money, to `/rob`. Two things can reach a bank: a [bounty raid](together.md#bounties), if you are rich enough for somebody to put a bounty on you, and somebody taking back exactly what you stole from them.
 
 **How do I stop people robbing me?** Bank your mesos. If you like to carry them, buy a Padlock for 1,000: it stops one robbery, then breaks. A Guard pet stops part of every robbery.
 
-**Is robbing worth it?** With an almost empty wallet, yes, since a fine is a share of what you carry. Bank first, then rob.
+**Somebody robbed me. What can I do?** Press **Get it back** on the message that told you. You have one try within 1 day, it works 60% of the time and failing costs nothing. Hiding the money in a bank does not help them, and they cannot answer it in turn.
+
+**Which way of robbing is best?** **Quick grab** when you have a lot on you, since it never costs anything. **Normal** when your own wallet is almost empty, since a fine is a share of what you carry. **Go big** only pays off over time against somebody carrying more than about 8,000.
 
 **Why can't I rob somebody?** They need at least 100 in their wallet. Some servers turn robbing off altogether.
 
 ### Bank and robbing: nerdy details
 
-A robbery works **40%** of the time. This is everything that can happen:
+| Way        | Chance | Takes                      | If it fails              |
+| ---------- | -----: | -------------------------- | ------------------------ |
+| Quick grab |    55% | 1% to 8% of their wallet   | nothing                  |
+| Normal     |    40% | 1% to 45% of their wallet  | up to 15% of your wallet |
+| Go big     |    20% | 40% to 60% of their wallet | 1,000 from your wallet   |
+
+A **Normal** robbery works **40%** of the time. This is everything that can happen in one:
 
 | What happens       | Chance | Result                                       |
 | ------------------ | -----: | -------------------------------------------- |
@@ -99,7 +107,7 @@ A robbery works **40%** of the time. This is everything that can happen:
 | You slip up        |    12% | Nothing happens                              |
 | You drop it        |     8% | Nothing happens                              |
 
-**Worked example.** You rob somebody carrying 5,000. When it works you take 17.4% on average, about 870. Over many tries that is 348 a try. The fines average 4.8% of your own wallet a try, so carrying more than about 7,190 yourself makes it a losing game.
+**Worked example.** You rob somebody the normal way who carries 5,000. When it works you take 17.4% on average, about 870. Over many tries that is 348 a try. The fines average 4.8% of your own wallet a try, so carrying more than about 7,190 yourself makes it a losing game.
 
 A Guard pet at full care stops 25% of what would have been taken.
 

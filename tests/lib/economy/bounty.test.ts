@@ -9,7 +9,7 @@ import {
 	raidTake,
 	shareEach,
 } from "@lib/economy/bounty.util";
-import { bountyBoard, raidForming, raidJoinAnswer, raidView } from "@lib/economy/bountyActions.util";
+import { bountyBoard, bountyPoster, raidForming, raidJoinAnswer, raidView } from "@lib/economy/bountyActions.util";
 import { idsOf } from "@tests/helpers/containers";
 
 const GUILD = "900000000000000001";
@@ -48,12 +48,12 @@ describe("the bounty rules", () => {
 		expect(raidChance(0, [], 10)).toBe(0);
 	});
 
-	it("takes a rolled share of the bank, capped at three times the pot", () => {
-		expect(raidTake(100_000, 50_000, 0)).toBe(5000);
-		expect(raidTake(100_000, 50_000, 1)).toBe(10_000);
+	it("takes a rolled share of what they have, capped at three times the pot", () => {
+		expect(raidTake(100_000, 50_000, 0)).toBe(10_000);
+		expect(raidTake(100_000, 50_000, 1)).toBe(15_000);
 		expect(raidTake(10_000_000, 5000, 1)).toBe(15_000);
 		expect(raidTake(0, 5000, 0.5)).toBe(0);
-		expect(raidTake(100_000, 50_000, 7)).toBe(10_000);
+		expect(raidTake(100_000, 50_000, 7)).toBe(15_000);
 	});
 
 	it("holds a tenth of a raider's wallet, never less than the minimum", () => {
@@ -86,6 +86,16 @@ describe("what bounties show", () => {
 		expect(text).toContain("can be raided <t:");
 		expect(text).toContain("a raid is under way");
 		expect(text).toContain("20,000");
+	});
+
+	it("posts who is wanted and for how much, with a button that opens a raid", () => {
+		const message = bountyPoster(GUILD, TARGET, 5000, 20_000);
+		expect(idsOf({ components: message.components } as never)).toEqual([`bounty:open:${GUILD}:${TARGET}`]);
+		const text = JSON.stringify(message);
+		expect(text).toContain("20,000");
+		expect(text).toContain("just added **5,000");
+		expect(text).toContain("up to 60,000");
+		expect(JSON.stringify(bountyPoster(GUILD, TARGET, 5000, 5000))).not.toContain("just added");
 	});
 
 	it("says nobody is wanted on an empty board", () => {

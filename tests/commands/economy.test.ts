@@ -2,13 +2,12 @@ import beg from "@commands/economy/beg.command";
 import heist from "@commands/economy/heist.command";
 import lottery from "@commands/economy/lottery.command";
 import pet from "@commands/economy/pet.command";
-import rob from "@commands/economy/rob.command";
 import work from "@commands/economy/work.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { Lottery } from "@database/models/lottery.schema";
 import { beginHeist } from "@lib/economy/heistActions.util";
-import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
+import { createMockClient, createMockInteraction, type MockOptions } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ robbing: true, payRate: 100 })),
@@ -76,7 +75,6 @@ it("pays nothing to a run that loses the race for its cooldown", async () => {
 	const runs: [name: string, command: Command, options: MockOptions][] = [
 		["beg", beg, {}],
 		["work", work, {}],
-		["rob", rob, { user: createMockUser({ id: "300000000000000003", username: "bob" }) }],
 	];
 
 	const paid: string[] = [];
