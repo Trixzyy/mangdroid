@@ -1,10 +1,11 @@
-import { BookOpen, Code2, ExternalLink, MessageCircleQuestion, Terminal } from "lucide-react";
+import { BookOpen, Code2, Coins, ExternalLink, MessageCircleQuestion, Terminal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Card, CARD_HEADING, DataList, DividedList, PageHeader } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { useBot } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
+import { DOC_PAGES } from "@/features/docs/docs.pages";
 import { AskCard } from "@/features/help/components/AskCard";
 import { helpAreas } from "@/features/help/help.utils";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
@@ -20,7 +21,8 @@ export function HelpPage(): React.JSX.Element {
 
 	const me = useMe();
 	const bot = useBot();
-	const areas = helpAreas(me.data?.isOwner === true, useFeaturesOff());
+	const featuresOff = useFeaturesOff();
+	const areas = helpAreas(me.data?.isOwner === true, featuresOff);
 	const name = bot.data?.name ?? BUILT_IN_BOT_NAME;
 
 	return (
@@ -28,6 +30,8 @@ export function HelpPage(): React.JSX.Element {
 			<PageHeader title={t("help.title")} subtitle={t("help.subtitle", { name })} />
 
 			<AskCard name={name} />
+
+			{!featuresOff.has("economy") && <EconomyGuide />}
 
 			<Card className="flex flex-col gap-4">
 				<h2 className={CARD_HEADING}>{t("help.firstSteps")}</h2>
@@ -119,6 +123,32 @@ export function HelpPage(): React.JSX.Element {
 				</div>
 			</Card>
 		</>
+	);
+}
+
+/** The economy is too big for a corner of this page, so it is a guide of its own and this is the way in. */
+function EconomyGuide(): React.JSX.Element {
+	const { t } = useTranslation();
+	return (
+		<Card className="flex flex-col gap-4">
+			<div className="flex flex-col gap-1">
+				<div className="flex items-center gap-2">
+					<Coins size={18} aria-hidden="true" className="text-accent shrink-0" />
+					<h2 className={CARD_HEADING}>{t("docs.groups.economy")}</h2>
+				</div>
+				<p className="text-muted-foreground text-sm">{t("help.economyBody")}</p>
+			</div>
+			<ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2 [&>li]:min-w-0">
+				{DOC_PAGES.filter((page) => page.group === "economy").map((page) => (
+					<li key={page.slug} className="flex flex-col">
+						<Link to={`/docs/${page.slug}`} className={LINK}>
+							{t(page.titleKey)}
+						</Link>
+						<span className="text-muted-foreground text-sm">{t(page.summaryKey)}</span>
+					</li>
+				))}
+			</ul>
+		</Card>
 	);
 }
 

@@ -1,7 +1,7 @@
 ---
 id: economy-contracts
 title: Town contracts
-topic: community
+topic: economy
 keywords: contract, contracts, town contract, server goal, help the server, harbour festival, market day, lost river, old lodge, together
 questions: What is a town contract? | How do I help with a contract? | Why did my cast not count for the contract?
 commands: quests
@@ -17,3 +17,5 @@ A town contract is a job for the whole server that lasts {fact:contract.days} da
 The server only ever sees totals. What you added is shown to you alone.
 
 How much a contract asks for follows how much the server played in the last two weeks. No contract opens while fewer than {fact:contract.leastPeople} people have played in that time.
+
+What each contract asks for, and which jobs count double, is in the [economy guide](/docs/economy-together#town-contracts).

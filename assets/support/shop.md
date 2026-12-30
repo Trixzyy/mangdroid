@@ -1,7 +1,7 @@
 ---
 id: shop
 title: The shop: items, property, jobs, pets, looks and roles
-topic: community
+topic: economy
 keywords: shop, store, title, titles, profile style, profile colour, cosmetics, buy, items, houses, house, businesses, business, jobs, pets, inventory, use item, fishing rod, carbon rod, padlock, laptop, buy a role, sell roles, role shop, paid role
 questions: What can I buy in the shop? | How do I buy something? | How do I use an item? | How do I sell a role in the shop? | Can members buy roles? | How do I improve a business? | Can I swap a daily quest? | What is a Coffee break? | How do I get a title? | How do I change my profile colour? | How do I leave my job?
 commands: shop, inventory
@@ -26,4 +26,4 @@ The page of a Coffee Shop, Supermarket, Restaurant or Tech Company you own has a
 ### Selling roles
 Staff with **Manage Roles** put a role on sale with `/economy shop-role`, giving the role and its price; a price of 0 takes it off. On the dashboard it is **Roles for sale** on the Economy settings page. A server can sell up to {fact:economy.shopRolesMax} roles. A role that carries moderation or admin permissions, or one {bot} cannot give, cannot be sold. The money is taken first, and given back if the role cannot be handed over.
 
-What to buy first, and every price, is in the [economy guide](/docs/economy-earning#the-shop).
+What to buy first, and every price, is in the [economy guide](/docs/economy-spending#the-shop).

@@ -218,7 +218,7 @@ function goalParts({ goal, questRate }: QuestView, ownerId: string): ContainerPa
 		...(last !== null && claimable(last) ? [claimPart(last, "Last week's share", reward, ownerId)] : []),
 		text(
 			"-# Everybody's fishing, hunting and scouting counts, one for each trip. A share can be claimed until the end of the week after." +
-				smallLink("quests"),
+				smallLink("goal"),
 		),
 	];
 }
