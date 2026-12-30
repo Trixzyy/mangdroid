@@ -39,6 +39,7 @@ import {
 	statOf,
 } from "@lib/economy/quests.util";
 import { findJob } from "@lib/economy/shop.util";
+import { askerOf, contractAsker } from "@lib/economy/townsfolk.util";
 import { wearTitleRow } from "@lib/economy/wonTitle.util";
 import { discordTime, formatMesos, formatNumber, mesosText, progressBar } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
@@ -138,15 +139,22 @@ function firstStepParts({ account, questRate }: QuestView): ContainerPart[] {
 
 function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 	const states = questStates(view.account, questDay(view.now));
-	const parts: ContainerPart[] = [text(`## ${icon("clipboard")} Today's quests`)];
+	const parts: ContainerPart[] = [
+		text(`## ${icon("clipboard")} Today's quests\nWhat people in town could use a hand with.`),
+	];
 	const swaps = swapsLeft(view.account, questDay(view.now));
 	const untouched = states.filter(({ progress, claimed }) => progress === 0 && !claimed);
 	for (const { quest, progress, done, claimed } of states) {
 		const reward = formatMesos(questPay(quest.reward, view.questRate, view.account.prestige));
+		const asked = askerOf(quest, questDay(view.now));
 		const mark = claimed ? icon("check") : done ? icon("mango") : icon("todo");
 		parts.push(
 			sectionWithButton(
-				`${mark} **${quest.text}**\n${formatNumber(progress)} / ${formatNumber(quest.target)} · pays ${reward}`,
+				[
+					`${mark} **${quest.text}**`,
+					...(asked === undefined ? [] : [`${asked.who}: “${claimed ? asked.thanks : asked.why}”`]),
+					`-# ${formatNumber(progress)} / ${formatNumber(quest.target)} · pays ${reward}`,
+				].join("\n"),
 				button({
 					id: customId(QUESTS_PANEL_ID, "claim", quest.id, ownerId),
 					label: claimed ? "Claimed" : "Claim",
@@ -279,12 +287,13 @@ function contractParts({ contract, questRate, account }: QuestView, ownerId: str
 			...before,
 		];
 	}
+	const asker = contractAsker(kind);
 	const jobs = kind.jobs.map((id) => findJob(id)?.name ?? id).join(" or ");
 	const helped = current.mine?.actions ?? 0;
 	return [
 		divider(),
 		text(
-			`## ${icon("community")} ${kind.name}\n${kind.story}\n-# A town contract for everybody. It ends ${discordTime(Date.parse(current.turn) + CONTRACT.days * DAY_MS, "R")}`,
+			`## ${icon("community")} ${kind.name}\n${asker === undefined ? kind.story : `${asker}: “${kind.story}”`}\n-# A town contract for everybody. It ends ${discordTime(Date.parse(current.turn) + CONTRACT.days * DAY_MS, "R")}`,
 		),
 		...kind.parts.map((part) => text(contractPartLine(current, part))),
 		contractClaimPart(

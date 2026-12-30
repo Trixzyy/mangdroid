@@ -57,7 +57,7 @@ describeWithMongo("quests", () => {
 
 		expect([first.finished, third.finished]).toEqual([[], []]);
 		expect(second.finished.map((quest) => quest.id)).toEqual(["work_2"]);
-		expect(progressNote(second)).toContain("Quest done: **Work 2 shifts**");
+		expect(progressNote(second)).toContain("Quest done for Captain Bisk: **Work 2 shifts**");
 	});
 
 	/** Two presses on Claim must pay once. */

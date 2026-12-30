@@ -25,6 +25,8 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Economy
 
+- **Somebody asks for your quests.** Marla the baker, Captain Bisk, Fern, Doctor Plum, Pip and a stranger in a long coat each have their
+  reasons, change their tune from day to day and thank you when you claim. The tasks and what they pay are the same.
 - **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
   their wallet with 1,000 of yours at risk. Only you see the choice.
 - **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.

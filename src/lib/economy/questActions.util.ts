@@ -36,6 +36,7 @@ import {
 	replacementFor,
 } from "@lib/economy/quests.util";
 import { findItem } from "@lib/economy/shop.util";
+import { askerOf } from "@lib/economy/townsfolk.util";
 import { formatMesos } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
@@ -130,12 +131,17 @@ export async function recordProgress(
 	};
 }
 
+const forWhom = (quest: Quest): string => {
+	const asked = askerOf(quest, questDay(Date.now()));
+	return asked === undefined ? "" : ` for ${asked.name.replace(/^A /, "a ")}`;
+};
+
 /** One line for a command's reply, or nothing when the task finished no quest and reached no achievement. */
 export function progressNote(news: ProgressNews): string {
 	const lines = [
 		...news.finished.map(
 			(quest) =>
-				`${icon("clipboard")} Quest done: **${quest.text}**. Claim ${formatMesos(questPay(quest.reward, news.questRate, news.prestige), { bold: true })} with \`/quests\`.`,
+				`${icon("clipboard")} Quest done${forWhom(quest)}: **${quest.text}**. Claim ${formatMesos(questPay(quest.reward, news.questRate, news.prestige), { bold: true })} with \`/quests\`.`,
 		),
 		...news.achievements.map(
 			(entry) =>

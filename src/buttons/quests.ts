@@ -4,6 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { getTuning } from "@database/repositories/tuningRepository";
 import {
 	announceContract,
+	askerOf,
 	BAIT_EMOJI,
 	claimContract,
 	claimGoal,
@@ -11,6 +12,7 @@ import {
 	GOAL_TITLE,
 	isQuestTab,
 	openQuests,
+	questDay,
 	PRESTIGE_TITLES,
 	type QuestTab,
 	questScreen,
@@ -72,10 +74,12 @@ export default defineButton({
 			case "claim": {
 				const [questId = ""] = context.args;
 				const result = await claimQuest(guildId, userId, questId);
+				const asked = askerOf({ id: questId }, questDay(Date.now()));
 				const earned = result.granted.map((entry) => `\n${animatedIcon("trophy")} **${entry.name}** earned.`).join("");
 				await show(
 					"today",
-					`Claimed ${formatMesos(result.reward, { bold: true, icon: "animated" })}.` +
+					(asked === undefined ? "" : `**${asked.name}:** “${asked.thanks}”\n`) +
+						`Claimed ${formatMesos(result.reward, { bold: true, icon: "animated" })}.` +
 						(result.bonus > 0
 							? `\n${animatedIcon("mango")} Every quest done: ${formatMesos(result.bonus, { bold: true })} bonus.`
 							: "") +
