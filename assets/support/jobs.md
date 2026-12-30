@@ -1,7 +1,7 @@
 ---
 id: jobs
 title: Jobs and working
-topic: community
+topic: economy
 keywords: job, jobs, work, career, programmer, doctor, ranger, mechanic, repair, repair kit, task, bug, remedy, road, delivery driver, salary, pay
 questions: How do I get a job? | What are the buttons under my shift? | How often can I change jobs? | How do I repair a fishing rod? | What does a Mechanic do? | How much does work pay? | How do I change my job?
 commands: work, shop, gather

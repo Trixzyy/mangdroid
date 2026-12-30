@@ -16,6 +16,7 @@ export const SUPPORT_TOPICS = [
 	"dashboard",
 	"setup",
 	"moderation",
+	"economy",
 	"community",
 	"music",
 	"troubleshooting",

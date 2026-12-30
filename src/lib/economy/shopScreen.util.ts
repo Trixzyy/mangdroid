@@ -298,7 +298,7 @@ function headerLines(section: Exclude<ShopSection, "home">, balances: Balances, 
 			);
 		case "titles":
 		case "styles":
-			return `${wallet}\n-# They show on \`/profile view\` and \`/economy stats\`, and change nothing you earn.`;
+			return `${wallet}\n-# They show on your profile, stats, rank card and the leaderboard, and change nothing you earn.`;
 		case "items":
 		case "roles":
 			return wallet;

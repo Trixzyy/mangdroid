@@ -1,7 +1,7 @@
 ---
 id: gathering
 title: Fishing, hunting and scouting
-topic: community
+topic: economy
 keywords: gather, fish, fishing, hunt, hunting, scout, scouting, rod, rifle, carbon rod, bag, sell, catch, bait, loot, rarity, luck, lucky, smoothie, golden mango, collection, catch log, record fish
 questions: How do I fish? | How do I hunt? | How do I sell what I caught? | What does scouting do? | Why did my rod break? | What does luck do? | How do I see my collection?
 commands: gather, shop, inventory

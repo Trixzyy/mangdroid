@@ -113,9 +113,10 @@ Everything the old bot did is still here, apart from the integrations that neede
 - **Pets** with furry species that boost what you earn, gain perks and help on heists when they are cared for
 - **Quests, achievements and prestige**, three daily quests picked from what you can actually do
 - **Bounties** — pool mesos on a rich member and raid their bank as a crew, unless they hold a Vault Lock
+- **Goals for the whole server**, a weekly one and town contracts that everybody fills together
 - **Shop, inventory and server roles for sale**
 - **Per-server rates** for pay, pace, passive income, gathering, pets, quests, the starting wallet, robbing, bounties, XP and its cooldown
-- **Every number written down** in [the economy guide](docs/economy.md), a small wiki generated from the code
+- **Every number written down** in [the economy guide](docs/economy.md), a wiki of its own, generated from the code
 - **Lottery and treasure drops** run by the server
 - **Leaderboards** by total, wallet or bank, for one server or every server
 

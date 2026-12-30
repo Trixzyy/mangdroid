@@ -196,7 +196,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			if (!(await buyCosmetic(guildId, userId, cosmetic, cosmetic.price))) {
 				throw await notSold(guildId, userId, cosmetic.price, `You already own ${cosmetic.name}.`);
 			}
-			return `You bought **${cosmetic.name}** and put it on. It shows on \`/profile view\` and \`/economy stats\`.`;
+			return `You bought **${cosmetic.name}** and put it on. It shows on your profile, stats, rank card and the leaderboard.`;
 		}
 
 		case "roles": {
@@ -317,7 +317,7 @@ export default defineButton({
 			await interaction.reply({
 				embeds: [
 					successEmbed(
-						`You are now wearing **${cosmetic.name}**. It shows on \`/profile view\` and \`/economy stats\`.\n` +
+						`You are now wearing **${cosmetic.name}**. It shows on your profile, stats, rank card and the leaderboard.\n` +
 							"-# `/shop section:looks` has all of yours, to change or take off.",
 					),
 				],

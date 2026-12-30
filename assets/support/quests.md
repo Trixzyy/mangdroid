@@ -1,7 +1,7 @@
 ---
 id: quests
 title: Quests, achievements and prestige
-topic: community
+topic: economy
 keywords: quest, quests, daily quest, weekly goal, server goal, shared goal, achievement, achievements, badge, prestige, star, reset, goals
 questions: What are quests? | How do I claim a quest? | What are achievements? | What does prestige do? | How do I prestige? | What is the weekly server goal?
 commands: quests
@@ -37,4 +37,4 @@ Each prestige needs {fact:quests.prestigeFirst} more than the one before, up to 
 
 Server staff can make quests and achievements pay more or less with **Quests** in `/economy settings`.
 
-Every quest and achievement, with what it pays, are in the [economy guide](/docs/economy-together#quests-and-the-weekly-goal).
+Every quest and achievement, with what it pays, are in the [economy guide](/docs/economy-goals#daily-quests).
