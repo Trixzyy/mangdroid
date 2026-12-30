@@ -28,6 +28,7 @@ import {
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { businessWorth, LIQUID, PROPERTY } from "@database/moneyHeld.util";
 import { accountHolder, hasRoom } from "@database/repositories/economyDayRepository";
+import { openingTitlesFor } from "@database/repositories/economyOpeningRepository";
 import { purgeStash } from "@database/repositories/mangoStashRepository";
 import {
 	type DailySend,
@@ -78,17 +79,22 @@ export function clearActivityMarks(): void {
 }
 
 /** An account to look at. `opened` is false for somebody with none here, whose every figure is then zero. */
-export type AccountLook = EconomyAccount & { opened: boolean };
+export type AccountLook = EconomyAccount & {
+	opened: boolean;
+	/** The titles opening one now would give, in the week after a reset and to whoever was here before it. */
+	openingTitles?: string[];
+};
 
 /** For a screen that only shows: it writes nothing, so looking never opens an account or pays the starting wallet. */
 export async function lookAtAccount(guildId: string, userId: string): Promise<AccountLook> {
 	const account = await findAccount(guildId, userId);
 	if (account !== null) return { ...account, opened: true };
 
-	const closure = await findClosure(guildId, userId);
+	const [closure, openingTitles] = await Promise.all([findClosure(guildId, userId), openingTitlesFor(guildId, userId)]);
 	return {
 		...new Economy({ guildId, userId, ...(closure ?? {}) }).toObject<EconomyAccount>(),
 		opened: false,
+		openingTitles,
 	};
 }
 

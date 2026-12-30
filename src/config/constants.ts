@@ -252,6 +252,13 @@ export const CONTRACT = {
 	bait: 3,
 } as const;
 
+/** The week after a server's economy starts again, and the titles for being there; none is ever given at another time. */
+export const OPENING = {
+	lastsMs: 7 * DAY_MS,
+	returningTitle: "old_money",
+	firstWeekTitle: "day_one",
+} as const;
+
 /** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */
 export const GOAL = {
 	/** The smallest goal, which a handful of regulars can reach. */

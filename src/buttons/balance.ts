@@ -8,6 +8,7 @@ import {
 	claimDaily,
 	dailyReadyIn,
 	inventoryScreen,
+	newOpeningTitles,
 	shopBalances,
 	shopScreen,
 } from "@lib/economy";
@@ -32,6 +33,7 @@ export default defineButton({
 			avatarUrl: interaction.user.displayAvatarURL(),
 			own: true,
 			opened: account.opened,
+			openingTitles: account.openingTitles ?? newOpeningTitles(account),
 			dailyReady: ready,
 			...(note !== undefined ? { note } : {}),
 		});
@@ -50,6 +52,7 @@ export default defineButton({
 							username: interaction.user.username,
 							avatarUrl: interaction.user.displayAvatarURL(),
 							own: true,
+							openingTitles: newOpeningTitles(updated),
 							dailyReady: await dailyReadyIn(guildId, updated.lastDaily),
 							note: result.message,
 						},
