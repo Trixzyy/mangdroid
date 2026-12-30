@@ -63,31 +63,31 @@ Your mesos are in two places. The **wallet** is what you spend from, and what ro
 
 ### Bank and robbing: what people ask
 
-**Can I lose money in the bank?** Not to somebody robbing you, ever. A fine for a robbery of your own that fails can reach it, and so can a [bounty raid](together.md#bounties), but only if you are rich enough for somebody to put a bounty on you.
+**Can I lose money in the bank?** Not to `/rob`, ever. The one thing that can reach a bank is a [bounty raid](together.md#bounties), and only if you are rich enough for somebody to put a bounty on you.
 
 **How do I stop people robbing me?** Bank your mesos. If you like to carry them, buy a Padlock for 1,000: it stops one robbery, then breaks. A Guard pet stops part of every robbery.
 
-**Is robbing worth it?** Only when they are carrying a lot. A fine is a share of what you carry, but never less than 250, and it comes out of your bank when your wallet is short.
+**Is robbing worth it?** With an almost empty wallet, yes, since a fine is a share of what you carry. Bank first, then rob.
 
-**Why can't I rob somebody?** They need at least 100 in their wallet, and nobody can be robbed again for 1 hour after losing money to a robbery. Some servers turn robbing off altogether.
+**Why can't I rob somebody?** They need at least 100 in their wallet. Some servers turn robbing off altogether.
 
 ### Bank and robbing: nerdy details
 
 A robbery works **40%** of the time. This is everything that can happen:
 
-| What happens       | Chance | Result                                                     |
-| ------------------ | -----: | ---------------------------------------------------------- |
-| A quick pickpocket |    18% | You take 5% to 15% of their wallet                         |
-| A clean getaway    |    16% | You take 15% to 30% of their wallet                        |
-| Jackpot            |     4% | You take 30% to 45% of their wallet                        |
-| Loose change       |     2% | You take 1% to 5% of their wallet                          |
-| Caught and fined   |    20% | You lose 15% of your wallet, at least 250                  |
-| They fight back    |    12% | You lose 10% of your wallet, at least 250, and they get it |
-| Chased by a dog    |     8% | You lose 8% of your wallet, at least 250                   |
-| You slip up        |    12% | Nothing happens                                            |
-| You drop it        |     8% | Nothing happens                                            |
+| What happens       | Chance | Result                                       |
+| ------------------ | -----: | -------------------------------------------- |
+| A quick pickpocket |    18% | You take 5% to 15% of their wallet           |
+| A clean getaway    |    16% | You take 15% to 30% of their wallet          |
+| Jackpot            |     4% | You take 30% to 45% of their wallet          |
+| Loose change       |     2% | You take 1% to 5% of their wallet            |
+| Caught and fined   |    20% | You lose 15% of your wallet                  |
+| They fight back    |    12% | You lose 10% of your wallet, and they get it |
+| Chased by a dog    |     8% | You lose 8% of your wallet                   |
+| You slip up        |    12% | Nothing happens                              |
+| You drop it        |     8% | Nothing happens                              |
 
-**Worked example.** You rob somebody carrying 5,000. When it works you take 17.4% on average, about 870. Over many tries that is 348 a try. The fines average 4.8% of your own wallet a try, so carrying more than about 7,190 yourself makes it a losing game. The smallest fines average 100 a try, so somebody carrying less than about 1,437 is not worth it even with an empty wallet.
+**Worked example.** You rob somebody carrying 5,000. When it works you take 17.4% on average, about 870. Over many tries that is 348 a try. The fines average 4.8% of your own wallet a try, so carrying more than about 7,190 yourself makes it a losing game.
 
 A Guard pet at full care stops 25% of what would have been taken.
 

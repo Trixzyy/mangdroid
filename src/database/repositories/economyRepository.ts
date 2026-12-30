@@ -36,7 +36,6 @@ import {
 	payOut,
 	refuseNegative,
 	sendMoney,
-	unprotectedAt,
 } from "@database/repositories/moneyRepository";
 import { purgeGoals } from "@database/repositories/serverGoalRepository";
 
@@ -54,7 +53,6 @@ export {
 	placeMoney,
 	payWallet,
 	sendMoney,
-	takeFine,
 } from "@database/repositories/moneyRepository";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
@@ -205,18 +203,6 @@ export async function claimCooldown(
 	const field = COOLDOWN_FIELDS[key];
 	const result = await Economy.updateOne({ guildId, userId, [field]: readAt }, { $set: { [field]: at } }).exec();
 	return result.modifiedCount === 1;
-}
-
-/** Hands a cooldown back to a run that came to nothing, unless a later one has claimed it since. */
-export async function releaseCooldown(
-	guildId: string,
-	userId: string,
-	key: EconomyCooldownKey,
-	claimedAt: Date,
-	before: Date | null,
-): Promise<void> {
-	const field = COOLDOWN_FIELDS[key];
-	await Economy.updateOne({ guildId, userId, [field]: claimedAt }, { $set: { [field]: before } }).exec();
 }
 
 /** Raises the job level to `level`, never lowering it, so two shifts finishing together cannot undo each other. */
@@ -464,10 +450,9 @@ export async function removeInventoryItem(
 	userId: string,
 	itemId: string,
 	quantity = 1,
-	only: object = {},
 ): Promise<EconomyAccount | null> {
 	const updated = await Economy.findOneAndUpdate(
-		{ guildId, userId, ...only, inventory: { $elemMatch: { itemId, quantity: { $gte: quantity } } } },
+		{ guildId, userId, inventory: { $elemMatch: { itemId, quantity: { $gte: quantity } } } },
 		{ $inc: { "inventory.$.quantity": -quantity } },
 		LEAN,
 	)
@@ -478,11 +463,6 @@ export async function removeInventoryItem(
 
 	await Economy.updateOne({ guildId, userId }, { $pull: { inventory: { quantity: { $lte: 0 } } } }).exec();
 	return findAccount(guildId, userId);
-}
-
-/** Breaks a robber's target's padlock, unless they are protected, when nobody could have robbed them anyway. */
-export async function breakPadlock(guildId: string, userId: string, now: Date): Promise<boolean> {
-	return (await removeInventoryItem(guildId, userId, "padlock", 1, unprotectedAt(now))) !== null;
 }
 
 export async function setJob(guildId: string, userId: string, job: string): Promise<void> {
