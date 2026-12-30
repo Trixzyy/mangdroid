@@ -14,7 +14,7 @@ related: jobs, pets, economy, gathering
 - **Property**: houses and businesses, which pay passive income into your bank every hour. So do epic and legendary pets, while they are looked after. Selling one back returns {fact:economy.sellBack} of its price.
 - **Jobs**: pick the job that `/work` pays you for, or leave the one you have.
 - **Pets**: adopt a pet to look after. The menu at the top shows one rarity at a time. Each one boosts your pay, and rarer ones bring perks too.
-- **Looks**: a title and a colour for your `/profile view` and `/economy stats`. Press **Wear** or **Take off** to change what you have on. Some titles cannot be bought: they are earned, and the shop says how. None of them changes what you earn.
+- **Looks**: a title and a colour, shown on your `/profile view`, `/economy stats`, `/rank` card and the `/leaderboard`. Press **Wear** or **Take off** to change what you have on. Some titles cannot be bought: they are earned, and the shop says how. None of them changes what you earn.
 - **Roles**: roles this server sells. A role you buy is yours to keep.
 
 ### Using what you own

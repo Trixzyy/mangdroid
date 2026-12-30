@@ -964,6 +964,20 @@ export async function wearCosmetic(
 	await Economy.updateOne({ guildId, userId }, { $set: { [slot]: id } }).exec();
 }
 
+type Dressed = Pick<EconomyAccount, "userId" | "cosmetics" | "catchLog" | "prestige" | "title" | "style">;
+
+/** Those of these members who wear a title or a colour, with what shows that it is still theirs. */
+export async function findDressed(guildId: string, userIds: readonly string[]): Promise<Dressed[]> {
+	return Economy.find({
+		guildId,
+		userId: { $in: [...userIds] },
+		$or: [{ title: { $type: "string" } }, { style: { $type: "string" } }],
+	})
+		.select({ userId: 1, cosmetics: 1, catchLog: 1, prestige: 1, title: 1, style: 1 })
+		.lean<Dressed[]>()
+		.exec();
+}
+
 export async function grantCosmetic(guildId: string, userId: string, id: string): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $addToSet: { cosmetics: id } }).exec();
 }
