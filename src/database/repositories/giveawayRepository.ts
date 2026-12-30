@@ -4,7 +4,7 @@ import { Giveaway, GiveawayEntry, type GiveawayRecord } from "@database/models/g
 import { LegacyGiveaway, type LegacyGiveawayRecord } from "@database/models/legacyGiveaway.schema";
 import { recordIn } from "@database/recordFilter.util";
 
-export type StoredGiveaway = Omit<GiveawayRecord, "createdAt" | "updatedAt"> & { id: string };
+export type StoredGiveaway = Required<Omit<GiveawayRecord, "createdAt" | "updatedAt">> & { id: string };
 
 type Lean = GiveawayRecord & { _id: Types.ObjectId };
 
@@ -30,6 +30,9 @@ function toGiveaway(row: Lean): StoredGiveaway {
 		announcePending: row.announcePending,
 		countsReactions: row.countsReactions,
 		embedPost: row.embedPost,
+		gift: row.gift ?? null,
+		prizesDue: row.prizesDue ?? [],
+		prizesWaiting: row.prizesWaiting ?? [],
 	};
 }
 
@@ -54,6 +57,7 @@ export async function createGiveaway(
 		| "startAt"
 		| "durationMs"
 		| "claimedUntil"
+		| "gift"
 	>,
 ): Promise<StoredGiveaway> {
 	const row = await Giveaway.create({ ...fields, status: "scheduled" });
@@ -94,7 +98,7 @@ export async function listRunningGiveaways(): Promise<StoredGiveaway[]> {
 	return (await Giveaway.find({ status: "running" }).lean<Lean[]>().exec()).map(toGiveaway);
 }
 
-/** Takes one that is due to be posted, drawn or announced and that nobody is working on; `id` asks for that one alone. */
+/** Takes one that is due to be posted, drawn or announced, or that owes a winner their prize, and that nobody is working on; `id` asks for that one alone. */
 export async function claimDueGiveaway(now: Date, leaseMs: number, id?: string): Promise<StoredGiveaway | null> {
 	return changed(
 		{
@@ -106,6 +110,7 @@ export async function claimDueGiveaway(now: Date, leaseMs: number, id?: string):
 						{ status: "scheduled", startAt: { $lte: now } },
 						{ status: "running", endAt: { $lte: now } },
 						{ announcePending: true },
+						{ prizesDue: { $gt: "" } },
 					],
 				},
 			],
@@ -140,7 +145,14 @@ export async function recordWinners(
 ): Promise<StoredGiveaway | null> {
 	return changed(
 		{ ...held(claimed), status: "running" },
-		{ ...drawn, drawnIds: drawn.winnerIds, status: "ended", announcePending: true, countsReactions: false },
+		{
+			...drawn,
+			drawnIds: drawn.winnerIds,
+			status: "ended",
+			announcePending: true,
+			countsReactions: false,
+			...(claimed.gift === null ? {} : { prizesDue: drawn.winnerIds }),
+		},
 	);
 }
 
@@ -148,8 +160,30 @@ export async function markPostRedrawn(guildId: string, id: string): Promise<void
 	await changed({ _id: id, guildId }, { embedPost: false });
 }
 
-export async function markAnnounced(claimed: StoredGiveaway): Promise<void> {
-	await changed(held(claimed), { announcePending: false, claimedUntil: null });
+/** Lets go of it, until `retryAt` when a prize is still to be handed over. */
+export async function markAnnounced(claimed: StoredGiveaway, retryAt: Date | null = null): Promise<void> {
+	await changed(held(claimed), { announcePending: false, claimedUntil: retryAt });
+}
+
+/** Whether a prize is still owed to somebody, asked right before it is handed over. */
+export async function isPrizeDue(giveaway: StoredGiveaway, userId: string): Promise<boolean> {
+	const owed = { _id: giveaway.id, guildId: giveaway.guildId, prizesDue: userId };
+	return (await Giveaway.exists(owed).exec()) !== null;
+}
+
+/** Notes that a prize has arrived, or that it waits for its winner to choose. */
+export async function settlePrize(giveaway: StoredGiveaway, userId: string, waits: boolean): Promise<void> {
+	await Giveaway.updateOne(
+		{ _id: giveaway.id, guildId: giveaway.guildId, prizesDue: userId },
+		{ $pull: { prizesDue: userId }, ...(waits ? { $addToSet: { prizesWaiting: userId } } : {}) },
+	).exec();
+}
+
+export async function clearWaitingPrize(giveaway: StoredGiveaway, userId: string): Promise<void> {
+	await Giveaway.updateOne(
+		{ _id: giveaway.id, guildId: giveaway.guildId },
+		{ $pull: { prizesWaiting: userId } },
+	).exec();
 }
 
 /** Changes one still running; null once its time is up, which is the instant the draw may take it. */
@@ -180,12 +214,18 @@ export async function changeScheduled(
 	return changed({ ...filter, status: { $in: ["scheduled", "failed"] }, ...unclaimed(now) }, changes);
 }
 
-/** Null when the winners changed since `before` was read, so two rerolls at once cannot both count. */
+/**
+ * Null when the winners changed since `before` was read, so two rerolls at once cannot both count. Whoever lost their
+ * place loses a prize that had not reached them, and the new winners are owed one, worked out from the record itself.
+ */
 export async function replaceWinners(
 	before: StoredGiveaway,
 	next: { winnerIds: string[]; drawnIds: string[]; entryCount: number },
 ): Promise<StoredGiveaway | null> {
-	return changed(
+	const dropped = before.winnerIds.filter((id) => !next.winnerIds.includes(id));
+	const fresh = next.winnerIds.filter((id) => !before.winnerIds.includes(id));
+	const without = (list: string): object => ({ $setDifference: [{ $ifNull: [list, []] }, dropped] });
+	const row = await Giveaway.findOneAndUpdate(
 		{
 			_id: before.id,
 			guildId: before.guildId,
@@ -193,8 +233,25 @@ export async function replaceWinners(
 			winnerIds: before.winnerIds,
 			drawnIds: before.drawnIds,
 		},
-		{ ...next, countsReactions: false },
-	);
+		[
+			{
+				$set: {
+					...next,
+					countsReactions: false,
+					...(before.gift === null
+						? {}
+						: {
+								prizesDue: { $setUnion: [without("$prizesDue"), fresh] },
+								prizesWaiting: without("$prizesWaiting"),
+							}),
+				},
+			},
+		],
+		{ returnDocument: "after", updatePipeline: true },
+	)
+		.lean<Lean>()
+		.exec();
+	return row === null ? null : toGiveaway(row);
 }
 
 export async function removeGiveaway(guildId: string, id: string): Promise<StoredGiveaway | null> {

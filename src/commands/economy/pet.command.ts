@@ -4,12 +4,12 @@ import { giveUpPet, lookAtAccount, updatePet } from "@database/repositories/econ
 import { reply, successEmbed } from "@lib/discord";
 import {
 	feedPet,
-	findPet,
 	isPetRarity,
 	NO_PET,
 	PET_GONE,
 	PET_RARITIES,
 	petLook,
+	petRefund,
 	readPetCard,
 	shopBalances,
 	shopScreen,
@@ -81,8 +81,7 @@ export default defineCommand({
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError("You do not have a pet to rehome.");
 
-				const species = findPet(pet.petId);
-				const refund = Math.floor((species?.price ?? 0) / 2);
+				const refund = petRefund(pet);
 
 				if (!(await giveUpPet(guild.id, interaction.user.id, pet.petId, refund))) {
 					throw new UserFacingError(PET_GONE);
@@ -91,7 +90,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home. You received ${formatMesos(refund, { bold: true })}.`,
+							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home.${refund === 0 ? "" : ` You received ${formatMesos(refund, { bold: true })}.`}`,
 						),
 					],
 				});

@@ -12,6 +12,7 @@ import {
 } from "@database/repositories/giveawayRepository";
 import { redrawOnce } from "@lib/discord/redrawOnce.util";
 import { giveawayPost } from "@lib/giveaways/giveawayPost.util";
+import { alreadyOwns } from "@lib/giveaways/giveawayPrizes.util";
 import { dropReaction } from "@lib/giveaways/giveawayReactions.util";
 import { GIVEAWAY_TIMING } from "@lib/giveaways/giveaways.constants";
 import { TimedCache } from "@lib/infra/timedCache.util";
@@ -30,7 +31,10 @@ export function isOpen(giveaway: StoredGiveaway, now: Date = new Date()): boolea
 }
 
 type EntryOutcome =
-	{ kind: "gone" } | { kind: "closed" } | { kind: "entered" | "already" | "left"; giveaway: StoredGiveaway };
+	| { kind: "gone" }
+	| { kind: "closed" }
+	| { kind: "owned" }
+	| { kind: "entered" | "already" | "left"; giveaway: StoredGiveaway };
 
 function closedOrGone(
 	client: TestifyClient,
@@ -56,6 +60,8 @@ export async function enterGiveaway(
 ): Promise<EntryOutcome> {
 	const before = await recent.get(`${guildId}:${id}`, () => findGiveaway(guildId, id));
 	if (before === null || !isOpen(before)) return closedOrGone(client, guildId, id, before);
+
+	if (await alreadyOwns(guildId, userId, before.gift)) return { kind: "owned" };
 
 	const added = await addGiveawayEntry(before, userId);
 	const giveaway = await findGiveaway(guildId, id);

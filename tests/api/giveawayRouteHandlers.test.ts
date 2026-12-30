@@ -1,4 +1,4 @@
-import { Collection, type Guild } from "discord.js";
+import { Collection, type Guild, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -35,8 +35,12 @@ jest.mock("@database/repositories/giveawayRepository", () => ({
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 
+let administrator = true;
+
 function app(): Hono<ApiBindings> {
-	const actor = { id: ACTOR, permissions: { has: () => true } };
+	const has = (flags: bigint | bigint[]) =>
+		administrator || ![flags].flat().includes(PermissionFlagsBits.Administrator);
+	const actor = { id: ACTOR, permissions: { has } };
 	const guild = {
 		id: GUILD,
 		name: "Test Server",
@@ -67,6 +71,7 @@ const send = (method: string, path: string, body?: unknown): Promise<Response> =
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	administrator = true;
 });
 
 describe("the giveaway routes", () => {
@@ -95,12 +100,18 @@ describe("the giveaway routes", () => {
 
 	it("starts a giveaway now, hosted by whoever is signed in", async () => {
 		expect((await send("POST", "", draft)).status).toBe(200);
-		expect(startGiveaway).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: GUILD }), {
-			...draft,
-			description: "",
-			startAt: null,
-			hostedBy: ACTOR,
-		});
+		expect(startGiveaway).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ id: GUILD }),
+			{
+				...draft,
+				description: "",
+				startAt: null,
+				hostedBy: ACTOR,
+				gift: null,
+			},
+			{ mayGive: true },
+		);
 		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "giveaway.start" }));
 	});
 
@@ -112,6 +123,7 @@ describe("the giveaway routes", () => {
 			expect.anything(),
 			expect.anything(),
 			expect.objectContaining({ startAt: new Date(startAt) }),
+			{ mayGive: true },
 		);
 		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "giveaway.schedule" }));
 	});
@@ -119,13 +131,43 @@ describe("the giveaway routes", () => {
 	/** A field left out must stay left out, or saving the prize would put an old end back. */
 	it("passes on only what was changed", async () => {
 		expect((await send("PUT", `/${OURS}`, { winnerCount: 3 })).status).toBe(200);
-		expect(changeGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), OURS, { winnerCount: 3 });
+		expect(changeGiveaway).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.anything(),
+			OURS,
+			{ winnerCount: 3 },
+			{ mayGive: true },
+		);
 
 		const endAt = "2027-01-02T18:00:00.000Z";
 		expect((await send("PUT", `/${OURS}`, { endAt })).status).toBe(200);
-		expect(changeGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), OURS, {
-			endAt: new Date(endAt),
-		});
+		expect(changeGiveaway).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.anything(),
+			OURS,
+			{
+				endAt: new Date(endAt),
+			},
+			{ mayGive: true },
+		);
+	});
+
+	/** `/giveaway` asks Manage Server and `/give` Administrator, so a manager must not give things out this way. */
+	it("tells the action when somebody may not give things out, and offers them nothing to give", async () => {
+		const gift = { kind: "title", id: "big_spender", amount: 1 };
+		const body = await (await send("POST", "", { ...draft, gift })).json();
+		expect(body).toMatchObject({ gifts: expect.arrayContaining([expect.objectContaining({ id: "big_spender" })]) });
+		expect(recordAudit).toHaveBeenCalledWith(
+			expect.objectContaining({ summary: "Started a giveaway for A copy of the game, which hands over Big Spender" }),
+		);
+
+		administrator = false;
+		expect(await (await send("POST", "", { ...draft, gift })).json()).toMatchObject({ gifts: null });
+		await send("PUT", `/${OURS}`, { winnerCount: 20 });
+		await send("POST", `/${OURS}/reroll`, {});
+		for (const action of [startGiveaway, changeGiveaway, rerollGiveaway]) {
+			expect(jest.mocked(action).mock.lastCall?.at(-1)).toEqual({ mayGive: false });
+		}
 	});
 
 	it("draws every winner again, or replaces the one it names", async () => {

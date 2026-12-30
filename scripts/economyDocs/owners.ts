@@ -58,6 +58,7 @@ export function ownersPage(): EconomyPage {
 					`Manage Server. Administrator for drops above ${n(TREASURE_LIMITS.openAmount)} mesos`,
 				],
 				["`/give currency`", "Give a member mesos", "Administrator"],
+				["`/give prize`", "Give a member a title, a colour, a pet or an item", "Administrator"],
 				["`/reset user`", "Wipe one member's economy", "Administrator"],
 				["`/reset server`", "Wipe everybody's. There is no way back", "Administrator"],
 			],

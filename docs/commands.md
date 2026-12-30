@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 85](https://img.shields.io/badge/commands-85-8b5cf6?style=for-the-badge) ![subcommands: 166](https://img.shields.io/badge/subcommands-166-0ea5e9?style=for-the-badge) ![prefix aliases: 132](https://img.shields.io/badge/prefix%20aliases-132-16a34a?style=for-the-badge)
+![commands: 85](https://img.shields.io/badge/commands-85-8b5cf6?style=for-the-badge) ![subcommands: 167](https://img.shields.io/badge/subcommands-167-0ea5e9?style=for-the-badge) ![prefix aliases: 132](https://img.shields.io/badge/prefix%20aliases-132-16a34a?style=for-the-badge)
 
 </div>
 
@@ -15,7 +15,7 @@
 | Category                      | Commands | Subcommands |
 | ----------------------------- | :------: | :---------: |
 | [👥 Community](#-community)   |    10    |     17      |
-| [💰 Economy](#-economy)       |    20    |     45      |
+| [💰 Economy](#-economy)       |    20    |     46      |
 | [🎮 Fun](#-fun)               |    2     |     13      |
 | [🎲 Games](#-games)           |    1     |      6      |
 | [📚 Info](#-info)             |    9     |     12      |
@@ -53,7 +53,7 @@
 | `/daily`       | Claims your daily reward.                                                 | —                                                                       | —                                                                                                    | —                                                          |
 | `/economy`     | Your economy stats and cooldowns, this server's totals, and the settings. | `stats`, `cooldowns`, `server`, `delete`, `settings`, `shop-role`       | `t?eco`, `t?economy-info`, `t?cooldowns`, `t?cd`                                                     | Manage server for `settings`; Manage roles for `shop-role` |
 | `/gather`      | Fish, hunt and scout for things to sell.                                  | `fish`, `spots`, `hunt`, `scout`, `bag`, `collection`, `repair`, `sell` | `t?fish`, `t?cast`, `t?spots`, `t?hunt`, `t?scout`, `t?explore`, `t?bag`, `t?collection`, `t?repair` | —                                                          |
-| `/give`        | Grants currency or XP to a member.                                        | `currency`, `xp`                                                        | —                                                                                                    | Administrator                                              |
+| `/give`        | Gives a member money, XP, or a title, colour, pet or item.                | `currency`, `prize`, `xp`                                               | —                                                                                                    | Administrator                                              |
 | `/heist`       | Starts a group heist that other members can join.                         | —                                                                       | —                                                                                                    | —                                                          |
 | `/inventory`   | Shows what you own, and uses it.                                          | —                                                                       | `t?inv`, `t?use`, `t?items`                                                                          | —                                                          |
 | `/leaderboard` | Shows the top ten, by money or by level.                                  | `economy`, `levels`                                                     | `t?lb`, `t?top`                                                                                      | —                                                          |

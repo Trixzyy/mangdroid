@@ -1,4 +1,4 @@
-import { type GiveawayRow } from "@testify/shared";
+import { type Gift, type GiveawayRow } from "@testify/shared";
 import {
 	changesOf,
 	draftOf,
@@ -12,6 +12,7 @@ import {
 } from "@/features/giveaways/giveaways.utils";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { i18next } from "@/i18n";
+import { giftChoices } from "@/test/fixtures/gifts";
 import { dateAndTime } from "@/lib/datetime";
 
 const NOW = new Date("2026-08-01T12:00:00.000Z");
@@ -34,6 +35,8 @@ function row(overrides: Partial<GiveawayRow> = {}): GiveawayRow {
 		winners: [],
 		canReroll: false,
 		hostedBy: "100000000000000001",
+		gift: null,
+		waiting: [],
 		...overrides,
 	};
 }
@@ -59,10 +62,23 @@ describe("startOf", () => {
 		expect(startOf(draft, true)?.startAt).toBe(new Date("2026-08-02T10:00").toISOString());
 	});
 
+	it("needs something to hand over, and no more of it than one can hold, once the bot does it", () => {
+		const locks = { kind: "item" as const, id: "vault_lock", amount: 2 };
+		const check = (gift: Gift | null) => newProblem({ ...draft, byBot: true, gift }, false, NOW, giftChoices);
+
+		expect(check(null)?.code).toBe("giveaway.gift");
+		expect(check({ ...locks, amount: 3 })?.code).toBe("giveaway.gift");
+		expect(check(locks)).toBeNull();
+		expect(startOf({ ...draft, byBot: true, gift: locks }, false)?.gift).toEqual(locks);
+		expect(startOf({ ...draft, byBot: false, gift: locks }, false)?.gift).toBeNull();
+	});
+
 	it("needs a time that is still to come once it is scheduled", () => {
-		expect(newProblem({ ...draft, startsAt: "" }, false, NOW)).toBeNull();
-		expect(newProblem({ ...draft, startsAt: "" }, true, NOW)?.code).toBe("giveaway.startPast");
-		expect(newProblem({ ...draft, startsAt: toLocalInput(at(-1)) }, true, NOW)?.code).toBe("giveaway.startPast");
+		expect(newProblem({ ...draft, startsAt: "" }, false, NOW, giftChoices)).toBeNull();
+		expect(newProblem({ ...draft, startsAt: "" }, true, NOW, giftChoices)?.code).toBe("giveaway.startPast");
+		expect(newProblem({ ...draft, startsAt: toLocalInput(at(-1)) }, true, NOW, giftChoices)?.code).toBe(
+			"giveaway.startPast",
+		);
 	});
 });
 

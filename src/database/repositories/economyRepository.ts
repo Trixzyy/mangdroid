@@ -438,9 +438,13 @@ export async function getGuildTotals(
 	};
 }
 
+/** A prize arrives only on an account that has not had it, and leaves its receipt in the same update. */
+const unreceived = (receipt: string | undefined): object =>
+	receipt === undefined ? {} : { received: { $ne: receipt } };
+
 /**
  * Adds an item, taking `price` for it in the same update. Null when the account does not exist or cannot pay, or when
- * the item is already held as many times as `maxHeld` allows.
+ * the item is already held as many times as `maxHeld` allows. `receipt` is the giveaway it was won in, if it was.
  */
 export async function addInventoryItem(
 	guildId: string,
@@ -448,8 +452,9 @@ export async function addInventoryItem(
 	item: Omit<InventoryItem, "purchasedAt"> & { purchasedAt?: Date },
 	maxHeld?: number,
 	price = 0,
+	receipt?: string,
 ): Promise<EconomyAccount | null> {
-	const buyer = { guildId, userId, ...paying(price) };
+	const buyer = { guildId, userId, ...paying(price), ...unreceived(receipt) };
 	const book = booked("wallet", { item: -price });
 	if (maxHeld !== undefined && item.quantity > maxHeld) return null;
 	// With a cap, the stack only grows while it stays within it, checked in the same update.
@@ -460,7 +465,11 @@ export async function addInventoryItem(
 	const stack = (): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
 			{ ...buyer, inventory: { $elemMatch: row } },
-			{ $inc: { "inventory.$.quantity": item.quantity, ...book.$inc }, $set: book.$set },
+			{
+				$inc: { "inventory.$.quantity": item.quantity, ...book.$inc },
+				$set: book.$set,
+				...(receipt === undefined ? {} : { $push: { received: receipt } }),
+			},
 			LEAN,
 		)
 			.lean<EconomyAccount>()
@@ -470,7 +479,13 @@ export async function addInventoryItem(
 	const push = (): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
 			{ ...buyer, "inventory.itemId": { $ne: item.itemId } },
-			{ $push: { inventory: { ...item, purchasedAt: item.purchasedAt ?? new Date() } }, ...book },
+			{
+				$push: {
+					inventory: { ...item, purchasedAt: item.purchasedAt ?? new Date() },
+					...(receipt === undefined ? {} : { received: receipt }),
+				},
+				...book,
+			},
 			LEAN,
 		)
 			.lean<EconomyAccount>()
@@ -1266,6 +1281,41 @@ export async function buyCosmetic(
 		{ ...paying(price), cosmetics: { $ne: cosmetic.id } },
 		{ cosmetic: -price },
 		{ $push: { cosmetics: cosmetic.id }, $set: { [cosmetic.slot]: cosmetic.id } },
+	);
+}
+
+/** Gives a title or style without putting it on; false when it is already theirs. */
+export async function giveCosmetic(guildId: string, userId: string, id: string, receipt?: string): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ cosmetics: { $ne: id }, ...unreceived(receipt) },
+		{},
+		{ $push: { cosmetics: id, ...(receipt === undefined ? {} : { received: receipt }) } },
+	);
+}
+
+/** Gives a pet to somebody without one, or in place of `over`, which is rehomed for `refund` in the same update. */
+export async function givePet(
+	guildId: string,
+	userId: string,
+	pet: Pet,
+	{ receipt, over }: { receipt?: string; over?: { petId: string; refund: number } } = {},
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ ...(over === undefined ? { pet: null } : { "pet.petId": over.petId }), ...unreceived(receipt) },
+		{ "pet-rehomed": over?.refund ?? 0 },
+		{ $set: { pet }, ...(receipt === undefined ? {} : { $push: { received: receipt } }) },
+	);
+}
+
+/** Pays the mesos won in a giveaway, or what a prize costs in the shop to somebody who could not use it. */
+export async function payPrize(guildId: string, userId: string, amount: number, receipt: string): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		unreceived(receipt),
+		{ "giveaway-prize": amount },
+		{ $push: { received: receipt } },
 	);
 }
 

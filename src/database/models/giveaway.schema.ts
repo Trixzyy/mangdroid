@@ -1,5 +1,5 @@
 import { model, Schema } from "mongoose";
-import { GIVEAWAY_STATUSES, type GiveawayStatus } from "@testify/shared";
+import { type Gift, GIVEAWAY_STATUSES, type GiveawayStatus } from "@testify/shared";
 
 /** One giveaway, from being scheduled to its winners. Who entered is in `giveawayentries`. */
 export interface GiveawayRecord {
@@ -29,6 +29,12 @@ export interface GiveawayRecord {
 	countsReactions: boolean;
 	/** Its post is still the embed it began as, which takes a different edit the first time. */
 	embedPost: boolean;
+	/** What the bot hands the winners itself; null or absent when staff do. Never changes once it is made. */
+	gift?: Gift | null;
+	/** Winners the gift has not reached yet. */
+	prizesDue?: string[];
+	/** Winners who already have a pet, and choose whether to swap it for the one they won. */
+	prizesWaiting?: string[];
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -54,6 +60,9 @@ const giveawaySchema = new Schema<GiveawayRecord>(
 		announcePending: { type: Boolean, required: true, default: false },
 		countsReactions: { type: Boolean, required: true, default: false },
 		embedPost: { type: Boolean, required: true, default: false },
+		gift: { type: Schema.Types.Mixed, default: null },
+		prizesDue: { type: [String], default: undefined },
+		prizesWaiting: { type: [String], default: undefined },
 	},
 	{ timestamps: true },
 );
@@ -62,6 +71,7 @@ giveawaySchema.index({ guildId: 1, status: 1, startAt: -1 });
 giveawaySchema.index({ status: 1, startAt: 1 });
 giveawaySchema.index({ status: 1, endAt: 1 });
 giveawaySchema.index({ announcePending: 1 }, { partialFilterExpression: { announcePending: true } });
+giveawaySchema.index({ prizesDue: 1 }, { sparse: true });
 giveawaySchema.index({ messageId: 1 }, { unique: true, partialFilterExpression: { messageId: { $type: "string" } } });
 
 export const Giveaway = model<GiveawayRecord>("giveaways", giveawaySchema);

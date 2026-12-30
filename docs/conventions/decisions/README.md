@@ -50,6 +50,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [blacklist.md](blacklist.md)                       | What a blacklisted account may still reach on the dashboard                              |
 | [feature-switches.md](feature-switches.md)         | `DISABLED_FEATURES` and `BOT_FEATURES`                                                   |
 | [giveaways.md](giveaways.md)                       | Entering in a rush, the counted post, a fair draw, drawing again, older giveaways        |
+| [gifts.md](gifts.md)                               | What staff and giveaways hand out, who may, and a prize that arrives once                |
 | [analytics.md](analytics.md)                       | Shardlens: the collector, audit mode, what leaves the bot, the three keys                |
 | [own-database.md](own-database.md)                 | The `db:*` commands: moving, backups, restoring, who may reach the database              |
 | [greeting-the-inviter.md](greeting-the-inviter.md) | The one message to whoever adds the bot                                                  |

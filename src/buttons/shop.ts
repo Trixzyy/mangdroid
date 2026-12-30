@@ -309,7 +309,7 @@ export default defineButton({
 		}
 
 		if (context.action === "put-on") {
-			const cosmetic = findCosmetic(context.args[0], "title");
+			const cosmetic = findCosmetic(context.args[0]);
 			if (cosmetic === undefined || !ownsCosmetic(await lookAtAccount(guildId, userId), cosmetic)) {
 				throw new UserFacingError("You do not have that one yet.");
 			}

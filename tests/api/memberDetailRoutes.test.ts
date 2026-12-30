@@ -9,6 +9,7 @@ import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { adjustWallet, debitBank, findAccount, getEconomyRank } from "@database/repositories/economyRepository";
 import { addXp, getRank, getUserLevel, setLevel } from "@database/repositories/levelRepository";
 import { deactivateSoftban, getActiveSoftban, getWarnings } from "@database/repositories/moderationRepository";
+import { giveByHand } from "@lib/economy/giftActions.util";
 import { applyLevelRewards } from "@lib/levelling/levellingActions.util";
 import { type BoardPage, type MemberDetail } from "@testify/shared";
 
@@ -43,6 +44,7 @@ jest.mock("@database/repositories/moderationRepository", () => ({
 	getActiveSoftban: jest.fn(() => Promise.resolve(null)),
 	deactivateSoftban: jest.fn(() => Promise.resolve(true)),
 }));
+jest.mock("@lib/economy/giftActions.util", () => ({ giveByHand: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/levelling/levellingActions.util", () => ({
 	applyLevelRewards: jest.fn(() => Promise.resolve({ added: [], removed: [], skipped: [] })),
 }));
@@ -66,6 +68,7 @@ const softban = jest.mocked(getActiveSoftban);
 const kicked = jest.fn((_reason: string) => Promise.resolve());
 const banned = jest.fn((_id: string, _options: unknown) => Promise.resolve());
 const searched = jest.fn((_options: unknown) => Promise.resolve(new Collection<string, unknown>()));
+const given = jest.mocked(giveByHand);
 const audited = jest.mocked(recordAudit);
 const walletChange = jest.mocked(adjustWallet);
 const bankDebit = jest.mocked(debitBank);
@@ -406,6 +409,34 @@ describe("GET /members/search", () => {
 
 	it("refuses an empty search", async () => {
 		expect((await app().request(`/guilds/${GUILD}/members/search?q=`)).status).toBe(400);
+	});
+});
+
+describe("POST /members/:userId/gift", () => {
+	const gift = { kind: "title", id: "big_spender", amount: 1 };
+
+	it("gives it and records who did", async () => {
+		await request("POST", "/gift", gift);
+
+		expect(given).toHaveBeenCalledWith(GUILD, TARGET, gift);
+		expect(audited).toHaveBeenCalledWith(
+			expect.objectContaining({ action: "member.gift", summary: "Gave kate Big Spender", targetId: TARGET }),
+		);
+	});
+
+	/** `/give` asks Administrator, and Manage Server is all it takes to reach this page. */
+	it("refuses a manager, who is not offered anything to give either", async () => {
+		const scene = { actorHolds: [PermissionFlagsBits.ManageGuild] };
+
+		expect((await request("POST", "/gift", gift, scene)).status).toBe(403);
+		expect(given).not.toHaveBeenCalled();
+		expect(await (await request("GET", "", undefined, scene)).json()).toMatchObject({ gifts: null });
+	});
+
+	it("refuses somebody above the person giving, and more than one of a pet", async () => {
+		expect((await request("POST", "/gift", gift, { actorPosition: 1 })).status).toBe(403);
+		expect((await request("POST", "/gift", { kind: "pet", id: "fox", amount: 2 })).status).toBe(400);
+		expect(given).not.toHaveBeenCalled();
 	});
 });
 

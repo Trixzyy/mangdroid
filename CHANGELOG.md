@@ -6,6 +6,9 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Giveaways
 
+- **Prizes the bot hands over itself.** Give away a title, a profile colour, a pet, an item or mesos, and the winners have it as soon
+  as they are drawn. A winner who already has a pet chooses whether to swap it. Starting one asks Administrator, as `/give` does.
+- **Give somebody a prize by hand** with `/give prize`, or on their page on the dashboard.
 - **Enter with a button.** Press **Enter** on the post and only you see that you are in, with a button to leave again. The
   post shows how many people have entered and catches up every few seconds, so a rush of hundreds costs it one edit.
 - **Change a giveaway while it runs.** `/giveaway edit` and the dashboard change the prize, the details, how many win and

@@ -4,6 +4,7 @@ export const PROBLEM_CODES = [
 	"automod.word",
 	"automod.mentionLimit",
 	"giveaway.channel",
+	"giveaway.gift",
 	"giveaway.prize",
 	"giveaway.prizeLength",
 	"giveaway.winners",

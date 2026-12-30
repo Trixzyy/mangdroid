@@ -1304,7 +1304,14 @@
 		"nobodyWon": "なし",
 		"openCount": "実施中・予約済み {{used, number}} / {{limit, number}} 件",
 		"full": "このサーバーの実施中・予約済みのギブアウェイは上限の {{limit, number}} 件です。先にどれかを終了または削除してください。",
-		"entryCount_other": "{{count, number}} 人"
+		"entryCount_other": "{{count, number}} 人",
+		"handedBy": "賞品を渡す人",
+		"handedByHint": "称号、カラー、ペット、アイテム、メソなら、{{bot}} が当選者に直接渡せます。",
+		"byStaff": "スタッフ",
+		"byBot": "{{bot}}",
+		"handsOver": "{{bot}} が渡す賞品",
+		"toCollect": "未受け取り",
+		"giftKept": "新しい当選者も賞品を受け取り、すでに受け取った人はそのまま持ち続けます。"
 	},
 	"levelling": {
 		"summaryIn": "メンバーは話すことで XP を獲得し、レベルアップは {{channel}} で告知されます。",
@@ -2770,7 +2777,8 @@
 		"noticeStartPast": "その時刻はすでに過ぎています。今から 1 分以上先の時刻を選ぶか、今すぐ掲載してください。",
 		"noticeStartTooFar": "通知は最大 {{max}} 日先まで掲載を予約できます。",
 		"noticeEndBeforeStart": "取り下げは掲載開始より後、かつ現在より後にしてください。",
-		"noticeEndTooLong": "通知の掲載期間は最大 {{max}} 日です。"
+		"noticeEndTooLong": "通知の掲載期間は最大 {{max}} 日です。",
+		"giveawayGift": "渡すものと数量を選んでください。"
 	},
 	"status": {
 		"title": "ステータス",
@@ -4170,7 +4178,8 @@
 			"lotteryLeft": "抽選の余り",
 			"lotteryBase": "宝くじの初期賞金",
 			"stashCatch": "Mango が取った獲物",
-			"heldClosed": "受取人のいなくなった預かり"
+			"heldClosed": "受取人のいなくなった預かり",
+			"giveawayPrize": "ギブアウェイの賞品"
 		}
 	},
 	"backup": {
@@ -4443,5 +4452,26 @@
 		"healthCommandsOk": "すべてのスタッフロールが、レベルで与えられたコマンドを見られます。",
 		"healthCommandsHidden": "{{list}}。サーバー設定 → 連携サービスで、各ロールにそれらのコマンドを許可してください。プレフィックスコマンドはどちらでも動作します。",
 		"healthCommandsRole": "{{role}}には{{commands}}が見えません"
+	},
+	"gifts": {
+		"title": "何かを贈る",
+		"body": "経済の称号、カラー、ペット、アイテムを贈れます。すぐに届き、変更履歴に記録されます。",
+		"pick": "贈るもの",
+		"pickOne": "選んでください",
+		"titles": "称号",
+		"colours": "カラー",
+		"pets": "ペット",
+		"items": "アイテム",
+		"mesos": "メソ",
+		"mesosAmount": "{{amount, number}} メソ",
+		"owned": "所持済み",
+		"hasPet": "すでにペットがいます",
+		"full": "上限まで所持しています",
+		"unavailable": "{{name}}（{{why}}）",
+		"howMany": "個数",
+		"howMuch": "金額",
+		"upTo": "一度に {{max, number}} 個まで。",
+		"give": "贈る",
+		"given": "{{name}} を贈りました。"
 	}
 }

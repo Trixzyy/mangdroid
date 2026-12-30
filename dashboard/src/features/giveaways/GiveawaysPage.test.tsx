@@ -67,6 +67,36 @@ describe("the giveaways page", () => {
 		expect(sent).toEqual([{ winnerCount: 5 }]);
 	});
 
+	it("names the prize after what the bot hands over, and leaves words somebody typed alone", async () => {
+		const user = userEvent.setup();
+		const sent = recordBodies("post", "");
+		renderPage();
+		await user.click(
+			await screen.findByRole("button", { name: /mangdroid/i }),
+		);
+
+		await user.selectOptions(screen.getByLabelText("What to give"), "Big Spender");
+		expect(screen.getByLabelText("Prize")).toHaveValue("Big Spender");
+		await user.selectOptions(screen.getByLabelText("What to give"), "Kitsune");
+		expect(screen.getByLabelText("Prize")).toHaveValue("Kitsune");
+		await user.type(screen.getByLabelText("Prize"), " the fox");
+		await user.selectOptions(screen.getByLabelText("What to give"), "Phoenix");
+		expect(screen.getByLabelText("Prize")).toHaveValue("Kitsune the fox");
+
+		await user.selectOptions(screen.getByLabelText("Channel"), "400000000000000001");
+		await user.click(screen.getByRole("button", { name: "Start it" }));
+		await waitFor(() => expect(sent).toHaveLength(1));
+		expect(sent[0]).toMatchObject({ prize: "Kitsune the fox", gift: { kind: "pet", id: "phoenix", amount: 1 } });
+	});
+
+	it("offers nothing to hand over to somebody who may not give it out", async () => {
+		server.use(http.get("/api/guilds/:guildId/giveaways", () => HttpResponse.json({ ...giveawayList, gifts: null })));
+		renderPage();
+
+		expect(await screen.findByLabelText("Prize")).toBeInTheDocument();
+		expect(screen.queryByText("Who hands it over")).toBeNull();
+	});
+
 	it("schedules one for the time picked", async () => {
 		const user = userEvent.setup();
 		const sent = recordBodies("post", "");

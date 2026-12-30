@@ -1,3 +1,4 @@
+import { giftChoices } from "@/test/fixtures/gifts";
 import { type GiveawayList, type MusicSettings } from "@testify/shared";
 
 export const musicSettings: MusicSettings = {
@@ -25,6 +26,8 @@ export const giveawayList: GiveawayList = {
 			winners: [],
 			canReroll: false,
 			hostedBy: "100000000000000001",
+			gift: null,
+			waiting: [],
 		},
 		{
 			id: "b".repeat(24),
@@ -41,6 +44,8 @@ export const giveawayList: GiveawayList = {
 			winners: [],
 			canReroll: false,
 			hostedBy: "100000000000000001",
+			gift: null,
+			waiting: [],
 		},
 		{
 			id: "c".repeat(24),
@@ -57,6 +62,9 @@ export const giveawayList: GiveawayList = {
 			winners: [{ id: "100000000000000002", tag: "winner#0001" }],
 			canReroll: true,
 			hostedBy: "100000000000000001",
+			gift: null,
+			waiting: [],
 		},
 	],
+	gifts: giftChoices,
 };
