@@ -23,11 +23,10 @@ import { card, factsInline, groupsOf, iconFact, linesOf } from "@lib/discord/car
 import { button, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
-import { bountiesRefusal } from "@lib/economy/bounty.util";
+import { bountiesRefusal, targetWorthOf } from "@lib/economy/bounty.util";
 import { ROB_ID } from "@lib/economy/economy.constants";
 import { guideLink } from "@lib/economy/guide.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
-import { netWorthOf } from "@lib/economy/quests.util";
 import { cooldownOf } from "@lib/economy/rewards.util";
 import {
 	planRobbery,
@@ -238,7 +237,7 @@ export async function robMember(
 
 		const revenge = { id: randomUUID().slice(0, 8), until: new Date(now + ECONOMY.revengeMs) };
 		await offerRevenge(guildId, target.id, revenge);
-		const wanted = bountiesRefusal(tuning) === null && netWorthOf(after) >= BOUNTIES.minTargetWorth;
+		const wanted = bountiesRefusal(tuning) === null && targetWorthOf(after) >= BOUNTIES.minTargetWorth;
 		return {
 			content:
 				`<@${target.id}>, you were robbed. You have one try at getting ${formatMesos(amount, { bold: true })} back, and it runs out ${discordTime(revenge.until, "R")}.` +
