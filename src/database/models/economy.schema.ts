@@ -141,6 +141,10 @@ export interface EconomyAccount extends Bookkeeping {
 	/** Bait from scouting; each cast uses one and catches no junk. */
 	bait?: number;
 	lastFished?: Date | null;
+	/** Where they cast, by the spot's id; the pier until they pick another. */
+	fishSpot?: string;
+	/** When their boat ticket runs out. */
+	boatUntil?: Date | null;
 	lastHunted?: Date | null;
 	lastScouted?: Date | null;
 	/** When a scouting trip was offered and not yet chosen, so one trip pays once. */
@@ -319,6 +323,8 @@ const economySchema = new Schema<EconomyAccount>(
 		bag: { type: [bagStackSchema], default: [] },
 		bait: { type: Number, default: 0 },
 		lastFished: { type: Date, default: null },
+		fishSpot: { type: String, default: undefined },
+		boatUntil: { type: Date, default: null },
 		lastHunted: { type: Date, default: null },
 		lastScouted: { type: Date, default: null },
 		scoutOffered: { type: Date, default: null },

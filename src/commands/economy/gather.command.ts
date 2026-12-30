@@ -10,11 +10,14 @@ import {
 	type Activity,
 	announceGoal,
 	bagScreen,
+	chooseSpot,
 	collectionScreen,
 	gather,
 	gatherText,
 	scoutScreen,
 	sellBag,
+	SPOTS,
+	spotScreen,
 	startScout,
 	titleWonBy,
 	wearTitleRow,
@@ -56,8 +59,28 @@ export default defineCommand({
 			name: "fish",
 			description: "Casts a line. Needs a rod.",
 			aliases: ["fish", "cast"],
+			options: [
+				{
+					name: "spot",
+					description: "Where to cast. You stay there until you pick another.",
+					type: "string",
+					choices: SPOTS.map((spot) => ({ name: spot.name, value: spot.id })),
+				},
+			],
 			async run(interaction, client) {
+				const spot = interaction.options.getString("spot");
+				if (spot !== null) await chooseSpot(inGuild(interaction).id, interaction.user.id, spot);
 				await goGathering(interaction, client, "fish");
+			},
+		},
+		{
+			name: "spots",
+			description: "Shows the places to fish and what is biting in each right now.",
+			aliases: ["spots"],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const account = await lookAtAccount(guild.id, interaction.user.id);
+				await reply(interaction, spotScreen(account, interaction.user.id, Date.now()));
 			},
 		},
 		{

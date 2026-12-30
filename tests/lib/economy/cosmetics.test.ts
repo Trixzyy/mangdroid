@@ -33,6 +33,7 @@ describe("titles and styles", () => {
 			["fish", "Fishing collection"],
 			["game", "Hunting collection"],
 			["junk", "Junk collection"],
+			["spots", "Angler's collection"],
 		]);
 	});
 

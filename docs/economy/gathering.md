@@ -1,6 +1,6 @@
 # Gathering and pets
 
-Fishing, hunting and scouting, how luck helps, and the pets that make all of it pay more. There are 15 catches to find. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
+Fishing, hunting and scouting, how luck helps, and the pets that make all of it pay more. There are 35 catches to find. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
 
 **On this page:** [Fishing](#fishing) · [Hunting](#hunting) · [Scouting](#scouting) · [Luck](#luck) · [Pets](#pets)
 
@@ -9,6 +9,8 @@ Fishing, hunting and scouting, how luck helps, and the pets that make all of it 
 Buy a Fishing Rod in `/shop`, then `/gather fish` every 15 minutes. What you catch goes in your bag. `/gather bag` shows it and `/gather sell` sells the lot.
 
 A rod wears out and then you need another. A Fishing Rod lasts 60 casts. A Carbon Rod costs more, lasts 200 and finds rarer fish.
+
+`/gather spots` lets you choose **where**: the pier, the pond, the river, the deep sea. They pay about the same, but each has fish of its own, and some only bite at one time of day. The deep sea needs a boat ticket, 1,500 for a day.
 
 **Bait** keeps the old boots away. You find it by scouting, and your next casts use it by themselves.
 
@@ -37,6 +39,37 @@ A rod wears out and then you need another. A Fishing Rod lasts 60 casts. A Carbo
 | 🐡 Tuna       | rare      |       350 |          8% |        14% | 80 to 300 cm  |
 | 🗡️ Swordfish  | epic      |       700 |          4% |         8% | 150 to 430 cm |
 | ✨ Golden Koi | legendary |     1,500 |          1% |         3% | 30 to 110 cm  |
+
+**The pond**, where a catch is worth 127 with a Fishing Rod and 211 with a Carbon Rod:
+
+| Fish                                       | Rarity   | Sells for | Fishing Rod | Carbon Rod | Size         |
+| ------------------------------------------ | -------- | --------: | ----------: | ---------: | ------------ |
+| 🐟 Perch                                   | common   |       100 |         35% |        20% | 15 to 40 cm  |
+| 🐟 Roach                                   | common   |       150 |         22% |        21% | 15 to 35 cm  |
+| 🐠 Tench, or Rudd (morning) or Eel (night) | uncommon |       220 |         12% |        32% | 25 to 60 cm  |
+| 🪞 Mirror Carp                             | epic     |       520 |          6% |        17% | 40 to 100 cm |
+
+**The river**, where a catch is worth 127 with a Fishing Rod and 213 with a Carbon Rod:
+
+| Fish                                           | Rarity    | Sells for | Fishing Rod | Carbon Rod | Size          |
+| ---------------------------------------------- | --------- | --------: | ----------: | ---------: | ------------- |
+| 🐟 Grayling                                    | common    |        90 |         37% |        25% | 20 to 50 cm   |
+| 🐟 Trout                                       | common    |       130 |         20% |        27% | 25 to 70 cm   |
+| 🐠 Chub, or Dace (morning) or Barbel (evening) | uncommon  |       260 |         11% |        22% | 25 to 60 cm   |
+| 🐊 Pike                                        | rare      |       450 |          6% |        12% | 50 to 130 cm  |
+| 👑 Sturgeon                                    | legendary |     1,100 |          1% |         4% | 120 to 350 cm |
+
+**The deep sea**, where a catch is worth 127 with a Fishing Rod and 212 with a Carbon Rod:
+
+| Fish                                                        | Rarity    | Sells for | Fishing Rod | Carbon Rod | Size          |
+| ----------------------------------------------------------- | --------- | --------: | ----------: | ---------: | ------------- |
+| 🐟 Herring                                                  | common    |        50 |         40% |        33% | 15 to 40 cm   |
+| 🦑 Squid                                                    | common    |        80 |         23% |        33% | 20 to 90 cm   |
+| 🐡 Sea Bass, or Red Snapper (evening) or Anglerfish (night) | rare      |       300 |          7% |        15% | 35 to 100 cm  |
+| 🗡️ Marlin                                                   | epic      |       900 |          4% |         7% | 200 to 480 cm |
+| 🐉 Oarfish                                                  | legendary |     3,000 |          1% |         2% | 300 to 900 cm |
+
+Fish that take turns have the same price and the same chance. Morning starts at 05:00 UTC, the day at 11:00, the evening at 17:00 and the night at 22:00.
 
 **Worked example.** One cast with a Fishing Rod is worth 127 on average, and the cast itself costs 42 in wear. With bait there is no junk, so the average goes up by 40 to 167.
 
@@ -112,11 +145,12 @@ Luck makes the better catches turn up more often when you fish or hunt. It does 
 
 Luck is added up and never counts for more than 50. Each point makes every uncommon, rare, epic and legendary catch 1% heavier in the draw. Common catches and junk stay as they are.
 
-| Set                | Catches in it | Luck for finishing it |
-| ------------------ | ------------: | --------------------: |
-| Fishing collection |             6 |                    +4 |
-| Hunting collection |             6 |                    +4 |
-| Junk collection    |             3 |                    +2 |
+| Set                 | Catches in it | Luck for finishing it |
+| ------------------- | ------------: | --------------------: |
+| Fishing collection  |             6 |                    +4 |
+| Hunting collection  |             6 |                    +4 |
+| Junk collection     |             3 |                    +2 |
+| Angler's collection |            20 |               A title |
 
 | Luck | White Stag chance | Fishing Rod, average catch | Carbon Rod, average catch | Hunting Rifle, average catch |
 | ---: | ----------------: | -------------------------: | ------------------------: | ---------------------------: |

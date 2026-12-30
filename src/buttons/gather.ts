@@ -9,17 +9,22 @@ import { sayInPublic } from "@lib/discord";
 import {
 	announceGoal,
 	bagScreen,
+	chooseSpot,
 	collectionScreen,
 	finishScout,
+	gather,
+	gatherText,
 	GATHER_PANEL_ID,
 	scoutDoneScreen,
 	scoutText,
 	sellBag,
 	sellStack,
+	spotScreen,
+	takeBoat,
 	visitNews,
 	wearTitleRow,
 } from "@lib/economy";
-import { escapeMarkdown, mesosText, formatNumber } from "@lib/format";
+import { discordTime, escapeMarkdown, mesosText, formatNumber } from "@lib/format";
 
 const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
@@ -50,6 +55,10 @@ export default defineButton({
 			await interaction.update(bagScreen(account.bag, gatherRate, userId, page, note, account.bait ?? 0));
 		};
 
+		const redrawSpots = async (note: string): Promise<void> => {
+			await interaction.update(spotScreen(await lookAtAccount(guildId, userId), userId, Date.now(), note));
+		};
+
 		switch (context.action) {
 			case "go": {
 				const [placeId = "", rawAt = ""] = context.args;
@@ -66,6 +75,27 @@ export default defineButton({
 				if (result.visit !== undefined) {
 					await sayInPublic(context.client, interaction.channel, visitNews(nameOf(interaction), result.visit));
 				}
+				await announceGoal(context.client, interaction.channel, result.news?.goalReached);
+				return;
+			}
+
+			case "spot": {
+				const [spotId = ""] = context.args;
+				const spot = await chooseSpot(guildId, userId, spotId);
+				await redrawSpots(`${spot.emoji} You are fishing ${spot.where} now.`);
+				return;
+			}
+
+			case "boat": {
+				const until = await takeBoat(guildId, userId);
+				await redrawSpots(`${icon("ticket")} All aboard. You can fish at sea until ${discordTime(until, "f")}.`);
+				return;
+			}
+
+			case "cast": {
+				const result = await gather(guildId, userId, "fish", roll);
+				const { gatherRate } = await getTuning(guildId);
+				await redrawSpots(`${gatherText(result, gatherRate)}\n\nNext: ${discordTime(result.readyAt, "R")}`);
 				await announceGoal(context.client, interaction.channel, result.news?.goalReached);
 				return;
 			}

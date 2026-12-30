@@ -2,8 +2,8 @@
 id: gathering
 title: Fishing, hunting and scouting
 topic: community
-keywords: gather, fish, fishing, hunt, hunting, scout, scouting, rod, rifle, carbon rod, bag, sell, catch, bait, loot, rarity, luck, lucky, smoothie, golden mango, collection, catch log, record fish
-questions: How do I fish? | How do I hunt? | How do I sell what I caught? | What does scouting do? | Why did my rod break? | What does luck do? | How do I see my collection?
+keywords: gather, fish, fishing, hunt, hunting, scout, scouting, rod, rifle, carbon rod, bag, sell, catch, bait, loot, rarity, luck, lucky, smoothie, golden mango, collection, catch log, record fish, spot, spots, pond, river, pier, sea, boat, boat ticket
+questions: How do I fish? | How do I hunt? | How do I sell what I caught? | What does scouting do? | Why did my rod break? | What does luck do? | How do I see my collection? | Where can I fish?
 commands: gather, shop, inventory
 related: earning-money, shop
 ---
@@ -13,6 +13,12 @@ related: earning-money, shop
 - `/gather fish` casts a line, then you wait {fact:cooldown.fish}. It needs a rod from `/shop`.
 - `/gather hunt` goes hunting, then you wait {fact:cooldown.hunt}. It needs a Hunting Rifle.
 - Your inventory has a **Cast** or **Hunt** button beside each tool, which does the same.
+
+### Where to fish
+`/gather spots` shows four places: the pier, the pond, the river and the deep sea. Pick one and you stay there until you pick another. `/gather fish` takes the place as an option too.
+- They all pay about the same. What differs is the fish, and some bite only in the morning, the evening or at night. Everybody has the same clock, and the screen shows when the next part of the day starts in your own time.
+- The deep sea needs a **boat ticket**: {fact:spots.ticket} mesos for a day. When it runs out you are back at the pier.
+- The new fish are in a collection of their own, the Angler's collection. Finish it for the title Master Angler.
 
 ### Tools wear out
 A Fishing Rod lasts {fact:gather.rodUses} casts, a Carbon Rod {fact:gather.carbonUses} and a Hunting Rifle {fact:gather.rifleUses} hunts. Your inventory shows how many uses the one in hand has left. With both rods, the Carbon Rod is used first, and it catches rarer fish.

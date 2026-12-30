@@ -147,6 +147,8 @@
 "game would-you-rather": "Plantea una pregunta de «¿qué prefieres?».",
 "gather": "Pesca, caza y explora para conseguir cosas que vender.",
 "gather fish": "Lanza el sedal. Necesita una caña.",
+"gather fish --spot": "Dónde pescar. Te quedas ahí hasta que elijas otro sitio.",
+"gather spots": "Muestra dónde pescar y qué pica ahora en cada sitio.",
 "gather hunt": "Sale de caza. Necesita un rifle.",
 "gather scout": "Elige uno de varios lugares para buscar. No hace falta herramienta.",
 "gather bag": "Muestra lo que has capturado, para venderlo tipo a tipo.",

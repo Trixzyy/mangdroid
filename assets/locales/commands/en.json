@@ -147,6 +147,8 @@
 	"game would-you-rather": "Poses a would-you-rather question.",
 	"gather": "Fish, hunt and scout for things to sell.",
 	"gather fish": "Casts a line. Needs a rod.",
+	"gather fish --spot": "Where to cast. You stay there until you pick another.",
+	"gather spots": "Shows the places to fish and what is biting in each right now.",
 	"gather hunt": "Goes hunting. Needs a rifle.",
 	"gather scout": "Picks one of a few places to search. No tool needed.",
 	"gather bag": "Shows what you have caught, to sell a kind at a time.",

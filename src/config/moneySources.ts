@@ -35,6 +35,7 @@ export const MONEY_SOURCES = {
 	"pet-bought": { kind: "destroyed", flow: "out" },
 	"pet-food": { kind: "destroyed", flow: "out" },
 	cosmetic: { kind: "destroyed", flow: "out" },
+	"boat-ticket": { kind: "destroyed", flow: "out" },
 	"shop-role": { kind: "destroyed", flow: "out" },
 	"robbery-fine": { kind: "destroyed", flow: "out" },
 

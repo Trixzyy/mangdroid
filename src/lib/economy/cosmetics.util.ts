@@ -42,6 +42,7 @@ export const SET_TITLES: Readonly<Record<string, string>> = {
 	fish: "fish_whisperer",
 	game: "trail_legend",
 	junk: "bin_inspector",
+	spots: "master_angler",
 };
 /** The title a prestige earns, by the level reached. */
 export const PRESTIGE_TITLES: Readonly<Record<number, string>> = {
@@ -133,6 +134,14 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		icon: "target",
 		how: "finish the Hunting collection",
 		earned: finished("game"),
+	},
+	{
+		id: "master_angler",
+		name: "Master Angler",
+		description: "Pond, river or open sea, at any hour. They all know your boat.",
+		icon: "globe",
+		how: "finish the Angler's collection",
+		earned: finished("spots"),
 	},
 	{
 		id: "bin_inspector",

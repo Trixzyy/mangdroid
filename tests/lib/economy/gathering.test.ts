@@ -235,7 +235,7 @@ describe("the collection", () => {
 		const screen = collectionScreen({ catchLog: { tuna: { count: 4, best: 210 } }, luckBoost: null }, OWNER);
 		const shown = textOf(screen);
 
-		expect(shown).toContain("**1 of 15** catches found");
+		expect(shown).toContain("**1 of 35** catches found");
 		expect(shown).toContain("**Tuna** ×4 · biggest 210 cm");
 		expect(shown).toContain("**???** · legendary");
 		expect(shown).not.toContain("Golden Koi");
