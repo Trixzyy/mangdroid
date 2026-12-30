@@ -316,22 +316,11 @@ export interface Payment {
 	into: MoneyIn;
 	/** Holds the sender to a day's limit. */
 	daily?: DailySend;
-	/** Takes nothing from somebody still protected at `now`, and protects them until `until` with the update that takes. */
-	protect?: { now: Date; until: Date };
 }
-
-/** Matches an account that can be robbed at `now`. */
-export const unprotectedAt = (now: Date): object => ({
-	$or: [
-		{ robberyProtectedUntil: { $exists: false } },
-		{ robberyProtectedUntil: null },
-		{ robberyProtectedUntil: { $lte: now } },
-	],
-});
 
 /** The day's total is checked in the update that takes the money, so two transfers at once cannot both fit under it. */
 async function takeForNote(payment: Payment, note: OwedNote): Promise<EconomyAccount | null> {
-	const { guildId, fromId, amount, out, daily, protect } = payment;
+	const { guildId, fromId, amount, out, daily } = payment;
 	const book = booked("wallet", { [out]: -amount });
 	const held = heldAs({ [out]: amount });
 	const take = (where: object, $inc: object, $set: object): Promise<EconomyAccount | null> =>
@@ -343,7 +332,6 @@ async function takeForNote(payment: Payment, note: OwedNote): Promise<EconomyAcc
 			.lean<EconomyAccount>()
 			.exec();
 
-	if (protect !== undefined) return take(unprotectedAt(protect.now), {}, { robberyProtectedUntil: protect.until });
 	if (daily === undefined) return take({}, {}, {});
 	const { day, limit } = daily;
 	if (amount > limit) return null;
@@ -375,51 +363,6 @@ export async function sendMoney(payment: Payment): Promise<{ from: EconomyAccoun
 		// Failing here would tell the sender nothing moved, when the note already promises that it will.
 		return { from, arrived: false };
 	}
-}
-
-const FINE_TRIES = 5;
-
-/**
- * Takes a fine from the wallet and then the bank, or all there is when that is less, in one update that never goes below
- * zero. `toId` gets it the way a transfer arrives; without one it is gone.
- */
-export async function takeFine(
-	guildId: string,
-	userId: string,
-	fine: number,
-	toId: string | null,
-): Promise<{ from: EconomyAccount; paid: number; fromBank: number } | null> {
-	refuseNegative(fine);
-	for (let attempt = 0; attempt < FINE_TRIES; attempt += 1) {
-		const account = await findAccount(guildId, userId);
-		if (account === null) return null;
-		const paid = Math.min(fine, Math.max(0, account.wallet) + Math.max(0, account.bank));
-		if (paid === 0) return { from: account, paid, fromBank: 0 };
-
-		const fromWallet = Math.min(paid, Math.max(0, account.wallet));
-		const out = toId === null ? "robbery-fine" : "compensation-paid";
-		const book = booked("wallet", { [out]: -paid });
-		const note: OwedNote | null =
-			toId === null ? null : { id: randomUUID(), toId, amount: paid, into: "compensation-received" };
-		const held = note === null ? { $inc: {} } : heldAs({ "compensation-paid": paid });
-		const from = await Economy.findOneAndUpdate(
-			{ guildId, userId, ...OPEN, wallet: { $gte: fromWallet }, bank: { $gte: paid - fromWallet } },
-			{
-				$inc: { ...book.$inc, ...held.$inc, wallet: -fromWallet, bank: fromWallet - paid },
-				$set: book.$set,
-				...(note === null ? {} : { $push: { owed: note } }),
-			},
-			{ ...LEAN, ...DURABLE },
-		)
-			.lean<EconomyAccount>()
-			.exec();
-		if (from !== null) {
-			if (note !== null) await payOut(accountHolder({ guildId, userId }), note);
-			return { from, paid, fromBank: paid - fromWallet };
-		}
-		await refuseWhileLocked(guildId);
-	}
-	return null;
 }
 
 /**

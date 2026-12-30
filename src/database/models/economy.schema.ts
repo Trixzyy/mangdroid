@@ -121,8 +121,6 @@ export interface EconomyAccount extends Bookkeeping {
 	robberyFailed: number;
 	lastRobbed: Date | null;
 	lastRobbedBy: string | null;
-	/** Nobody can rob them before this; set by the update that takes the money, so absent until they are first robbed. */
-	robberyProtectedUntil?: Date | null;
 	heistSuccess: number;
 	heistFailed: number;
 	lastHeist: Date | null;
@@ -306,7 +304,6 @@ const economySchema = new Schema<EconomyAccount>(
 		robberyFailed: { type: Number, required: true, default: 0 },
 		lastRobbed: { type: Date, default: null },
 		lastRobbedBy: { type: String, default: null },
-		robberyProtectedUntil: { type: Date },
 		heistSuccess: { type: Number, required: true, default: 0 },
 		heistFailed: { type: Number, required: true, default: 0 },
 		lastHeist: { type: Date, default: null },
