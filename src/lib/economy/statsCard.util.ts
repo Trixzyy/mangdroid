@@ -104,7 +104,7 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 		style: ButtonStyle.Success,
 		icon: "gift",
 	});
-	const today = button({ id: customId(STATS_PANEL_ID, "today", ownerId), label: "Today", icon: "mango" });
+	const today = button({ id: customId(STATS_PANEL_ID, "today", ownerId), label: "Today", icon: "clock" });
 
 	return withoutPings(
 		card({
