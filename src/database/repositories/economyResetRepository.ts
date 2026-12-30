@@ -6,6 +6,7 @@ import { Economy } from "@database/models/economy.schema";
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
 import { MoneyDay, type Wealth } from "@database/models/economyDay.schema";
 import { EconomyLock } from "@database/models/economyLock.schema";
+import { EconomyOpeningEntry } from "@database/models/economyOpening.schema";
 import { Heist } from "@database/models/heist.schema";
 import { Lottery } from "@database/models/lottery.schema";
 import { MangoStashEntry } from "@database/models/mangoStash.schema";
@@ -51,8 +52,11 @@ export const RESET_COLLECTIONS: readonly string[] = [
 /** Kept with its price, channel and schedule, and its pool put back to what each draw starts from. */
 export const LOTTERY_COLLECTION = nameOf(Lottery);
 
+/** When this server started again and who was here before, written by a reset and by nothing else. */
+export const OPENING_COLLECTION = nameOf(EconomyOpeningEntry);
+
 /** Everything a reset changes, and so everything it saves first. */
-export const SAVED_COLLECTIONS: readonly string[] = [...RESET_COLLECTIONS, LOTTERY_COLLECTION];
+export const SAVED_COLLECTIONS: readonly string[] = [...RESET_COLLECTIONS, LOTTERY_COLLECTION, OPENING_COLLECTION];
 
 function collection(name: string): mongoose.mongo.Collection {
 	const { db } = mongoose.connection;
@@ -154,6 +158,14 @@ export interface SavedRecord {
 	record: Document;
 }
 
+/** Whoever had an account when the file was saved, which is who is remembered as having been here before. */
+export function membersIn(records: readonly SavedRecord[]): string[] {
+	return records
+		.filter((saved) => saved.in === nameOf(Economy))
+		.map(({ record }) => record.userId as unknown)
+		.filter((id): id is string => typeof id === "string");
+}
+
 export function readSavedLine(line: string, guildId: string): SavedRecord {
 	const saved = EJSON.parse(line, { relaxed: false }) as SavedRecord;
 	if (!SAVED_COLLECTIONS.includes(saved.in) || saved.record.guildId !== guildId) {
@@ -214,7 +226,7 @@ export async function bookClosing(guildId: string, before: Wealth | null): Promi
 export async function leftAfterReset(guildId: string): Promise<string[]> {
 	const { counts, lottery } = await planReset(guildId);
 	const left = counts
-		.filter(({ name, here }) => name !== LOTTERY_COLLECTION && here > 0)
+		.filter(({ name, here }) => RESET_COLLECTIONS.includes(name) && here > 0)
 		.map(({ name, here }) => `${String(here)} in ${name}`);
 	if (lottery !== null && (lottery.pool !== lottery.base || lottery.entries > 0)) left.push("the lottery's pool");
 	return left;

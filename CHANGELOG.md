@@ -25,10 +25,14 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Economy
 
-- **The economy guide is a section of its own** on the website and in help, with a page to a subject. It now covers repair kits, town
+- **An opening week after a reset.** Everybody who had an account before gets the title Old Money when they come back, and whoever
+  plays in the first week gets Day One. `/balance` tells you and puts one on.
+- **The economy guide is a section of its own** in the docs, with a page to a subject. It now covers repair kits, town
   contracts, first steps, pet trips and the titles you can earn. Old links still land on the right topic.
 - **Send your pet to fetch something.** `/pet trip` offers three places a day: padlocks one day in three, mesos on the others, and bait,
   fish, hunting catches or Mango Smoothies. You see what it would bring before you choose, and a rarer, well-kept pet brings more.
+- **Town contracts** are jobs for the whole server, filled by playing as usual. The more people help, the more everybody gets: 500
+  mesos for each of them, up to 7,500 mesos each.
 - **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
   their wallet with 1,000 of yours at risk. Only you see the choice.
 - **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.

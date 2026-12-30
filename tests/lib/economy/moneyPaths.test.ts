@@ -240,8 +240,8 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		"a share of a town contract",
 		["town-contract"],
 		async () => {
-			await setAccount(GUILD, ALICE, { contract: { turn: "2026-12-28", parts: { fish: 3 }, actions: 3, paid: false } });
-			await claimContractShare(GUILD, ALICE, "2026-12-28", 3, { mesos: 750, bait: 3 });
+			await setAccount(GUILD, ALICE, { contract: { turn: "2026-12-28", parts: { fish: 3 }, actions: 3, paidFor: 0 } });
+			await claimContractShare(GUILD, ALICE, "2026-12-28", { from: 0, to: 4 }, { mesos: 2_000, bait: 5 });
 		},
 	],
 	[

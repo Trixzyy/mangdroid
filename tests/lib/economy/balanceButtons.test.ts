@@ -33,6 +33,7 @@ const ACCOUNT = {
 	businesses: [],
 	job: "Unemployed",
 	pet: null,
+	createdAt: new Date(0),
 };
 
 function pressed() {

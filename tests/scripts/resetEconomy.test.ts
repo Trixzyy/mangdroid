@@ -15,7 +15,14 @@ import { Lottery } from "@database/models/lottery.schema";
 import { ServerGoalEntry } from "@database/models/serverGoal.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { lockEconomy } from "@database/repositories/economyLockRepository";
-import { adjustWallet, closeAccount, findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
+import { openingTitlesFor } from "@database/repositories/economyOpeningRepository";
+import {
+	adjustWallet,
+	closeAccount,
+	findAccount,
+	getOrCreateAccount,
+	lookAtAccount,
+} from "@database/repositories/economyRepository";
 import {
 	deleteEconomy,
 	fingerprintElsewhere,
@@ -115,7 +122,7 @@ describeWithMongo("resetting one server's economy", () => {
 
 	async function expectFresh(others: string): Promise<void> {
 		const { counts, lottery, wealth } = await planReset(HERE);
-		expect(counts.filter(({ here }) => here > 0).map(({ name }) => name)).toEqual(["lotteries"]);
+		expect(counts.filter(({ here }) => here > 0).map(({ name }) => name)).toEqual(["lotteries", "economyopenings"]);
 		expect(lottery).toEqual({ pool: 5_000, base: 5_000, entries: 0 });
 		expect(wealth).toEqual({ liquid: 0, held: 5_000, property: 0 });
 		expect(await fingerprintElsewhere(HERE)).toBe(others);
@@ -132,6 +139,7 @@ describeWithMongo("resetting one server's economy", () => {
 		const before = [await everything(HERE), await fingerprintElsewhere(HERE), await MoneyDay.find().lean()];
 		const text = planLines(await planReset(HERE)).join("\n");
 		expect(text).toMatch(/Accounts +2 +2\n/);
+		expect(text).toContain("gets the title Old Money");
 		expect(text).toContain("Wallets and banks: 11,000 mesos");
 		expect([await everything(HERE), await fingerprintElsewhere(HERE), await MoneyDay.find().lean()]).toEqual(before);
 	});
@@ -196,6 +204,26 @@ describeWithMongo("resetting one server's economy", () => {
 		expect(await unbookedIn(HERE)).toEqual(nothingUnbooked);
 		await adjustWallet(HERE, ALICE, 5, "shift");
 		expect((await findAccount(HERE, ALICE))?.wallet).toBe(5_505);
+	});
+
+	it("remembers who was here, gives them their title when they return, and an undo forgets it", async () => {
+		const start = Date.now();
+		await reset(HERE);
+		expect((await lookAtAccount(HERE, ALICE)).openingTitles).toEqual(["old_money", "day_one"]);
+		expect((await getOrCreateAccount(HERE, ALICE)).cosmetics).toEqual(["old_money", "day_one"]);
+		expect((await getOrCreateAccount(HERE, "200000000000000009")).cosmetics).toEqual(["day_one"]);
+		expect(await openingTitlesFor(HERE, ALICE, start + 8 * DAY_MS)).toEqual(["old_money"]);
+		expect((await getOrCreateAccount(OTHER, "200000000000000009")).cosmetics ?? []).toEqual([]);
+
+		await undo(HERE, FILE);
+		expect(await openingTitlesFor(HERE, ALICE)).toEqual([]);
+	});
+
+	it("keeps remembering the members of an earlier reset after another one", async () => {
+		await reset(HERE);
+		rmSync(join(mockFolder, FILE));
+		await reset(HERE);
+		expect(await openingTitlesFor(HERE, BOB)).toEqual(["old_money", "day_one"]);
 	});
 
 	it("takes no file that is broken or another server's, and no economy shut for something else", async () => {

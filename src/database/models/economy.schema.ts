@@ -103,13 +103,14 @@ export interface GoalShare {
 	paid: boolean;
 }
 
-/** What one member put into a town contract: how much into each part, how many actions counted, and whether they were paid. */
+/** What one member put into a town contract: how much into each part, how many actions counted, and what they were paid. */
 export interface ContractShare {
 	/** The day the contract opened, as `YYYY-MM-DD`. */
 	turn: string;
 	parts: Record<string, number>;
 	actions: number;
-	paid: boolean;
+	/** How many people's worth of the reward they have claimed; more may help after that. */
+	paidFor: number;
 }
 
 /** One try at getting back what a robbery took. It names nobody; the button on the robbery's message does. */

@@ -156,7 +156,9 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 				},
 			],
 			hint: factsInline(
-				account.opened ? `Account opened ${discordTime(account.createdAt, "D")}` : own && startHint(true),
+				account.opened
+					? `Account opened ${discordTime(account.createdAt, "D")}`
+					: own && startHint(true, account.openingTitles),
 				guideLink("start"),
 			),
 			...(own ? { controls: [row(...(account.opened ? [cooldowns] : [daily, cooldowns]))] } : {}),

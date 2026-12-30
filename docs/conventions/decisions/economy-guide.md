@@ -8,7 +8,8 @@ website serves them. `tests/scripts/economyDoc.test.ts` holds them to the code.
 - **It says how things work today.** What changed belongs in the changelog, and why in `docs/plans/`.
 - **Each topic keeps its order**: plain words, what people ask, nerdy details. `topic()` in `text.ts` writes all three.
 - **`PAGES` in `text.ts` is the list of pages and their topics.** The first page's index and the links at the top of every page come
-  from it. A new page also goes in `docs.pages.ts`, in the `economy` group, which is its own section of the docs and the Help page.
+  from it. A new page also goes in `docs.pages.ts`, in the `economy` group, which is its own section of the docs. The Help page
+  has no economy section: the guide is read in the docs, like a wiki.
 - **A topic that changes page gets a line in `MOVED_TOPICS`** (`docs.pages.ts`), because Discord messages already posted link to the
   old place.
 - **`GUIDE_TOPICS` in `guide.util.ts` is the list of topics a Discord screen links to.** The test fails on one whose heading
