@@ -29,7 +29,7 @@ casual day. More plots cost 10,000, 25,000 and 60,000, which takes months to ear
 **Effort: medium.** A list of plots on the account, one card with buttons, two quests, a reminder on `/economy cooldowns`. It
 must not feel like the plantation, which stays rare and Mango's own.
 
-### Fishing spots
+### Fishing spots (built)
 
 **The loop.** Choose where to cast: the pond, the river, the pier, the deep sea. Each has fish of its own, and a few bite only
 in the morning, the evening or at night. The collection grows with them, so there is a reason to come back at an odd hour.

@@ -147,6 +147,8 @@
 "game would-you-rather": "Stelt een ‘wat zou je liever’-vraag.",
 "gather": "Vis, jaag en verken om dingen te verkopen.",
 "gather fish": "Werpt een lijn uit. Heeft een hengel nodig.",
+"gather fish --spot": "Waar je vist. Je blijft daar tot je een andere plek kiest.",
+"gather spots": "Toont de visplekken en wat er nu overal bijt.",
 "gather hunt": "Gaat op jacht. Heeft een geweer nodig.",
 "gather scout": "Kies een van een paar plekken om te doorzoeken. Geen gereedschap nodig.",
 "gather bag": "Toont wat je hebt gevangen, om per soort te verkopen.",

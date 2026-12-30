@@ -23,6 +23,7 @@ const STANDARD_EMOJI: Record<string, { reason: string; emoji?: string }> = {
 	"src/lib/economy/pets.util.ts": { reason: "pets keep their own emoji" },
 	"src/lib/economy/shop.util.ts": { reason: "items, houses, businesses and jobs keep their own emoji" },
 	"src/lib/economy/gathering.util.ts": { reason: "catches, tools and places keep their own emoji" },
+	"src/lib/economy/fishingSpots.util.ts": { reason: "fishing spots keep their own emoji, as the other places do" },
 	"src/database/models/economy.schema.ts": { reason: "an item's stored emoji", emoji: "📦🏠🏢" },
 	"src/database/models/tickets.schema.ts": { reason: "a ticket button's emoji, which a server chooses", emoji: "🎫" },
 	"src/lib/giveaways/giveawayReactions.util.ts": { reason: "the reaction members used to enter with", emoji: "🎉" },

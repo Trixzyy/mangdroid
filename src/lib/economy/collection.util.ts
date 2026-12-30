@@ -1,5 +1,6 @@
 import { type EconomyAccount } from "@database/models/economy.schema";
-import { type Catch, CATCHES, findCatch } from "@lib/economy/gathering.util";
+import { fishOf, SPOTS } from "@lib/economy/fishingSpots.util";
+import { type Catch, CATCHES, findCatch, type LootTable, rowsOf } from "@lib/economy/gathering.util";
 
 /** The collection log: every catch found, the biggest of each, and the lasting luck a finished set gives. */
 
@@ -13,18 +14,29 @@ interface CatchSet {
 	luck: number;
 }
 
-const idsOf = (unit: Catch["unit"]): string[] =>
-	CATCHES.filter((entry) => entry.unit === unit && entry.rarity !== "junk").map((entry) => entry.id);
+const idsOf = (tables: readonly LootTable[]): string[] =>
+	CATCHES.filter(
+		(entry) => entry.rarity !== "junk" && tables.some((table) => rowsOf(table).some((row) => row.id === entry.id)),
+	).map((entry) => entry.id);
 
-/** The three sets add up to 10 luck, the most a collection can give. */
+/**
+ * The sets add up to 10 luck, the most a collection can give. The other fishing spots have a set of their own, so a finished
+ * Fishing collection stays finished, and it gives a title alone, so no spot pays more than the pier.
+ */
 export const CATCH_SETS: readonly CatchSet[] = [
-	{ id: "fish", name: "Fishing collection", ids: idsOf("cm"), luck: 4 },
-	{ id: "game", name: "Hunting collection", ids: idsOf("kg"), luck: 4 },
+	{ id: "fish", name: "Fishing collection", ids: idsOf(["rod", "carbon"]), luck: 4 },
+	{ id: "game", name: "Hunting collection", ids: idsOf(["rifle"]), luck: 4 },
 	{
 		id: "junk",
 		name: "Junk collection",
 		ids: CATCHES.filter((entry) => entry.rarity === "junk").map((entry) => entry.id),
 		luck: 2,
+	},
+	{
+		id: "spots",
+		name: "Angler's collection",
+		ids: SPOTS.slice(1).flatMap(fishOf),
+		luck: 0,
 	},
 ];
 

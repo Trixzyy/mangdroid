@@ -14,8 +14,9 @@ import {
 	topic,
 	wait,
 } from "./text";
-import { ECONOMY_COOLDOWNS, HOUR_MS, LUCK, PETS } from "@config/constants";
+import { ECONOMY_COOLDOWNS, FISHING_SPOTS, HOUR_MS, LUCK, PETS } from "@config/constants";
 import { CATCH_SETS } from "@lib/economy/collection.util";
+import { type FishingSpot, SPOTS } from "@lib/economy/fishingSpots.util";
 import {
 	BAG_STACKS,
 	BAIT_PER_FIND,
@@ -84,6 +85,32 @@ function catchTable(tools: readonly Tool[]): string {
 	);
 }
 
+function spotTable(spot: FishingSpot): string[] {
+	const turns = Object.entries(spot.visitors?.at ?? {}).map(([part, id]) => `${findCatch(id)!.name} (${part})`);
+	return [
+		`**${spot.name}**, where a catch is worth ${n(expectedValue(spot.rows.rod))} with a ${nameOf(ROD)} and ${n(expectedValue(spot.rows.carbon))} with a ${nameOf(CARBON)}:`,
+		table(
+			["Fish", "Rarity", "Sells for", nameOf(ROD), nameOf(CARBON), "Size"],
+			spot.rows.rod
+				.filter((row) => findCatch(row.id)!.rarity !== "junk")
+				.map(({ id, weight }) => {
+					const found = findCatch(id)!;
+					const carbon = spot.rows.carbon.find((row) => row.id === id)?.weight ?? 0;
+					const name = `${found.emoji} ${found.name}`;
+					return [
+						id === spot.visitors?.usual ? `${name}, or ${turns.join(" or ")}` : name,
+						found.rarity,
+						n(found.price),
+						pct(weight / 100),
+						pct(carbon / 100),
+						sizeRange(found),
+					];
+				}),
+			[2, 3, 4],
+		),
+	];
+}
+
 function fishing(): string {
 	const saved = expectedValue(ROD.table, true) - expectedValue(ROD.table);
 	return topic({
@@ -91,6 +118,7 @@ function fishing(): string {
 		plain: [
 			`Buy a ${nameOf(ROD)} in \`/shop\`, then \`/gather fish\` ${each(ECONOMY_COOLDOWNS.fish)}. What you catch goes in your bag. \`/gather bag\` shows it and \`/gather sell\` sells the lot.`,
 			`A rod wears out and then you need another. A ${nameOf(ROD)} lasts ${n(ROD.uses)} casts. A ${nameOf(CARBON)} costs more, lasts ${n(CARBON.uses)} and finds rarer fish.`,
+			`\`/gather spots\` lets you choose **where**: ${SPOTS.map((spot) => spot.name.toLowerCase()).join(", ")}. They pay about the same, but each has fish of its own, and some only bite at one time of day. The deep sea needs a boat ticket, ${n(FISHING_SPOTS.boatTicket)} for a day.`,
 			"**Bait** keeps the old boots away. You find it by scouting, and your next casts use it by themselves.",
 		],
 		questions: [
@@ -107,6 +135,8 @@ function fishing(): string {
 		nerdy: [
 			toolTable([ROD, CARBON]),
 			catchTable([ROD, CARBON]),
+			...SPOTS.slice(1).flatMap(spotTable),
+			`Fish that take turns have the same price and the same chance. Morning starts at 05:00 UTC, the day at 11:00, the evening at 17:00 and the night at 22:00.`,
 			`**Worked example.** One cast with a ${nameOf(ROD)} is worth ${n(expectedValue(ROD.table))} on average, and the cast itself costs ${n(priceOf(ROD) / ROD.uses)} in wear. With bait there is no junk, so the average goes up by ${n(saved)} to ${n(expectedValue(ROD.table, true))}.`,
 		],
 	});
@@ -211,7 +241,7 @@ function luck(): string {
 			`Luck is added up and never counts for more than ${n(LUCK.cap)}. Each point makes every uncommon, rare, epic and legendary catch 1% heavier in the draw. Common catches and junk stay as they are.`,
 			table(
 				["Set", "Catches in it", "Luck for finishing it"],
-				CATCH_SETS.map((set) => [set.name, n(set.ids.length), `+${n(set.luck)}`]),
+				CATCH_SETS.map((set) => [set.name, n(set.ids.length), set.luck > 0 ? `+${n(set.luck)}` : "A title"]),
 				[1, 2],
 			),
 			table(

@@ -26,6 +26,7 @@ import {
 	addInventoryItem,
 	adjustBank,
 	adjustWallet,
+	buyBoatTicket,
 	buyCosmetic,
 	claimGoalShare,
 	deleteAccount,
@@ -356,6 +357,15 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		async () => {
 			await fund(ALICE, 500);
 			await buyCosmetic(GUILD, ALICE, { id: "a-title", slot: "title" }, 400);
+		},
+	],
+	[
+		"a boat ticket",
+		["boat-ticket"],
+		async () => {
+			await fund(ALICE, 2_000);
+			const now = new Date();
+			await buyBoatTicket(GUILD, ALICE, "sea", 1_500, { now, until: new Date(now.getTime() + 1_000) });
 		},
 	],
 	[

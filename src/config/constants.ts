@@ -179,6 +179,9 @@ export const QUESTS = {
 	careBelow: 90,
 } as const;
 
+/** The boat to the deep sea: what a ticket costs and how long it lasts. */
+export const FISHING_SPOTS = { boatTicket: 1_500, boatMs: 24 * HOUR_MS } as const;
+
 /** Casts in the rod a newcomer is given for taking their first job; no shop sells or mends one. */
 export const STARTER_ROD_USES = 15;
 

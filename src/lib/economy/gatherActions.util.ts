@@ -1,4 +1,5 @@
-import { LUCK, PLANTATION } from "@config/constants";
+import { FISHING_SPOTS, LUCK, PLANTATION } from "@config/constants";
+import { strings } from "@config/strings";
 import { animatedIcon, icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { type EconomyAccount } from "@database/models/economy.schema";
@@ -7,6 +8,7 @@ import {
 	addInventoryItem,
 	addToBag,
 	adjustWallet,
+	buyBoatTicket,
 	claimCooldown,
 	claimScout,
 	drinkLuck,
@@ -15,6 +17,7 @@ import {
 	logCatch,
 	offerScout,
 	sellCatches,
+	setFishSpot,
 	takeBait,
 	takeCatches,
 	takeWalletShare,
@@ -26,6 +29,7 @@ import { payFromStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { collectionLuck, type LogNews, logNews, sizeOf, sizeText } from "@lib/economy/collection.util";
 import { SET_TITLES, STASH_TITLE } from "@lib/economy/cosmetics.util";
+import { aboard, findSpot, type FishingSpot, spotOf, SPOTS, spotRows } from "@lib/economy/fishingSpots.util";
 import {
 	type Activity,
 	BAG_STACKS,
@@ -77,6 +81,10 @@ export interface GatherResult {
 	/** Set when the bag was full and the catch was sold on the spot for this much. */
 	soldFor?: number;
 	readyAt: number;
+	/** Where the line was cast, for a fish. */
+	spot?: FishingSpot;
+	/** Their boat ticket had run out, so they fished from the pier. */
+	ashore?: boolean;
 	/** Quests this finished and achievements it reached. */
 	news?: ProgressNews;
 }
@@ -121,7 +129,8 @@ export async function gather(
 	const baited = activity === "fish" && (await takeBait(guildId, userId));
 	const drink = await useLuck(guildId, userId);
 	const luck = luckOf(drink?.luck, collectionLuck(account.catchLog));
-	const caught = rollCatch(tool.table, roll(), baited, luck);
+	const spot = activity === "fish" ? spotOf(account, now) : undefined;
+	const caught = rollCatch(spot === undefined ? tool.table : spotRows(spot, tool.table, now), roll(), baited, luck);
 	const found = pet !== null && pet.finderChance > 0 && roll() < pet.finderChance;
 
 	let soldFor: number | undefined;
@@ -150,9 +159,41 @@ export async function gather(
 		log,
 		readyAt,
 		news,
+		...(spot === undefined ? {} : { spot, ashore: findSpot(account.fishSpot) !== spot }),
 		...(drink === null ? {} : { drink }),
 		...(soldFor !== undefined ? { soldFor } : {}),
 	};
+}
+
+/** Moves somebody to a spot; the deep sea needs a boat ticket first. */
+export async function chooseSpot(
+	guildId: string,
+	userId: string,
+	spotId: string,
+	now = Date.now(),
+): Promise<FishingSpot> {
+	const spot = SPOTS.find((entry) => entry.id === spotId);
+	if (spot === undefined)
+		throw new UserFacingError("There is no fishing there. `/gather spots` shows where you can go.");
+	const account = await getOrCreateAccount(guildId, userId);
+	if (spot.ticket !== undefined && !aboard(account, now)) {
+		throw new UserFacingError(
+			`You need a boat ticket for that: ${formatMesos(spot.ticket)} for a day. \`/gather spots\` sells them.`,
+		);
+	}
+	await setFishSpot(guildId, userId, spot.id);
+	return spot;
+}
+
+/** Buys a day out at sea, and goes there. */
+export async function takeBoat(guildId: string, userId: string, now = Date.now()): Promise<Date> {
+	const sea = SPOTS.find((entry) => entry.ticket !== undefined);
+	if (sea?.ticket === undefined) throw new UserFacingError("The boat is not running.");
+	const account = await getOrCreateAccount(guildId, userId);
+	const until = new Date(now + FISHING_SPOTS.boatMs);
+	if (await buyBoatTicket(guildId, userId, sea.id, sea.ticket, { now: new Date(now), until })) return until;
+	if (aboard(account, now)) throw new UserFacingError("You already have a boat ticket. Press **Fish here** to go out.");
+	throw new UserFacingError(strings.economy.insufficientWallet(sea.ticket - account.wallet));
 }
 
 const RARITY_LABEL = {
@@ -183,7 +224,7 @@ function logLines(result: GatherResult): string[] {
 	];
 	if (log.finished !== undefined) {
 		lines.push(
-			`${animatedIcon("trophy")} That finishes the **${log.finished.name}**: **+${String(log.finished.luck)} luck** for good.`,
+			`${animatedIcon("trophy")} That finishes the **${log.finished.name}**${log.finished.luck > 0 ? `: **+${String(log.finished.luck)} luck** for good` : ""}.`,
 		);
 		const title = titleWonBy(result);
 		if (title !== undefined) lines.push(wonTitleText(title));
@@ -203,8 +244,10 @@ export function gatherText(result: GatherResult, gatherRate: number): string {
 	const toolName = findItem(tool.itemId)?.name ?? "tool";
 	const verb = tool.activity === "fish" ? "You caught" : "You tracked down";
 	const lines = [
-		`${caught.emoji} ${verb} **${caught.name}** (${RARITY_LABEL[caught.rarity]}), worth ${formatMesos(atRate(caught.price, gatherRate), { bold: true })}.`,
+		`${caught.emoji} ${verb} **${caught.name}** (${RARITY_LABEL[caught.rarity]})${result.spot === undefined ? "" : ` ${result.spot.where}`}, worth ${formatMesos(atRate(caught.price, gatherRate), { bold: true })}.`,
 	];
+	if (result.ashore === true)
+		lines.push(`${icon("ticket")} Your boat ticket ran out, so this was off the pier. \`/gather spots\` has more.`);
 	lines.push(...logLines(result));
 	if (result.found) lines.push(`${caught.emoji} Your pet sniffed out a second ${caught.name}.`);
 	if (result.baited) lines.push(`${BAIT_EMOJI} Your bait kept the junk away.`);

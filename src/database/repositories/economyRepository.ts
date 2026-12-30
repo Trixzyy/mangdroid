@@ -707,6 +707,26 @@ export async function addBait(guildId: string, userId: string, amount: number): 
 	await Economy.updateOne({ guildId, userId }, { $inc: { bait: amount } }).exec();
 }
 
+export async function setFishSpot(guildId: string, userId: string, spotId: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { fishSpot: spotId } }).exec();
+}
+
+/** Sells a boat ticket and takes them aboard in one update; false when they cannot pay or still have one. */
+export async function buyBoatTicket(
+	guildId: string,
+	userId: string,
+	spotId: string,
+	price: number,
+	{ now, until }: { now: Date; until: Date },
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ ...paying(price), boatUntil: { $not: { $gt: now } } },
+		{ "boat-ticket": -price },
+		{ $set: { boatUntil: until, fishSpot: spotId } },
+	);
+}
+
 /** Marks a scouting trip as offered with its places, at the moment its cooldown was claimed. */
 export async function offerScout(guildId: string, userId: string, at: Date, placeIds: string[]): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $set: { scoutOffered: at, scoutPlaces: placeIds } }).exec();
