@@ -128,7 +128,7 @@ They pay while you are around. After 1 day without an economy command they stop 
 - **Houses** and **Businesses**: they pay you every hour. See [Property](#property).
 - **Jobs**: free. See [Jobs](#jobs).
 - **Pets**: see [Pets](gathering.md#pets).
-- **Titles** and **Styles**: a line and a colour for your profile, just for show.
+- **Looks**: a title and a colour for your profile, just for show.
 - **Roles**: any roles your server sells.
 
 What you own is in `/inventory`, with a **Use** button beside anything you can use.
@@ -137,9 +137,9 @@ What you own is in `/inventory`, with a **Use** button beside anything you can u
 
 **What should I buy first?** A Laptop, for the better job. Then a Fishing Rod, for something to do between shifts. Then a cheap pet or a Small Apartment.
 
-**Do titles and styles do anything?** No. They never change what you earn. Some titles cannot be bought at all.
+**Do titles and colours do anything?** No. They never change what you earn. Some titles cannot be bought at all.
 
-**Can I sell things back?** Houses, businesses and pets, for part of what they cost. Not items, titles or styles.
+**Can I sell things back?** Houses, businesses and pets, for part of what they cost. Not items, titles or colours.
 
 ### The shop: nerdy details
 

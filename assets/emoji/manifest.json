@@ -22,7 +22,9 @@
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/moderation/auditPanel.util.ts",
@@ -55,7 +57,9 @@
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/moderation/auditPanel.util.ts",
@@ -88,7 +92,9 @@
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/moderation/auditPanel.util.ts",
@@ -161,6 +167,7 @@
 			"src/lib/discord/embeds.util.ts",
 			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/invites/invitePanel.util.ts",
 			"src/lib/levelling/levelPanel.util.ts",
@@ -206,6 +213,7 @@
 			"src/lib/discord/embeds.util.ts",
 			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/invites/invitePanel.util.ts",
 			"src/lib/levelling/levelPanel.util.ts",
@@ -318,6 +326,20 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/discord/components.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
+			"src/lib/info/helpPages.util.ts"
+		]
+	},
+	{
+		"name": "md_next_g",
+		"file": "md_next_g.png",
+		"animated": false,
+		"version": "glyph",
+		"meaning": "Next page",
+		"colour": "grey",
+		"usedBy": [
+			"src/lib/discord/components.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/info/helpPages.util.ts"
 		]
 	},
@@ -415,6 +437,7 @@
 			"src/commands/moderation/lock.command.ts",
 			"src/commands/moderation/modmail.command.ts",
 			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/games/hackReport.util.ts",
 			"src/lib/modmail/modmailActions.util.ts",
 			"src/lib/tickets/openTickets.util.ts",
@@ -434,6 +457,7 @@
 			"src/commands/moderation/lock.command.ts",
 			"src/commands/moderation/modmail.command.ts",
 			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/games/hackReport.util.ts",
 			"src/lib/modmail/modmailActions.util.ts",
 			"src/lib/tickets/openTickets.util.ts",
@@ -528,6 +552,8 @@
 			"src/config/constants.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -542,6 +568,8 @@
 			"src/config/constants.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -556,6 +584,8 @@
 			"src/config/constants.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -570,6 +600,8 @@
 			"src/config/constants.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -584,6 +616,8 @@
 			"src/config/constants.ts",
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -597,7 +631,9 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
-			"src/lib/economy/moneyPanel.util.ts"
+			"src/lib/economy/moneyPanel.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
 	{
@@ -610,7 +646,9 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
-			"src/lib/economy/moneyPanel.util.ts"
+			"src/lib/economy/moneyPanel.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
 	{
@@ -623,7 +661,9 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
-			"src/lib/economy/moneyPanel.util.ts"
+			"src/lib/economy/moneyPanel.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
 	{
@@ -636,6 +676,8 @@
 		"usedBy": [
 			"src/commands/economy/work.command.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -649,6 +691,8 @@
 		"usedBy": [
 			"src/commands/economy/work.command.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -804,6 +848,7 @@
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/starboard/starboardPanel.util.ts"
 		]
@@ -823,6 +868,7 @@
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/starboard/starboardPanel.util.ts"
 		]
@@ -842,6 +888,7 @@
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/starboard/starboardPanel.util.ts"
 		]
@@ -861,6 +908,7 @@
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/quests.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/starboard/starboardPanel.util.ts"
 		]
@@ -998,7 +1046,9 @@
 			"src/lib/appeals/appealPanel.util.ts",
 			"src/lib/applications/applicationPosts.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/statsCard.util.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/notices/noticePanel.util.ts",
 			"src/lib/reminders/reminderPanel.util.ts",
@@ -1019,7 +1069,9 @@
 			"src/lib/appeals/appealPanel.util.ts",
 			"src/lib/applications/applicationPosts.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/statsCard.util.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/notices/noticePanel.util.ts",
 			"src/lib/reminders/reminderPanel.util.ts",
@@ -1090,6 +1142,7 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1114,6 +1167,7 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1138,6 +1192,7 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1331,7 +1386,6 @@
 		"colour": "pink",
 		"usedBy": [
 			"src/config/categories.ts",
-			"src/lib/music/musicPanel.util.ts",
 			"src/lib/music/musicSources.util.ts"
 		]
 	},
@@ -1344,7 +1398,6 @@
 		"colour": "pink",
 		"usedBy": [
 			"src/config/categories.ts",
-			"src/lib/music/musicPanel.util.ts",
 			"src/lib/music/musicSources.util.ts"
 		]
 	},
@@ -1445,7 +1498,8 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/statsCard.util.ts",
-			"src/lib/giveaways/giveawayActions.util.ts"
+			"src/lib/giveaways/giveawayPanel.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts"
 		]
 	},
 	{
@@ -1462,7 +1516,8 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/statsCard.util.ts",
-			"src/lib/giveaways/giveawayActions.util.ts"
+			"src/lib/giveaways/giveawayPanel.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts"
 		]
 	},
 	{
@@ -1479,7 +1534,8 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/statsCard.util.ts",
-			"src/lib/giveaways/giveawayActions.util.ts"
+			"src/lib/giveaways/giveawayPanel.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts"
 		]
 	},
 	{
@@ -1496,7 +1552,8 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/statsCard.util.ts",
-			"src/lib/giveaways/giveawayActions.util.ts"
+			"src/lib/giveaways/giveawayPanel.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts"
 		]
 	},
 	{
@@ -1536,7 +1593,8 @@
 		"colour": "amber",
 		"usedBy": [
 			"src/config/categories.ts",
-			"src/lib/economy/cosmetics.util.ts"
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/wonTitle.util.ts"
 		]
 	},
 	{
@@ -1548,7 +1606,8 @@
 		"colour": "amber",
 		"usedBy": [
 			"src/config/categories.ts",
-			"src/lib/economy/cosmetics.util.ts"
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/wonTitle.util.ts"
 		]
 	},
 	{
@@ -1816,6 +1875,7 @@
 			"src/lib/account/erasePanel.util.ts",
 			"src/lib/economy/closeAccount.util.ts",
 			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/moderation/warnLadderPanel.util.ts"
 		]
 	},
@@ -1830,6 +1890,7 @@
 			"src/lib/account/erasePanel.util.ts",
 			"src/lib/economy/closeAccount.util.ts",
 			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/moderation/warnLadderPanel.util.ts"
 		]
 	},
@@ -1966,6 +2027,7 @@
 		"usedBy": [
 			"src/commands/info/roleInfo.command.ts",
 			"src/commands/info/serverInfo.command.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/roles/roleMenuPanel.util.ts",
@@ -1982,6 +2044,7 @@
 		"usedBy": [
 			"src/commands/info/roleInfo.command.ts",
 			"src/commands/info/serverInfo.command.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/roles/roleMenuPanel.util.ts",
@@ -1998,6 +2061,7 @@
 		"usedBy": [
 			"src/commands/info/roleInfo.command.ts",
 			"src/commands/info/serverInfo.command.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/roles/roleMenuPanel.util.ts",
@@ -2014,6 +2078,7 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/games/hackReport.util.ts"
 		]
@@ -2028,6 +2093,7 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/games/hackReport.util.ts"
 		]
@@ -2043,6 +2109,8 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts",
 			"src/lib/games/hackReport.util.ts"
 		]
@@ -2058,6 +2126,8 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts",
 			"src/lib/games/hackReport.util.ts"
 		]
@@ -2070,6 +2140,7 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2082,6 +2153,7 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2094,7 +2166,6 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
-			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
@@ -2108,7 +2179,6 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
-			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
@@ -2124,6 +2194,7 @@
 		"usedBy": [
 			"src/commands/info/profile.command.ts",
 			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/modmail/modmailPanel.util.ts"
 		]
 	},
@@ -2137,6 +2208,7 @@
 		"usedBy": [
 			"src/commands/info/profile.command.ts",
 			"src/lib/applications/applicationPosts.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/modmail/modmailPanel.util.ts"
 		]
 	},
@@ -2195,6 +2267,7 @@
 			"src/commands/economy/treasureConfig.command.ts",
 			"src/commands/info/bot.command.ts",
 			"src/commands/settings/automod.command.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/levelling/levelPanel.util.ts",
 			"src/lib/settings/settingsPanel.util.ts",
 			"src/lib/settings/settingsScreen.util.ts"
@@ -2211,6 +2284,7 @@
 			"src/commands/economy/treasureConfig.command.ts",
 			"src/commands/settings/automod.command.ts",
 			"src/lib/economy/lotteryCard.util.ts",
+			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/levelling/levelPanel.util.ts",
 			"src/lib/music/musicPanel.util.ts",
 			"src/lib/settings/settingsPanel.util.ts",
@@ -2238,7 +2312,8 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/applications/applicationPosts.util.ts",
-			"src/lib/bot/dmLog.util.ts"
+			"src/lib/bot/dmLog.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts"
 		]
 	},
 	{
@@ -2250,7 +2325,8 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/lib/applications/applicationPosts.util.ts",
-			"src/lib/bot/dmLog.util.ts"
+			"src/lib/bot/dmLog.util.ts",
+			"src/lib/giveaways/giveawayPost.util.ts"
 		]
 	},
 	{
@@ -2328,7 +2404,8 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/commands/info/serverInfo.command.ts",
-			"src/lib/economy/leaderboardActions.util.ts"
+			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
 	{
@@ -2340,7 +2417,8 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/commands/info/serverInfo.command.ts",
-			"src/lib/economy/leaderboardActions.util.ts"
+			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
 	{
@@ -2352,7 +2430,74 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/commands/info/serverInfo.command.ts",
-			"src/lib/economy/leaderboardActions.util.ts"
+			"src/lib/economy/leaderboardActions.util.ts",
+			"src/lib/economy/shopScreen.util.ts"
+		]
+	},
+	{
+		"name": "md_swatch_leaf",
+		"file": "md_swatch_leaf.png",
+		"animated": false,
+		"version": "tile",
+		"meaning": "The profile colour Leaf",
+		"colour": "leaf",
+		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts"
+		]
+	},
+	{
+		"name": "md_swatch_lagoon",
+		"file": "md_swatch_lagoon.png",
+		"animated": false,
+		"version": "tile",
+		"meaning": "The profile colour Lagoon",
+		"colour": "lagoon",
+		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts"
+		]
+	},
+	{
+		"name": "md_swatch_berry",
+		"file": "md_swatch_berry.png",
+		"animated": false,
+		"version": "tile",
+		"meaning": "The profile colour Berry",
+		"colour": "berry",
+		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts"
+		]
+	},
+	{
+		"name": "md_swatch_dusk",
+		"file": "md_swatch_dusk.png",
+		"animated": false,
+		"version": "tile",
+		"meaning": "The profile colour Dusk",
+		"colour": "dusk",
+		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts"
+		]
+	},
+	{
+		"name": "md_swatch_ember",
+		"file": "md_swatch_ember.png",
+		"animated": false,
+		"version": "tile",
+		"meaning": "The profile colour Ember",
+		"colour": "ember",
+		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts"
+		]
+	},
+	{
+		"name": "md_swatch_gilded",
+		"file": "md_swatch_gilded.png",
+		"animated": false,
+		"version": "tile",
+		"meaning": "The profile colour Gilded",
+		"colour": "gilded",
+		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts"
 		]
 	}
 ]

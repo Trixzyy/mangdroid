@@ -1,4 +1,9 @@
-import { type BOARD_KINDS, type SHOP_SECTIONS, type PET_RARITIES } from "@lib/economy/economy.constants";
+import {
+	type BOARD_KINDS,
+	type SHOP_PARTS,
+	type SHOP_SECTIONS,
+	type PET_RARITIES,
+} from "@lib/economy/economy.constants";
 import { type SellBack } from "@lib/economy/rewards.util";
 
 /** What the heist's own message shows; read afresh from the database before every edit. */
@@ -32,6 +37,8 @@ export interface PetSpecies {
 
 export type ShopSection = (typeof SHOP_SECTIONS)[number];
 
+export type ShopPart = (typeof SHOP_PARTS)[number];
+
 /** The shop's filter key: `pets.util`'s `PetRarity`, lowercased, as it travels in a custom ID. */
 export type PetRarityKey = (typeof PET_RARITIES)[number];
 
@@ -47,7 +54,7 @@ export interface ShopState {
 	price?: number;
 }
 
-/** A role on the shop's Roles tab, as one member sees it. */
+/** A role in the shop's Roles part, as one member sees it. */
 export interface RoleForSale {
 	roleId: string;
 	name: string;
@@ -58,6 +65,9 @@ export interface RoleForSale {
 
 export interface Balances {
 	wallet: number;
+	bank?: number;
+	/** The server's rate on what property pays, as a percentage. */
+	passiveRate?: number;
 	/** False for somebody with no account here yet, who is shown where to start. */
 	opened?: boolean;
 	ownsHouse: boolean;
@@ -68,7 +78,9 @@ export interface Balances {
 	job: string;
 	/** Shifts worked in every job together. */
 	shifts?: number;
+	jobLevel?: number;
 	hasPet: boolean;
+	petId?: string;
 	rolesForSale: RoleForSale[];
 	/** What each house or business they own sells back for, by its id. */
 	sellBack?: Record<string, SellBack>;

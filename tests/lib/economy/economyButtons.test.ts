@@ -3,6 +3,7 @@ import reset from "@buttons/reset";
 import shop from "@buttons/shop";
 import { UserFacingError } from "@core/errors";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
+import { textOf } from "@tests/helpers/containers";
 import { createMockClient, createMockGuild, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@core/checks", () => ({
@@ -30,10 +31,11 @@ jest.mock("@database/repositories/economyRepository", () => ({
 }));
 jest.mock("@database/repositories/levelRepository", () => ({ resetGuildLevels: jest.fn(() => Promise.resolve(3)) }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
-jest.mock("@lib/economy/shopRoles.util", () => ({
-	...jest.requireActual<object>("@lib/economy/shopRoles.util"),
-	rolesForSale: jest.fn(() => Promise.resolve([])),
+jest.mock("@database/repositories/tuningRepository", () => ({
+	...jest.requireActual<object>("@database/repositories/tuningRepository"),
+	getTuning: jest.fn(() => Promise.resolve({ ...jest.requireActual("@testify/shared").DEFAULT_TUNING })),
 }));
+jest.mock("@database/repositories/shopRoleRepository", () => ({ listShopRoles: jest.fn(() => Promise.resolve([])) }));
 
 const repository = jest.requireMock("@database/repositories/economyRepository");
 
@@ -186,6 +188,32 @@ describe("the shop", () => {
 		await expect(putOn("stash_finder")).rejects.toThrow(/do not have that one/);
 		await expect(putOn("leaf")).rejects.toThrow(/do not have that one/);
 		expect(repository.wearCosmetic).toHaveBeenCalledTimes(1);
+	});
+
+	it("opens the part picked in the menu, and the pets of the rarity picked", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		const picks = async (action: string, value: string) => {
+			const update = jest.fn((_screen: object) => Promise.resolve());
+			const menu = pressed({ isButton: () => false, isStringSelectMenu: () => true, values: [value], update });
+			await shopPress(action, "items", "-", [], menu);
+			return textOf(update.mock.calls[0]![0] as never);
+		};
+		expect(await picks("go", "property")).toContain("Small Apartment");
+		expect(await picks("go", "looks")).toContain("Fruit Picker");
+		expect(await picks("go", "home")).toContain("Houses and businesses");
+		expect(await picks("rarity", "rare")).toContain("Lynx");
+		expect(await picks("rarity", "all")).toContain("Fennec");
+	});
+
+	it("leaves a job only after asking, and only when there is one", async () => {
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, job: "Doctor" });
+		await shopPress("quit", "jobs", "-");
+		expect(repository.setJob).not.toHaveBeenCalled();
+		await shopPress("quit-yes", "jobs", "-");
+		expect(repository.setJob).toHaveBeenCalledWith(GUILD, USER_ID, "Unemployed");
+
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, job: "Unemployed" });
+		await expect(shopPress("quit-yes", "jobs", "-")).rejects.toThrow(/no job to leave/);
 	});
 
 	/** Pressing Sell twice paid the half price back twice for one house. */

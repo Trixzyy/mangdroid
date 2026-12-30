@@ -1,4 +1,5 @@
 import { type Message } from "discord.js";
+import shop from "@commands/economy/shop.command";
 import { type CommandOption, defineCommand, subcommandsOf } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { loadEverything } from "@core/loader";
@@ -547,4 +548,13 @@ it("judges a prefix run's permissions in the channel it was typed in", () => {
 
 	expect(new PrefixInteraction(message, command, []).memberPermissions).toBe(inChannel);
 	expect(permissionsIn).toHaveBeenCalledWith(channel);
+});
+
+/** The shop's eight section names became six parts, and `t?shop houses` has to keep working. */
+it("still takes a word a choice used to have, without offering it", () => {
+	const section = (word: string) => new PrefixInteraction(fakeMessage(), shop, [word]).options.getString("section");
+
+	expect(section("Houses")).toBe("houses");
+	expect(section("looks")).toBe("looks");
+	expect(() => section("weapons")).toThrow("`items`, `property`, `jobs`, `pets`, `looks`, `roles`.");
 });

@@ -161,7 +161,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "coffee_shop",
 		name: "Coffee Shop",
-		description: "A small café that generates passive income",
+		description: "A small café with regulars who never leave",
 		price: 50_000,
 		income: 110,
 		emoji: "☕",
@@ -169,7 +169,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "restaurant",
 		name: "Restaurant",
-		description: "A popular eatery that generates good passive income",
+		description: "A kitchen that earns while you are away",
 		price: 150_000,
 		income: 300,
 		emoji: "🍽️",
@@ -177,7 +177,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "supermarket",
 		name: "Supermarket",
-		description: "A large store with steady passive income",
+		description: "Always open, always busy",
 		price: 300_000,
 		income: 550,
 		emoji: "🛒",
@@ -185,7 +185,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "tech_company",
 		name: "Tech Company",
-		description: "A high-value business with significant passive income",
+		description: "Nobody is sure what it makes, but it sells",
 		price: 1_000_000,
 		income: 1_300,
 		emoji: "📱",

@@ -24,7 +24,24 @@ export const PET_PANEL_ID = "pet";
 
 export const SHOP_ID = "shop";
 
-export const SHOP_SECTIONS = ["items", "houses", "businesses", "jobs", "pets", "titles", "styles", "roles"] as const;
+/** What an account with no job has stored as its job. */
+export const NO_JOB = "Unemployed";
+
+/** The front page and every list in the shop. The names travel in buttons already posted, so none is ever renamed. */
+export const SHOP_SECTIONS = [
+	"home",
+	"items",
+	"houses",
+	"businesses",
+	"jobs",
+	"pets",
+	"titles",
+	"styles",
+	"roles",
+] as const;
+
+/** What the shop's menu and `/shop` offer; property and looks hold two lists each. */
+export const SHOP_PARTS = ["items", "property", "jobs", "pets", "looks", "roles"] as const;
 
 export const PET_RARITIES = ["common", "uncommon", "rare", "epic", "legendary"] as const;
 

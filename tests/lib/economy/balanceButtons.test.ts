@@ -9,8 +9,9 @@ import { claimDaily } from "@lib/economy/economyActions.util";
 import { idsOf, textOf } from "@tests/helpers/containers";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
-	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, payRate: 100 })),
+	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, payRate: 100, passiveRate: 100 })),
 }));
+jest.mock("@database/repositories/shopRoleRepository", () => ({ listShopRoles: jest.fn(() => Promise.resolve([])) }));
 jest.mock("@lib/economy/economyActions.util", () => ({
 	...jest.requireActual<object>("@lib/economy/economyActions.util"),
 	claimDaily: jest.fn(),
@@ -35,7 +36,7 @@ const ACCOUNT = {
 
 function pressed() {
 	return {
-		guild: { id: "900000000000000001" },
+		guild: { id: "900000000000000001", members: { fetch: jest.fn(() => Promise.resolve(null)) } },
 		user: { id: OWNER, username: "kermit", displayAvatarURL: () => "https://cdn.example/a.png" },
 		isButton: () => true,
 		isModalSubmit: () => false,

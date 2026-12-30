@@ -1,6 +1,6 @@
 # A role sold in the shop is paid for first, and never one that moderates
 
-`/economy shop-role`, the shop's **Roles** tab and **Roles for sale** on the Economy settings screen sell a server's
+`/economy shop-role`, the shop's **Roles** part and **Roles for sale** on the Economy settings screen sell a server's
 roles for coins. Four things about it are load-bearing:
 
 - **Only Manage Roles changes what is on sale, on every surface.** `/economy shop-role` asks it, the dashboard's
@@ -13,6 +13,6 @@ roles for coins. Four things about it are load-bearing:
 - **Debit before you deliver, and give it back if Discord refuses.** `buyShopRole` checks `pickProblem` on the press,
   takes the price with the conditional `debitWallet`, then adds the role, and refunds with `adjustWallet` if the add
   fails, so nobody pays for a role they never got.
-- **The roles for sale are read with every shop screen** (`balancesFor` in `buttons/shop.ts`), since a role can be
-  moved above the bot or deleted while the shop is open; a role that has gone is left off the tab and still listed on
+- **The roles for sale are read with every shop screen** (`shopBalances` in `shopRoles.util.ts`), since a role can be
+  moved above the bot or deleted while the shop is open; a role that has gone is left off the list and still listed on
   the dashboard, so it can be taken off sale. The Roles page counts a role on sale as one of its uses.
