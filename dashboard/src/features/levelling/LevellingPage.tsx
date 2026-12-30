@@ -6,6 +6,7 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { Tabs } from "@/features/levelling/components/Tabs";
 import { levellingSummary, tabFrom } from "@/features/levelling/levelling.utils";
 import { BoostsTab } from "@/features/levelling/tabs/BoostsTab";
+import { CardsTab } from "@/features/levelling/tabs/CardsTab";
 import { GeneralTab } from "@/features/levelling/tabs/GeneralTab";
 import { IgnoresTab } from "@/features/levelling/tabs/IgnoresTab";
 import { RewardsTab } from "@/features/levelling/tabs/RewardsTab";
@@ -50,6 +51,7 @@ export function LevellingPage(): React.JSX.Element {
 				{tab === "general" && <GeneralTab {...shared} config={config.data} />}
 				{tab === "rewards" && <RewardsTab {...shared} rewards={config.data.rewards} />}
 				{tab === "boosts" && <BoostsTab {...shared} boosts={config.data.boosts} />}
+				{tab === "cards" && <CardsTab {...shared} roleIds={config.data.cardRoleIds} />}
 				{tab === "ignores" && (
 					<IgnoresTab {...shared} channelIds={config.data.ignoredChannelIds} roleIds={config.data.ignoredRoleIds} />
 				)}

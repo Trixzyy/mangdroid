@@ -222,7 +222,7 @@ src/
 **A page holds routing, loading and error branches and nothing else.** Anything with a rule in it — which tab a
 URL means, what a page count is, which channels can be posted in — belongs in a `.utils.ts` beside it where it
 can be tested without rendering. `features/levelling/` is the worked example: a 416-line file became a 45-line
-page, four tabs, three shared components and two testable modules.
+page, five tabs, three shared components and two testable modules.
 
 ---
 
@@ -776,7 +776,7 @@ a gap; jsdom computes no styles, so it pins the class and a browser measurement 
 | `/guilds/:id/roles`               | Every role and how many features give or read it, deleted roles a setting names first       |
 | `…/roles/:roleId`                 | One role and everything that gives or reads it: what deleting it would stop                 |
 | `/guilds/:id/channels/:channelId` | What the bot does in one channel, its posts drawn and edited in place                       |
-| `/guilds/:id/levelling`           | Four tabs, optimistic writes, hierarchy warnings                                            |
+| `/guilds/:id/levelling`           | Five tabs, optimistic writes, hierarchy warnings                                            |
 | `/guilds/:id/welcome`             | Greeting and goodbye templates, live previews, saved on blur                                |
 | `/guilds/:id/birthdays`           | Where birthdays are posted and in what words, and whose come next                           |
 | `/guilds/:id/audit-log`           | Grouped event checklist held as a draft until Save                                          |

@@ -1,11 +1,12 @@
 import { type ChannelSummary, type RoleSummary } from "@testify/shared";
-import { EyeOff, Gift, Settings2, Zap } from "lucide-react";
+import { EyeOff, Gift, Palette, Settings2, Zap } from "lucide-react";
 import { type TabDefinition } from "@/components/primitives";
 
 export const TABS = [
 	{ key: "general", label: "levelling.tabGeneral", icon: Settings2 },
 	{ key: "rewards", label: "levelling.tabRewards", icon: Gift },
 	{ key: "boosts", label: "levelling.tabBoosts", icon: Zap },
+	{ key: "cards", label: "levelling.tabCards", icon: Palette },
 	{ key: "ignores", label: "levelling.tabIgnores", icon: EyeOff },
 ] as const satisfies readonly TabDefinition[];
 

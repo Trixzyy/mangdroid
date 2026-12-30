@@ -6,6 +6,8 @@ export const LEVEL_LIMITS = {
 	maxRewards: 10,
 	maxIgnoredChannels: 10,
 	maxIgnoredRoles: 5,
+	/** As many roles as Discord lets a server have, since a custom role is often one person's. */
+	maxCardRoles: 250,
 	minMultiplier: 1,
 	maxMultiplier: 5,
 	maxRewardLevel: 500,
@@ -52,6 +54,11 @@ export const ignoresSchema = z.object({
 	roleIds: z.array(snowflake).max(LEVEL_LIMITS.maxIgnoredRoles),
 });
 
+export const cardRolesSchema = z
+	.array(snowflake)
+	.max(LEVEL_LIMITS.maxCardRoles)
+	.refine((roleIds) => new Set(roleIds).size === roleIds.length, "one entry per role");
+
 export type Ignores = z.infer<typeof ignoresSchema>;
 
 /** What `GET /levelling` answers with: `normaliseSettings` output, every optional field already resolved. */
@@ -65,4 +72,6 @@ export interface LevelConfigResponse {
 	voiceXp: boolean;
 	ignoredChannelIds: string[];
 	ignoredRoleIds: string[];
+	/** Roles whose holders get the role's own colours on their cards. */
+	cardRoleIds: string[];
 }

@@ -30,7 +30,10 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	incrementCounters: jest.fn(() => Promise.resolve()),
 	resetGuild: jest.fn(() => Promise.resolve(3)),
 }));
-jest.mock("@database/repositories/levelRepository", () => ({ resetGuildLevels: jest.fn(() => Promise.resolve(3)) }));
+jest.mock("@database/repositories/levelRepository", () => ({
+	getLevelSettings: jest.fn(() => Promise.resolve(null)),
+	resetGuildLevels: jest.fn(() => Promise.resolve(3)),
+}));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/tuningRepository", () => ({
 	...jest.requireActual<object>("@database/repositories/tuningRepository"),

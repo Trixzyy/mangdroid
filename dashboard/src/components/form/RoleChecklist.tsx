@@ -29,7 +29,7 @@ export function RoleChecklist({
 
 		return {
 			id: role.id,
-			label: <RoleSwatch name={role.name} colour={role.colour} />,
+			label: <RoleSwatch {...role} />,
 			blocked: aboveBot || powerful,
 			blockedNote: aboveBot ? t("common.aboveBot") : t("common.tooPowerful"),
 		};

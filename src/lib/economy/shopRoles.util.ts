@@ -13,6 +13,7 @@ import { getTuning } from "@database/repositories/tuningRepository";
 import { type Balances, type RoleForSale } from "@lib/economy/economy.types";
 import { balancesOf } from "@lib/economy/shopScreen.util";
 import { escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
+import { memberCardRole } from "@lib/levelling/cardRole.util";
 import { offerProblem, pickProblem } from "@lib/roles/roleReach.util";
 import { SHOP_ROLE_LIMITS, type ShopRole } from "@testify/shared";
 
@@ -56,7 +57,11 @@ export async function shopBalances(
 	account: EconomyAccount & { opened?: boolean },
 ): Promise<Balances> {
 	const [member, tuning] = await Promise.all([guild.members.fetch(userId).catch(() => null), getTuning(guild.id)]);
-	return balancesOf(account, await rolesForSale(guild, member), tuning.passiveRate);
+	const role = await memberCardRole(guild.id, member);
+	return {
+		...balancesOf(account, await rolesForSale(guild, member), tuning.passiveRate),
+		...(role === null ? {} : { cardRole: role.name }),
+	};
 }
 
 /** Only Manage Roles may change what the shop sells, on every surface; no member means a bot owner on the dashboard. */

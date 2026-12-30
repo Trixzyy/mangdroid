@@ -93,3 +93,11 @@ export function useUpdateIgnores(guildId: string): LevellingMutation<Ignores> {
 		(current, ignores) => ({ ...current, ignoredChannelIds: ignores.channelIds, ignoredRoleIds: ignores.roleIds }),
 	);
 }
+
+export function useUpdateCardRoles(guildId: string): LevellingMutation<string[]> {
+	return useLevellingMutation<string[]>(
+		guildId,
+		(roleIds) => api.put<LevelConfigResponse>(`/guilds/${guildId}/levelling/card-roles`, roleIds),
+		(current, cardRoleIds) => ({ ...current, cardRoleIds }),
+	);
+}

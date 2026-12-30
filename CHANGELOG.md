@@ -23,6 +23,12 @@ What changed in each release of mangdroid. The newest release is first.
 - **`/permissions` is now part of `/user-info`**, as a fourth button. Typing `t?permissions` still opens it.
 - **`/calculate` is gone.** Hardly anybody used it.
 
+### Rank cards
+
+- **A custom role's colours on the rank card.** Staff choose the roles on the dashboard, under Levelling, **Rank cards**, and
+  whoever holds one gets its gradient on `/rank` and on both leaderboards. The card follows the role when its colours change.
+- **A shop colour still wins while you wear one.** Take it off to show your role's colours again.
+
 ### Economy
 
 - **An opening week after a reset.** Everybody who had an account before gets the title Old Money when they come back, and whoever

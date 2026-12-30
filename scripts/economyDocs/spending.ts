@@ -223,6 +223,14 @@ function looks(): string {
 				"No. They are yours to keep, also after a [prestige](goals.md#prestige). Put them on and take them off as you like.",
 			],
 			[
+				"I have a custom role. Can my card match it?",
+				"Yes, once staff have chosen that role. Your `/rank` card and your place on the `/leaderboard` then show the role's own colours, a gradient included, and follow it when they change. With several chosen roles, your highest one counts.",
+			],
+			[
+				"Which shows, my role's colours or my colour from the shop?",
+				"The one from the shop, while you wear it. Take it off under **Looks** in `/shop` to show your role's colours again. Titles work with both.",
+			],
+			[
 				`How do I get ${RETURNING} or ${FIRST_WEEK}?`,
 				`They come only with a fresh start, when a server's whole economy begins again. **${RETURNING}** goes to everybody who had an account before, when they come back. **${FIRST_WEEK}** goes to everybody who opens an account within ${wait(OPENING.lastsMs)} of the start. After that week, ${FIRST_WEEK} is never given again.`,
 			],

@@ -27,7 +27,7 @@ import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/re
 import { BUSINESSES, findBusiness, findHouse, findItem, JOBS } from "@lib/economy/shop.util";
 import { entriesFor, type Entry, findEntry } from "@lib/economy/shopEntries.util";
 import { startHint } from "@lib/economy/starting.util";
-import { capitalise, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
+import { capitalise, escapeMarkdown, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 
 /** The shop: a front page, six parts with one menu between them, and a page for each thing where it is bought. */
 
@@ -272,6 +272,16 @@ const PART_TOPIC: Readonly<Record<ShopPart, GuideTopic>> = {
 };
 
 /** The lines under a part's name: the wallet, and the one thing worth knowing there. */
+/** Tells somebody with a custom role why their cards show its colours, or how to get them back. */
+function cardRoleHint({ cardRole, cosmetics }: Balances): string {
+	if (cardRole === undefined) return "";
+	const role = `your **${escapeMarkdown(cardRole)}** role`;
+	const worn = (cosmetics?.worn ?? []).some((id) => findCosmetic(id, "style") !== undefined);
+	return worn
+		? `\n-# Take off your colour to show the ones from ${role} on your rank card and the leaderboard.`
+		: `\n-# Your rank card and the leaderboard show the colours of ${role}. A colour you wear from here takes their place.`;
+}
+
 function headerLines(section: Exclude<ShopSection, "home">, balances: Balances, paged: string): string {
 	const wallet = `${walletText(balances)}${paged}`;
 	switch (section) {
@@ -298,7 +308,10 @@ function headerLines(section: Exclude<ShopSection, "home">, balances: Balances, 
 			);
 		case "titles":
 		case "styles":
-			return `${wallet}\n-# They show on your profile, stats, rank card and the leaderboard, and change nothing you earn.`;
+			return (
+				`${wallet}\n-# They show on your profile, stats, rank card and the leaderboard, and change nothing you earn.` +
+				(section === "styles" ? cardRoleHint(balances) : "")
+			);
 		case "items":
 		case "roles":
 			return wallet;
