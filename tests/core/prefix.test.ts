@@ -178,6 +178,14 @@ describe("options from a message", () => {
 			expect(typed("account", BOB).options.getUser("user")?.id).toBe(BOB);
 		});
 
+		it("takes a person to the part that is about people when the usual one is not", () => {
+			const today = { name: "today", description: "Today.", run: jest.fn() };
+			const led = { ...eco, prefixDefault: "today", subcommands: [today, ...eco.subcommands!] };
+			const run = (...args: string[]) => new PrefixInteraction(fakeMessage(), led, args).options.getSubcommand();
+			expect(run()).toBe("today");
+			expect(run(BOB)).toBe("stats");
+		});
+
 		it("refuses a word that names nothing instead of guessing the default", () => {
 			expect(() => typed("coldowns").options.getSubcommand()).toThrow("Pick one of: `stats`, `cooldowns`.");
 		});

@@ -10,8 +10,8 @@ import { reply, successEmbed } from "@lib/discord";
 import {
 	closeAccountPanel,
 	goalWeek,
-	readCooldowns,
 	readStats,
+	readToday,
 	requireClosable,
 	sellShopRole,
 	serverEconomyCard,
@@ -23,13 +23,23 @@ import { SHOP_ROLE_LIMITS } from "@testify/shared";
 
 export default defineCommand({
 	name: "economy",
-	description: "Your economy stats and cooldowns, this server's totals, and the settings.",
+	description: "What to do today, your stats, this server's totals, and the settings.",
 	category: "economy",
 	private: true,
 	aliases: ["eco", "economy-info"],
-	prefixDefault: "stats",
+	prefixDefault: "today",
 	guildOnly: true,
 	subcommands: [
+		{
+			name: "today",
+			description: "What is ready now with a button for each, your quests, and what to aim for next.",
+			aliases: ["cooldowns", "cd"],
+			formerly: ["cooldowns"],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				await reply(interaction, await readToday(guild.id, interaction.user.id));
+			},
+		},
 		{
 			name: "stats",
 			description: "Your economy life at a glance: worth, job, streak, pet and what you own.",
@@ -40,15 +50,6 @@ export default defineCommand({
 				const target = interaction.options.getUser("user") ?? interaction.user;
 				if (target.bot) throw new UserFacingError(strings.economy.botTarget);
 				await reply(interaction, await readStats(guild.id, target, interaction.user.id));
-			},
-		},
-		{
-			name: "cooldowns",
-			description: "What you can do now, and when the rest is ready.",
-			aliases: ["cooldowns", "cd"],
-			async run(interaction) {
-				const guild = inGuild(interaction);
-				await reply(interaction, await readCooldowns(guild.id, interaction.user.id));
 			},
 		},
 		{

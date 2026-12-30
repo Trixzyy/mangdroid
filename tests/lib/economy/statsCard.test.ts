@@ -3,7 +3,7 @@ import { parseCustomId } from "@core/button";
 import { Economy } from "@database/models/economy.schema";
 import { type AccountLook } from "@database/repositories/economyRepository";
 import { payoutHour } from "@lib/economy/passiveIncome.util";
-import { cooldownsCard, cooldownStates, serverEconomyCard, statsCard } from "@lib/economy/statsCard.util";
+import { cooldownStates, serverEconomyCard, statsCard } from "@lib/economy/statsCard.util";
 import { idsOf, textOf } from "@tests/helpers/containers";
 
 const NOW = Date.parse("2026-12-24T12:20:00.000Z");
@@ -94,7 +94,7 @@ describe("/economy stats", () => {
 
 		expect(textOf(own)).toContain("**Net worth 0 mesos**");
 		expect(textOf(own)).toContain("New here?");
-		expect(idsOf(own)).toEqual([`balance:daily:${OWNER}`, `ecostats:cooldowns:${OWNER}`]);
+		expect(idsOf(own)).toEqual([`balance:daily:${OWNER}`, `ecostats:today:${OWNER}`]);
 		expect(textOf(stats(unopened, false))).not.toMatch(/New here|Account opened/);
 	});
 
@@ -103,7 +103,7 @@ describe("/economy stats", () => {
 	});
 });
 
-describe("/economy cooldowns", () => {
+describe("what somebody is waiting for", () => {
 	const rod = { itemId: "fishing_rod", name: "Fishing Rod", emoji: "🎣", quantity: 1, purchasedAt: fresh };
 	const keys = (over: Partial<AccountLook>, tuning: Parameters<typeof cooldownStates>[1] = TUNING) =>
 		cooldownStates(look(over), tuning, NOW).map((state) => state.key);
@@ -118,18 +118,6 @@ describe("/economy cooldowns", () => {
 		expect(keys({}, { ...TUNING, robbing: false })).not.toContain("rob");
 		expect(keys({})).not.toContain("fish");
 		expect(keys({ inventory: [rod] })).toContain("fish");
-		expect(textOf(cooldownsCard({ account: look({ inventory: [rod] }), tuning: TUNING, now: NOW }, OWNER))).toContain(
-			"Hunting needs a rifle, from the `/shop`.",
-		);
-	});
-
-	it("counts what is ready, names its command, and leads back to the stats", () => {
-		const card = cooldownsCard({ account: look({ lastWorked: fresh }), tuning: TUNING, now: NOW }, OWNER);
-
-		expect(textOf(card)).toContain("**5** things are ready now.");
-		expect(textOf(card)).toContain("**Daily reward** · `/daily`");
-		expect(textOf(card)).toMatch(/\*\*Work\*\* · <t:\d+:R>/);
-		expect(idsOf(card)).toEqual([`ecostats:stats:${OWNER}`]);
 	});
 });
 

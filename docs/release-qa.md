@@ -61,7 +61,7 @@ passes. Anything that fails goes in a bug report with the steps that caused it.
 
 - [ ] An account from before the update opens normally. Bank Upgrades were refunded into the bank once.
 - [ ] `/bank deposit` and `/bank withdraw` work, and so do `t?deposit` and `t?withdraw`.
-- [ ] `/economy cooldowns` lists what is ready first, and its button and the stats card's flip to each other. `t?eco`,
+- [ ] `/economy today` has a button for each thing that is ready. Each answers privately and the panel catches up. It and the stats card lead to each other. `t?eco`,
       `t?cd` and the old `t?economy-info account` still work.
 - [ ] Somebody with no account sees zeros and one line on where to start in `/balance`, `/shop`, `/inventory`, `/bank` and
       `/economy stats`, and still has no account after looking.

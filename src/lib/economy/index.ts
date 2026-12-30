@@ -57,6 +57,7 @@ export * from "./shopScreen.util";
 export * from "./spotScreen.util";
 export * from "./starting.util";
 export * from "./statsActions.util";
+export * from "./todayScreen.util";
 export * from "./statsCard.util";
 export * from "./transfer.util";
 export * from "./treasureActions.util";

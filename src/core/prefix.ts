@@ -160,14 +160,17 @@ function namedSubcommand(subcommands: Subcommand[], typed: string | undefined): 
 	);
 }
 
-/** Only for nothing or a person: any other word is a subcommand mistyped, which is better refused than guessed at. */
+/** The usual one, or for a person the first that takes one. Only for nothing or a person: any other word is a subcommand mistyped, which is better refused than guessed at. */
 function defaultSubcommand(
 	command: Command,
 	subcommands: Subcommand[],
 	typed: string | undefined,
 ): Subcommand | undefined {
 	if (typed !== undefined && !MENTION.test(typed) && !SNOWFLAKE.test(typed)) return undefined;
-	return subcommands.find((sub) => sub.name === command.prefixDefault);
+	const usual = subcommands.find((sub) => sub.name === command.prefixDefault);
+	const takesPerson = (sub: Subcommand | undefined): boolean =>
+		sub?.options?.some(({ type }) => type === "user") === true;
+	return typed === undefined || takesPerson(usual) ? usual : (subcommands.find(takesPerson) ?? usual);
 }
 
 class PrefixOptions extends OptionReader implements CommandInputOptions {

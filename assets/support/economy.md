@@ -18,7 +18,7 @@ Each server has its own economy, counted in **mesos**, so mesos earned in one se
 
 Save for a Laptop first, since it opens the best job. Use what you own from `/inventory`.
 
-`/economy stats` shows your economy life at a glance: what you are worth, your job, streak, pet and income. Its **Cooldowns** button, or `/economy cooldowns`, lists what you can do right now first. Typing `eco` and `cd` after the prefix works too.
+`/economy stats` shows your economy life at a glance: what you are worth, your job, streak, pet and income. Its **Today** button, or `/economy today`, shows what is ready right now with a button for each, your quests and what to aim for next. Typing `eco` or `cd` after the prefix opens it too.
 
 > **Tip:** Keep savings in the bank. Robbers can only take what is in your wallet.
 

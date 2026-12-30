@@ -1,6 +1,5 @@
 import { ButtonStyle } from "discord.js";
 import { type EconomyCooldownKey, ECONOMY, PLANTATION } from "@config/constants";
-import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon, inlineIcon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
@@ -24,7 +23,7 @@ import { startHint } from "@lib/economy/starting.util";
 import { discordTime, escapeMarkdown, formatMesos, formatNumber, mentionOf, mesosText } from "@lib/format/format.util";
 import { type ServerTuning } from "@testify/shared";
 
-/** `/economy stats`, the cooldowns it flips to, and `/economy server`. */
+/** `/economy stats` and `/economy server`, and what somebody here is waiting for. */
 
 type Tuning = Pick<ServerTuning, "paceRate" | "passiveRate" | "petStrength" | "robbing">;
 
@@ -105,7 +104,7 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 		style: ButtonStyle.Success,
 		icon: "gift",
 	});
-	const cooldowns = button({ id: customId(STATS_PANEL_ID, "cooldowns", ownerId), label: "Cooldowns" });
+	const today = button({ id: customId(STATS_PANEL_ID, "today", ownerId), label: "Today", icon: "mango" });
 
 	return withoutPings(
 		card({
@@ -159,7 +158,7 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 				account.opened ? `Account opened ${discordTime(account.createdAt, "D")}` : own && startHint(true),
 				guideLink("start"),
 			),
-			...(own ? { controls: [row(...(account.opened ? [cooldowns] : [daily, cooldowns]))] } : {}),
+			...(own ? { controls: [row(...(account.opened ? [today] : [daily, today]))] } : {}),
 		}),
 	);
 }
@@ -184,7 +183,11 @@ export interface CooldownState {
 }
 
 /** Everything this member can use here, ready ones first and then the soonest; what they lack the tool for is left out. */
-export function cooldownStates(account: EconomyAccount, tuning: Tuning, now: number): CooldownState[] {
+export function cooldownStates(
+	account: EconomyAccount,
+	tuning: Pick<Tuning, "paceRate" | "petStrength" | "robbing">,
+	now: number,
+): CooldownState[] {
 	const pet = petEffects(account.pet, now, tuning.petStrength);
 	return TRACKED.filter((entry) => entry.key !== "rob" || tuning.robbing)
 		.filter((entry) => entry.tool === undefined || toolFor(account.inventory, entry.tool) !== undefined)
@@ -195,43 +198,6 @@ export function cooldownStates(account: EconomyAccount, tuning: Tuning, now: num
 			return { key, label, command, readyAt: readyAt > now ? readyAt : null };
 		})
 		.sort((a, b) => (a.readyAt ?? 0) - (b.readyAt ?? 0));
-}
-
-function missingTools(account: EconomyAccount): string | undefined {
-	const rod = toolFor(account.inventory, "fish") === undefined;
-	const rifle = toolFor(account.inventory, "hunt") === undefined;
-	if (!rod && !rifle) return undefined;
-	const needs =
-		rod && rifle ? "Fishing needs a rod and hunting a rifle" : rod ? "Fishing needs a rod" : "Hunting needs a rifle";
-	return `${needs}, from the \`/shop\`.`;
-}
-
-export function cooldownsCard(view: Pick<StatsView, "account" | "tuning" | "now">, ownerId: string): ContainerMessage {
-	const states = cooldownStates(view.account, view.tuning, view.now);
-	const ready = states.filter((state) => state.readyAt === null);
-	const waiting = states.filter((state) => state.readyAt !== null);
-	const line = (mark: IconName, state: CooldownState): string =>
-		`${icon(mark)} **${state.label}** · ` +
-		(state.readyAt === null ? `\`${state.command}\`` : discordTime(state.readyAt, "R"));
-
-	return card({
-		category: "economy",
-		icon: "clock",
-		title: "Your cooldowns",
-		headline: [
-			ready.length === 0
-				? "Nothing is ready yet."
-				: `**${String(ready.length)}** ${ready.length === 1 ? "thing is" : "things are"} ready now.`,
-		],
-		sections: [
-			{ title: "Ready now", lines: ready.map((state) => line("check", state)) },
-			{ title: "Soon", lines: waiting.map((state) => line("clock", state)) },
-		],
-		hint: missingTools(view.account),
-		controls: [
-			row(button({ id: customId(STATS_PANEL_ID, "stats", ownerId), label: "Back to stats", icon: "previous" })),
-		],
-	});
 }
 
 interface ServerTotals {

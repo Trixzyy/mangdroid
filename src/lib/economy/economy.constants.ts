@@ -1,6 +1,6 @@
 export const BALANCE_PANEL_ID = "balance";
 
-/** `/economy stats` and the cooldowns it flips to. */
+/** `/economy stats` and `/economy today`, which lead to each other. */
 export const STATS_PANEL_ID = "ecostats";
 
 export const MONEY_PANEL_ID = "money";

@@ -32,6 +32,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [transcripts.md](transcripts.md)                   | How a closed ticket is drawn without holding the bot up                                  |
 | [tuning.md](tuning.md)                             | Pay and XP rates scale the bot's numbers rather than replacing them                      |
 | [bounties.md](bounties.md)                         | Raiding a bank: where every coin is held, who may join, restarts                         |
+| [today.md](today.md)                               | `/economy today`: its buttons run the real commands                                      |
 | [goal-and-looks.md](goal-and-looks.md)             | The weekly server goal, and titles and styles                                            |
 | [robbing.md](robbing.md)                           | Three ways to rob, one revenge, and why no hour of protection                            |
 | [economy-guide.md](economy-guide.md)               | The generated guide, and how a Discord screen links to a topic of it                     |

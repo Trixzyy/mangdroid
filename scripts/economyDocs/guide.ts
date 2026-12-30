@@ -35,7 +35,7 @@ function startHere(): string {
 			`3. Any pet. It adds to nearly everything you earn.`,
 			`4. A ${home.name} (${n(home.price)}), which pays you every hour.`,
 		].join("\n"),
-		"Not sure what you can do right now? `/economy cooldowns` lists it, and `/economy stats` shows how you are doing.",
+		"Not sure what you can do right now? `/economy today` shows it with a button for each, and `/economy stats` shows how you are doing.",
 	].join("\n\n");
 }
 

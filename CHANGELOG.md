@@ -25,6 +25,8 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Economy
 
+- **One screen to start from.** `/economy today` shows what is ready with a button that does it, today's quests, the town contract
+  and what to aim for next. It takes the place of `/economy cooldowns`, and `eco` opens it; `eco @somebody` still shows their stats.
 - **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
   their wallet with 1,000 of yours at risk. Only you see the choice.
 - **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.
