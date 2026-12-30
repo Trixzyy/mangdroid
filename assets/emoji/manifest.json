@@ -437,7 +437,6 @@
 			"src/commands/moderation/lock.command.ts",
 			"src/commands/moderation/modmail.command.ts",
 			"src/lib/economy/gatherActions.util.ts",
-			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/games/hackReport.util.ts",
 			"src/lib/modmail/modmailActions.util.ts",
 			"src/lib/tickets/openTickets.util.ts",
@@ -457,7 +456,6 @@
 			"src/commands/moderation/lock.command.ts",
 			"src/commands/moderation/modmail.command.ts",
 			"src/lib/economy/gatherActions.util.ts",
-			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/games/hackReport.util.ts",
 			"src/lib/modmail/modmailActions.util.ts",
 			"src/lib/tickets/openTickets.util.ts",
@@ -632,7 +630,6 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
-			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
@@ -647,7 +644,6 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
-			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
@@ -662,7 +658,6 @@
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
-			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts"
 		]
 	},
@@ -1143,6 +1138,7 @@
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1168,6 +1164,7 @@
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1193,6 +1190,7 @@
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
+			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -2140,7 +2138,6 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
-			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2153,7 +2150,6 @@
 		"meaning": "Statistics",
 		"colour": "blue",
 		"usedBy": [
-			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/statsEmbed.util.ts",
 			"src/lib/settings/voiceStatsPanel.util.ts"
 		]
@@ -2166,6 +2162,7 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
@@ -2179,6 +2176,7 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"

@@ -21,7 +21,7 @@ import { type GuideTopic, smallLink } from "@lib/economy/guide.util";
 import { ALL_PETS, findPet, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
 import { BUSINESSES, findBusiness, findHouse, findItem, JOBS } from "@lib/economy/shop.util";
-import { entriesFor, type Entry, findEntry } from "@lib/economy/shopEntries.util";
+import { entriesFor, type Entry, type Fact, findEntry } from "@lib/economy/shopEntries.util";
 import { startHint } from "@lib/economy/starting.util";
 import { capitalise, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
@@ -419,13 +419,36 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 	return containerMessage(container({ category: "economy", parts }));
 }
 
+/** Each fact is a text part of its own, because Discord leaves a gap between parts and none between lines. */
+function factPart({ icon: name, title, lines, small }: Fact): ContainerPart {
+	return text(`${icon(name)} **${title}**\n${lines.join("\n")}${small === undefined ? "" : `\n-# ${small}`}`);
+}
+
 /** Why it cannot be bought now, and where the rest of the money is when they have it. */
-function reasonFor(entry: Entry, balances: Balances): string | undefined {
-	if (entry.blocked !== undefined) return entry.blocked;
+function reasonFor(entry: Entry, balances: Balances): Fact | undefined {
+	if (entry.blocked !== undefined) {
+		return { icon: "warning", title: "You cannot get this now", lines: [entry.blocked] };
+	}
 	const short = entry.price - balances.wallet;
 	if (short <= 0) return undefined;
-	const inBank = (balances.bank ?? 0) >= short ? " Your bank has enough, so withdraw it first." : "";
-	return `You cannot afford this yet: your wallet is ${formatMesos(short, { bold: true })} short.${inBank}`;
+	return {
+		icon: "warning",
+		title: "You cannot afford this yet",
+		lines: [
+			`You need ${formatMesos(short, { bold: true })} more`,
+			...((balances.bank ?? 0) >= short ? ["Your bank has enough, so withdraw it first"] : []),
+		],
+	};
+}
+
+function priceFact(entry: Entry, balances: Balances): Fact {
+	const left = balances.wallet - entry.price;
+	return {
+		icon: "mesos",
+		title: "Price",
+		lines: [formatMesos(entry.price, { bold: true })],
+		small: left >= 0 ? `Leaves ${formatMesos(left)} in your wallet` : `Your wallet has ${formatMesos(balances.wallet)}`,
+	};
 }
 
 function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: string): ContainerMessage {
@@ -433,17 +456,8 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 	const mine = entry.owned === true;
 	const reason = mine ? undefined : reasonFor(entry, balances);
 	const chosen = { ...state, selectedId: entry.id };
-	const priced = !mine && entry.price > 0;
-
-	const facts = [
-		...(priced ? [`${icon("mesos")} Price ${formatMesos(entry.price, { bold: true })}`] : []),
-		...(entry.facts ?? []),
-		...(priced && reason === undefined
-			? [
-					`${icon("wallet")} Leaves you with ${formatMesos(balances.wallet - entry.price, { bold: true })} in your wallet`,
-				]
-			: []),
-	];
+	const facts = [...(!mine && entry.price > 0 ? [priceFact(entry, balances)] : []), ...(entry.facts ?? [])];
+	const tag = mine ? "This is yours" : entry.tag;
 	const act = mine
 		? button({
 				id: encodeShopState("sell", chosen, ownerId),
@@ -462,11 +476,12 @@ function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: str
 		container({
 			category: "economy",
 			parts: [
-				text(`## ${entry.emoji} ${entry.name}\n${mine ? "Yours. " : ""}${entry.description}`),
+				text(`## ${entry.emoji} ${entry.name}\n${entry.description}${tag === undefined ? "" : `\n-# ${tag}`}`),
 				divider(),
-				...(facts.length > 0 ? [text(facts.join("\n"))] : []),
+				...facts.map(factPart),
 				...(moved ? [text(`The price was ${formatMesos(state.price ?? 0)} when you opened the shop.`)] : []),
-				...(reason !== undefined ? [text(`${icon("warning")} ${reason}`)] : []),
+				...(facts.length > 0 ? [divider()] : []),
+				...(reason !== undefined ? [factPart(reason)] : []),
 				row(act, button({ id: encodeShopState("nav", listState(state), ownerId), label: "Back", icon: "previous" })),
 			],
 		}),
@@ -513,18 +528,28 @@ export function sellConfirmScreen(
 	const refund = entry.refund ?? 0;
 	const share =
 		entry.fullRefund === true
-			? `the whole price, for ${String(DAYS_OF_FULL_SELL_BACK)} days after the economy update`
-			: `${String(Math.round(ECONOMY.sellBackShare * 100))}%`;
+			? `The whole price, for ${String(DAYS_OF_FULL_SELL_BACK)} days after the economy update`
+			: `${String(Math.round(ECONOMY.sellBackShare * 100))}% of its price`;
 
 	return containerMessage(
 		container({
 			category: "economy",
 			parts: [
 				text(
-					`## ${entry.emoji} Sell ${entry.name}?\n` +
-						`It costs ${formatMesos(entry.price)} and you get ${formatMesos(refund, { bold: true, icon: true })} back: ${share}.\n` +
-						`-# Wallet after selling: ${formatMesos(balances.wallet + refund)}`,
+					`## ${entry.emoji} Sell ${entry.name}?\nIt stops paying you, and buying it again costs ${formatMesos(entry.price)}.`,
 				),
+				divider(),
+				factPart({
+					icon: "moneybag",
+					title: "You get",
+					lines: [formatMesos(refund, { bold: true })],
+					small: share,
+				}),
+				factPart({
+					icon: "wallet",
+					title: "Your wallet after",
+					lines: [formatMesos(balances.wallet + refund, { bold: true })],
+				}),
 				divider(),
 				row(
 					button({

@@ -300,6 +300,22 @@ describe("Discord's component limits", () => {
 });
 
 describe("the detail screen", () => {
+	/** As one text the icons touched each other; Discord leaves a gap only between parts. */
+	it("gives every fact a part of its own", () => {
+		for (const [section, selectedId] of [
+			["businesses", "restaurant"],
+			["pets", "lion"],
+			["jobs", "doctor"],
+			["titles", "fruit_picker"],
+		] as const) {
+			const body = shopScreen({ section, selectedId }, RICH, OWNER).components[0]!.toJSON();
+			const texts = (body.components as { type: number; content?: string }[]).flatMap((part) => part.content ?? []);
+			expect(texts.length).toBeGreaterThan(2);
+			for (const content of texts.slice(1))
+				expect(content.split("\n").filter((line) => /^\S+ \*\*[^*]+\*\*$/.test(line))).toHaveLength(1);
+		}
+	});
+
 	const item = SHOP_ITEMS[0]!;
 
 	it("disables buying when the item cannot be afforded, and says why", () => {

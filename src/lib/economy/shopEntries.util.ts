@@ -1,4 +1,5 @@
 import { ECONOMY } from "@config/constants";
+import type { IconName } from "@config/icons";
 import { icon, inlineIcon } from "@core/emoji";
 import { type Cosmetic, COSMETICS } from "@lib/economy/cosmetics.util";
 import { type Balances, type PetSpecies, type ShopState } from "@lib/economy/economy.types";
@@ -12,6 +13,14 @@ import { atRate } from "@testify/shared";
 
 const DAY_HOURS = 24;
 
+/** One thing a page says: a heading, its lines under it, and small print. */
+export interface Fact {
+	icon: IconName;
+	title: string;
+	lines: string[];
+	small?: string;
+}
+
 export interface Entry {
 	id: string;
 	name: string;
@@ -20,12 +29,14 @@ export interface Entry {
 	/** Shown in place of the price, for something that is not simply for sale. */
 	priceText?: string;
 	description: string;
+	/** Small print under the description on its own page. */
+	tag?: string;
 	/** What it does, shown in the list in place of the description. */
 	line?: string;
 	/** The small print under it in the list, where the part's own heading already says why something is blocked. */
 	small?: string;
-	/** What its own page says about it, a line each. */
-	facts?: string[];
+	/** What its own page says about it, a spaced block each. */
+	facts?: Fact[];
 	/** Why this entry cannot be bought right now. */
 	blocked?: string;
 	/** Already yours, and sellable: its page sells rather than buys. */
@@ -48,14 +59,29 @@ function petEntry(pet: PetSpecies, balances: Balances): Entry {
 		emoji: pet.emoji,
 		price: pet.price,
 		description: pet.description,
+		tag: `${pet.rarity} pet`,
 		line: `**+${String(pet.boost)}%** to your pay`,
 		small: [...perks.map((perk) => perk.name), `Feeding costs ${formatMesos(pet.feedCost)}`].join(" · "),
 		facts: [
-			`${icon("star")} **${pet.rarity}** pet`,
-			`${icon("briefcase")} **+${String(pet.boost)}%** pay from work, catches and scouting`,
-			...perks.map((perk) => `${icon("check")} **${perk.name}**: ${perk.does}`),
-			...(allowance > 0 ? [`${icon("clock")} Brings you up to ${formatMesos(allowance, { bold: true })} an hour`] : []),
-			`${icon("cart")} Feeding costs ${formatMesos(pet.feedCost, { bold: true })}`,
+			{
+				icon: "briefcase",
+				title: "Bonus",
+				lines: [`**+${String(pet.boost)}%** to your pay`],
+				small: "From work, catches and scouting",
+			},
+			...(allowance > 0
+				? [
+						{
+							icon: "clock" as const,
+							title: "Allowance",
+							lines: [`Up to ${formatMesos(allowance, { bold: true })} an hour`],
+						},
+					]
+				: []),
+			...(perks.length > 0
+				? [{ icon: "star" as const, title: "Skills", lines: perks.map((perk) => `**${perk.name}** · ${perk.does}`) }]
+				: []),
+			{ icon: "cart", title: "Feeding", lines: [`${formatMesos(pet.feedCost, { bold: true })} each time`] },
 		],
 		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
 	};
@@ -72,8 +98,22 @@ function propertyEntry(
 	const back = balances.sellBack?.[property.id];
 	const usualRefund = Math.floor(property.price * ECONOMY.sellBackShare);
 	const refund = back?.refund ?? usualRefund;
-	const pays = `${icon("clock")} Pays ${formatMesos(income, { bold: true })} an hour, while you are around at least once a day`;
+	const selling = (back: number): Fact => ({
+		icon: "moneybag",
+		title: "Selling",
+		lines: [`You get ${formatMesos(back, { bold: true })} back`],
+	});
 	const days = `${formatNumber(Math.ceil(property.price / (income * DAY_HOURS)))} days`;
+
+	const pays: Fact = {
+		icon: "clock",
+		title: "Income",
+		lines: [
+			`${formatMesos(income, { bold: true })} an hour`,
+			...(owned ? [] : [`Pays for itself in about **${days}**`]),
+		],
+		small: "While you are around at least once a day",
+	};
 
 	return {
 		id: property.id,
@@ -86,18 +126,14 @@ function propertyEntry(
 			? {
 					priceText: "Yours",
 					small: `Sells back for ${formatMesos(refund)}`,
-					facts: [pays, `${icon("wallet")} Sells back for ${formatMesos(refund, { bold: true })}`],
+					facts: [pays, selling(refund)],
 					owned: true,
 					refund,
 					...(back?.full === true ? { fullRefund: true } : {}),
 				}
 			: {
 					small: `Pays for itself in about ${days}`,
-					facts: [
-						pays,
-						`${icon("chart")} Pays for itself in about **${days}**`,
-						`${icon("moneybag")} Sells back for ${formatMesos(usualRefund, { bold: true })}`,
-					],
+					facts: [pays, selling(usualRefund)],
 					...(blocked !== undefined ? { blocked } : {}),
 				}),
 	};
@@ -137,8 +173,13 @@ function jobEntry(job: (typeof JOBS)[number], balances: Balances): Entry {
 		description: job.description,
 		...(missing !== null ? { small: missing } : {}),
 		facts: [
-			`${icon("mesos")} Pays ${formatMesos(job.basePay, { bold: true })} a shift, and more as your job level rises`,
-			`${icon("check")} Free to take, and your job level comes with you`,
+			{
+				icon: "mesos",
+				title: "Pay",
+				lines: [`${formatMesos(job.basePay, { bold: true })} a shift`],
+				small: "Rises with your job level",
+			},
+			{ icon: "check", title: "Cost", lines: ["Free to take"], small: "Your job level comes with you" },
 		],
 		...(current ? { current: true, blocked: "This is already your job." } : {}),
 		...(missing !== null ? { blocked: missing } : {}),
@@ -161,8 +202,13 @@ function cosmeticEntries(slot: Cosmetic["slot"], balances: Balances): Entry[] {
 			price: cosmetic.price ?? 0,
 			description: cosmetic.description,
 			facts: [
-				`${icon("check")} Shows on \`/profile view\` and \`/economy stats\`, and changes nothing you earn`,
-				`${icon("lock")} Yours to keep, to put on or take off when you like`,
+				{
+					icon: "image",
+					title: "Where it shows",
+					lines: ["`/profile view` and `/economy stats`"],
+					small: "It changes nothing you earn",
+				},
+				{ icon: "check", title: "Yours to keep", lines: ["Put it on or take it off when you like"] },
 			],
 			...(isMine
 				? { priceText: isWorn ? "Wearing it" : "Yours", wear: isWorn ? ("off" as const) : ("wear" as const) }
@@ -184,8 +230,8 @@ function itemEntry(item: (typeof SHOP_ITEMS)[number], balances: Balances): Entry
 		description: item.description,
 		...(held > 0 && !full ? { small: `You hold ${formatNumber(held)}` } : {}),
 		facts: [
-			...(item.usable ? [`${icon("box")} Use it from \`/inventory\``] : []),
-			...(held > 0 ? [`${icon("check")} You hold **${formatNumber(held)}** already`] : []),
+			...(held > 0 ? [{ icon: "box" as const, title: "You hold", lines: [`**${formatNumber(held)}** already`] }] : []),
+			...(item.usable ? [{ icon: "check" as const, title: "Using it", lines: ["Press **Use** in `/inventory`"] }] : []),
 		],
 		...(full ? { blocked: `You already hold ${String(item.maxHeld)}, the most you can.` } : {}),
 	};
