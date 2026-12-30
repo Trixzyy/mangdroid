@@ -76,6 +76,8 @@ export interface Balances {
 	/** Which house, so it can offer to sell that one specifically. */
 	houseId?: string;
 	ownedBusinessIds: string[];
+	/** How far each business they own has been improved, by its id. */
+	facilities?: Record<string, number>;
 	ownedItemIds: string[];
 	job: string;
 	/** Shifts worked in every job together. */

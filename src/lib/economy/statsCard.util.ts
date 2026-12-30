@@ -11,6 +11,7 @@ import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { wornLook } from "@lib/economy/cosmetics.util";
 import { BALANCE_PANEL_ID, NO_JOB, STATS_PANEL_ID } from "@lib/economy/economy.constants";
+import { coffeeBreakAt } from "@lib/economy/facilities.util";
 import { toolFor } from "@lib/economy/gathering.util";
 import { guideLink } from "@lib/economy/guide.util";
 import { heldItems } from "@lib/economy/inventoryScreen.util";
@@ -189,7 +190,8 @@ export function cooldownStates(account: EconomyAccount, tuning: Tuning, now: num
 		.filter((entry) => entry.tool === undefined || toolFor(account.inventory, entry.tool) !== undefined)
 		.map(({ key, label, command }) => {
 			const last = account[COOLDOWN_FIELDS[key]];
-			const readyAt = last instanceof Date ? last.getTime() + petWait(key, tuning, pet) : 0;
+			const due = last instanceof Date ? last.getTime() + petWait(key, tuning, pet) : 0;
+			const readyAt = key === "work" ? (coffeeBreakAt(account, due) ?? due) : due;
 			return { key, label, command, readyAt: readyAt > now ? readyAt : null };
 		})
 		.sort((a, b) => (a.readyAt ?? 0) - (b.readyAt ?? 0));

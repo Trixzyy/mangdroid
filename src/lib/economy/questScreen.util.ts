@@ -10,6 +10,7 @@ import { container, containerMessage, divider, sectionWithButton, text } from "@
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { findCosmetic, GOAL_TITLE } from "@lib/economy/cosmetics.util";
 import { QUEST_TABS, QUESTS_PANEL_ID } from "@lib/economy/economy.constants";
+import { facilitiesPaid, swapsLeft } from "@lib/economy/facilities.util";
 import { FIRST_STEPS, nextStep, rewardText } from "@lib/economy/firstSteps.util";
 import { claimable, type GoalWeek, weekEndsAt } from "@lib/economy/goal.util";
 import { type GoalStatus } from "@lib/economy/goalActions.util";
@@ -123,6 +124,8 @@ function firstStepParts({ account, questRate }: QuestView): ContainerPart[] {
 function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 	const states = questStates(view.account, questDay(view.now));
 	const parts: ContainerPart[] = [text(`## ${icon("clipboard")} Today's quests`)];
+	const swaps = swapsLeft(view.account, questDay(view.now));
+	const untouched = states.filter(({ progress, claimed }) => progress === 0 && !claimed);
 	for (const { quest, progress, done, claimed } of states) {
 		const reward = formatMesos(questPay(quest.reward, view.questRate, view.account.prestige));
 		const mark = claimed ? icon("check") : done ? icon("mango") : icon("todo");
@@ -143,6 +146,18 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 		view.account.quests?.bonus === true
 			? `${icon("check")} The bonus of ${bonus} is paid.`
 			: `Claim all of them for a bonus of **${bonus}**.`;
+	if (swaps > 0 && untouched.length > 0) {
+		parts.push(
+			text(
+				`${icon("refresh")} **Quest desk** · ${String(swaps)} ${swaps === 1 ? "swap" : "swaps"} left today, for a quest you have not started`,
+			),
+			row(
+				...untouched.map(({ quest }) =>
+					button({ id: customId(QUESTS_PANEL_ID, "swap", quest.id, ownerId), label: `Swap: ${quest.text}` }),
+				),
+			),
+		);
+	}
 	parts.push(text(`${bonusLine}\n-# New quests ${discordTime(nextQuestDay(view.now), "R")}${smallLink("quests")}`));
 	return parts;
 }
@@ -214,9 +229,11 @@ const BONUS_ON = "On shifts, the daily, gathering, houses, businesses and daily 
 
 /** What a prestige would throw away that could still be turned into money first. */
 function leftBehind({ account, now }: QuestView): string[] {
+	const paid = facilitiesPaid(account.businesses);
 	const catches = (account.bag ?? []).reduce((sum, stack) => sum + stack.quantity, 0);
 	const unclaimed = questStates(account, questDay(now)).filter(({ done, claimed }) => done && !claimed).length;
 	return [
+		...(paid > 0 ? [`What you improved in your businesses, which cost ${formatMesos(paid, { bold: true })}`] : []),
 		...(catches > 0
 			? [
 					`Your bag holds **${formatNumber(catches)} ${catches === 1 ? "catch" : "catches"}**. Sell ${catches === 1 ? "it" : "them"} first.`,

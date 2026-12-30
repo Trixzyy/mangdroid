@@ -37,6 +37,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [economy-guide.md](economy-guide.md)               | The generated guide, and how a Discord screen links to a topic of it                     |
 | [gathering.md](gathering.md)                       | Luck, the collection, scouting trips, Mango's Plantation and his stash                   |
 | [prestige.md](prestige.md)                         | What counts, what is given up, what the bonus reaches                                    |
+| [facilities.md](facilities.md)                     | What improving a business does, and why it is lost with the business                     |
 | [careers.md](careers.md)                           | The task on a shift, where its answer is kept, and changing jobs                         |
 | [first-steps.md](first-steps.md)                   | Eight goals for somebody new: read from the account, paid once, no claiming              |
 | [shop.md](shop.md)                                 | The shop: one menu between six parts, nothing bought from a list, old names kept         |

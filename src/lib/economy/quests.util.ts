@@ -86,6 +86,25 @@ export function pickQuests(seed: string, account: Pick<EconomyAccount, "inventor
 	return picked.map((quest) => quest.id);
 }
 
+/**
+ * What could take one of today's quests' place: something they can do, of a kind not on today's list or begun, and never
+ * a quest they had today. Picked by the same kind of seed, so asking twice answers the same.
+ */
+export function replacementFor(
+	seed: string,
+	account: Pick<EconomyAccount, "inventory" | "pet" | "quests">,
+	out: string,
+): Quest | undefined {
+	const { ids = [], swapped = [], progress = {} } = account.quests ?? {};
+	const had = new Set([...ids, ...swapped]);
+	const kinds = new Set(ids.filter((id) => id !== out).map((id) => findQuest(id)?.deed));
+	const open = QUEST_POOL.filter(
+		(quest) =>
+			canDo(quest, account) && !had.has(quest.id) && !kinds.has(quest.deed) && (progress[quest.deed] ?? 0) === 0,
+	);
+	return open[Math.floor(seeded(`${seed}:${out}`)() * open.length)];
+}
+
 export interface QuestState {
 	quest: Quest;
 	progress: number;

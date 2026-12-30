@@ -192,6 +192,18 @@ export const CAREERS = {
 	right: { van: 0.2, bug: 0.75, output: 0.75, remedy: 0.1, course: 0.1 },
 } as const;
 
+/** What improving a business twice costs and does. Two pay for themselves in time; the Restaurant's and Tech Company's do not. */
+export const FACILITIES = {
+	/** How early one shift in any 24 hours may start. */
+	coffee_shop: { prices: [15_000, 30_000], minutes: [30, 60] },
+	/** Off the shop's Items and nothing else. */
+	supermarket: { prices: [15_000, 30_000], off: [0.1, 0.2] },
+	/** The share of a pet's food still paid. */
+	restaurant: { prices: [10_000, 20_000], pays: [0.5, 0] },
+	/** Daily quests that can be swapped. */
+	tech_company: { prices: [50_000, 100_000], swaps: [1, 2] },
+} as const;
+
 /** The boat to the deep sea: what a ticket costs and how long it lasts. */
 export const FISHING_SPOTS = { boatTicket: 1_500, boatMs: 24 * HOUR_MS } as const;
 

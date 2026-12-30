@@ -37,7 +37,14 @@ function perkLines({ perks, ...amounts }: NonNullable<ReturnType<typeof petEffec
 }
 
 /** `note` is what a press just did, shown on the card it redraws. */
-export function petCard(pet: Pet, now: number, petStrength: number, ownerId: string, note?: string): ContainerMessage {
+export function petCard(
+	pet: Pet,
+	now: number,
+	petStrength: number,
+	ownerId: string,
+	note?: string,
+	food?: number,
+): ContainerMessage {
 	const look = petLook(pet);
 	const species = pet.petId === null ? undefined : findPet(pet.petId);
 	const { happiness, hunger } = petMeters(pet, now);
@@ -87,7 +94,12 @@ export function petCard(pet: Pet, now: number, petStrength: number, ownerId: str
 				row(
 					button({
 						id: customId(PET_PANEL_ID, "feed", ownerId),
-						label: species === undefined ? "Feed" : `Feed for ${formatNumber(species.feedCost)}`,
+						label:
+							species === undefined
+								? "Feed"
+								: food === 0
+									? "Feed for free"
+									: `Feed for ${formatNumber(food ?? species.feedCost)}`,
 						style: hunger < PETS.careFull ? ButtonStyle.Success : ButtonStyle.Secondary,
 					}),
 					button({

@@ -37,6 +37,8 @@ export const MONEY_SOURCES = {
 	"pet-food": { kind: "destroyed", flow: "out" },
 	cosmetic: { kind: "destroyed", flow: "out" },
 	"boat-ticket": { kind: "destroyed", flow: "out" },
+	/** An improvement to a business is spent, not swapped: selling the business never gives it back. */
+	facility: { kind: "destroyed", flow: "out" },
 	"shop-role": { kind: "destroyed", flow: "out" },
 	"robbery-fine": { kind: "destroyed", flow: "out" },
 

@@ -207,6 +207,26 @@ export async function claimCooldown(
 	return result.modifiedCount === 1;
 }
 
+/** Starts a shift before its time, once: the break, the wait and the Coffee Shop all have to be as they were read. */
+export async function claimEarlyShift(
+	guildId: string,
+	userId: string,
+	read: { lastWorked: Date | null; earlyShift: Date | null; facility: number },
+	at: Date,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			lastWorked: read.lastWorked,
+			earlyShift: read.earlyShift,
+			businesses: { $elemMatch: { businessId: "coffee_shop", facility: read.facility } },
+		},
+		{ $set: { lastWorked: at, earlyShift: at } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
 /** Opens a try at getting stolen money back. */
 export async function offerRevenge(guildId: string, userId: string, revenge: Revenge): Promise<void> {
 	await Economy.updateOne(
@@ -602,16 +622,39 @@ export async function addBusiness(
 	);
 }
 
+/** Improves a business from `level` to the next and pays for it, so a second press finds the level already moved on. */
+export async function improveBusiness(
+	guildId: string,
+	userId: string,
+	businessId: string,
+	level: number,
+	price: number,
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{
+			...paying(price),
+			businesses: { $elemMatch: { businessId, facility: level === 0 ? { $in: [0, null] } : level } },
+		},
+		{ facility: -price },
+		{ $set: { "businesses.$.facility": level + 1 } },
+	);
+}
+
 /** Takes a business off its owner and pays `refund` in one update, so two Sell presses cannot both be paid. */
 export async function removeBusiness(
 	guildId: string,
 	userId: string,
-	owned: Pick<Business, "businessId" | "value">,
+	owned: Pick<Business, "businessId" | "value" | "facility">,
 	refund = 0,
 ): Promise<boolean> {
 	return movedWith(
 		{ guildId, userId },
-		{ businesses: { $elemMatch: { businessId: owned.businessId, value: owned.value ?? null } } },
+		{
+			businesses: {
+				$elemMatch: { businessId: owned.businessId, value: owned.value ?? null, facility: owned.facility ?? null },
+			},
+		},
 		{ "business-sold": refund },
 		{ $pull: { businesses: { businessId: owned.businessId } } },
 		{ property: { "business-sold": -businessWorth(owned) } },
@@ -941,6 +984,36 @@ export async function startQuestDay(guildId: string, userId: string, day: string
 		{ guildId, userId, "quests.day": { $ne: day } },
 		{ $set: { quests: { day, ids, progress: {}, claimed: [], bonus: false } } },
 	).exec();
+}
+
+/** Puts one quest in another's place, only while the day's quests are as they were read and neither has been started. */
+export async function swapQuest(
+	guildId: string,
+	userId: string,
+	read: { day: string; ids: readonly string[]; swapped: number; facility: number },
+	out: { id: string; deed: string },
+	into: { id: string; deed: string },
+): Promise<boolean> {
+	const untouched = { $in: [0, null] };
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			...OPEN,
+			"quests.day": read.day,
+			"quests.ids": [...read.ids],
+			"quests.claimed": { $ne: out.id },
+			"quests.swapped": read.swapped === 0 ? { $in: [null, []] } : { $size: read.swapped },
+			[`quests.progress.${out.deed}`]: untouched,
+			[`quests.progress.${into.deed}`]: untouched,
+			businesses: { $elemMatch: { businessId: "tech_company", facility: read.facility } },
+		},
+		{
+			$set: { "quests.ids": read.ids.map((id) => (id === out.id ? into.id : id)) },
+			$push: { "quests.swapped": out.id },
+		},
+	).exec();
+	return result.modifiedCount === 1;
 }
 
 /** Pays a finished quest once: it must be today's, unclaimed, and its task count must have reached the target. */

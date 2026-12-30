@@ -26,7 +26,7 @@ const KEPT = [
 	..."lastHeist lastBegged pet incomeHour lastActive economyVersion convertedAt upgradeRefund bait lastFished".split(
 		" ",
 	),
-	..."lastHunted lastScouted scoutOffered scoutPlaces catchLog luckBoost deeds achievements goal lastGoal firstSteps fishSpot boatUntil careers jobChangedAt task".split(
+	..."lastHunted lastScouted scoutOffered scoutPlaces catchLog luckBoost deeds achievements goal lastGoal firstSteps fishSpot boatUntil careers jobChangedAt earlyShift task".split(
 		" ",
 	),
 	..."cosmetics title style sent createdAt".split(" "),
@@ -63,8 +63,16 @@ describeWithMongo("a prestige", () => {
 			house: { houseId: "mansion", name: "Mansion", emoji: "🏰", value: 200_000, purchasedAt: AT },
 			businesses: [business("coffee_shop", 75_000), business("supermarket")],
 			bag: [{ itemId: "carp", quantity: 9 }],
-			quests: { day: "2026-12-08", ids: ["work_2"], progress: { work: 1 }, claimed: ["daily"], bonus: true },
+			quests: {
+				day: "2026-12-08",
+				ids: ["work_2"],
+				progress: { work: 1 },
+				claimed: ["daily"],
+				bonus: true,
+				swapped: ["heist"],
+			},
 			lastWorked: AT,
+			earlyShift: AT,
 			lastFished: AT,
 			dailyStreak: 12,
 			worked: 80,

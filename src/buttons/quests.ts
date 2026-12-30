@@ -13,6 +13,7 @@ import {
 	questScreen,
 	QUESTS_PANEL_ID,
 	readGoal,
+	swapToday,
 	takePrestige,
 	wonTitleText,
 } from "@lib/economy";
@@ -70,6 +71,13 @@ export default defineButton({
 							: "") +
 						earned,
 				);
+				return;
+			}
+
+			case "swap": {
+				const [questId = ""] = context.args;
+				const into = await swapToday(guildId, userId, questId);
+				await show("today", `Swapped. Your new quest is **${into.text}**.`);
 				return;
 			}
 

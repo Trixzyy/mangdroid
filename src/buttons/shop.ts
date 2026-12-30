@@ -8,6 +8,7 @@ import {
 	addInventoryItem,
 	buyCosmetic,
 	fillSlot,
+	improveBusiness,
 	getOrCreateAccount,
 	removeBusiness,
 	sellHouse,
@@ -21,6 +22,8 @@ import {
 	buyShopRole,
 	changeWait,
 	decodeShopState,
+	FACILITY_TEXT,
+	facilityLevel,
 	findBusiness,
 	findCosmetic,
 	findEntry,
@@ -28,6 +31,9 @@ import {
 	findJob,
 	findPet,
 	findShopItem,
+	hasFacility,
+	itemPrice,
+	nextFacility,
 	firstStepsNote,
 	isPetRarity,
 	JOBS,
@@ -162,22 +168,23 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const item = findShopItem(id);
 			if (!item) throw new UserFacingError("That item is no longer for sale.");
 
+			const price = itemPrice(item.price, facilityLevel(account.businesses, "supermarket"));
 			const added = await addInventoryItem(
 				guildId,
 				userId,
 				{ itemId: item.id, name: item.name, emoji: item.emoji, quantity: 1 },
 				item.maxHeld,
-				item.price,
+				price,
 			);
 			if (added === null) {
 				const full =
 					item.maxHeld === undefined
 						? `I could not give you the ${item.name}. Try again.`
 						: `You can hold at most ${String(item.maxHeld)} ${item.name}s.`;
-				throw await notSold(guildId, userId, item.price, full);
+				throw await notSold(guildId, userId, price, full);
 			}
 
-			return `Bought ${item.emoji} **${item.name}** for ${formatMesos(item.price, { bold: true })}.`;
+			return `Bought ${item.emoji} **${item.name}** for ${formatMesos(price, { bold: true })}.`;
 		}
 
 		case "titles":
@@ -231,6 +238,24 @@ async function sellBusiness(account: EconomyAccount, state: ShopState): Promise<
 		throw new UserFacingError("That business has already been sold.");
 	}
 	return { name: owned.name, refund };
+}
+
+/** Moves a business one level on; the price in the button is the level it was drawn for. */
+async function improve(account: EconomyAccount, state: ShopState): Promise<string> {
+	const businessId = state.selectedId ?? "";
+	const owned = account.businesses.find((business) => business.businessId === businessId);
+	if (owned === undefined || !hasFacility(businessId)) throw new UserFacingError("You do not own that business.");
+	const level = facilityLevel(account.businesses, businessId);
+	const next = nextFacility(businessId, level);
+	if (next === undefined) throw new UserFacingError("There is nothing left to improve there.");
+	if (state.price !== next.price) {
+		throw new UserFacingError(`You have already improved ${owned.name}. Open it again to see what comes next.`);
+	}
+	const { guildId, userId } = account;
+	if (!(await improveBusiness(guildId, userId, businessId, level, next.price))) {
+		throw await notSold(guildId, userId, next.price, "That business has just changed. Have another look.");
+	}
+	return `Improved ${owned.emoji} **${owned.name}** with a **${FACILITY_TEXT[businessId].name}**: ${next.does.toLowerCase()}.`;
 }
 
 export default defineButton({
@@ -312,6 +337,13 @@ export default defineButton({
 
 			const balances = await shopBalances(guild, userId, await lookAtAccount(guildId, userId));
 			const note = `You ${worn === null ? "took off" : "are now wearing"} **${cosmetic.name}**.`;
+			await interaction.update(shopScreen(listState(state), balances, userId, note));
+			return;
+		}
+
+		if (context.action === "improve") {
+			const note = await improve(await lookAtAccount(guildId, userId), state);
+			const balances = await shopBalances(guild, userId, await lookAtAccount(guildId, userId));
 			await interaction.update(shopScreen(listState(state), balances, userId, note));
 			return;
 		}
