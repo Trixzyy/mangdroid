@@ -7,6 +7,7 @@ import { lookAtAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { sayInPublic } from "@lib/discord";
 import {
+	announceContract,
 	announceGoal,
 	bagScreen,
 	chooseSpot,
@@ -76,6 +77,7 @@ export default defineButton({
 					await sayInPublic(context.client, interaction.channel, visitNews(nameOf(interaction), result.visit));
 				}
 				await announceGoal(context.client, interaction.channel, result.news?.goalReached);
+				await announceContract(context.client, interaction.channel, result.news?.contract);
 				return;
 			}
 
@@ -97,6 +99,7 @@ export default defineButton({
 				const { gatherRate } = await getTuning(guildId);
 				await redrawSpots(`${gatherText(result, gatherRate)}\n\nNext: ${discordTime(result.readyAt, "R")}`);
 				await announceGoal(context.client, interaction.channel, result.news?.goalReached);
+				await announceContract(context.client, interaction.channel, result.news?.contract);
 				return;
 			}
 

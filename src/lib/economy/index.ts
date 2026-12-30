@@ -8,6 +8,8 @@ export * from "./closeAccount.util";
 export * from "./closeAccountActions.util";
 export * from "./collection.util";
 export * from "./collectionScreen.util";
+export * from "./contractActions.util";
+export * from "./contracts.util";
 export * from "./cosmetics.util";
 export * from "./wonTitle.util";
 export * from "./economy.constants";

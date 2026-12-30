@@ -17,6 +17,7 @@ import {
 	BOUNTIES,
 	ECONOMY,
 	ECONOMY_COOLDOWNS,
+	CONTRACT,
 	GOAL,
 	HEIST_GEAR,
 	PETS,
@@ -24,11 +25,13 @@ import {
 	STARTER_ROD_USES,
 } from "@config/constants";
 import { afterFee, raidChance, raidStake, raidTake, shareEach } from "@lib/economy/bounty.util";
+import { CONTRACTS, PART_WORDS } from "@lib/economy/contracts.util";
 import { FIRST_STEPS, rewardText } from "@lib/economy/firstSteps.util";
 import { targetAfter } from "@lib/economy/goal.util";
 import { gearFor, heistChanceWithPets } from "@lib/economy/petEffects.util";
 import { ACHIEVEMENTS, prestigeCost, QUEST_POOL } from "@lib/economy/quests.util";
 import { heistChance } from "@lib/economy/rewards.util";
+import { findJob } from "@lib/economy/shop.util";
 import { LOTTERY_LIMITS } from "@testify/shared";
 
 /** Page four of the guide: what members do together, and what there is to work towards. */
@@ -168,6 +171,7 @@ function quests(): string {
 		plain: [
 			`\`/quests\` gives you ${word(QUESTS.perDay)} small jobs a day, picked from things you can do. Finish one and press **Claim**. Claim all ${word(QUESTS.perDay)} for a bonus.`,
 			`The **weekly goal** is for the whole server. Everybody's fishing, hunting and scouting counts towards one number, and when you get there, everybody who made at least ${n(GOAL.minTrips)} trips can claim a share.`,
+			`A **town contract** is for the whole server too: a job of ${n(CONTRACT.days)} days that you fill by playing as you always do. Everybody who helped at least ${n(CONTRACT.minActions)} times can claim a reward when it is done.`,
 			`There are ${n(ACHIEVEMENTS.length)} **achievements** too. They pay by themselves, once each.`,
 			"New here? The **First steps** tab has eight small goals that show you round. Each pays by itself, once, and none of them runs out.",
 		],
@@ -193,6 +197,15 @@ function quests(): string {
 			),
 			`The weekly goal pays ${n(GOAL.reward)} and the title Team Player. Each goal asks for ${pct(GOAL.growth - 1)} more than the server managed the week before, rounded up to the next ten, and never less than ${n(GOAL.minTarget)} trips.`,
 			`**Worked example.** The server made ${n(last)} trips last week, so this week's goal is ${n(targetAfter(last))}. A quiet week makes the next one easier.`,
+			table(
+				["Town contract", "Asks for", "These two count double"],
+				CONTRACTS.map((entry) => [
+					entry.name,
+					entry.parts.map((part) => PART_WORDS[part]).join(", "),
+					entry.jobs.map((id) => findJob(id)?.name ?? id).join(", "),
+				]),
+			),
+			`A contract lasts ${n(CONTRACT.days)} days and pays ${n(CONTRACT.reward)} and ${n(CONTRACT.bait)} bait. Each part is ${pct(CONTRACT.share)} of what the server did in a usual ${n(CONTRACT.days)} days over the last two weeks, and one person can fill ${pct(CONTRACT.limit)} of it. Counting double takes ${n(CONTRACT.expertAt)} shifts in that job.`,
 			table(
 				["First step", "Gives"],
 				FIRST_STEPS.map((step) => [step.text, rewardText(step.reward, 100)]),

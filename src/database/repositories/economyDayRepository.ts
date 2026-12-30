@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Model } from "mongoose";
+import { type Activity } from "@config/moneySources";
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { DURABLE } from "@database/economyBook.util";
 import { Bounty } from "@database/models/bounty.schema";
@@ -325,6 +326,24 @@ export async function forgetFinishedBatches(): Promise<void> {
 
 export async function findMoneyDay(guildId: string, day: string): Promise<MoneyDayRecord | null> {
 	return MoneyDay.findById(dayKey(guildId, day)).lean<MoneyDayRecord>().exec();
+}
+
+/** How often each kind of activity was finished on these days together. */
+export async function sumActivities(
+	guildId: string,
+	days: readonly string[],
+): Promise<ActivityDayRecord["activities"]> {
+	const records = await ActivityDay.find({ _id: { $in: days.map((day) => dayKey(guildId, day)) } })
+		.select("activities")
+		.lean<Pick<ActivityDayRecord, "activities">[]>()
+		.exec();
+	const sums: ActivityDayRecord["activities"] = {};
+	for (const { activities } of records) {
+		for (const [activity, count] of Object.entries(activities) as [Activity, number][]) {
+			sums[activity] = (sums[activity] ?? 0) + count;
+		}
+	}
+	return sums;
 }
 
 export async function findActivityDay(guildId: string, day: string): Promise<ActivityDayRecord | null> {

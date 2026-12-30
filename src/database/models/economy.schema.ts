@@ -92,6 +92,15 @@ export interface GoalShare {
 	paid: boolean;
 }
 
+/** What one member put into a town contract: how much into each part, how many actions counted, and whether they were paid. */
+export interface ContractShare {
+	/** The day the contract opened, as `YYYY-MM-DD`. */
+	turn: string;
+	parts: Record<string, number>;
+	actions: number;
+	paid: boolean;
+}
+
 /** One try at getting back what a robbery took. It names nobody; the button on the robbery's message does. */
 export interface Revenge {
 	id: string;
@@ -204,6 +213,9 @@ export interface EconomyAccount extends Bookkeeping {
 	lastGoal?: GoalShare | null;
 	/** The first steps already paid, by id. */
 	firstSteps?: string[];
+	/** Their part in the town contract, and in the one before it. */
+	contract?: ContractShare | null;
+	lastContract?: ContractShare | null;
 	/** Titles and styles bought, or earned in a way the rest of the account does not show. */
 	cosmetics?: string[];
 	/** The title and style they chose to wear. */
@@ -393,6 +405,8 @@ const economySchema = new Schema<EconomyAccount>(
 		goal: { type: goalShareSchema, default: null },
 		lastGoal: { type: goalShareSchema, default: null },
 		firstSteps: { type: [String], default: undefined },
+		contract: { type: Schema.Types.Mixed, default: null },
+		lastContract: { type: Schema.Types.Mixed, default: null },
 		cosmetics: { type: [String], default: [] },
 		title: { type: String, default: null },
 		style: { type: String, default: null },

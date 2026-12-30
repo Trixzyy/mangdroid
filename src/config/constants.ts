@@ -221,6 +221,26 @@ export const FISHING_SPOTS = { boatTicket: 1_500, boatMs: 24 * HOUR_MS } as cons
 /** Casts in the rod a newcomer is given for taking their first job; no shop sells or mends one. */
 export const STARTER_ROD_USES = 15;
 
+/** Town contracts: a job for the whole server that ordinary play fills. */
+export const CONTRACT = {
+	days: 3,
+	/** Each part is this share of what the server did in an average stretch as long, over `historyDays`. */
+	share: 0.6,
+	historyDays: 14,
+	/** The smallest each part can be. Multiples of four, like every size. */
+	least: { work: 12, fish: 12, hunt: 8, scout: 12, quest: 4 },
+	/** One account fills at most this share of a part, so four people have to take part. */
+	limit: 0.25,
+	/** Fewer people than this in `historyDays` and no contract opens. */
+	leastPeople: 4,
+	/** Shifts in one of a contract's two jobs before somebody's help counts double. */
+	expertAt: 25,
+	/** What counts as having helped, and what everybody who did is paid. */
+	minActions: 3,
+	reward: 750,
+	bait: 3,
+} as const;
+
 /** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */
 export const GOAL = {
 	/** The smallest goal, which a handful of regulars can reach. */

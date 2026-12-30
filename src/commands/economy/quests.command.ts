@@ -3,14 +3,20 @@ import { type CommandInput } from "@core/command";
 import { icon } from "@core/emoji";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { linesOf, reply } from "@lib/discord";
-import { openQuests, type QuestTab, questScreen, readGoal } from "@lib/economy";
+import { openQuests, type QuestTab, questScreen, readContracts, readGoal } from "@lib/economy";
 
 async function showTab(interaction: CommandInput, tab: QuestTab): Promise<void> {
 	const guild = inGuild(interaction);
 	const now = Date.now();
 	const { account, granted, steps } = await openQuests(guild.id, interaction.user.id, now);
 	const { questRate } = await getTuning(guild.id);
-	const goal = tab === "goal" ? { goal: await readGoal(guild.id, account, now) } : {};
+	const goal =
+		tab === "goal"
+			? {
+					goal: await readGoal(guild.id, account, now),
+					contract: await readContracts(guild.id, account, now),
+				}
+			: {};
 	const note = linesOf(...granted.map((entry) => `${icon("trophy")} Achievement: **${entry.name}**.`), steps);
 	await reply(
 		interaction,
@@ -44,8 +50,8 @@ export default defineCommand({
 		},
 		{
 			name: "goal",
-			description: "Shows how close the server is to this week's shared goal, to claim your part.",
-			aliases: ["goal"],
+			description: "The server's weekly goal and its town contract, to claim your part.",
+			aliases: ["goal", "contract"],
 			async run(interaction) {
 				await showTab(interaction, "goal");
 			},

@@ -16,6 +16,10 @@ jest.mock("@lib/economy/questActions.util", () => ({
 	takePrestige: jest.fn(),
 }));
 
+jest.mock("@lib/economy/contractActions.util", () => ({
+	...jest.requireActual<object>("@lib/economy/contractActions.util"),
+	readContracts: jest.fn(() => Promise.resolve({ current: null, last: null })),
+}));
 jest.mock("@lib/economy/goalActions.util", () => ({
 	...jest.requireActual<object>("@lib/economy/goalActions.util"),
 	claimGoal: jest.fn(() => Promise.resolve(1_000)),

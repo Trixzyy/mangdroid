@@ -10,6 +10,7 @@ import { embed, reply } from "@lib/discord";
 import {
 	ACTIVITY_EMOJI,
 	type Activity,
+	announceContract,
 	announceGoal,
 	bagScreen,
 	chooseSpot,
@@ -49,6 +50,7 @@ async function goGathering(interaction: CommandInput, client: TestifyClient, act
 		...(title === undefined ? {} : { components: [wearTitleRow(title, interaction.user.id)] }),
 	});
 	await announceGoal(client, interaction.channel, result.news?.goalReached);
+	await announceContract(client, interaction.channel, result.news?.contract);
 }
 
 export default defineCommand({

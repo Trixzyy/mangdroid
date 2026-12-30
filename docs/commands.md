@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 165](https://img.shields.io/badge/subcommands-165-0ea5e9?style=for-the-badge) ![prefix aliases: 129](https://img.shields.io/badge/prefix%20aliases-129-16a34a?style=for-the-badge)
+![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 165](https://img.shields.io/badge/subcommands-165-0ea5e9?style=for-the-badge) ![prefix aliases: 130](https://img.shields.io/badge/prefix%20aliases-130-16a34a?style=for-the-badge)
 
 </div>
 
@@ -60,7 +60,7 @@
 | `/leaderboard` | Shows the top ten, by money or by level.                                  | `economy`, `levels`                                                     | `t?lb`, `t?top`                                                                                      | —                                                          |
 | `/lottery`     | Runs and enters the server lottery.                                       | `info`, `enter`, `setup`, `freeze`, `delete`                            | —                                                                                                    | Manage server for `setup`, `freeze`, `delete`              |
 | `/pet`         | Looks after your pet. Adopt one from the shop.                            | `shop`, `rename`, `rehome`, `view`, `feed`, `walk`                      | `t?rehome`                                                                                           | —                                                          |
-| `/quests`      | Today's quests, the server's weekly goal, your achievements and prestige. | `first-steps`, `today`, `goal`, `achievements`, `prestige`              | `t?firststeps`, `t?quest`, `t?goal`, `t?achievements`, `t?badges`, `t?prestige`                      | —                                                          |
+| `/quests`      | Today's quests, the server's weekly goal, your achievements and prestige. | `first-steps`, `today`, `goal`, `achievements`, `prestige`              | `t?firststeps`, `t?quest`, `t?goal`, `t?contract`, `t?achievements`, `t?badges`, `t?prestige`        | —                                                          |
 | `/reset`       | Resets economy or level data.                                             | `user`, `server`, `levels`                                              | —                                                                                                    | Administrator                                              |
 | `/rob`         | Tries to rob another member's wallet.                                     | —                                                                       | —                                                                                                    | —                                                          |
 | `/shop`        | Browses and buys from the shop.                                           | —                                                                       | `t?store`, `t?buy`                                                                                   | —                                                          |

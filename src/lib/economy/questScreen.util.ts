@@ -1,5 +1,5 @@
 import { ButtonStyle } from "discord.js";
-import { GOAL, QUESTS } from "@config/constants";
+import { CONTRACT, DAY_MS, GOAL, QUESTS } from "@config/constants";
 import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
@@ -8,6 +8,16 @@ import { factPart, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { type ContractStatus } from "@lib/economy/contractActions.util";
+import {
+	contractClaimable,
+	type ContractPart,
+	type ContractView,
+	findContract,
+	isExpert,
+	limitOf,
+	PART_WORDS,
+} from "@lib/economy/contracts.util";
 import { findCosmetic, GOAL_TITLE } from "@lib/economy/cosmetics.util";
 import { QUEST_TABS, QUESTS_PANEL_ID } from "@lib/economy/economy.constants";
 import { facilitiesPaid, swapsLeft } from "@lib/economy/facilities.util";
@@ -28,6 +38,7 @@ import {
 	questStates,
 	statOf,
 } from "@lib/economy/quests.util";
+import { findJob } from "@lib/economy/shop.util";
 import { wearTitleRow } from "@lib/economy/wonTitle.util";
 import { discordTime, formatMesos, formatNumber, mesosText, progressBar } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
@@ -50,6 +61,7 @@ type QuestAccount = Pick<
 	| "businesses"
 	| "bag"
 	| "firstSteps"
+	| "careers"
 	| "wallet"
 	| "bank"
 	| "house"
@@ -68,6 +80,8 @@ export interface QuestView {
 	confirming?: boolean;
 	/** The server's weekly goal, read for its tab alone. */
 	goal?: GoalStatus;
+	/** The town contract, read for the same tab. */
+	contract?: ContractStatus;
 }
 
 const TAB_LABELS: Record<QuestTab, string> = {
@@ -204,6 +218,87 @@ function goalParts({ goal, questRate }: QuestView, ownerId: string): ContainerPa
 		text(
 			"-# Everybody's fishing, hunting and scouting counts, one for each trip. A share can be claimed until the end of the week after." +
 				smallLink("quests"),
+		),
+	];
+}
+
+const CONTRACT_BAR = 10;
+
+function contractReward(questRate: number): string {
+	return `${formatMesos(atRate(CONTRACT.reward, questRate))} and ${String(CONTRACT.bait)} bait`;
+}
+
+function contractClaimPart(contract: ContractView, label: string, questRate: number, ownerId: string): ContainerPart {
+	const paid = contract.mine?.paid === true;
+	return sectionWithButton(
+		`${icon(paid ? "check" : "gift")} **${label}**\n${contractReward(questRate)}`,
+		button({
+			id: customId(QUESTS_PANEL_ID, "help", contract.turn, ownerId),
+			label: paid ? "Claimed" : "Claim",
+			style: ButtonStyle.Success,
+			disabled: !contractClaimable(contract),
+		}),
+	);
+}
+
+/** What one part asks for, how far everybody is, and how much of it was theirs. */
+function contractPartLine(contract: ContractView, part: ContractPart): string {
+	const size = contract.targets[part] ?? 0;
+	const total = Math.min(size, contract.totals[part] ?? 0);
+	const mine = contract.mine?.parts[part] ?? 0;
+	const limit = limitOf(size);
+	return [
+		`${icon(total >= size ? "check" : "todo")} **${formatNumber(total)} of ${formatNumber(size)}** ${PART_WORDS[part]}`,
+		progressBar(total, size, CONTRACT_BAR),
+		`-# Yours: ${formatNumber(mine)} of the ${formatNumber(limit)} one person can add`,
+	].join("\n");
+}
+
+function contractParts({ contract, questRate, account }: QuestView, ownerId: string): ContainerPart[] {
+	if (contract === undefined) return [];
+	const { current, last } = contract;
+	const before =
+		last !== null && contractClaimable(last)
+			? [
+					contractClaimPart(
+						last,
+						`${findContract(last.kind)?.name ?? "The last contract"}: your reward`,
+						questRate,
+						ownerId,
+					),
+				]
+			: [];
+	const kind = findContract(current?.kind ?? "");
+	if (current === null || kind === undefined) {
+		return [
+			divider(),
+			text(
+				`## ${icon("community")} Town contract\nNone is open. One opens when at least ${String(CONTRACT.leastPeople)} people have played here in the last two weeks.`,
+			),
+			...before,
+		];
+	}
+	const jobs = kind.jobs.map((id) => findJob(id)?.name ?? id).join(" or ");
+	const helped = current.mine?.actions ?? 0;
+	return [
+		divider(),
+		text(
+			`## ${icon("community")} ${kind.name}\n${kind.story}\n-# A town contract for everybody. It ends ${discordTime(Date.parse(current.turn) + CONTRACT.days * DAY_MS, "R")}`,
+		),
+		...kind.parts.map((part) => text(contractPartLine(current, part))),
+		contractClaimPart(
+			current,
+			current.filled ? "It is done!" : `You helped ${formatNumber(helped)} ${helped === 1 ? "time" : "times"}`,
+			questRate,
+			ownerId,
+		),
+		...before,
+		text(
+			`-# Helping ${String(CONTRACT.minActions)} times earns the reward once it is done. ` +
+				(isExpert(account.careers, kind)
+					? `You count double here, as a ${jobs}.`
+					: `With ${String(CONTRACT.expertAt)} shifts as a ${jobs}, you count double.`) +
+				" If it is not finished in time, nothing is lost.",
 		),
 	];
 }
@@ -346,7 +441,7 @@ export function questScreen(view: QuestView, ownerId: string): ContainerMessage 
 			: view.tab === "today"
 				? todayParts(view, ownerId)
 				: view.tab === "goal"
-					? goalParts(view, ownerId)
+					? [...goalParts(view, ownerId), ...contractParts(view, ownerId)]
 					: view.tab === "badges"
 						? badgeParts(view)
 						: prestigeParts(view, ownerId);

@@ -26,6 +26,7 @@ export const MONEY_SOURCES = {
 	quest: { kind: "created", flow: "in" },
 	"quest-bonus": { kind: "created", flow: "in" },
 	"weekly-goal": { kind: "created", flow: "in" },
+	"town-contract": { kind: "created", flow: "in" },
 	achievement: { kind: "created", flow: "in" },
 	"first-step": { kind: "created", flow: "in" },
 	"hourly-income": { kind: "created", flow: "in" },
@@ -134,8 +135,8 @@ export type PropertySource = Extract<
 >;
 
 /**
- * What the activity record counts, by the deed that is already counted for quests. Nothing records a contract yet: its
- * place is here so Town contracts only has to report the deed.
+ * What the activity record counts, by the deed that is already counted for quests. A contract is
+ * nobody's deed: it is counted once, by the action that filled it.
  */
 export const ACTIVITY_OF_DEED = {
 	work: "shifts",

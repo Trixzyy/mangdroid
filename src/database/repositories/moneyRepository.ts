@@ -111,11 +111,14 @@ export async function findAccount(guildId: string, userId: string): Promise<Econ
 	return current(await Economy.findOne({ guildId, userId }).lean<EconomyAccount>().exec());
 }
 
-type PaidOnce = Pick<EconomyClosure, "achievements" | "quests" | "goal" | "lastGoal" | "firstSteps">;
+type PaidOnce = Pick<
+	EconomyClosure,
+	"achievements" | "quests" | "goal" | "lastGoal" | "firstSteps" | "contract" | "lastContract"
+>;
 
 export async function findClosure(guildId: string, userId: string): Promise<PaidOnce | null> {
 	return EconomyClosureEntry.findOne({ guildId, userId })
-		.select("achievements quests goal lastGoal firstSteps")
+		.select("achievements quests goal lastGoal firstSteps contract lastContract")
 		.lean<PaidOnce>()
 		.exec();
 }
@@ -200,6 +203,8 @@ async function openAccount(guildId: string, userId: string, openedFor?: string):
 							goal: closure.goal ?? null,
 							lastGoal: closure.lastGoal ?? null,
 							firstSteps: closure.firstSteps ?? [],
+							contract: closure.contract ?? null,
+							lastContract: closure.lastContract ?? null,
 						}),
 			},
 		},
@@ -853,6 +858,8 @@ export async function closeAccount(account: EconomyAccount): Promise<boolean> {
 				goal: account.goal ?? null,
 				lastGoal: account.lastGoal ?? null,
 				firstSteps: account.firstSteps ?? [],
+				contract: account.contract ?? null,
+				lastContract: account.lastContract ?? null,
 			},
 		},
 		{ upsert: true },
