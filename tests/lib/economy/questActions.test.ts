@@ -88,6 +88,16 @@ describeWithMongo("quests", () => {
 		await expect(claimQuest(GUILD, ALICE, "work_2", TOMORROW)).rejects.toThrow(UserFacingError);
 	});
 
+	it("adds a prestige to each quest and to the bonus, and says so when a quest is done", async () => {
+		await questsAre(["work_2"]);
+		await setAccount(GUILD, ALICE, { prestige: 3 });
+
+		const news = await recordProgress(GUILD, ALICE, "work", 2, NOW);
+
+		expect(progressNote(news)).toContain("Claim **460** mesos");
+		expect(await claimQuest(GUILD, ALICE, "work_2", NOW)).toMatchObject({ reward: 460, bonus: 575 });
+	});
+
 	it("pays an achievement once, as soon as it is reached", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		await setAccount(GUILD, ALICE, { worked: 1 });

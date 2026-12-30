@@ -7,6 +7,9 @@ export interface BoardRow {
 	/** The supporting figure, in smaller grey text under the name. */
 	secondary: string;
 	you?: boolean;
+	/** The title and colour they wear. */
+	title?: string;
+	colour?: string;
 }
 
 export type BoardTheme = "money" | "levels";

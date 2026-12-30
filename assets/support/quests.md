@@ -25,10 +25,10 @@ Everybody's fishing, hunting and scouting counts towards one number, one for eac
 There are {fact:quests.achievements} achievements for milestones, such as 50 shifts or a 30-day daily streak. Each one pays once, as soon as you reach it. The **Achievements** tab shows how close you are to each.
 
 ### Prestige
-Once you are worth {fact:quests.prestigeFirst} (wallet, bank and house together), you can prestige.
-- **You give up** your wallet, your bank, your house and your businesses.
-- **You keep** your pet, your items and tools, your bag, your job level and your achievements.
-- **You get** {fact:quests.prestigeShare} more from `/work`, `/daily` and `/gather` for good, and a star badge beside your name.
+Once you are worth {fact:quests.prestigeFirst} (wallet, bank, house and businesses together), you can prestige.
+- **You give up** your wallet, your bank, your house and your businesses, with your bag and your progress on today's quests. Sell your catches and claim your quests first.
+- **You keep** your pet, your items and tools, your titles and colours, your job level and your achievements.
+- **You get** {fact:quests.prestigeShare} more from `/work`, `/daily`, `/gather`, houses, businesses and daily quests for good, and a star badge beside your name.
 
 Each prestige needs {fact:quests.prestigeFirst} more than the one before, up to {fact:quests.prestigeMax}. You are asked to confirm before anything is given up, and it cannot be undone.
 

@@ -170,7 +170,7 @@ export const QUESTS = {
 	perDay: 3,
 	/** Paid once all of the day's quests are claimed. */
 	allDoneBonus: 500,
-	/** Every prestige adds this share to work, the daily and gathering, up to `prestigeMax` times. */
+	/** Every prestige adds this share to work, the daily, gathering, property and daily quests, up to `prestigeMax` times. */
 	prestigeShare: 0.05,
 	prestigeMax: 10,
 	/** Net worth needed for the first prestige; each one after needs this much more. */

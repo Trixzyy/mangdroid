@@ -24,6 +24,7 @@ import {
 	netWorthOf,
 	pickQuests,
 	prestigeCost,
+	questPay,
 	type Quest,
 	questDay,
 } from "@lib/economy/quests.util";
@@ -34,11 +35,13 @@ export interface ProgressNews {
 	finished: Quest[];
 	achievements: Achievement[];
 	questRate: number;
+	/** The member's prestige, which raises what a quest pays. */
+	prestige: number;
 	/** The size of the server's weekly goal, when this was the trip that reached it. */
 	goalReached?: number;
 }
 
-const NOTHING: ProgressNews = { finished: [], achievements: [], questRate: 100 };
+const NOTHING: ProgressNews = { finished: [], achievements: [], questRate: 100, prestige: 0 };
 
 const seedOf = (guildId: string, userId: string, day: string): string => `${guildId}:${userId}:${day}`;
 
@@ -78,6 +81,7 @@ export async function recordProgress(
 		finished: justFinished(account, day, deed, amount),
 		achievements: await award(account, questRate, now),
 		questRate,
+		prestige: account.prestige ?? 0,
 		...(goalReached === null ? {} : { goalReached }),
 	};
 }
@@ -87,7 +91,7 @@ export function progressNote(news: ProgressNews): string {
 	const lines = [
 		...news.finished.map(
 			(quest) =>
-				`${icon("clipboard")} Quest done: **${quest.text}**. Claim ${formatMesos(atRate(quest.reward, news.questRate), { bold: true })} with \`/quests\`.`,
+				`${icon("clipboard")} Quest done: **${quest.text}**. Claim ${formatMesos(questPay(quest.reward, news.questRate, news.prestige), { bold: true })} with \`/quests\`.`,
 		),
 		...news.achievements.map(
 			(entry) =>
@@ -143,7 +147,8 @@ export async function claimQuest(
 	if (!quest) throw new UserFacingError("That quest is not offered any more.");
 	const day = questDay(now);
 	const { questRate } = await getTuning(guildId);
-	const reward = atRate(quest.reward, questRate);
+	const { prestige } = await lookAtAccount(guildId, userId);
+	const reward = questPay(quest.reward, questRate, prestige);
 	const paid = await claimQuestReward(guildId, userId, {
 		day,
 		id: quest.id,
@@ -153,8 +158,8 @@ export async function claimQuest(
 	});
 	if (!paid) throw new UserFacingError("That quest is not finished, has been claimed, or was yesterday's.");
 
-	const bonusAmount = atRate(QUESTS.allDoneBonus, questRate);
 	const account = await getOrCreateAccount(guildId, userId);
+	const bonusAmount = questPay(QUESTS.allDoneBonus, questRate, account.prestige);
 	const size = account.quests?.ids.length ?? 0;
 	const bonus = size > 0 && (await claimQuestBonus(guildId, userId, day, size, bonusAmount)) ? bonusAmount : 0;
 	const granted = await award(account, questRate, now);

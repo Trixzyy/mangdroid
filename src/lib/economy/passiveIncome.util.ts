@@ -2,6 +2,7 @@ import { DAY_MS, HOUR_MS } from "@config/constants";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { petEffects } from "@lib/economy/petEffects.util";
 import { petLook, petMeters, petStatus } from "@lib/economy/pets.util";
+import { prestiged } from "@lib/economy/quests.util";
 import { findBusiness, findHouse } from "@lib/economy/shop.util";
 import { atRate } from "@testify/shared";
 
@@ -23,7 +24,7 @@ export interface IncomeBreakdown {
 }
 
 /** Any of these can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
-export type Earning = Partial<Pick<EconomyAccount, "house" | "businesses" | "pet">>;
+export type Earning = Partial<Pick<EconomyAccount, "house" | "businesses" | "pet" | "prestige">>;
 
 /** An epic or legendary pet's allowance, which fades with neglect like every other effect. */
 function petSource(pet: NonNullable<Earning["pet"]>, now: number, petStrength: number): IncomeSource | null {
@@ -40,6 +41,11 @@ function petSource(pet: NonNullable<Earning["pet"]>, now: number, petStrength: n
 		perHour: effects.allowance,
 		...(effects.allowance <= 0 ? { pausedBecause: status.mood.toLowerCase() } : {}),
 	};
+}
+
+/** What a house or business pays an hour, at the server's rate and with its owner's prestige. */
+export function propertyIncome(income: number, passiveRate: number, prestige: number | undefined): number {
+	return prestiged(atRate(income, passiveRate), prestige);
 }
 
 /** `passiveRate` and `petStrength` are the server's, as percentages of the bot's own rates. */
@@ -66,7 +72,13 @@ export function incomeOf(
 	const fromPet = pet === null ? null : petSource(pet, now, petStrength);
 	if (fromPet !== null) sources.push(fromPet);
 
-	const scaled = sources.map((source) => ({ ...source, perHour: atRate(source.perHour, passiveRate) }));
+	const scaled = sources.map((source) => ({
+		...source,
+		perHour:
+			source.kind === "pet"
+				? atRate(source.perHour, passiveRate)
+				: propertyIncome(source.perHour, passiveRate, account.prestige),
+	}));
 	const perHour = scaled.reduce((sum, source) => sum + source.perHour, 0);
 	return { sources: scaled, perHour, perDay: perHour * (DAY_MS / HOUR_MS) };
 }

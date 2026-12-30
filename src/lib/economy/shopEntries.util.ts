@@ -1,8 +1,9 @@
 import { ECONOMY } from "@config/constants";
-import type { IconName } from "@config/icons";
 import { icon, inlineIcon } from "@core/emoji";
+import { type FactBlock } from "@lib/discord/card.util";
 import { type Cosmetic, COSMETICS } from "@lib/economy/cosmetics.util";
 import { type Balances, type PetSpecies, type ShopState } from "@lib/economy/economy.types";
+import { propertyIncome } from "@lib/economy/passiveIncome.util";
 import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { BUSINESSES, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
@@ -14,13 +15,6 @@ import { atRate } from "@testify/shared";
 const DAY_HOURS = 24;
 
 /** One thing a page says: a heading, its lines under it, and small print. */
-export interface Fact {
-	icon: IconName;
-	title: string;
-	lines: string[];
-	small?: string;
-}
-
 export interface Entry {
 	id: string;
 	name: string;
@@ -36,7 +30,7 @@ export interface Entry {
 	/** The small print under it in the list, where the part's own heading already says why something is blocked. */
 	small?: string;
 	/** What its own page says about it, a spaced block each. */
-	facts?: Fact[];
+	facts?: FactBlock[];
 	/** Why this entry cannot be bought right now. */
 	blocked?: string;
 	/** Already yours, and sellable: its page sells rather than buys. */
@@ -94,18 +88,18 @@ function propertyEntry(
 	owned: boolean,
 	blocked?: string,
 ): Entry {
-	const income = atRate(property.income, balances.passiveRate ?? 100);
+	const income = propertyIncome(property.income, balances.passiveRate ?? 100, balances.prestige);
 	const back = balances.sellBack?.[property.id];
 	const usualRefund = Math.floor(property.price * ECONOMY.sellBackShare);
 	const refund = back?.refund ?? usualRefund;
-	const selling = (back: number): Fact => ({
+	const selling = (back: number): FactBlock => ({
 		icon: "moneybag",
 		title: "Selling",
 		lines: [`You get ${formatMesos(back, { bold: true })} back`],
 	});
 	const days = `${formatNumber(Math.ceil(property.price / (income * DAY_HOURS)))} days`;
 
-	const pays: Fact = {
+	const pays: FactBlock = {
 		icon: "clock",
 		title: "Income",
 		lines: [

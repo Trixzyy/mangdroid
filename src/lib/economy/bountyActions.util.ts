@@ -44,11 +44,11 @@ import {
 	raidStake,
 	raidTake,
 	shareEach,
+	targetWorthOf,
 } from "@lib/economy/bounty.util";
 import { BOUNTY_ID } from "@lib/economy/economy.constants";
 import { guideLink, smallLink } from "@lib/economy/guide.util";
 import { percentText, petEffects } from "@lib/economy/petEffects.util";
-import { netWorthOf } from "@lib/economy/quests.util";
 import { findShopItem } from "@lib/economy/shop.util";
 import { escapeMarkdown, discordTime, formatDuration, formatMesos } from "@lib/format/format.util";
 
@@ -125,7 +125,7 @@ export async function placeBounty(place: {
 
 async function requireWorth(guildId: string, targetId: string): Promise<void> {
 	const target = await findAccount(guildId, targetId);
-	if (target === null || netWorthOf(target) < BOUNTIES.minTargetWorth) {
+	if (target === null || targetWorthOf(target) < BOUNTIES.minTargetWorth) {
 		throw new UserFacingError(
 			`Only members worth at least ${formatMesos(BOUNTIES.minTargetWorth, { bold: true })} can have a bounty on them.`,
 		);
@@ -293,7 +293,7 @@ export async function beginRaid(start: {
 	}
 
 	const target = await findAccount(guildId, targetId);
-	if (target === null || netWorthOf(target) < BOUNTIES.minTargetWorth) {
+	if (target === null || targetWorthOf(target) < BOUNTIES.minTargetWorth) {
 		throw new UserFacingError("They are not worth raiding any more.");
 	}
 

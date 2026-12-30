@@ -1,22 +1,25 @@
 import { QUESTS } from "@config/constants";
 import { type EconomyAccount } from "@database/models/economy.schema";
+import { targetWorthOf } from "@lib/economy/bounty.util";
 import { boosted } from "@lib/economy/petEffects.util";
 import {
 	ACHIEVEMENTS,
 	dueAchievements,
 	findQuest,
 	justFinished,
-	netWorthOf,
 	nextQuestDay,
 	pickQuests,
 	prestigeBadge,
 	prestigeCost,
 	prestigeShare,
+	prestiged,
+	netWorthOf,
 	QUEST_POOL,
 	questDay,
 	questStates,
 	statOf,
 } from "@lib/economy/quests.util";
+import { findBusiness } from "@lib/economy/shop.util";
 
 const NOW = Date.UTC(2026, 11, 8, 15, 30);
 const DAY = "2026-12-08";
@@ -127,6 +130,19 @@ describe("achievements", () => {
 });
 
 describe("prestige", () => {
+	it("counts money, the house and every business, an older business at its shop price", () => {
+		const owned = [{ businessId: "coffee_shop", value: 1 }, { businessId: "coffee_shop" }, { businessId: "gone" }];
+		const worth = { wallet: 10, bank: 20, house: { value: 300 }, businesses: owned } as never;
+		expect(netWorthOf(worth)).toBe(331 + findBusiness("coffee_shop")!.price);
+		expect(targetWorthOf(worth)).toBe(330);
+	});
+
+	it("adds whole percents, so a level never comes out one meso short", () => {
+		expect([prestiged(100, 3), prestiged(1300, 3), prestiged(333, 1), prestiged(500, 0)]).toEqual([
+			115, 1495, 349, 500,
+		]);
+	});
+
 	it("costs more each time and stops at the top", () => {
 		expect([prestigeCost(0), prestigeCost(1), prestigeCost(9)]).toEqual([500_000, 1_000_000, 5_000_000]);
 		expect([prestigeShare(0), prestigeShare(3), prestigeShare(25), prestigeShare(undefined)]).toEqual([

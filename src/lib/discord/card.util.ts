@@ -77,6 +77,19 @@ export function factsInline(...facts: Line[]): string | undefined {
 	return shown.length === 0 ? undefined : shown.join(" · ");
 }
 
+/** One fact with a heading of its own, for a screen where each deserves space. */
+export interface FactBlock {
+	icon: IconName;
+	title: string;
+	lines: readonly string[];
+	small?: string;
+}
+
+/** Each block is a text part of its own, because Discord leaves a gap between parts and none between lines. */
+export function factPart({ icon, title, lines, small }: FactBlock): ContainerPart {
+	return text(linesOf(`${tileOf(icon)} **${title}**`, ...lines, small !== undefined && `-# ${small}`));
+}
+
 export function card(options: CardOptions): ContainerMessage {
 	const [lead, ...beside] = options.headline.filter(says);
 	const head = linesOf(`## ${markOf(options)}${options.title}`, groupsOf(lead, linesOf(...beside)));

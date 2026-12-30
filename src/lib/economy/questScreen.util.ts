@@ -4,7 +4,7 @@ import { type IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
-import { iconFact } from "@lib/discord/card.util";
+import { factPart, iconFact } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -15,12 +15,14 @@ import { type GoalStatus } from "@lib/economy/goalActions.util";
 import { smallLink } from "@lib/economy/guide.util";
 import {
 	ACHIEVEMENTS,
+	businessesWorth,
 	netWorthOf,
 	nextQuestDay,
 	prestigeBadge,
 	prestigeCost,
 	prestigeShare,
 	questDay,
+	questPay,
 	questStates,
 	statOf,
 } from "@lib/economy/quests.util";
@@ -43,6 +45,8 @@ type QuestAccount = Pick<
 	| "heistSuccess"
 	| "dailyStreak"
 	| "prestige"
+	| "businesses"
+	| "bag"
 	| "wallet"
 	| "bank"
 	| "house"
@@ -89,7 +93,7 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 	const states = questStates(view.account, questDay(view.now));
 	const parts: ContainerPart[] = [text(`## ${icon("clipboard")} Today's quests`)];
 	for (const { quest, progress, done, claimed } of states) {
-		const reward = formatMesos(atRate(quest.reward, view.questRate));
+		const reward = formatMesos(questPay(quest.reward, view.questRate, view.account.prestige));
 		const mark = claimed ? icon("check") : done ? icon("mango") : icon("todo");
 		parts.push(
 			sectionWithButton(
@@ -103,7 +107,7 @@ function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
 			),
 		);
 	}
-	const bonus = formatMesos(atRate(QUESTS.allDoneBonus, view.questRate));
+	const bonus = formatMesos(questPay(QUESTS.allDoneBonus, view.questRate, view.account.prestige));
 	const bonusLine =
 		view.account.quests?.bonus === true
 			? `${icon("check")} The bonus of ${bonus} is paid.`
@@ -174,30 +178,70 @@ function badgeParts(view: QuestView): ContainerPart[] {
 	];
 }
 
-function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
-	const level = view.account.prestige ?? 0;
-	const worth = netWorthOf(view.account);
-	const boost = Math.round(prestigeShare(level) * 100);
-	const heading =
-		`## ${icon("star")} Prestige ${String(level)} of ${String(QUESTS.prestigeMax)} ${prestigeBadge(level)}`.trimEnd();
-	const now = `Your prestige adds **${String(boost)}%** to work, the daily and gathering.`;
+/** What the bonus lands on, in the words members use. */
+const BONUS_ON = "On shifts, the daily, gathering, houses, businesses and daily quests";
 
-	if (level >= QUESTS.prestigeMax)
-		return [text(`${heading}\n${now}\nYou have reached the top. There is nothing left to give up.`)];
+/** What a prestige would throw away that could still be turned into money first. */
+function leftBehind({ account, now }: QuestView): string[] {
+	const catches = (account.bag ?? []).reduce((sum, stack) => sum + stack.quantity, 0);
+	const unclaimed = questStates(account, questDay(now)).filter(({ done, claimed }) => done && !claimed).length;
+	return [
+		...(catches > 0
+			? [
+					`Your bag holds **${formatNumber(catches)} ${catches === 1 ? "catch" : "catches"}**. Sell ${catches === 1 ? "it" : "them"} first.`,
+				]
+			: []),
+		...(unclaimed > 0
+			? [
+					`**${String(unclaimed)} finished ${unclaimed === 1 ? "quest" : "quests"}** not claimed. Claim ${unclaimed === 1 ? "it" : "them"} first.`,
+				]
+			: []),
+	];
+}
+
+function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
+	const { account } = view;
+	const level = account.prestige ?? 0;
+	const percent = (at: number): string => `+${String(Math.round(prestigeShare(at) * 100))}%`;
+	const heading = text(
+		`## ${icon("star")} Prestige ${String(level)} of ${String(QUESTS.prestigeMax)} ${prestigeBadge(level)}`.trimEnd() +
+			(level < QUESTS.prestigeMax ? "\nStart again on purpose, and earn more for good." : ""),
+	);
+	const bonus = factPart({
+		icon: "star",
+		title: "Your bonus",
+		lines: [level === 0 ? "None yet" : `**${percent(level)}** pay`],
+		small: BONUS_ON,
+	});
+
+	if (level >= QUESTS.prestigeMax) {
+		return [heading, divider(), bonus, text("You have reached the top. There is nothing left to give up.")];
+	}
 
 	const cost = prestigeCost(level);
-	const next = Math.round(prestigeShare(level + 1) * 100);
-	const body =
-		`${heading}\n${now}\n\n` +
-		`**Next:** ${String(next)}% for a net worth of ${formatMesos(cost, { bold: true })}. You have ${formatMesos(worth, { bold: true })}.\n` +
-		"**You give up** your wallet, your bank and your house and businesses.\n" +
-		"**You keep** your pet, your items and tools, your bag, your job level and your achievements." +
-		smallLink("prestige");
+	const worth = netWorthOf(account);
+	const holds = [
+		["Wallet", account.wallet],
+		["Bank", account.bank],
+		["House", account.house?.value ?? 0],
+		["Businesses", businessesWorth(account.businesses)],
+	] as const;
 
 	if (view.confirming === true) {
+		const left = leftBehind(view);
 		return [
-			text(body),
-			text("### Are you sure?\nThis cannot be undone."),
+			text(`## ${icon("warning")} Prestige to level ${String(level + 1)}?\nThis cannot be undone.`),
+			divider(),
+			factPart({
+				icon: "moneybag",
+				title: "You give up",
+				lines: holds.filter(([, held]) => held > 0).map(([name, held]) => `${name}: ${formatMesos(held)}`),
+				small:
+					worth > cost ? `All of it goes, including the ${mesosText(worth - cost)} above the cost` : "All of it goes",
+			}),
+			...(left.length > 0 ? [factPart({ icon: "warning", title: "This is lost too", lines: left })] : []),
+			factPart({ icon: "star", title: "You get", lines: [`**${percent(level + 1)}** pay, for good`], small: BONUS_ON }),
+			divider(),
 			row(
 				button({
 					id: customId(QUESTS_PANEL_ID, "yes", String(level), ownerId),
@@ -210,7 +254,29 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 		];
 	}
 	return [
-		text(body),
+		heading,
+		divider(),
+		bonus,
+		factPart({
+			icon: "target",
+			title: `Next level: ${percent(level + 1)} pay`,
+			lines: [
+				`You are worth **${formatNumber(worth)}** of ${formatMesos(cost, { bold: true })}`,
+				progressBar(Math.min(worth, cost), cost, GOAL_BAR),
+			],
+			small: holds.map(([name, held]) => `${name} ${formatNumber(held)}`).join(" · "),
+		}),
+		factPart({
+			icon: "moneybag",
+			title: "You give up",
+			lines: ["Your wallet, bank, house and businesses", "Your bag and today's quest progress"],
+		}),
+		factPart({
+			icon: "check",
+			title: "You keep",
+			lines: ["Your pet, items, tools, titles and colours", "Your job level, collections and achievements"],
+		}),
+		divider(),
 		row(
 			button({
 				id: customId(QUESTS_PANEL_ID, "ask", ownerId),
@@ -220,6 +286,7 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 				disabled: worth < cost,
 			}),
 		),
+		...(smallLink("prestige") === "" ? [] : [text(smallLink("prestige").trim())]),
 	];
 }
 
