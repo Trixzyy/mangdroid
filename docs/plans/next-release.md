@@ -166,7 +166,8 @@ Decisions in phase 4:
 - **Baseline before the phase** with MongoDB 8.0.40: 3,939 bot tests and 1,311 dashboard tests, all pass.
 - **Not checked:** live Discord, the Pi and the real database. The simulation is a model of 500 made-up players, not ours.
 
-What I recommend: watch `/economy server` for two weeks before adding anything that pays, then build the server project first.
+What I recommend: watch `/economy server` for two weeks before adding anything that pays, then build the server project first. (Alber
+shelved the server project on 29 December 2026: see [`economy-ideas.md`](economy-ideas.md).)
 
 ## Phase 5: what was done
 

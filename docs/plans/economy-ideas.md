@@ -9,12 +9,12 @@ Sizes: **small** is one pull request, **medium** is two, **large** is a phase of
 
 ## My order
 
-1. **The server project**, because it is the only one here that takes a lot of mesos out, and rich members have little left
-   to buy.
-2. **Fishing spots**, because they make something people already do more interesting without paying more.
-3. **The mango orchard**, once the first two are settled.
-4. **Seasonal events**, when there is a date worth building one for.
-5. **Crafting last, or never.** It adds the most screens and the least fun.
+1. **Fishing spots**, because they make something people already do more interesting without paying more.
+2. **The mango orchard**, once the fishing spots are settled.
+3. **Seasonal events**, when there is a date worth building one for.
+4. **Crafting last, or never.** It adds the most screens and the least fun.
+
+The server project was first here until 29 December 2026, when it was [shelved](#the-server-project-shelved).
 
 ## The four from the brief
 
@@ -63,7 +63,11 @@ to draw and write each one, so I would promise two a year and not more.
 
 ## My own additions
 
-### The server project
+### The server project (shelved)
+
+**Shelved by Alber on 29 December 2026, and not on the roadmap.** Its pictures are most of what it is, and he wants them drawn by
+an artist he commissions, not generated or stood in for by placeholders. That takes time and coordination he does not want
+to spend now. The idea is kept below in case he picks it up again; nothing else may wait for it or build on it.
 
 **The loop.** The server builds something together that takes a month: a treehouse, a lighthouse, a statue of Mango. Anybody can
 put in mesos, and a card shows it growing in five stages. Everybody who helped is named on it for good and gets a title.
