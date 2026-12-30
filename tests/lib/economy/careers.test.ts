@@ -3,7 +3,7 @@ import { describeWithMongo } from "../../helpers/mongo";
 import { CAREERS } from "@config/constants";
 import { parseCustomId } from "@core/button";
 import { findAccount, getOrCreateAccount, takeJob } from "@database/repositories/economyRepository";
-import { answerTask, offerTask, taskRow } from "@lib/economy/careerActions.util";
+import { answerTask, offerTask, taskRow, taskSection, withOutcome } from "@lib/economy/careerActions.util";
 import {
 	CAREER_TITLES,
 	careerTitleAt,
@@ -157,6 +157,21 @@ describe("a shift's task", () => {
 		const row = taskRow({ id: "abc", options: ["4", "5", "6"] }, ALICE).toJSON();
 		const args = row.components.map((entry) => parseCustomId((entry as { custom_id: string }).custom_id).args);
 		expect(args).toEqual(["0", "1", "2"].map((index) => ["abc", index, ALICE]));
+	});
+});
+
+describe("the shift's one card", () => {
+	const until = new Date(NOW);
+
+	it("puts the outcome where the question was, and keeps what the shift paid", () => {
+		const paid = "You earned **400 mesos**.\n\nNext shift soon";
+		const shift = `${paid}\n\n${taskSection({ question: "Which way?\n-# The road is safe.", until })}`;
+		const after = withOutcome(shift, "The main road, no surprises.");
+
+		expect(after.startsWith(`${paid}\n\n### `)).toBe(true);
+		expect(after.endsWith("The main road, no surprises.")).toBe(true);
+		expect(after).not.toContain("Which way?");
+		expect(after).not.toContain("Extra pay");
 	});
 });
 

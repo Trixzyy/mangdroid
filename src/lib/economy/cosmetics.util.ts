@@ -1,4 +1,5 @@
 import { type HexColorString } from "discord.js";
+import { OPENING } from "@config/constants";
 import { type IconName } from "@config/icons";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { CAREER_TITLES } from "@lib/economy/careers.util";
@@ -170,6 +171,22 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		icon: "trophy",
 		how: "reach prestige 10",
 		earned: prestiged(10),
+	},
+	{
+		id: OPENING.returningTitle,
+		name: "Old Money",
+		description: "You were rich before everybody started again. Ask anybody.",
+		icon: "bank",
+		how: "have had an account before everybody started again",
+		hidden: true,
+	},
+	{
+		id: OPENING.firstWeekTitle,
+		name: "Day One",
+		description: "You were here when it all began.",
+		icon: "flag",
+		how: "play in the first week",
+		hidden: true,
 	},
 ];
 

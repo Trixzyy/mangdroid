@@ -11,7 +11,7 @@ import { type MadeTask, makeTask, outcomeOf, PATROLS, ROADS, type TaskOutcome } 
 import { WORK_ID } from "@lib/economy/economy.constants";
 import { bagCatches } from "@lib/economy/gatherActions.util";
 import { BAIT_EMOJI } from "@lib/economy/gathering.util";
-import { formatMesos } from "@lib/format/format.util";
+import { discordTime, formatMesos } from "@lib/format/format.util";
 
 /** A shift's task: kept on the account with its answer, so a button only says which one was pressed. */
 
@@ -30,6 +30,20 @@ export async function offerTask(
 	const right = made.options[made.answer] ?? "";
 	await saveTask(guildId, userId, { id, kind: made.kind, answer: made.answer, right, pay: shift.pay, until });
 	return { ...made, id, until };
+}
+
+/** What `answerTask`'s outcome replaces, so it is written the same way both times. */
+const taskHeading = (): string => `### ${icon("briefcase")} On this shift`;
+
+/** The last part of the shift's reply, right above its buttons. */
+export function taskSection({ question, until }: { question: string; until: Date }): string {
+	return `${taskHeading()}\n${question}\n\n-# Extra pay, until ${discordTime(until, "t")}. Nothing is lost if you leave it.`;
+}
+
+/** The shift's reply once its task is answered: what it paid stays, and the outcome takes the question's place. */
+export function withOutcome(shift: string, outcome: string): string {
+	const [paid = ""] = shift.split(/\n*^### /m);
+	return `${paid}\n\n${taskHeading()}\n${outcome}`;
 }
 
 /** One button for each option. The button says which one it is, and nothing about which one is right. */

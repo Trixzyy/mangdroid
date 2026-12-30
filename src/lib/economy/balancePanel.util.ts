@@ -6,7 +6,8 @@ import { container, containerMessage, divider, sectionWithThumbnail, text } from
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID } from "@lib/economy/economy.constants";
 import { smallLink } from "@lib/economy/guide.util";
-import { startHint } from "@lib/economy/starting.util";
+import { openingTitlesLine, startHint } from "@lib/economy/starting.util";
+import { wearTitlesRow } from "@lib/economy/wonTitle.util";
 import { escapeMarkdown, mesosText } from "@lib/format/format.util";
 
 /** The wallet, and the things you would do next. */
@@ -22,6 +23,8 @@ interface BalanceView {
 	note?: string;
 	/** False for somebody with no account here yet, who is shown where to start. */
 	opened?: boolean;
+	/** In the week after a reset: the titles waiting for whoever opens an account, or just won and not worn yet. */
+	openingTitles?: readonly string[];
 	/** Greys out Daily when it has already been claimed today. */
 	dailyReady?: boolean;
 }
@@ -34,7 +37,7 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 		`${inlineIcon("wallet")} **Wallet** ${mesosText(view.wallet)}\n` +
 		`${inlineIcon("bank")} **Bank** ${mesosText(view.bank)}\n\n` +
 		`${inlineIcon("mesos")} **Total ${mesosText(total)}**` +
-		(view.own && view.opened === false ? `\n\n-# ${startHint(true)}` : "") +
+		(view.own && view.opened === false ? `\n\n-# ${startHint(true, view.openingTitles)}` : "") +
 		(view.own ? smallLink("bank") : "");
 
 	const parts: ContainerPart[] = [
@@ -43,6 +46,7 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 		sectionWithThumbnail(body, view.avatarUrl, `${view.username}'s avatar`),
 	].filter((part) => part !== undefined);
 
+	const won = view.opened === false ? [] : (view.openingTitles ?? []);
 	if (!view.own) return containerMessage(container({ category: "economy", parts }));
 
 	return containerMessage(
@@ -50,6 +54,9 @@ export function balancePanel(view: BalanceView, ownerId: string): ContainerMessa
 			category: "economy",
 			parts: [
 				...parts,
+				...(won.length === 0
+					? []
+					: [divider(), text(`${icon("crown")} ${openingTitlesLine(won)}`), wearTitlesRow(won, ownerId)]),
 				divider(),
 				row(
 					button({
