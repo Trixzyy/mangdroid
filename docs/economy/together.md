@@ -115,7 +115,7 @@ A share is 1,000 and the title Team Player. Each goal asks for 10% more than the
 
 A town contract is a job for the whole server that lasts 3 days, such as catching fish and working shifts for a festival. You fill it by playing as you always do. There is nothing to sign up for.
 
-Everybody who helped at least 3 times can claim a reward when it is done. `/quests goal` shows it, under the weekly goal.
+Everybody who helped at least 3 times can claim a reward when it is done, and it is bigger the more of you there are. `/quests goal` shows it, under the weekly goal.
 
 ### Town contracts: what people ask
 
@@ -136,7 +136,7 @@ Everybody who helped at least 3 times can claim a reward when it is done. `/ques
 | Map the lost river   | scouting trips, shifts, casts                | Ranger, Programmer          |
 | Market day           | shifts, daily quests claimed, scouting trips | Doctor, Delivery Driver     |
 
-They take turns in that order. The reward is 750 and 3 bait. Counting double takes 25 shifts in that job, and the limit stays the same.
+They take turns in that order. Everybody who helped gets 500 for each person who did, counting at least 4 and at most 15 of them, so 2,000 to 7,500, and 5 bait. If more people help after you claimed, you can claim the difference. Counting double takes 25 shifts in that job, and the limit stays the same.
 
 Each part is 60% of what the server did in a usual 3 days over the last two weeks, rounded up to a multiple of four.
 

@@ -10,6 +10,7 @@ import {
 	claimContractShare,
 	countActivity,
 	countOwnContract,
+	findAccount,
 	hasActiveAccounts,
 } from "@database/repositories/economyRepository";
 import {
@@ -23,6 +24,8 @@ import { getTuning } from "@database/repositories/tuningRepository";
 import { sayInPublic } from "@lib/discord/channels.util";
 import {
 	contractHistory,
+	contractOwed,
+	contractReward,
 	contractShareOf,
 	contractTurn,
 	type ContractView,
@@ -32,9 +35,10 @@ import {
 	limitOf,
 	PART_WORDS,
 	partSize,
+	peoplePaidFor,
 } from "@lib/economy/contracts.util";
 import { type Deed } from "@lib/economy/quests.util";
-import { formatNumber } from "@lib/format/format.util";
+import { formatMesos, formatNumber } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 /** The contract that is on, opened by whoever needs it first; null while too few people play for one. */
@@ -55,8 +59,8 @@ async function currentContract(guildId: string, now: number): Promise<ContractCo
 export interface ContractNews {
 	/** Where the part stands, for the reply to what was just done. */
 	line: string;
-	/** The contract's name, when this was the action that filled it. */
-	filled?: string;
+	/** The contract's name and what a share is worth, when this was the action that filled it. */
+	filled?: { name: string; mesos: number };
 }
 
 /** Counts one finished action towards the contract, unless it asks for something else or this member is at their limit. */
@@ -73,16 +77,29 @@ export async function contributeTo(
 	if (contract === null || size === undefined || kind === undefined) return null;
 
 	const weight = isExpert(account.careers, kind) ? 2 : 1;
-	const counted = await countOwnContract(guildId, userId, { turn: contract.turn, part: deed }, weight, limitOf(size));
-	if (counted === 0) return null;
-	const after = await addToContract(guildId, contract.turn, deed, counted);
+	const { amount, actions } = await countOwnContract(
+		guildId,
+		userId,
+		{ turn: contract.turn, part: deed },
+		weight,
+		limitOf(size),
+	);
+	if (amount === 0) return null;
+	const after = await addToContract(guildId, contract.turn, deed, amount, actions === CONTRACT.minActions);
 	if (after === null) return null;
 
 	const isFilled = await fillIfDone(guildId, userId, after, now);
 	const total = Math.min(size, after.totals[deed] ?? 0);
 	return {
 		line: `-# ${kind.name}: ${formatNumber(total)} of ${formatNumber(size)} ${PART_WORDS[deed]}. \`/quests goal\``,
-		...(isFilled ? { filled: kind.name } : {}),
+		...(isFilled
+			? {
+					filled: {
+						name: kind.name,
+						mesos: atRate(contractReward(after.helpers), (await getTuning(guildId)).questRate),
+					},
+				}
+			: {}),
 	};
 }
 
@@ -103,7 +120,7 @@ export async function announceContract(
 	await sayInPublic(
 		client,
 		channel,
-		`${icon("flag")} **${news.filled}** is done! Everybody who helped at least ${String(CONTRACT.minActions)} times can claim a reward with \`/quests goal\`.`,
+		`${icon("flag")} **${news.filled.name}** is done! Everybody who helped at least ${String(CONTRACT.minActions)} times can claim ${formatMesos(news.filled.mesos, { bold: true })} with \`/quests goal\`, and more if others still join in.`,
 	);
 }
 
@@ -126,7 +143,7 @@ export async function readContracts(
 	return { current: seen(current), last: contractShareOf(account, before) === null ? null : seen(last) };
 }
 
-/** Pays one member's share of a filled contract once: the one that is on, or the one before it. */
+/** Pays what one member is still owed for a filled contract: the one that is on, or the one before it. */
 export async function claimContract(
 	guildId: string,
 	userId: string,
@@ -139,11 +156,16 @@ export async function claimContract(
 	}
 	const contract = await getContract(guildId, turn);
 	if (contract?.filled !== true) throw new UserFacingError("That contract is not finished.");
-	const mesos = atRate(CONTRACT.reward, (await getTuning(guildId)).questRate);
-	if (!(await claimContractShare(guildId, userId, turn, CONTRACT.minActions, { mesos, bait: CONTRACT.bait }))) {
+	const account = await findAccount(guildId, userId);
+	const mine = account === null ? null : contractShareOf(account, turn);
+	const from = mine?.paidFor ?? 0;
+	const mesos = atRate(contractOwed({ ...contract, mine }), (await getTuning(guildId)).questRate);
+	const share = { mesos, bait: from === 0 ? CONTRACT.bait : 0 };
+	const people = { from, to: peoplePaidFor(contract.helpers) };
+	if (people.to <= from || !(await claimContractShare(guildId, userId, turn, people, share))) {
 		throw new UserFacingError(
 			`You have claimed this already, or helped fewer than ${String(CONTRACT.minActions)} times.`,
 		);
 	}
-	return { mesos, bait: CONTRACT.bait };
+	return share;
 }

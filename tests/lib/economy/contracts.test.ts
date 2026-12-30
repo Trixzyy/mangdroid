@@ -14,13 +14,15 @@ import { purgeGuild } from "@database/repositories/guildRepository";
 import { type ContractCount, getContract } from "@database/repositories/townContractRepository";
 import { claimContract, type ContractStatus, contributeTo, readContracts } from "@lib/economy/contractActions.util";
 import {
-	contractClaimable,
 	contractHistory,
+	contractOwed,
+	contractReward,
 	CONTRACTS,
 	contractTurn,
 	isExpert,
 	limitOf,
 	partSize,
+	peoplePaidFor,
 } from "@lib/economy/contracts.util";
 import { type Deed } from "@lib/economy/quests.util";
 import { questScreen } from "@lib/economy/questScreen.util";
@@ -81,9 +83,10 @@ describe("the contract on the server goal tab", () => {
 		kind: kind.id,
 		targets: Object.fromEntries(kind.parts.map((part) => [part, 12])),
 		totals: Object.fromEntries(kind.parts.map((part) => [part, filled ? 15 : 4])),
+		helpers: 6,
 		filled,
 	});
-	const mine = (actions: number, paid = false) => ({ turn, parts: { work: 3 }, actions, paid });
+	const mine = (actions: number, paidFor = 0) => ({ turn, parts: { work: 3 }, actions, paidFor });
 
 	it("shows totals, a member's own part and nothing about anybody else", () => {
 		const screen = shown({ current: { ...count(false), mine: mine(3) }, last: null });
@@ -100,16 +103,30 @@ describe("the contract on the server goal tab", () => {
 		expect(shown({ current: null, last: null })).toContain("at least 4 people");
 	});
 
-	it("can be claimed once it is done, by somebody who helped three times and was not paid", () => {
-		const claimable = (filled: boolean, actions: number, paid = false): boolean =>
-			contractClaimable({ filled, mine: mine(actions, paid) });
-		expect([claimable(true, 3), claimable(false, 3), claimable(true, 2), claimable(true, 9, true)]).toEqual([
-			true,
-			false,
-			false,
-			false,
-		]);
-		expect(contractClaimable({ filled: true, mine: null })).toBe(false);
+	it("owes a share once it is done, to somebody who helped three times", () => {
+		const owed = (filled: boolean, actions: number, paidFor = 0, helpers = 6): number =>
+			contractOwed({ filled, helpers, mine: mine(actions, paidFor) });
+		expect(owed(true, 3)).toBe(6 * CONTRACT.perPerson);
+		expect([owed(false, 3), owed(true, 2), owed(true, 9, 6)]).toEqual([0, 0, 0]);
+		expect(contractOwed({ filled: true, mine: null, helpers: 6 })).toBe(0);
+	});
+
+	it("grows with everybody who helps, up to a cap, and owes only the difference after a claim", () => {
+		expect([0, 4, 9, 15, 400].map(peoplePaidFor)).toEqual([4, 4, 9, 15, 15]);
+		expect(contractReward(400)).toBe(7_500);
+		expect(contractOwed({ filled: true, helpers: 9, mine: mine(3, 6) })).toBe(3 * CONTRACT.perPerson);
+		expect(contractOwed({ filled: true, helpers: 40, mine: mine(3, 15) })).toBe(0);
+	});
+
+	it("shows how many helped, and offers the rest of a share that grew", () => {
+		expect(shown({ current: { ...count(false), mine: mine(3) }, last: null })).toContain("6 people have helped");
+		const grown = shown({ current: { ...count(true), mine: mine(3, 4) }, last: null });
+		expect(grown).toContain("1,000 mesos more");
+		expect(shown({ current: { ...count(true), mine: mine(3, 6) }, last: null })).toContain("Claimed");
+	});
+
+	it("says what to do without quoting anybody", () => {
+		for (const { what } of CONTRACTS) expect(what).toMatch(/^[A-Z][^"“”:]* together to [^"“”:]*\.$/);
 	});
 });
 
@@ -161,9 +178,9 @@ describeWithMongo("a town contract", () => {
 
 	it("counts double for somebody who knows the job, up to the same quarter, as one action each", async () => {
 		const at = { turn, part: "fish" };
-		expect(await countOwnContract(GUILD, ALICE, at, 2, 3)).toBe(2);
-		expect(await countOwnContract(GUILD, ALICE, at, 2, 3)).toBe(1);
-		expect(await countOwnContract(GUILD, ALICE, at, 2, 3)).toBe(0);
+		expect(await countOwnContract(GUILD, ALICE, at, 2, 3)).toEqual({ amount: 2, actions: 1 });
+		expect(await countOwnContract(GUILD, ALICE, at, 2, 3)).toEqual({ amount: 1, actions: 2 });
+		expect(await countOwnContract(GUILD, ALICE, at, 2, 3)).toEqual({ amount: 0, actions: 0 });
 		expect((await account(ALICE)).contract).toMatchObject({ actions: 2, parts: { fish: 3 } });
 	});
 
@@ -180,8 +197,28 @@ describeWithMongo("a town contract", () => {
 		const { wallet } = await account(ALICE);
 		const presses = await Promise.allSettled(Array.from({ length: 8 }, () => claimContract(GUILD, ALICE, turn, NOW)));
 		expect(presses.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
-		expect(await account(ALICE)).toMatchObject({ wallet: wallet + CONTRACT.reward, bait: CONTRACT.bait });
+		expect(await account(ALICE)).toMatchObject({ wallet: wallet + contractReward(4), bait: CONTRACT.bait });
 		await expect(claimContract(GUILD, people[4]!, turn, NOW)).rejects.toThrow(/fewer than 3/);
+	});
+
+	it("pays the difference once when somebody else joins in after the claim", async () => {
+		for (const deed of deeds) for (const id of people.slice(0, 4)) await help(id, deed, 20);
+		await claimContract(GUILD, ALICE, turn, NOW);
+		await expect(claimContract(GUILD, ALICE, turn, NOW)).rejects.toThrow(/already/);
+		const { wallet } = await account(ALICE);
+
+		await help(people[4]!, deeds[0]!, 20);
+		expect((await getContract(GUILD, turn))?.helpers).toBe(5);
+		const presses = await Promise.allSettled(Array.from({ length: 8 }, () => claimContract(GUILD, ALICE, turn, NOW)));
+		expect(presses.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+		expect(await account(ALICE)).toMatchObject({ wallet: wallet + CONTRACT.perPerson, bait: CONTRACT.bait });
+	});
+
+	it("counts nobody as a helper twice, or before their third time", async () => {
+		await help(ALICE, deeds[0]!, 2);
+		expect((await getContract(GUILD, turn))?.helpers).toBe(0);
+		await Promise.all(deeds.map((deed) => help(ALICE, deed, 10)));
+		expect((await getContract(GUILD, turn))?.helpers).toBe(1);
 	});
 
 	it("keeps a reward through the next contract, and no longer", async () => {

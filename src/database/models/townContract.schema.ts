@@ -11,6 +11,8 @@ export interface TownContract {
 	/** How much of each kind of action it asks for, and how much there is. */
 	targets: Record<string, number>;
 	totals: Record<string, number>;
+	/** How many people have helped often enough to be paid. */
+	helpers: number;
 	/** Whether every part was filled, which is told and counted once. */
 	filled: boolean;
 	createdAt: Date;
@@ -27,6 +29,7 @@ const townContractSchema = new Schema<TownContract>(
 		kind: { type: String, required: true },
 		targets: { type: Schema.Types.Mixed, required: true },
 		totals: { type: Schema.Types.Mixed, default: {} },
+		helpers: { type: Number, default: 0 },
 		filled: { type: Boolean, default: false },
 	},
 	{ timestamps: true, minimize: false },
