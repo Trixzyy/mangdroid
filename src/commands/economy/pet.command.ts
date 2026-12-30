@@ -7,13 +7,13 @@ import {
 	findPet,
 	isPetRarity,
 	NO_PET,
+	openTrips,
 	PET_GONE,
 	PET_RARITIES,
 	petLook,
 	readPetCard,
 	shopBalances,
 	shopScreen,
-	tripPet,
 	walkPet,
 } from "@lib/economy";
 import { formatMesos } from "@lib/format";
@@ -126,10 +126,10 @@ export default defineCommand({
 		{
 			name: "trip",
 			private: true,
-			description: "Send your pet on a trip, or see what it brought back.",
+			description: "Send your pet to fetch something, or see what it brought.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				await reply(interaction, { embeds: [successEmbed(await tripPet(guild.id, interaction.user.id))] });
+				await reply(interaction, await openTrips(guild.id, interaction.user.id));
 			},
 		},
 	],

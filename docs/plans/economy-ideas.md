@@ -80,7 +80,8 @@ with a million has something to spend it on at last. The first stage has to be s
 
 ### Send your pet on a trip
 
-**Built 30 December 2026**, without any mesos: bait or a catch instead.
+**Built 30 December 2026**, then changed the same day: no postcards. The owner sends it for padlocks, mesos, bait, catches or
+smoothies, from places that change every day. See [pet-trips.md](../conventions/decisions/pet-trips.md). What follows is the first idea.
 
 **The loop.** Your pet goes off for a few hours and comes back with a postcard, sometimes with bait or a small gift. It cannot be
 hurt or lost, and a well-kept pet comes back happier.

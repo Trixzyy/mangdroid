@@ -101,8 +101,6 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"pets.careFull": `${String(PETS.careFull)}%`,
 	"pets.careNone": `${String(PETS.careNone)}%`,
 	"pets.tripAway": formatDurationLong(PET_TRIPS.awayMs),
-	"pets.tripEvery": formatDurationLong(PET_TRIPS.everyMs),
-	"pets.tripBait": String(PET_TRIPS.bait),
 	"quests.starterCasts": String(STARTER_ROD_USES),
 	"quests.perDay": String(QUESTS.perDay),
 	"quests.bonus": formatNumber(QUESTS.allDoneBonus),

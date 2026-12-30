@@ -2,8 +2,8 @@
 id: pets
 title: Pets
 topic: economy
-keywords: pet, pets, adopt, feed pet, walk pet, rename pet, trip, postcard, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
-questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist? | How do pet trips work?
+keywords: pet, pets, adopt, feed pet, walk pet, rename pet, trip, expedition, padlock, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
+questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist? | How do pet trips work? | How can my pet get me a padlock?
 commands: pet
 related: shop, gathering, earning-money
 ---
@@ -27,7 +27,10 @@ Happiness and fullness each fall {fact:pets.decay} points an hour. A pet gives i
 - `/pet walk` takes it out, which is free and fills its happiness.
 
 ### Trips
-**Send on a trip** on its card, or `/pet trip`, sends it out for {fact:pets.tripAway}. It comes home with a postcard, and sometimes {fact:pets.tripBait} pieces of bait or something it caught on the way. It keeps helping you while it is out, it cannot get lost or hurt, and the postcard waits until you read it. It can leave again {fact:pets.tripEvery} after it last left.
+**Send on a trip** on its card, or `/pet trip`, shows three places and what your pet would bring from each. Choose one and it is away for {fact:pets.tripAway}.
+- The places change every day at midnight UTC. Your pet can fetch padlocks one day in three and mesos on the other days, beside two of bait, fish, hunting catches and Mango Smoothies.
+- A rarer pet brings more, and so does one that is well looked after when it leaves.
+- It goes once a day, keeps helping you while it is out, and cannot get lost or hurt. What it brought waits until you take it.
 
 ### Other commands
 - `/pet rename` gives it a name of your own.

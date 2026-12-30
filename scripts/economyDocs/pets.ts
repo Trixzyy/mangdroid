@@ -1,8 +1,8 @@
-import { economyPage, type EconomyPage, n, pct, petAt, points, table, topic, wait } from "./text";
+import { capital, economyPage, type EconomyPage, n, pct, petAt, points, table, topic, wait, word } from "./text";
 import { HOUR_MS, PET_TRIPS, PETS } from "@config/constants";
 import { careFactor, PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
 import { ALL_PETS } from "@lib/economy/pets.util";
-import { TRIP_PLACES } from "@lib/economy/petTrips.util";
+import { haulSize, haulText, TRIP_PLACES, type TripPlace } from "@lib/economy/petTrips.util";
 
 /** Pets: what each one does, how to look after it, and the trips it goes on. */
 
@@ -87,26 +87,51 @@ function care(): string {
 	});
 }
 
+const RARITIES = ["Common", "Uncommon", "Rare", "Epic", "Legendary"] as const;
+
 function trips(): string {
+	const [lockShop, square] = TRIP_PLACES as readonly [TripPlace, TripPlace];
+	const husky = petAt("dog", 65);
+	const share = careFactor(65);
+	const brings = (place: TripPlace, strength: number): string =>
+		haulText(place, haulSize(place, husky.species.rarity, strength)).replaceAll("**", "");
 	return topic({
 		title: "Pet trips",
 		plain: [
-			`Press **Send on a trip** on its card, or use \`/pet trip\`, and your pet is away for ${wait(PET_TRIPS.awayMs)}. It comes back with a postcard, and sometimes with bait or something from the place it went.`,
+			`Send your pet to fetch something. Press **Send on a trip** on its card, or use \`/pet trip\`, and choose one of three places. It is away for ${wait(PET_TRIPS.awayMs)}, and then you press **See what it brought**.`,
+			"The places change every day, so you cannot fetch a padlock every time. Each one shows what your pet would bring before you choose, and what there is tomorrow.",
 		],
 		questions: [
+			[
+				"When can I get padlocks?",
+				`One day in ${word(PET_TRIPS.padlockEvery)}. On the other days your pet can fetch mesos instead.`,
+			],
 			[
 				"Does it still help me while it is out?",
 				"Yes, as usual, and you can feed it. Only a walk has to wait until it is back.",
 			],
 			[
 				"What if I forget about it?",
-				"Nothing is lost. The postcard waits for as long as it takes, and your pet cannot get lost or hurt.",
+				"Nothing is lost. What it brought waits for as long as it takes, and your pet cannot get lost or hurt.",
 			],
-			["Can I choose where it goes?", "No. It decides."],
+			["How do I get more from a trip?", "Look after your pet before it leaves, or adopt a rarer one."],
 		],
 		nerdy: [
-			`A pet can leave on a trip ${wait(PET_TRIPS.everyMs)} after it last left. It brings ${n(PET_TRIPS.bait)} pieces of bait ${pct(PET_TRIPS.baitChance)} of the time and a catch from where it went, worth about 100 mesos on average, ${pct(PET_TRIPS.catchChance)} of the time. A pet that left with both bars at ${pct(PETS.careFull / 100)} or more comes back as happy as after a walk.`,
-			`There are ${n(TRIP_PLACES.length)} places, with two postcards each. The postcards you have found stay with you, also when the pet does not.`,
+			"What a well-kept pet brings. A part of one is the chance of one more, so 1.4 padlocks is one for certain and a 40% chance of two.",
+			table(
+				["Place", "Brings", ...RARITIES],
+				TRIP_PLACES.map((place) => [
+					`${place.emoji} ${place.name.replace("the", "The")}`,
+					capital(place.unit[1]),
+					...RARITIES.map((rarity) => PET_TRIPS.hauls[place.haul][rarity].toLocaleString("en-US")),
+				]),
+				[2, 3, 4, 5, 6],
+			),
+			`The day turns over at midnight UTC. ${capital(lockShop.name)} is open one day in ${word(PET_TRIPS.padlockEvery)} and ${square.name} on all the others, and two of the other four places are open beside it. Everybody has the same three.`,
+			"A hunting catch is rolled like one of yours with a Hunting Rifle, and a fish like one from the pier with a Carbon Rod, both without the junk.",
+			`A pet brings the same share of a haul as it was giving of its help when it left, and never less than one of anything. One that gives no help at all has to be fed and walked before it can go.`,
+			`**Worked example.** A ${husky.species.name} whose lower bar is at 65% gives ${pct(share)} of its help. From ${square.name} it brings ${brings(square, share)} instead of ${brings(square, 1)}, and from ${lockShop.name} ${brings(lockShop, share)}.`,
+			`A pet that left with both bars at ${pct(PETS.careFull / 100)} or more comes back as happy as after a walk.`,
 		],
 	});
 }

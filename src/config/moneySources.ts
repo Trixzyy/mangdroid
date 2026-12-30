@@ -23,6 +23,7 @@ export const MONEY_SOURCES = {
 	"catch-sold": { kind: "created", flow: "in" },
 	"scout-trip": { kind: "created", flow: "in" },
 	plantation: { kind: "created", flow: "in" },
+	"pet-trip": { kind: "created", flow: "in" },
 	quest: { kind: "created", flow: "in" },
 	"quest-bonus": { kind: "created", flow: "in" },
 	"weekly-goal": { kind: "created", flow: "in" },

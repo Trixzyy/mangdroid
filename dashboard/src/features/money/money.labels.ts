@@ -38,6 +38,7 @@ export const SOURCE_LABELS: Readonly<Record<string, TranslationKey>> = {
 	"catch-sold": "money.sources.catchSold",
 	"scout-trip": "money.sources.scoutTrip",
 	plantation: "money.sources.plantation",
+	"pet-trip": "money.sources.petTrip",
 	quest: "money.sources.quest",
 	"quest-bonus": "money.sources.questBonus",
 	"town-contract": "money.sources.townContract",
