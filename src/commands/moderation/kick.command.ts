@@ -16,6 +16,7 @@ export default defineCommand({
 	name: "kick",
 	description: "Kicks a member from the server.",
 	category: "moderation",
+	defer: true,
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.KickMembers],
 	botPermissions: [PermissionFlagsBits.KickMembers],

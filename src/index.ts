@@ -25,7 +25,8 @@ import {
 	printStartupFailure,
 	publicSite,
 	shardlensLine,
-	startShardlens,
+	SHARDLENS_WAIT_MS,
+	startShardlensWithin,
 	websiteLine,
 } from "@lib/bot";
 import { cardFontStatus, missingFontsNote } from "@lib/canvas";
@@ -111,8 +112,10 @@ async function main(): Promise<void> {
 		report.note("warning", "Website", "the API will run, but the pages are not built — run npm run build");
 	}
 
-	// Before login, so it sees the shards connect and every interaction from the first.
-	if ((await startShardlens(client)) !== null) report.note("done", "Analytics", shardlensLine(client.lensTarget));
+	// Before login, so it sees the shards connect and every interaction from the first, unless it is slow to get ready.
+	const analytics = await startShardlensWithin(client, SHARDLENS_WAIT_MS);
+	if (analytics === "started") report.note("done", "Analytics", shardlensLine(client.lensTarget));
+	if (analytics === "late") report.note("warning", "Analytics", "still getting ready, so the bot starts without it");
 
 	exitOnFatalClose(client);
 	report.note("working", "Discord", "logging in…");

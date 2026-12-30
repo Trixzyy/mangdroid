@@ -10,6 +10,7 @@ export default defineCommand({
 	name: "unban",
 	description: "Unbans a user by ID.",
 	category: "moderation",
+	defer: true,
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.BanMembers],
 	botPermissions: [PermissionFlagsBits.BanMembers],

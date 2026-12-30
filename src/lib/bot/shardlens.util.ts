@@ -206,6 +206,39 @@ function inBotAsked(client: TestifyClient): boolean {
 	return value === "true";
 }
 
+/** Long enough for any ordinary start; an upgrade of the collector can rewrite its old records for many minutes. */
+export const SHARDLENS_WAIT_MS = 20 * SECOND_MS;
+
+/** Starts analytics, but holds the bot's own start no longer than this; it attaches by itself once it is ready. */
+export async function startShardlensWithin(client: TestifyClient, ms: number): Promise<"started" | "late" | "off"> {
+	let timer: NodeJS.Timeout | undefined;
+	let gaveUp = false;
+	const late = new Promise<"late">((resolve) => {
+		timer = setTimeout(() => {
+			gaveUp = true;
+			resolve("late");
+		}, ms);
+	});
+	const starting = startShardlens(client).then(
+		(lens): "started" | "off" => {
+			if (lens === null) return "off";
+			if (gaveUp) client.logger.info("[SHARDLENS] Analytics are ready now, and count from here on.");
+			return "started";
+		},
+		(error: unknown): "off" => {
+			client.logger.warn(
+				{ err: toError(error) },
+				"[SHARDLENS] Analytics could not start, so they are off until the next start.",
+			);
+			return "off";
+		},
+	);
+
+	const outcome = await Promise.race([starting, late]);
+	clearTimeout(timer);
+	return outcome;
+}
+
 export async function startShardlens(client: TestifyClient): Promise<Shardlens | null> {
 	const env = client.env;
 	const inBot = inBotAsked(client);

@@ -10,6 +10,7 @@ export default defineCommand({
 	name: "mute",
 	description: "Times a member out.",
 	category: "moderation",
+	defer: true,
 	aliases: ["timeout"],
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.ModerateMembers],

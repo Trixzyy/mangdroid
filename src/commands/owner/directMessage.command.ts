@@ -7,6 +7,7 @@ export default defineCommand({
 	name: "dm",
 	description: "Sends a direct message through the bot.",
 	category: "owner",
+	defer: true,
 	private: true,
 	ownerOnly: true,
 	options: [
