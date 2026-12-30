@@ -7,6 +7,8 @@
   id and which place was pressed.
 - **Base pay lands before the task is offered**, so a task that is missed, expires after ten minutes or is replaced by the next
   shift costs nothing.
+- **A shift is one card.** The task is its last part (`taskSection`), and `withOutcome` puts the outcome where the question was, so
+  no other `### ` heading may come into that reply. The buttons that are not the task's stay.
 - **`settleTask` clears the task and pays in one update**, matched on its id and its time, so four presses pay once.
 - **A task is made from a template and random numbers, never by a model**, and its right answer is equally likely in each place.
   `careers.test.ts` solves thousands of them from the question alone and counts the places.
