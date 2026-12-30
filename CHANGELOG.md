@@ -18,6 +18,11 @@ What changed in each release of mangdroid. The newest release is first.
 - **Giveaways that were running keep going.** Everybody who reacted to one is still in, and it gains the button.
 - `/giveaway end`, `reroll` and `delete` now call their option `giveaway` rather than `message-id`.
 
+### Commands
+
+- **`/permissions` is now part of `/user-info`**, as a fourth button. Typing `t?permissions` still opens it.
+- **`/calculate` is gone.** Hardly anybody used it.
+
 ### Economy
 
 - **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half

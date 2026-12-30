@@ -235,7 +235,7 @@ before anything more is added to it. `npm run build` prints each chunk's gzipped
 
 ### Start-up
 
-`mathjs` and the transcript renderer now load on first use, which took start-up's module loading from about 2.1 s
+The transcript renderer now loads on first use, which took start-up's module loading from about 2.1 s
 to about 1.2 s. The Anthropic SDK (about 0.1 s, used only with `SUPPORT_AI_API_KEY` set) is the next candidate; its
 `instanceof` check in `blamesAnthropic` is what keeps it loaded at start-up.
 

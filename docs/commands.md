@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 166](https://img.shields.io/badge/subcommands-166-0ea5e9?style=for-the-badge) ![prefix aliases: 130](https://img.shields.io/badge/prefix%20aliases-130-16a34a?style=for-the-badge)
+![commands: 85](https://img.shields.io/badge/commands-85-8b5cf6?style=for-the-badge) ![subcommands: 166](https://img.shields.io/badge/subcommands-166-0ea5e9?style=for-the-badge) ![prefix aliases: 132](https://img.shields.io/badge/prefix%20aliases-132-16a34a?style=for-the-badge)
 
 </div>
 
@@ -14,11 +14,11 @@
 
 | Category                      | Commands | Subcommands |
 | ----------------------------- | :------: | :---------: |
-| [👥 Community](#-community)   |    11    |     17      |
+| [👥 Community](#-community)   |    10    |     17      |
 | [💰 Economy](#-economy)       |    20    |     45      |
 | [🎮 Fun](#-fun)               |    2     |     13      |
 | [🎲 Games](#-games)           |    1     |      6      |
-| [📚 Info](#-info)             |    10    |     12      |
+| [📚 Info](#-info)             |    9     |     12      |
 | [📈 Levelling](#-levelling)   |    2     |      6      |
 | [🛡️ Moderation](#️-moderation) |    22    |     23      |
 | [🎵 Music](#-music)           |    2     |     14      |
@@ -33,7 +33,6 @@
 | -------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------- |
 | `/afk`         | Tells anybody who mentions you that you are away, until you next speak. | —                                                                 | —                                                                                             | —                            |
 | `/birthday`    | Shares your birthday with this server, or sets up birthday posts.       | `set`, `remove`, `list`, `settings`                               | `t?birthdays`                                                                                 | Manage server for `settings` |
-| `/calculate`   | Evaluates a mathematical expression.                                    | —                                                                 | —                                                                                             | —                            |
 | `/idea`        | Posts an idea for this server, for members to vote on.                  | `submit`, `settings`                                              | —                                                                                             | Manage server for `settings` |
 | `/impersonate` | Sends a message through a webhook that looks like another member.       | —                                                                 | —                                                                                             | Manage webhooks              |
 | `/invites`     | Shows whose invites brought members in, and turns invite tracking on.   | `view`, `top`, `settings`                                         | —                                                                                             | Manage server for `settings` |
@@ -89,12 +88,11 @@
 | `/bot`            | Information about the bot itself.                                                | `info`, `status`, `specs`, `notices`, `stats-channel` | `t?ping`, `t?latency`, `t?uptime`, `t?notices`, `t?bot-notifications`, `t?notifications`, `t?bot-stats-channel` | Manage server for `stats-channel` |
 | `/delete-my-data` | Deletes everything the bot keeps about you, in every server. It can't be undone. | —                                                     | `t?deletemydata`                                                                                                | —                                 |
 | `/help`           | Everything the bot can do, category by category.                                 | —                                                     | `t?commands`, `t?h`                                                                                             | —                                 |
-| `/permissions`    | Lists the permissions a member has in this server.                               | —                                                     | —                                                                                                               | —                                 |
 | `/privacy`        | Shows what the bot's usage analytics record about you, and lets you opt out.     | `info`, `opt-out`, `opt-in`, `erase`                  | —                                                                                                               | —                                 |
 | `/profile`        | Views and edits your public profile.                                             | `view`, `set`, `delete`                               | —                                                                                                               | —                                 |
 | `/role-info`      | Shows information about a role.                                                  | —                                                     | —                                                                                                               | —                                 |
 | `/server-info`    | Displays information about this server.                                          | —                                                     | `t?server`, `t?guildinfo`, `t?member-count`                                                                     | —                                 |
-| `/user-info`      | Shows information about a user, with their avatar and banner.                    | —                                                     | `t?whois`, `t?ui`, `t?avatar`, `t?av`, `t?pfp`                                                                  | —                                 |
+| `/user-info`      | Shows information about a user, with their avatar, banner and permissions.       | —                                                     | `t?whois`, `t?ui`, `t?avatar`, `t?av`, `t?pfp`, `t?permissions`, `t?perms`                                      | —                                 |
 
 ## 📈 Levelling
 

@@ -1,4 +1,4 @@
-import { Collection, PermissionFlagsBits } from "discord.js";
+import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import userInfo from "@commands/info/userInfo.command";
 import { type TestifyClient } from "@core/client";
 import { loadEverything } from "@core/loader";
@@ -36,6 +36,7 @@ describe("the commands folded into others", () => {
 	it.each([
 		["t?avatar", "user-info", null],
 		["t?pfp", "user-info", null],
+		["t?permissions", "user-info", null],
 		["t?member-count pie", "server-info", null],
 		["t?bug-report", "feedback", "bug"],
 		["t?suggest", "feedback", "idea"],
@@ -71,19 +72,47 @@ describe("/user-info", () => {
 		flags: null,
 	};
 
-	async function shownFor(typedAs?: string): Promise<{ disabled: boolean; custom_id: string } | undefined> {
-		const interaction = createMockInteraction({ overrides: { typedAs, guild: null, user } as never });
+	async function controlsFor(
+		typedAs?: string,
+		guild: object | null = null,
+	): Promise<{ disabled: boolean; custom_id: string }[]> {
+		const interaction = createMockInteraction({ overrides: { typedAs, guild, user } as never });
 		await userInfo.run?.(interaction, client);
 		const [payload] = (interaction.reply as jest.Mock).mock.calls[0] as [{ components: { toJSON(): never }[] }];
 		const [controls] = payload.components.map(
 			(line) => line.toJSON() as { components: { disabled: boolean; custom_id: string }[] },
 		);
-		return controls?.components.find((button) => button.disabled);
+		return controls?.components ?? [];
 	}
+
+	const shownFor = async (typedAs?: string, guild?: object) =>
+		(await controlsFor(typedAs, guild)).find((button) => button.disabled);
+
+	const member = {
+		displayName: "Someone",
+		nickname: null,
+		joinedAt: null,
+		premiumSince: null,
+		user,
+		guild: { id: "1" },
+		roles: { cache: new Collection() },
+		permissions: new PermissionsBitField(PermissionFlagsBits.SendMessages),
+	};
+	const server = { id: "1", members: { fetch: () => Promise.resolve(member) } };
 
 	it("opens on the picture when typed as /avatar was, and on the facts otherwise", async () => {
 		expect((await shownFor("pfp"))?.custom_id).toMatch(/^userinfo:avatar:/);
 		expect((await shownFor("whois"))?.custom_id).toMatch(/^userinfo:info:/);
 		expect((await shownFor())?.custom_id).toMatch(/^userinfo:info:/);
+	});
+
+	it("opens on the permissions when typed as /permissions was, for a member of the server only", async () => {
+		expect((await shownFor("permissions", server))?.custom_id).toMatch(/^userinfo:permissions:/);
+		await expect(controlsFor("permissions")).rejects.toThrow("not in this server");
+	});
+
+	it("offers the permissions only where the person is a member", async () => {
+		expect(await controlsFor(undefined, server)).toHaveLength(4);
+		expect(await controlsFor()).toHaveLength(3);
 	});
 });

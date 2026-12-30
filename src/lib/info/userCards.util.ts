@@ -14,6 +14,7 @@ import { groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown } from "@lib/format/format.util";
+import { permissionCount, permissionSections } from "@lib/info/permissionText.util";
 
 const ROLES_SHOWN = 20;
 
@@ -87,22 +88,46 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 	});
 }
 
-const VIEWS = { info: "User info", avatar: "Avatar", banner: "Banner" } as const;
+/** What a member may do across the server, a group at a time. */
+export function userPermissionsEmbed(member: GuildMember): EmbedBuilder {
+	return embed({
+		category: "info",
+		icon: "shield",
+		title: `What ${escapeMarkdown(member.displayName)} can do`,
+		description: groupsOf(
+			permissionCount(member.permissions),
+			...permissionSections(member.permissions, { missing: true }).map(
+				(group) => `### ${icon(group.icon)} ${group.title}\n${group.lines.join("\n")}`,
+			),
+		),
+		thumbnail: member.user.displayAvatarURL({ size: 512 }),
+		footer: "Across the whole server. A channel can allow more or less.",
+	});
+}
 
-/** The three views of one person, with the one on show lit and out of reach. */
+const VIEWS = { info: "User info", avatar: "Avatar", banner: "Banner", permissions: "Permissions" } as const;
+
+export type UserView = keyof typeof VIEWS;
+
+export const isUserView = (name: string): name is UserView => Object.hasOwn(VIEWS, name);
+
+/** The views of one person, with the one on show lit and out of reach. Only a member of this server has permissions here. */
 export function userInfoControls(
-	shown: keyof typeof VIEWS,
+	shown: UserView,
 	targetId: string,
 	ownerId: string,
+	isMember: boolean,
 ): ActionRowBuilder<MessageActionRowComponentBuilder> {
 	return row(
-		...(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((view) =>
-			button({
-				id: customId("userinfo", view, targetId, ownerId),
-				label: VIEWS[view],
-				style: view === shown ? ButtonStyle.Primary : ButtonStyle.Secondary,
-				disabled: view === shown,
-			}),
-		),
+		...(Object.keys(VIEWS) as UserView[])
+			.filter((view) => isMember || view !== "permissions")
+			.map((view) =>
+				button({
+					id: customId("userinfo", view, targetId, ownerId),
+					label: VIEWS[view],
+					style: view === shown ? ButtonStyle.Primary : ButtonStyle.Secondary,
+					disabled: view === shown,
+				}),
+			),
 	);
 }
