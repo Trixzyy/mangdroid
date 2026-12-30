@@ -1,5 +1,12 @@
 import { CATCH_SETS } from "@lib/economy/collection.util";
-import { COSMETICS, findCosmetic, ownsCosmetic, wornLook } from "@lib/economy/cosmetics.util";
+import {
+	COSMETICS,
+	findCosmetic,
+	ownsCosmetic,
+	PRESTIGE_TITLES,
+	SET_TITLES,
+	wornLook,
+} from "@lib/economy/cosmetics.util";
 
 const NOBODY = { cosmetics: [], prestige: 0 };
 const logOf = (setId: string) =>
@@ -16,6 +23,29 @@ describe("titles and styles", () => {
 		expect(ownsCosmetic({ ...NOBODY, prestige: 1 }, findCosmetic("started_over")!)).toBe(true);
 		expect(ownsCosmetic({ ...NOBODY, catchLog: logOf("fish") }, findCosmetic("fish_whisperer")!)).toBe(true);
 		expect(ownsCosmetic({ ...NOBODY, catchLog: logOf("fish") }, findCosmetic("trail_legend")!)).toBe(false);
+	});
+
+	/** The ids are in members' records, so a new name must not come with a new id. */
+	it("name each collection for what it is, under the id it has always had", () => {
+		expect(CATCH_SETS.map(({ id, name }) => [id, name])).toEqual([
+			["fish", "Fishing collection"],
+			["game", "Hunting collection"],
+			["junk", "Junk collection"],
+		]);
+	});
+
+	it("say how each set's and each prestige's own title is earned", () => {
+		for (const set of CATCH_SETS) {
+			const title = findCosmetic(SET_TITLES[set.id], "title")!;
+			expect(title.how).toBe(`finish the ${set.name}`);
+			expect(ownsCosmetic({ ...NOBODY, catchLog: logOf(set.id) }, title)).toBe(true);
+		}
+		for (const [level, id] of Object.entries(PRESTIGE_TITLES)) {
+			const title = findCosmetic(id, "title")!;
+			expect(title.how).toBe(`reach prestige ${level}`);
+			expect(ownsCosmetic({ ...NOBODY, prestige: Number(level) }, title)).toBe(true);
+			expect(ownsCosmetic({ ...NOBODY, prestige: Number(level) - 1 }, title)).toBe(false);
+		}
 	});
 
 	it("show only what is worn and still theirs", () => {

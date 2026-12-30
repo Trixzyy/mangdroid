@@ -1,4 +1,4 @@
-import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { MessageFlags, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import reset from "@buttons/reset";
 import shop from "@buttons/shop";
 import { UserFacingError } from "@core/errors";
@@ -156,6 +156,23 @@ describe("the shop", () => {
 			[GUILD, USER_ID, "title", null],
 		]);
 		await expect(shopPress("wear", "titles", "mango_royalty")).rejects.toThrow(/do not have that one/);
+	});
+
+	/** The button sits on whatever message the title was won on, which has to stay as it is. */
+	it("puts a title on from where it was won, answering privately", async () => {
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, cosmetics: ["team_player"] });
+		const won = { ...pressed(), reply: jest.fn((_answer: object) => Promise.resolve()) };
+		const putOn = (id: string) =>
+			shop.run(won as never, { client: createMockClient(), action: "put-on", args: [id, USER_ID] });
+
+		await putOn("team_player");
+		expect(repository.wearCosmetic).toHaveBeenCalledWith(GUILD, USER_ID, "title", "team_player");
+		expect(won.update).not.toHaveBeenCalled();
+		expect(won.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
+
+		await expect(putOn("stash_finder")).rejects.toThrow(/do not have that one/);
+		await expect(putOn("leaf")).rejects.toThrow(/do not have that one/);
+		expect(repository.wearCosmetic).toHaveBeenCalledTimes(1);
 	});
 
 	/** Pressing Sell twice paid the half price back twice for one house. */

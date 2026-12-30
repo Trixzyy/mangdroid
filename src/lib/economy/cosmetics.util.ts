@@ -37,6 +37,18 @@ export const GOAL_TITLE = "team_player";
 /** Granted for digging up Mango's Stash. */
 export const STASH_TITLE = "stash_finder";
 
+/** The title each finished set earns, by the set's id. */
+export const SET_TITLES: Readonly<Record<string, string>> = {
+	fish: "fish_whisperer",
+	game: "trail_legend",
+	junk: "bin_inspector",
+};
+/** The title a prestige earns, by the level reached. */
+export const PRESTIGE_TITLES: Readonly<Record<number, string>> = {
+	1: "started_over",
+	10: "ten_times_round",
+};
+
 const finished =
 	(setId: string) =>
 	(account: Owner): boolean => {
@@ -111,7 +123,7 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		name: "Fish Whisperer",
 		description: "Every fish there is has met you.",
 		icon: "star",
-		how: "finish the Fish collection",
+		how: "finish the Fishing collection",
 		earned: finished("fish"),
 	},
 	{
@@ -119,7 +131,7 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		name: "Trail Legend",
 		description: "Nothing in the woods is new to you.",
 		icon: "target",
-		how: "finish the Game collection",
+		how: "finish the Hunting collection",
 		earned: finished("game"),
 	},
 	{
@@ -127,7 +139,7 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		name: "Bin Inspector",
 		description: "Somebody had to, and you did it thoroughly.",
 		icon: "trash",
-		how: "finish the Junk drawer collection",
+		how: "finish the Junk collection",
 		earned: finished("junk"),
 	},
 	{
