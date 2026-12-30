@@ -1,4 +1,4 @@
-import { GIVEAWAY_LIMITS, GIVEAWAY_POST } from "@testify/shared";
+import { type GiftChoice, GIVEAWAY_LIMITS, GIVEAWAY_POST } from "@testify/shared";
 import { CalendarClock, Gift, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,6 +51,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { ahead } from "@/lib/datetime";
+import { giftText } from "@/lib/gifts";
 import { problemText } from "@/lib/problemText";
 import { markupWarning } from "@/lib/sanitise";
 
@@ -77,7 +78,7 @@ export function GiveawaysPage(): React.JSX.Element {
 	const open = openCount(list.data.giveaways);
 	const full = open >= GIVEAWAY_LIMITS.maxOpen;
 	const blocked =
-		problemText(newProblem(draft, later, new Date()), t) ??
+		problemText(newProblem(draft, later, new Date(), list.data.gifts ?? []), t) ??
 		markupWarning(draft.prize) ??
 		markupWarning(draft.description);
 	const busy = start.isPending || action.isPending || remove.isPending;
@@ -87,7 +88,7 @@ export function GiveawaysPage(): React.JSX.Element {
 		const body = startOf(draft, later);
 		if (blocked !== null || full || body === null) return;
 		start.mutate(body, {
-			onSuccess: () => setDraft((was) => ({ ...was, prize: "", description: "", startsAt: "" })),
+			onSuccess: () => setDraft((was) => ({ ...was, prize: "", description: "", startsAt: "", gift: null })),
 		});
 	}
 
@@ -111,10 +112,11 @@ export function GiveawaysPage(): React.JSX.Element {
 					onChange={setDraft}
 					later={later}
 					onLater={setLater}
+					gifts={list.data.gifts}
 				/>
 
 				<FieldGroup label={t("common.preview")}>
-					<Preview draft={draft} />
+					<Preview draft={draft} gifts={list.data.gifts ?? []} />
 				</FieldGroup>
 
 				{full && <Warning>{t("giveaways.full", { limit: GIVEAWAY_LIMITS.maxOpen })}</Warning>}
@@ -172,12 +174,13 @@ export function GiveawaysPage(): React.JSX.Element {
 }
 
 /** The post as members see it, in the words the bot sends whatever language this page is in. */
-function Preview({ draft }: { draft: GiveawayDraft }): React.JSX.Element {
+function Preview({ draft, gifts }: { draft: GiveawayDraft; gifts: readonly GiftChoice[] }): React.JSX.Element {
 	const { t } = useTranslation();
 	const bot = useBotLook();
 	const me = useMe();
 	const host = me.data?.user.username;
 	const facts = [
+		...(draft.byBot && draft.gift !== null ? [[GIVEAWAY_POST.gift, giftText(draft.gift, gifts, t)]] : []),
 		[GIVEAWAY_POST.ends, ahead(durationMsOf(draft.amount, draft.unit))],
 		[GIVEAWAY_POST.winners, String(draft.winnerCount)],
 		[GIVEAWAY_POST.entries, "0"],

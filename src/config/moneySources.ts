@@ -83,6 +83,8 @@ export const MONEY_SOURCES = {
 	"business-bought": { kind: "property", flow: "out" },
 	"business-sold": { kind: "property", flow: "in" },
 
+	/** Mesos a giveaway handed to a winner. */
+	"giveaway-prize": { kind: "staff", flow: "in" },
 	"staff-added": { kind: "staff", flow: "in" },
 	"staff-removed": { kind: "staff", flow: "out" },
 

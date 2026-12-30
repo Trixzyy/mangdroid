@@ -1,7 +1,8 @@
 import { parseCustomId } from "@core/button";
+import { type Pet } from "@database/models/economy.schema";
 import { type StoredGiveaway } from "@database/repositories/giveawayRepository";
 import { type Confirming, giveawayEditor } from "@lib/giveaways/giveawayPanel.util";
-import { enteredCard, giveawayPost, leftCard, winnersPost } from "@lib/giveaways/giveawayPost.util";
+import { enteredCard, giveawayPost, leftCard, petChoiceCard, winnersPost } from "@lib/giveaways/giveawayPost.util";
 import { DELETED_USER_ID, GIVEAWAY_LIMITS, GIVEAWAY_STATUSES } from "@testify/shared";
 import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
 
@@ -28,6 +29,9 @@ const giveaway = (overrides: Partial<StoredGiveaway> = {}): StoredGiveaway => ({
 	announcePending: false,
 	countsReactions: false,
 	embedPost: false,
+	gift: null,
+	prizeDueIds: [],
+	prizeWaitingIds: [],
 	...overrides,
 });
 
@@ -100,4 +104,17 @@ describe("the staff panel", () => {
 		expect(labels({})).toEqual(expect.arrayContaining(["Add 1 hour", "End now", "Delete"]));
 		expect(labels({ giveaway: giveaway({ status: "scheduled" }) })).toContain("Start now");
 	});
+});
+
+it("says what swapping pets costs, including what one still on a trip would have brought", () => {
+	const shown = (welcomed?: boolean): string => {
+		const trip = welcomed === undefined ? null : { leftAt: new Date(), welcomed, place: "square", strength: 1 };
+		const current = { petId: "dog", name: "Biscuit", type: "Husky", emoji: "🐶", trip } as unknown as Pet;
+		return textOf(petChoiceCard({ giveaway: ended(), won: "fox", current, refund: 0 }));
+	};
+
+	expect(shown()).toContain("pays nothing, since it was a gift");
+	expect(shown(false)).toContain("on a trip");
+	expect(shown()).not.toContain("on a trip");
+	expect(shown(true)).not.toContain("on a trip");
 });

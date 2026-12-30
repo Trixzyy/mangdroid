@@ -62,6 +62,8 @@ export interface Pet {
 	lastWalked: Date | null;
 	/** The last trip it was sent on, and whether its owner has seen it home; added later. */
 	trip?: PetTrip | null;
+	/** Given or won rather than bought, so rehoming it pays nothing. */
+	gift?: boolean;
 }
 
 /** Today's quests: which were picked, how far each kind of task has got, and which were paid. */
@@ -230,6 +232,8 @@ export interface EconomyAccount extends Bookkeeping {
 	lastContract?: ContractShare | null;
 	/** Titles and styles bought, or earned in a way the rest of the account does not show. */
 	cosmetics?: string[];
+	/** The giveaways whose prize has reached this account, so none arrives twice. */
+	received?: string[];
 	/** The title and style they chose to wear. */
 	title?: string | null;
 	style?: string | null;
@@ -301,6 +305,7 @@ const petSchema = new Schema<Pet>(
 		lastFed: { type: Date, default: null },
 		lastWalked: { type: Date, default: null },
 		trip: { type: Schema.Types.Mixed, default: null },
+		gift: { type: Boolean },
 	},
 	{ _id: false },
 );
@@ -421,6 +426,7 @@ const economySchema = new Schema<EconomyAccount>(
 		contract: { type: Schema.Types.Mixed, default: null },
 		lastContract: { type: Schema.Types.Mixed, default: null },
 		cosmetics: { type: [String], default: [] },
+		received: { type: [String], default: undefined },
 		title: { type: String, default: null },
 		style: { type: String, default: null },
 		sent: { type: sentDaySchema, default: null },

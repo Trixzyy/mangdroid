@@ -44,6 +44,7 @@ export default defineButton({
 		}
 
 		const ownerId = interaction.user.id;
+		const giver = { mayGive: interaction.memberPermissions.has(PermissionFlagsBits.Administrator) };
 		const [id = ""] = args;
 		const show = async (note?: string, confirming?: Confirming): Promise<void> =>
 			redrawPanel(
@@ -64,21 +65,39 @@ export default defineButton({
 				return;
 
 			case "save-words":
-				await changeGiveaway(client, guild, id, {
-					prize: typed(interaction, "prize"),
-					description: typed(interaction, "description"),
-				});
+				await changeGiveaway(
+					client,
+					guild,
+					id,
+					{
+						prize: typed(interaction, "prize"),
+						description: typed(interaction, "description"),
+					},
+					giver,
+				);
 				await show("Saved.");
 				return;
 
 			case "save-winners":
-				await changeGiveaway(client, guild, id, { winnerCount: Number(typed(interaction, "winners") || Number.NaN) });
+				await changeGiveaway(
+					client,
+					guild,
+					id,
+					{ winnerCount: Number(typed(interaction, "winners") || Number.NaN) },
+					giver,
+				);
 				await show("Saved.");
 				return;
 
 			case "save-end": {
 				const { endAt } = await requireGiveaway(guild.id, id);
-				await changeGiveaway(client, guild, id, { endAt: endFrom(typed(interaction, "end"), endAt ?? new Date()) });
+				await changeGiveaway(
+					client,
+					guild,
+					id,
+					{ endAt: endFrom(typed(interaction, "end"), endAt ?? new Date()) },
+					giver,
+				);
 				await show("Moved.");
 				return;
 			}
@@ -86,10 +105,16 @@ export default defineButton({
 			case "save-start": {
 				const start = typed(interaction, "start");
 				const length = typed(interaction, "length");
-				await changeGiveaway(client, guild, id, {
-					...(start === "" ? {} : { startAt: new Date(Date.now() + lengthFrom(start)) }),
-					...(length === "" ? {} : { durationMs: lengthFrom(length) }),
-				});
+				await changeGiveaway(
+					client,
+					guild,
+					id,
+					{
+						...(start === "" ? {} : { startAt: new Date(Date.now() + lengthFrom(start)) }),
+						...(length === "" ? {} : { durationMs: lengthFrom(length) }),
+					},
+					giver,
+				);
 				await show("Saved.");
 				return;
 			}
@@ -102,14 +127,14 @@ export default defineButton({
 			case "channel": {
 				const channelId = await pickedChannelId(interaction, guild);
 				if (channelId === null) return;
-				await changeGiveaway(client, guild, id, { channelId });
+				await changeGiveaway(client, guild, id, { channelId }, giver);
 				await show("Saved.");
 				return;
 			}
 
 			case "replace":
 				if (!interaction.isStringSelectMenu()) return;
-				await rerollGiveaway(client, guild, id, interaction.values[0] ?? "");
+				await rerollGiveaway(client, guild, id, interaction.values[0] ?? "", giver);
 				await show("Drew somebody new.");
 				return;
 
@@ -129,7 +154,7 @@ export default defineButton({
 				return;
 
 			case "reroll-yes":
-				await rerollGiveaway(client, guild, id);
+				await rerollGiveaway(client, guild, id, null, giver);
 				await show("Drawn again.");
 				return;
 

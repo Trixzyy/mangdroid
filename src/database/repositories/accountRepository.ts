@@ -114,7 +114,13 @@ export const ERASURE = {
 	casinohands: { "owed.toId": "remove" },
 	rouletterounds: { "owed.toId": "remove" },
 	mangostashes: { "owed.toId": "remove" },
-	giveaways: { hostedBy: "anonymise", winnerIds: "anonymise", drawnIds: "remove" },
+	giveaways: {
+		hostedBy: "anonymise",
+		winnerIds: "anonymise",
+		drawnIds: "remove",
+		prizeDueIds: "remove",
+		prizeWaitingIds: "remove",
+	},
 	giveawayentries: { userId: "delete" },
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
 	goodbyesettings: { updatedBy: "anonymise" },
@@ -208,6 +214,12 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 	]);
 	// Before anything else, so the money in a pot on them goes back to accounts that still exist.
 	await dropBountiesOn(userId);
+	// A prize on its way would open an account for them again.
+	await GiveawayEntry.deleteMany({ userId }).exec();
+	await Giveaway.updateMany(
+		{ $or: [{ prizeDueIds: userId }, { prizeWaitingIds: userId }] },
+		{ $pull: { prizeDueIds: userId, prizeWaitingIds: userId } },
+	).exec();
 	// Each account's last totals reach the server's anonymous record, and payments still on their way are finished.
 	await eraseAccounts(userId);
 	// Again, for one somebody opened on them until their account was gone, which nobody can now.
@@ -225,7 +237,6 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		DashboardSessions.deleteMany({ userId }).exec(),
 		DmLog.deleteMany({ authorId: userId }).exec(),
 		EconomyClosureEntry.deleteMany({ userId }).exec(),
-		GiveawayEntry.deleteMany({ userId }).exec(),
 		Idea.deleteMany({ authorId: userId }).exec(),
 		InviteJoin.deleteMany({ memberId: userId }).exec(),
 		MemberDays.deleteMany({ userId }).exec(),

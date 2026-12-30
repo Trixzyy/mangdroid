@@ -1341,7 +1341,14 @@
 		"openCount": "{{used, number}} of {{limit, number}} running or scheduled",
 		"full": "This server has {{limit, number}} giveaways running or scheduled, which is the most it can have. End or delete one first.",
 		"entryCount_one": "{{count, number}} person",
-		"entryCount_other": "{{count, number}} people"
+		"entryCount_other": "{{count, number}} people",
+		"handedBy": "Who hands it over",
+		"handedByHint": "For a title, a colour, a pet, an item or mesos, {{bot}} can give it to the winners itself.",
+		"byStaff": "Your team",
+		"byBot": "{{bot}}",
+		"handsOver": "Handed over by {{bot}}",
+		"toCollect": "Still to collect",
+		"giftKept": "The new winner gets the prize too, and whoever was already given it keeps it."
 	},
 	"levelling": {
 		"summaryIn": "Members earn XP as they talk, and each level-up is announced in {{channel}}.",
@@ -2854,7 +2861,8 @@
 		"noticeStartPast": "That time has already gone. Pick one at least a minute from now, or post it now.",
 		"noticeStartTooFar": "A notification can go up at most {{max}} days ahead.",
 		"noticeEndBeforeStart": "It has to come down after it goes up, and later than now.",
-		"noticeEndTooLong": "A notification can stay up for at most {{max}} days."
+		"noticeEndTooLong": "A notification can stay up for at most {{max}} days.",
+		"giveawayGift": "Pick what to hand over, and how much of it."
 	},
 	"status": {
 		"title": "Status",
@@ -4288,7 +4296,8 @@
 			"lotteryLeft": "Left over from a draw",
 			"lotteryBase": "Lottery starting pot",
 			"stashCatch": "Catches Mango took",
-			"heldClosed": "Held for nobody any more"
+			"heldClosed": "Held for nobody any more",
+			"giveawayPrize": "Won in a giveaway"
 		}
 	},
 	"backup": {
@@ -4567,5 +4576,26 @@
 		"healthCommandsOk": "Every staff role can see the commands its level gives it.",
 		"healthCommandsHidden": "{{list}}. Allow each role on those commands in Server Settings → Integrations. Prefix commands work either way.",
 		"healthCommandsRole": "{{role}} cannot see {{commands}}"
+	},
+	"gifts": {
+		"title": "Give something",
+		"body": "A title, a colour, a pet or an item from the economy. It is theirs straight away and is recorded under Changes.",
+		"pick": "What to give",
+		"pickOne": "Choose something",
+		"titles": "Titles",
+		"colours": "Colours",
+		"pets": "Pets",
+		"items": "Items",
+		"mesos": "Mesos",
+		"mesosAmount": "{{amount, number}} mesos",
+		"owned": "already theirs",
+		"hasPet": "they have a pet",
+		"full": "they hold the most they can",
+		"unavailable": "{{name}} ({{why}})",
+		"howMany": "How many",
+		"howMuch": "How much",
+		"upTo": "Up to {{max, number}} at once.",
+		"give": "Give it",
+		"given": "{{name}} is theirs now."
 	}
 }

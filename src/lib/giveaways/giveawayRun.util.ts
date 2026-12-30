@@ -26,6 +26,7 @@ import { escapeMarkdown } from "@lib/format/format.util";
 import { drawWinners, fairPick, type Chooser } from "@lib/giveaways/giveawayDraw.util";
 import { refreshPost } from "@lib/giveaways/giveawayEntries.util";
 import { giveawayPost, winnersPost } from "@lib/giveaways/giveawayPost.util";
+import { type HandedOut, handOutPrizes } from "@lib/giveaways/giveawayPrizes.util";
 import { carryOverLegacyGiveaways, enterReactions } from "@lib/giveaways/giveawayReactions.util";
 import { GIVEAWAY_TIMING } from "@lib/giveaways/giveaways.constants";
 
@@ -74,6 +75,11 @@ async function advance(client: TestifyClient, claimed: StoredGiveaway): Promise<
 			claimed,
 			`I could not start your giveaway for **${escapeMarkdown(claimed.prize)}**, because I cannot post in <#${claimed.channelId}>. Fix that, then set a new start time with \`/giveaway edit\`.`,
 		);
+		return;
+	}
+
+	if (claimed.status === "ended" && !claimed.announcePending) {
+		await release(claimed, await handOutPrizes(client, claimed));
 		return;
 	}
 
@@ -161,11 +167,16 @@ async function draw(
 	return drawn;
 }
 
+async function release(claimed: StoredGiveaway, handed: HandedOut): Promise<void> {
+	await markAnnounced(claimed, handed.late.length === 0 ? null : new Date(Date.now() + GIVEAWAY_TIMING.prizeRetryMs));
+}
+
 async function announce(client: TestifyClient, drawn: StoredGiveaway): Promise<void> {
+	const handed = await handOutPrizes(client, drawn);
 	await refreshPost(client, drawn.guildId, drawn.id);
 
 	const guild = client.guilds.cache.get(drawn.guildId);
-	const told = guild !== undefined && (await sendWinners(guild, drawn, drawn.winnerIds, false));
+	const told = guild !== undefined && (await sendWinners(guild, drawn, drawn.winnerIds, false, handed));
 	if (!told && guild !== undefined) {
 		const winners = drawn.winnerIds.length === 0 ? "nobody" : drawn.winnerIds.map((id) => `<@${id}>`).join(", ");
 		await tellHost(
@@ -174,7 +185,7 @@ async function announce(client: TestifyClient, drawn: StoredGiveaway): Promise<v
 			`Your giveaway for **${escapeMarkdown(drawn.prize)}** has ended, but I cannot post in <#${drawn.channelId}> to say so. The winners: ${winners}.`,
 		);
 	}
-	await markAnnounced(drawn);
+	await release(drawn, handed);
 }
 
 /** False when the channel will never take it. */
@@ -183,6 +194,7 @@ async function sendWinners(
 	giveaway: StoredGiveaway,
 	winnerIds: readonly string[],
 	again: boolean,
+	handed: HandedOut,
 ): Promise<boolean> {
 	const channel = await channelOf(guild, giveaway.channelId);
 	if (channel === null) return false;
@@ -191,7 +203,7 @@ async function sendWinners(
 	try {
 		await withGuildTheme(guild.id, () =>
 			channel.send({
-				...winnersPost(giveaway, winnerIds, again),
+				...winnersPost(giveaway, winnerIds, again, handed),
 				...(replies && giveaway.messageId !== null
 					? { reply: { messageReference: giveaway.messageId, failIfNotExists: false } }
 					: {}),
@@ -263,8 +275,9 @@ export async function redrawWinners(
 		await expireEntries(giveaway.id, new Date(Date.now() + GIVEAWAY_TIMING.keepEntriesMs));
 	}
 
+	const handed = await handOutPrizes(client, saved);
 	await refreshPost(client, guild.id, saved.id);
-	if (!(await sendWinners(guild, saved, fresh, true))) {
+	if (!(await sendWinners(guild, saved, fresh, true, handed))) {
 		throw new UserFacingError(`The new winners are drawn, but I cannot post in <#${saved.channelId}> to tell them.`);
 	}
 	return saved;

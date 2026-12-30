@@ -40,6 +40,9 @@ export function GiveawayRow({
 	const [asking, setAsking] = useState<Question | null>(null);
 	const { labelKey, tone } = STATUS_LOOK[row.status];
 	const waiting = row.status === "scheduled" || row.status === "failed";
+	/** A new winner gets the prize too, and nothing is taken back from the last one. */
+	const withGift = (ask: string): string =>
+		row.gift === null ? ask : [ask, t("giveaways.giftKept")].join(t("common.sentenceSeparator"));
 	const channel = channelLabel(channels, row.channelId, t, "title");
 
 	return (
@@ -71,7 +74,7 @@ export function GiveawayRow({
 								onClick={() => {
 									const name = winner.tag ?? winner.id;
 									setAsking({
-										ask: t("giveaways.askReplace", { name }),
+										ask: withGift(t("giveaways.askReplace", { name })),
 										yes: t("giveaways.drawAgain"),
 										action: { id: row.id, kind: "reroll", winnerId: winner.id },
 									});
@@ -153,7 +156,7 @@ export function GiveawayRow({
 							disabled={busy}
 							onClick={() =>
 								setAsking({
-									ask: t("giveaways.askReroll"),
+									ask: withGift(t("giveaways.askReroll")),
 									yes: t("giveaways.drawAgain"),
 									action: { id: row.id, kind: "reroll" },
 								})
@@ -177,7 +180,10 @@ export function GiveawayRow({
 function Facts({ row, waiting }: { row: Row; waiting: boolean }): React.JSX.Element {
 	const { t } = useTranslation();
 	const ended = row.status === "ended";
+	const names = (people: Row["winners"]): string =>
+		people.map((person) => person.tag ?? person.id).join(t("common.listSeparator"));
 	const facts = [
+		...(row.gift === null ? [] : [{ label: t("giveaways.handsOver"), value: row.gift.name }]),
 		...(ended
 			? []
 			: [{ label: t(waiting ? "giveaways.starts" : "giveaways.started"), value: dateAndTime(row.startAt) }]),
@@ -187,13 +193,11 @@ function Facts({ row, waiting }: { row: Row; waiting: boolean }): React.JSX.Elem
 			? [
 					{
 						label: t("giveaways.winners"),
-						value:
-							row.winners.length === 0
-								? t("giveaways.nobodyWon")
-								: row.winners.map((winner) => winner.tag ?? winner.id).join(t("common.listSeparator")),
+						value: row.winners.length === 0 ? t("giveaways.nobodyWon") : names(row.winners),
 					},
 				]
 			: []),
+		...(row.waiting.length === 0 ? [] : [{ label: t("giveaways.toCollect"), value: names(row.waiting) }]),
 	];
 
 	return (

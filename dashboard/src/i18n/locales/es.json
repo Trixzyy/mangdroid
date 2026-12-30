@@ -1379,7 +1379,14 @@
 		"full": "Este servidor tiene {{limit, number}} sorteos en curso o programados, que es el máximo. Termina o elimina uno primero.",
 		"entryCount_one": "{{count, number}} persona",
 		"entryCount_many": "{{count, number}} de personas",
-		"entryCount_other": "{{count, number}} personas"
+		"entryCount_other": "{{count, number}} personas",
+		"handedBy": "Quién entrega el premio",
+		"handedByHint": "Si es un título, un color, una mascota, un objeto o mesos, {{bot}} puede dárselo a los ganadores.",
+		"byStaff": "Tu equipo",
+		"byBot": "{{bot}}",
+		"handsOver": "Lo entrega {{bot}}",
+		"toCollect": "Por recoger",
+		"giftKept": "Quien gane ahora también recibe el premio, y quien ya lo tenía lo conserva."
 	},
 	"levelling": {
 		"summaryIn": "Los miembros ganan XP al hablar, y cada subida de nivel se anuncia en {{channel}}.",
@@ -2930,7 +2937,8 @@
 		"noticeStartPast": "Esa hora ya ha pasado. Elige una al menos un minuto más tarde, o publícala ahora.",
 		"noticeStartTooFar": "Una notificación se puede programar como mucho con {{max}} días de antelación.",
 		"noticeEndBeforeStart": "Tiene que retirarse después de publicarse, y más tarde que ahora.",
-		"noticeEndTooLong": "Una notificación puede seguir publicada como mucho {{max}} días."
+		"noticeEndTooLong": "Una notificación puede seguir publicada como mucho {{max}} días.",
+		"giveawayGift": "Elige qué se entrega y en qué cantidad."
 	},
 	"status": {
 		"title": "Estado",
@@ -4397,7 +4405,8 @@
 			"lotteryLeft": "Sobrante de un sorteo",
 			"lotteryBase": "Bote inicial de la lotería",
 			"stashCatch": "Capturas que se llevó Mango",
-			"heldClosed": "Ya sin dueño"
+			"heldClosed": "Ya sin dueño",
+			"giveawayPrize": "Ganado en sorteos"
 		}
 	},
 	"backup": {
@@ -4682,5 +4691,26 @@
 		"healthCommandsOk": "Cada rol del equipo ve los comandos que le da su nivel.",
 		"healthCommandsHidden": "{{list}}. Permite cada rol en esos comandos en Ajustes del servidor → Integraciones. Los comandos con prefijo funcionan igualmente.",
 		"healthCommandsRole": "{{role}} no ve {{commands}}"
+	},
+	"gifts": {
+		"title": "Regalar algo",
+		"body": "Un título, un color, una mascota o un objeto de la economía. Llega al momento y queda registrado en Cambios.",
+		"pick": "Qué dar",
+		"pickOne": "Elige algo",
+		"titles": "Títulos",
+		"colours": "Colores",
+		"pets": "Mascotas",
+		"items": "Objetos",
+		"mesos": "Mesos",
+		"mesosAmount": "{{amount, number}} mesos",
+		"owned": "ya lo tiene",
+		"hasPet": "ya tiene una mascota",
+		"full": "ya tiene el máximo",
+		"unavailable": "{{name}} ({{why}})",
+		"howMany": "Cuántos",
+		"howMuch": "Cuánto",
+		"upTo": "Hasta {{max, number}} a la vez.",
+		"give": "Dar",
+		"given": "{{name}} ya es suyo."
 	}
 }

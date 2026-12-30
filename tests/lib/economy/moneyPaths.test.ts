@@ -10,7 +10,7 @@ import beg from "@commands/economy/beg.command";
 import pet from "@commands/economy/pet.command";
 import transferCommand from "@commands/economy/transfer.command";
 import work from "@commands/economy/work.command";
-import { PET_TRIPS } from "@config/constants";
+import { ECONOMY, PET_TRIPS } from "@config/constants";
 import {
 	ACTIVITY_OF_DEED,
 	HELD_ONLY_SOURCES,
@@ -57,6 +57,7 @@ import { beginRaid, joinRaidAs, placeBounty, playRaid } from "@lib/economy/bount
 import { claimDaily } from "@lib/economy/economyActions.util";
 import { finishScout, sellStack } from "@lib/economy/gatherActions.util";
 import { PLANTATION_PLACE } from "@lib/economy/gathering.util";
+import { handPrize } from "@lib/economy/giftActions.util";
 import { beginHeist, buyGear, joinHeist, playHeist } from "@lib/economy/heistActions.util";
 import { buyTickets } from "@lib/economy/lotteryCard.util";
 import { changeMoney } from "@lib/economy/memberActions.util";
@@ -454,6 +455,15 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 			const shop = { businessId: "cafe", name: "Cafe", emoji: "☕", level: 1, income: 5 };
 			await addBusiness(GUILD, ALICE, { ...shop, purchasedAt: new Date(), lastCollected: null }, 800);
 			await removeBusiness(GUILD, ALICE, { ...shop, value: 800 }, 400);
+		},
+	],
+	[
+		"mesos won in a giveaway",
+		["giveaway-prize"],
+		async () => {
+			await handPrize(GUILD, ALICE, "a".repeat(24), { kind: "mesos", id: "mesos", amount: 500 });
+			await handPrize(GUILD, ALICE, "a".repeat(24), { kind: "mesos", id: "mesos", amount: 500 });
+			expect(await walletOf(ALICE)).toBe(ECONOMY.startingWallet + 500);
 		},
 	],
 	[

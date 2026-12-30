@@ -16,6 +16,8 @@ export const GIVEAWAY_TIMING = {
 	checkMs: 5 * SECOND_MS,
 	/** How long one may take to post, draw or announce before it is tried again. */
 	leaseMs: 2 * MINUTE_MS,
+	/** How long after a prize could not be handed over it is tried again. */
+	prizeRetryMs: 5 * MINUTE_MS,
 	/** How long a press may go by what the last one read; entering is checked again after it is stored. */
 	readMs: 2 * SECOND_MS,
 	/** How many one run handles, so a backlog cannot hold the loop. */

@@ -8,6 +8,7 @@ import { card } from "@lib/discord/card.util";
 import { channelSelect, modalForm, option, row, select } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
+import { giftWords } from "@lib/economy/gifts.util";
 import { discordTime, escapeMarkdown, formatDurationLong, formatNumber, truncate } from "@lib/format/format.util";
 import { canReroll } from "@lib/giveaways/giveawayActions.util";
 import { entriesOf } from "@lib/giveaways/giveawayEntries.util";
@@ -29,6 +30,8 @@ interface EditorState {
 	confirming?: Confirming | undefined;
 }
 
+const mentions = (ids: readonly string[]): string => ids.map((id) => `<@${id}>`).join(", ");
+
 const when = (at: Date): string => `${discordTime(at, "f")} (${discordTime(at, "R")})`;
 
 const QUESTIONS: Record<Confirming, { ask: string; yes: string; no: string }> = {
@@ -40,6 +43,17 @@ const QUESTIONS: Record<Confirming, { ask: string; yes: string; no: string }> = 
 		no: "Keep them",
 	},
 };
+
+/** What a question leaves out when the prize is already in somebody's account, or still waiting for them. */
+function questionOf(giveaway: StoredGiveaway, confirming: Confirming): string {
+	const { ask } = QUESTIONS[confirming];
+	if (giveaway.gift === null || giveaway.status !== "ended") return ask;
+	if (confirming === "reroll")
+		return `${ask} They keep what they were already given, and the new winners get theirs too.`;
+	return giveaway.prizeWaitingIds.length === 0
+		? "Delete this giveaway, its post and who entered? The winners keep what they were given."
+		: `Delete this giveaway? ${mentions(giveaway.prizeWaitingIds)} has not collected the pet yet, and would lose it.`;
+}
 
 function statusOf(giveaway: StoredGiveaway): string {
 	switch (giveaway.status) {
@@ -63,6 +77,7 @@ function rowsOf({ giveaway, entries }: EditorState): ScreenRow[] {
 	const words: ScreenRow[] = [
 		{ label: "Prize", value: escapeMarkdown(giveaway.prize), ...change("words", "Edit") },
 		{ label: "Details", value: giveaway.description === "" ? "None" : truncate(giveaway.description, 700) },
+		...(giveaway.gift === null ? [] : [{ label: "Handed over by me", value: giftWords(giveaway.gift) }]),
 		{ label: "Winners", value: String(giveaway.winnerCount), ...change("winners") },
 	];
 
@@ -73,8 +88,11 @@ function rowsOf({ giveaway, entries }: EditorState): ScreenRow[] {
 			{ label: "Ended", value: giveaway.endedAt === null ? "Not known" : when(giveaway.endedAt) },
 			{
 				label: "Won by",
-				value: giveaway.winnerIds.length === 0 ? "Nobody" : giveaway.winnerIds.map((id) => `<@${id}>`).join(", "),
+				value: giveaway.winnerIds.length === 0 ? "Nobody" : mentions(giveaway.winnerIds),
 			},
+			...(giveaway.prizeWaitingIds.length === 0
+				? []
+				: [{ label: "Still to collect", value: mentions(giveaway.prizeWaitingIds) }]),
 		];
 	}
 	if (giveaway.status === "running" && giveaway.endAt !== null) {
@@ -133,7 +151,7 @@ export function giveawayEditor(
 			category: "giveaway",
 			icon: "gift",
 			title: "Edit giveaway",
-			status: confirming === undefined ? statusOf(giveaway) : QUESTIONS[confirming].ask,
+			status: confirming === undefined ? statusOf(giveaway) : questionOf(giveaway, confirming),
 			...(state.note === undefined ? {} : { note: state.note }),
 			rows: rowsOf(state),
 			pickers: [
@@ -155,7 +173,10 @@ export function giveawayEditor(
 					? [
 							{
 								label: "Replace one winner",
-								hint: "Draws somebody new in their place. The other winners keep theirs.",
+								hint:
+									giveaway.gift === null
+										? "Draws somebody new in their place. The other winners keep theirs."
+										: "Draws somebody new, who gets the prize too. Whoever was given it already keeps it.",
 								control: row(
 									select({
 										id: customId(GIVEAWAY_EDIT_ID, "replace", giveaway.id, ownerId),

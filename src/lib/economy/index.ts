@@ -21,6 +21,8 @@ export * from "./fishingSpots.util";
 export * from "./gatherActions.util";
 export * from "./gatherScreen.util";
 export * from "./gathering.util";
+export * from "./giftActions.util";
+export * from "./gifts.util";
 export * from "./goal.util";
 export * from "./goalActions.util";
 export * from "./guide.util";

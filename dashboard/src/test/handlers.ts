@@ -235,7 +235,7 @@ export const handlers = [
 	http.post("/api/guilds/:guildId/giveaways/:giveawayId/start", () => HttpResponse.json(giveawayList)),
 	http.post("/api/guilds/:guildId/giveaways/:giveawayId/end", () => HttpResponse.json(giveawayList)),
 	http.post("/api/guilds/:guildId/giveaways/:giveawayId/reroll", () => HttpResponse.json(giveawayList)),
-	http.delete("/api/guilds/:guildId/giveaways/:giveawayId", () => HttpResponse.json({ giveaways: [] })),
+	http.delete("/api/guilds/:guildId/giveaways/:giveawayId", () => HttpResponse.json({ giveaways: [], gifts: null })),
 	http.get("/api/guilds/:guildId/treasure", () => HttpResponse.json(treasureSettings)),
 	http.get("/api/guilds/:guildId/tuning", () => HttpResponse.json(tuning)),
 	http.patch("/api/guilds/:guildId/tuning", () => HttpResponse.json(tuning)),
@@ -284,6 +284,7 @@ export const handlers = [
 	http.delete("/api/guilds/:guildId/warnings/:userId/:warnId", () => new HttpResponse(null, { status: 204 })),
 	http.delete("/api/guilds/:guildId/warnings/:userId", () => new HttpResponse(null, { status: 204 })),
 	http.patch("/api/guilds/:guildId/members/:userId/level", () => HttpResponse.json(memberDetail)),
+	http.post("/api/guilds/:guildId/members/:userId/gift", () => HttpResponse.json(memberDetail)),
 	http.patch("/api/guilds/:guildId/members/:userId/money", () => HttpResponse.json(memberDetail)),
 	http.delete("/api/guilds/:guildId/members/:userId/softban", () =>
 		HttpResponse.json({ ...memberDetail, softban: null }),

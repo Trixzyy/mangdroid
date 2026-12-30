@@ -1,10 +1,11 @@
-import { type ChannelSummary, GIVEAWAY_LIMITS } from "@testify/shared";
+import { type ChannelSummary, type GiftChoice, GIVEAWAY_LIMITS } from "@testify/shared";
 import { useTranslation } from "react-i18next";
-import { ChannelPicker, Field, FIELD, FieldGroup, SELECT } from "@/components/form";
+import { ChannelPicker, Field, FIELD, FieldGroup, GiftPicker, SELECT } from "@/components/form";
 import { SegmentedControl } from "@/components/primitives";
 import { DURATION_UNITS, type GiveawayDraft } from "@/features/giveaways/giveaways.utils";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { cn } from "@/lib/cn";
+import { giftText } from "@/lib/gifts";
 import { oneOf } from "@/lib/oneOf";
 
 const UNITS = DURATION_UNITS.map((entry) => entry.value);
@@ -20,6 +21,7 @@ export function GiveawayFields({
 	running = false,
 	later = true,
 	onLater,
+	gifts = null,
 }: {
 	id: string;
 	value: GiveawayDraft;
@@ -29,6 +31,8 @@ export function GiveawayFields({
 	/** Whether it starts at a set time rather than now. */
 	later?: boolean;
 	onLater?: (later: boolean) => void;
+	/** What the bot can hand over itself, offered only on a new one. */
+	gifts?: GiftChoice[] | null;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const startTime = (
@@ -53,6 +57,35 @@ export function GiveawayFields({
 					value={value.channelId}
 					onChange={(channelId) => onChange({ ...value, channelId })}
 					allowNone={false}
+				/>
+			)}
+
+			{gifts !== null && (
+				<FieldGroup label={t("giveaways.handedBy")} hint={t("giveaways.handedByHint")}>
+					<SegmentedControl
+						label={t("giveaways.handedBy")}
+						className="w-fit"
+						segments={[
+							{ value: "staff", label: t("giveaways.byStaff") },
+							{ value: "bot", label: t("giveaways.byBot") },
+						]}
+						value={value.byBot ? "bot" : "staff"}
+						onChange={(next) => onChange({ ...value, byBot: next === "bot" })}
+					/>
+				</FieldGroup>
+			)}
+			{gifts !== null && value.byBot && (
+				<GiftPicker
+					id={id}
+					choices={gifts}
+					value={value.gift}
+					withMesos
+					onChange={(gift) => {
+						const was = value.gift === null ? "" : giftText(value.gift, gifts, t);
+						const named = value.prize.trim() !== "" && value.prize !== was;
+						// The prize follows what is picked until somebody words it themselves.
+						onChange({ ...value, gift, prize: named || gift === null ? value.prize : giftText(gift, gifts, t) });
+					}}
 				/>
 			)}
 

@@ -40,16 +40,18 @@ it("refuses a giveaway that is not in this server", async () => {
 });
 
 it("finds one by a link to its message as well as by picking it, and replaces only the winner named", async () => {
-	const found = { id: ID, prize: "Mug" } as never;
+	const found = { id: ID, prize: "Mug", gift: null } as never;
 	jest.mocked(findGiveawayByMessage).mockResolvedValue(found);
 	jest.mocked(findGiveaway).mockResolvedValue(found);
 
 	const guildId = await run("reroll", { giveaway: `https://discord.com/channels/9/4/${MESSAGE}` });
 	expect(findGiveawayByMessage).toHaveBeenCalledWith(guildId, MESSAGE);
-	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, null);
+	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, null, { mayGive: false });
 
 	await run("reroll", { giveaway: ID, replace: createMockUser({ id: "100000000000000009" }) });
-	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, "100000000000000009");
+	expect(rerollGiveaway).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), ID, "100000000000000009", {
+		mayGive: false,
+	});
 });
 
 it("refuses a length it cannot read before starting anything", async () => {
@@ -73,6 +75,8 @@ it("offers this server's giveaways by prize, only the running ones to end", asyn
 		winners: [],
 		canReroll: false,
 		hostedBy: null,
+		gift: null,
+		waiting: [],
 	});
 	jest.mocked(listGiveaways).mockResolvedValue([row("1", "Nitro", "running"), row("2", "Mug", "ended")]);
 	const offered = async (subcommand: string): Promise<unknown> => {
@@ -88,4 +92,25 @@ it("offers this server's giveaways by prize, only the running ones to end", asyn
 
 	expect(await offered("end")).toEqual([{ name: "Nitro · running", value: "1" }]);
 	expect(await offered("delete")).toHaveLength(2);
+});
+
+it("offers what was typed before anything to hand over, and only an administrator is offered that", async () => {
+	const offered = async (administrator: boolean) => {
+		const respond = jest.fn((_choices: { name: string; value: string }[]) => Promise.resolve());
+		const interaction = {
+			guildId: "900000000000000001",
+			memberPermissions: { has: () => administrator },
+			options: { getSubcommand: () => "start", getFocused: () => "spender" },
+			respond,
+		};
+		await giveaway.autocomplete?.(interaction as never, createMockClient());
+		return respond.mock.calls[0]?.[0];
+	};
+
+	const typed = { name: "spender", value: "spender" };
+	expect(await offered(true)).toEqual([
+		typed,
+		{ name: "Title: Big Spender · I hand it over", value: "gift:title:big_spender:1" },
+	]);
+	expect(await offered(false)).toEqual([typed]);
 });

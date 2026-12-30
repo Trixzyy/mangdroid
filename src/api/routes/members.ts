@@ -7,7 +7,7 @@ import { holdsPermission, requireBotPermission, requirePermission, takeStaffTurn
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
-import { changeLevel, changeMoney, readBoard, readMemberDetail } from "@lib/economy";
+import { changeLevel, changeMoney, giftName, giveByHand, readBoard, readMemberDetail } from "@lib/economy";
 import { formatNumber, problemText } from "@lib/format";
 import {
 	banUser,
@@ -24,6 +24,7 @@ import {
 	banBody,
 	boardQuery,
 	confirmsName,
+	giftBody,
 	idFromQuery,
 	kickBody,
 	levelBody,
@@ -88,6 +89,7 @@ async function detail(context: Context<ApiBindings>, fresh = false): Promise<Mem
 	return {
 		...found,
 		economy: off.has("economy") ? null : found.economy,
+		gifts: off.has("economy") || !holdsPermission(context, PermissionFlagsBits.Administrator) ? null : found.gifts,
 		levels: off.has("levelling") ? null : found.levels,
 		invite: off.has("invites") ? null : found.invite,
 		warnings:
@@ -172,6 +174,22 @@ members.patch("/:userId/money", requirePermission(PermissionFlagsBits.Administra
 		action: "member.money",
 		summary: `${delta > 0 ? "Added" : "Took"} ${formatNumber(Math.abs(delta))} ${delta > 0 ? "to" : "from"} ${current.username}'s ${purse}`,
 		before: { [purse]: held },
+	});
+
+	return context.json(await detail(context));
+});
+
+// What `/give prize` does.
+members.post("/:userId/gift", requirePermission(PermissionFlagsBits.Administrator), async (context) => {
+	if (context.get("client").featuresOff.has("economy")) throw featureOff();
+	const { current, member } = await actOn(context);
+	const gift = await parseBody(context, giftBody);
+	if (member.user.bot) throw badRequest("A bot has no account in the economy.");
+
+	await giveByHand(guildOf(context).id, member.id, gift);
+	await auditChange(context, {
+		action: "member.gift",
+		summary: `Gave ${current.username} ${giftName(gift) ?? ""}`,
 	});
 
 	return context.json(await detail(context));

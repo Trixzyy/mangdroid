@@ -14,6 +14,7 @@ import {
 	type StoredGiveaway,
 } from "@database/repositories/giveawayRepository";
 import { requireSendable } from "@lib/discord/channelPick.util";
+import { giftName, giftShown } from "@lib/economy/gifts.util";
 import { parseDuration } from "@lib/format/duration.util";
 import { problemText } from "@lib/format/problemText.util";
 import { refreshPost } from "@lib/giveaways/giveawayEntries.util";
@@ -22,6 +23,7 @@ import { GIVEAWAY_TIMING } from "@lib/giveaways/giveaways.constants";
 import {
 	containsMarkup,
 	GIVEAWAY_LIMITS,
+	type Gift,
 	giveawayLengthProblem,
 	type GiveawayRow,
 	giveawayStartProblem,
@@ -35,10 +37,20 @@ import {
 
 const GONE = "There is no giveaway like that in this server. It may have been deleted.";
 const TOO_LATE = "That giveaway has just ended, so it can no longer be changed.";
+const MAY_NOT_GIVE = "You need the Administrator permission to give out anything from the economy, as with `/give`.";
 const STARTED = "That giveaway has just started. Open it again to change it.";
 
 function refuse(blocked: Problem | null): void {
 	if (blocked !== null) throw new UserFacingError(problemText(blocked));
+}
+
+/** Whether the person behind a change may give out what the economy sells, which `/give` asks Administrator for. */
+interface Giver {
+	mayGive: boolean;
+}
+
+function requireGiver({ mayGive }: Giver, gift: Gift | null): void {
+	if (gift !== null && !mayGive) throw new UserFacingError(MAY_NOT_GIVE);
 }
 
 interface Words {
@@ -95,13 +107,21 @@ interface StartGiveaway extends Words {
 	/** Null posts it now. */
 	startAt: Date | null;
 	hostedBy: string;
+	/** What the bot hands the winners itself; null when staff do. */
+	gift: Gift | null;
 }
 
 export async function startGiveaway(
 	client: TestifyClient,
 	guild: Guild,
 	draft: StartGiveaway,
+	giver: Giver,
 ): Promise<StoredGiveaway> {
+	requireGiver(giver, draft.gift);
+	if (draft.gift !== null) {
+		if (client.featuresOff.has("economy")) throw new UserFacingError("The economy is switched off on this bot.");
+		if (giftName(draft.gift) === null) throw new UserFacingError("That is not something I can give away.");
+	}
 	const words = checkedWords(draft);
 	const now = new Date();
 	refuse(giveawayLengthProblem(draft.durationMs));
@@ -120,6 +140,7 @@ export async function startGiveaway(
 		description: words.description,
 		winnerCount: words.winnerCount,
 		hostedBy: draft.hostedBy,
+		gift: draft.gift,
 		durationMs: draft.durationMs,
 		startAt: draft.startAt ?? now,
 		claimedUntil: draft.startAt === null ? new Date(now.getTime() + GIVEAWAY_TIMING.leaseMs) : null,
@@ -158,8 +179,10 @@ export async function changeGiveaway(
 	guild: Guild,
 	id: string,
 	changes: GiveawayChanges,
+	giver: Giver,
 ): Promise<StoredGiveaway> {
 	const current = await requireGiveaway(guild.id, id);
+	if (changes.winnerCount !== undefined) requireGiver(giver, current.gift);
 	if (current.status === "ended") throw new UserFacingError("That giveaway has ended. You can only draw it again.");
 
 	const words = checkedWords({
@@ -220,7 +243,7 @@ export async function extendGiveaway(
 ): Promise<StoredGiveaway> {
 	const { endAt } = await requireGiveaway(guild.id, id);
 	if (endAt === null) throw new UserFacingError("That giveaway has not started yet.");
-	return changeGiveaway(client, guild, id, { endAt: new Date(endAt.getTime() + byMs) });
+	return changeGiveaway(client, guild, id, { endAt: new Date(endAt.getTime() + byMs) }, { mayGive: false });
 }
 
 /** Posts a scheduled one now instead. */
@@ -278,9 +301,11 @@ export async function rerollGiveaway(
 	client: TestifyClient,
 	guild: Guild,
 	id: string,
-	replacing: string | null = null,
+	replacing: string | null,
+	giver: Giver,
 ): Promise<StoredGiveaway> {
 	const giveaway = await requireGiveaway(guild.id, id);
+	requireGiver(giver, giveaway.gift);
 	if (giveaway.status !== "ended") {
 		throw new UserFacingError("That giveaway has not ended yet, so there is nobody to draw again.");
 	}
@@ -313,6 +338,7 @@ export async function deleteGiveaway(client: TestifyClient, guildId: string, id:
 
 /** Everything open first, then the newest finished ones: a manager wants what is happening now. */
 export async function listGiveaways(client: TestifyClient, guildId: string): Promise<GiveawayRow[]> {
+	const named = (id: string): GiveawayRow["winners"][number] => ({ id, tag: client.users.cache.get(id)?.tag ?? null });
 	const stored = await listGuildGiveaways(guildId, GIVEAWAY_TIMING.listEnded);
 	const running = await countEntriesOf(stored.filter((row) => row.entryCount === null).map((row) => row.id));
 
@@ -328,8 +354,10 @@ export async function listGiveaways(client: TestifyClient, guildId: string): Pro
 		endAt: (giveaway.endAt ?? new Date(giveaway.startAt.getTime() + giveaway.durationMs)).toISOString(),
 		durationMs: giveaway.durationMs,
 		entries: giveaway.entryCount ?? running.get(giveaway.id) ?? 0,
-		winners: giveaway.winnerIds.map((id) => ({ id, tag: client.users.cache.get(id)?.tag ?? null })),
+		winners: giveaway.winnerIds.map(named),
 		canReroll: canReroll(giveaway),
 		hostedBy: giveaway.hostedBy,
+		gift: giveaway.gift === null ? null : giftShown(giveaway.gift),
+		waiting: giveaway.prizeWaitingIds.map(named),
 	}));
 }

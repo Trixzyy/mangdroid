@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { giftBody, type GiftChoice, type GiftShown } from "./gifts";
 import { type Problem, problem } from "./problems";
 import { snowflake } from "./schemas";
 import { plainLine, plainText } from "./text";
@@ -32,6 +33,8 @@ export const GIVEAWAY_POST = {
 	entries: "Entries",
 	hostedBy: "Hosted by",
 	enter: "Enter",
+	/** Before what the bot hands over by itself. */
+	gift: "You get",
 	/** Said when there are no details. */
 	invite: "Press **Enter** below to join in.",
 } as const;
@@ -60,10 +63,16 @@ export interface GiveawayRow {
 	/** Whether new winners can still be drawn from who entered. */
 	canReroll: boolean;
 	hostedBy: string | null;
+	/** What the bot gives the winners itself; null when staff hand the prize over. */
+	gift: GiftShown | null;
+	/** Winners whose prize waits for them, because they already have a pet. */
+	waiting: GiveawayWinner[];
 }
 
 export interface GiveawayList {
 	giveaways: GiveawayRow[];
+	/** What a giveaway can hand over; null for somebody who may not give anything out, or without the economy. */
+	gifts: GiftChoice[] | null;
 }
 
 const winnerCount = z.number().int().min(GIVEAWAY_LIMITS.minWinners).max(GIVEAWAY_LIMITS.maxWinners);
@@ -78,6 +87,8 @@ export const giveawayStart = z.object({
 	durationMs,
 	/** Null posts it now. */
 	startAt: moment.nullable().default(null),
+	/** Null leaves handing the prize over to staff. */
+	gift: giftBody.nullable().default(null),
 });
 
 export type GiveawayStart = z.input<typeof giveawayStart>;

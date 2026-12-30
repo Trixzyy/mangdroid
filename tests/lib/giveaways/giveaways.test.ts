@@ -39,7 +39,9 @@ const DRAFT = {
 	durationMs: 60 * MINUTE_MS,
 	startAt: null,
 	hostedBy: HOST,
+	gift: null,
 };
+const STAFF = { mayGive: true };
 
 describeWithMongo("giveaways", () => {
 	let discord: FakeDiscord;
@@ -53,7 +55,7 @@ describeWithMongo("giveaways", () => {
 	});
 
 	const start = (draft: Partial<Parameters<typeof startGiveaway>[2]> = {}): Promise<StoredGiveaway> =>
-		startGiveaway(discord.client, discord.guild, { ...DRAFT, ...draft });
+		startGiveaway(discord.client, discord.guild, { ...DRAFT, ...draft }, STAFF);
 	const enter = (id: string, userId: string) => enterGiveaway(discord.client, GUILD, id, userId);
 	const stored = async (id: string): Promise<StoredGiveaway> => {
 		const found = await findGiveaway(GUILD, id);
@@ -252,12 +254,18 @@ describeWithMongo("giveaways", () => {
 			const giveaway = await start();
 			const endAt = new Date(Date.now() + 5 * 60 * MINUTE_MS);
 
-			await changeGiveaway(discord.client, discord.guild, giveaway.id, {
-				prize: "A mug",
-				description: "Posted anywhere",
-				winnerCount: 4,
-				endAt,
-			});
+			await changeGiveaway(
+				discord.client,
+				discord.guild,
+				giveaway.id,
+				{
+					prize: "A mug",
+					description: "Posted anywhere",
+					winnerCount: 4,
+					endAt,
+				},
+				STAFF,
+			);
 
 			expect(await stored(giveaway.id)).toMatchObject({ prize: "A mug", winnerCount: 4, endAt });
 			const post = saidIn(discord.edit.mock.lastCall);
@@ -274,7 +282,13 @@ describeWithMongo("giveaways", () => {
 
 			await expire(giveaway.id);
 			await expect(
-				changeGiveaway(discord.client, discord.guild, giveaway.id, { endAt: new Date(Date.now() + 60 * MINUTE_MS) }),
+				changeGiveaway(
+					discord.client,
+					discord.guild,
+					giveaway.id,
+					{ endAt: new Date(Date.now() + 60 * MINUTE_MS) },
+					STAFF,
+				),
 			).rejects.toThrow(/just ended/);
 		});
 
@@ -282,8 +296,8 @@ describeWithMongo("giveaways", () => {
 			const giveaway = await start();
 
 			await Promise.all([
-				changeGiveaway(discord.client, discord.guild, giveaway.id, { prize: "A mug" }),
-				changeGiveaway(discord.client, discord.guild, giveaway.id, { winnerCount: 7 }),
+				changeGiveaway(discord.client, discord.guild, giveaway.id, { prize: "A mug" }, STAFF),
+				changeGiveaway(discord.client, discord.guild, giveaway.id, { winnerCount: 7 }, STAFF),
 			]);
 
 			expect(await stored(giveaway.id)).toMatchObject({ prize: "A mug", winnerCount: 7 });
@@ -292,7 +306,9 @@ describeWithMongo("giveaways", () => {
 		it("refuses an end under a minute away or over 30 days, and a prize with nothing in it", async () => {
 			const giveaway = await start();
 			const refused = (changes: object) =>
-				expect(changeGiveaway(discord.client, discord.guild, giveaway.id, changes)).rejects.toThrow(UserFacingError);
+				expect(changeGiveaway(discord.client, discord.guild, giveaway.id, changes, STAFF)).rejects.toThrow(
+					UserFacingError,
+				);
 
 			await refused({ endAt: new Date(Date.now() + 1000) });
 			await refused({ endAt: new Date(Date.now() + 31 * 24 * 60 * MINUTE_MS) });
@@ -323,9 +339,15 @@ describeWithMongo("giveaways", () => {
 
 		it("can be changed, started early or refused a time that has gone", async () => {
 			const giveaway = await start({ startAt: inTwoHours() });
-			await changeGiveaway(discord.client, discord.guild, giveaway.id, { durationMs: 5 * MINUTE_MS, prize: "A mug" });
+			await changeGiveaway(
+				discord.client,
+				discord.guild,
+				giveaway.id,
+				{ durationMs: 5 * MINUTE_MS, prize: "A mug" },
+				STAFF,
+			);
 			await expect(
-				changeGiveaway(discord.client, discord.guild, giveaway.id, { startAt: new Date(Date.now() - 1) }),
+				changeGiveaway(discord.client, discord.guild, giveaway.id, { startAt: new Date(Date.now() - 1) }, STAFF),
 			).rejects.toThrow(UserFacingError);
 
 			const running = await startGiveawayNow(discord.client, discord.guild, giveaway.id);
@@ -344,7 +366,7 @@ describeWithMongo("giveaways", () => {
 			expect(discord.dm).toHaveBeenCalledTimes(1);
 
 			discord.channelError = null;
-			await changeGiveaway(discord.client, discord.guild, giveaway.id, { startAt: inTwoHours() });
+			await changeGiveaway(discord.client, discord.guild, giveaway.id, { startAt: inTwoHours() }, STAFF);
 			expect((await stored(giveaway.id)).status).toBe("scheduled");
 		});
 	});
@@ -383,7 +405,7 @@ describeWithMongo("giveaways", () => {
 			const before = await finished(people(6), 3);
 			const [first, second = "", third] = before.winnerIds;
 
-			const after = await rerollGiveaway(discord.client, discord.guild, before.id, second);
+			const after = await rerollGiveaway(discord.client, discord.guild, before.id, second, STAFF);
 
 			expect([after.winnerIds[0], after.winnerIds[2]]).toEqual([first, third]);
 			expect(before.winnerIds).not.toContain(after.winnerIds[1]);
@@ -395,11 +417,13 @@ describeWithMongo("giveaways", () => {
 			const giveaway = await finished(people(3), 1);
 			const seen = [...giveaway.winnerIds];
 			for (let round = 0; round < 2; round += 1) {
-				seen.push(...(await rerollGiveaway(discord.client, discord.guild, giveaway.id)).winnerIds);
+				seen.push(...(await rerollGiveaway(discord.client, discord.guild, giveaway.id, null, STAFF)).winnerIds);
 			}
 
 			expect(seen.sort()).toEqual(people(3));
-			await expect(rerollGiveaway(discord.client, discord.guild, giveaway.id)).rejects.toThrow(/nobody left/);
+			await expect(rerollGiveaway(discord.client, discord.guild, giveaway.id, null, STAFF)).rejects.toThrow(
+				/nobody left/,
+			);
 			expect((await stored(giveaway.id)).winnerIds).toHaveLength(1);
 		});
 
@@ -407,7 +431,7 @@ describeWithMongo("giveaways", () => {
 			const giveaway = await finished(people(30), 1);
 
 			const results = await Promise.allSettled(
-				[1, 2].map(() => rerollGiveaway(discord.client, discord.guild, giveaway.id)),
+				[1, 2].map(() => rerollGiveaway(discord.client, discord.guild, giveaway.id, null, STAFF)),
 			);
 
 			expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -415,13 +439,15 @@ describeWithMongo("giveaways", () => {
 
 		it("refuses one still running, somebody who did not win, and one whose entries have gone", async () => {
 			const running = await start();
-			await expect(rerollGiveaway(discord.client, discord.guild, running.id)).rejects.toThrow(/not ended/);
+			await expect(rerollGiveaway(discord.client, discord.guild, running.id, null, STAFF)).rejects.toThrow(/not ended/);
 
 			const giveaway = await finished(people(4), 1);
-			await expect(rerollGiveaway(discord.client, discord.guild, giveaway.id, HOST)).rejects.toThrow(/not one of/);
+			await expect(rerollGiveaway(discord.client, discord.guild, giveaway.id, HOST, STAFF)).rejects.toThrow(
+				/not one of/,
+			);
 
 			await Giveaway.updateOne({ _id: giveaway.id }, { $set: { endedAt: new Date(0) } });
-			await expect(rerollGiveaway(discord.client, discord.guild, giveaway.id)).rejects.toThrow(/30 days/);
+			await expect(rerollGiveaway(discord.client, discord.guild, giveaway.id, null, STAFF)).rejects.toThrow(/30 days/);
 		});
 	});
 
@@ -481,7 +507,7 @@ describeWithMongo("giveaways", () => {
 
 			expect((await carried()).winnerIds).toHaveLength(1);
 			const old = await giveawayFrom(GUILD, "https://discord.com/channels/1/2/500000000000000002");
-			const again = await rerollGiveaway(discord.client, discord.guild, old.id);
+			const again = await rerollGiveaway(discord.client, discord.guild, old.id, null, STAFF);
 			expect(again.winnerIds).not.toContain(crowd[0]);
 			expect(again.entryCount).toBe(3);
 		});

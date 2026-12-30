@@ -1341,7 +1341,14 @@
 		"openCount": "{{used, number}} van {{limit, number}} lopend of gepland",
 		"full": "Deze server heeft {{limit, number}} giveaways lopend of gepland, en meer kan niet. Beëindig of verwijder er eerst een.",
 		"entryCount_one": "{{count, number}} persoon",
-		"entryCount_other": "{{count, number}} mensen"
+		"entryCount_other": "{{count, number}} mensen",
+		"handedBy": "Wie de prijs overhandigt",
+		"handedByHint": "Een titel, een kleur, een huisdier, een voorwerp of mesos kan {{bot}} zelf aan de winnaars geven.",
+		"byStaff": "Je team",
+		"byBot": "{{bot}}",
+		"handsOver": "Overhandigd door {{bot}}",
+		"toCollect": "Nog op te halen",
+		"giftKept": "De nieuwe winnaar krijgt de prijs ook, en wie hem al had, houdt hem."
 	},
 	"levelling": {
 		"summaryIn": "Leden verdienen XP terwijl ze praten, en elke level-up wordt aangekondigd in {{channel}}.",
@@ -2854,7 +2861,8 @@
 		"noticeStartPast": "Die tijd is al voorbij. Kies er een die minstens een minuut vanaf nu is, of plaats hem nu.",
 		"noticeStartTooFar": "Een melding kan hooguit {{max}} dagen vooruit online gaan.",
 		"noticeEndBeforeStart": "Hij moet offline gaan nadat hij online gaat, en later dan nu.",
-		"noticeEndTooLong": "Een melding kan hooguit {{max}} dagen blijven staan."
+		"noticeEndTooLong": "Een melding kan hooguit {{max}} dagen blijven staan.",
+		"giveawayGift": "Kies wat er wordt overhandigd en hoeveel."
 	},
 	"status": {
 		"title": "Status",
@@ -4288,7 +4296,8 @@
 			"lotteryLeft": "Restant van een trekking",
 			"lotteryBase": "Startpot van de loterij",
 			"stashCatch": "Vangsten die Mango pakte",
-			"heldClosed": "Voor niemand meer bewaard"
+			"heldClosed": "Voor niemand meer bewaard",
+			"giveawayPrize": "Gewonnen in een giveaway"
 		}
 	},
 	"backup": {
@@ -4567,5 +4576,26 @@
 		"healthCommandsOk": "Elke stafrol ziet de commando’s die zijn niveau hem geeft.",
 		"healthCommandsHidden": "{{list}}. Sta elke rol toe op die commando’s in Serverinstellingen → Integraties. Prefixcommando’s werken hoe dan ook.",
 		"healthCommandsRole": "{{role}} ziet {{commands}} niet"
+	},
+	"gifts": {
+		"title": "Iets geven",
+		"body": "Een titel, een kleur, een huisdier of een voorwerp uit de economie. Het komt meteen aan en staat onder Wijzigingen.",
+		"pick": "Wat je geeft",
+		"pickOne": "Kies iets",
+		"titles": "Titels",
+		"colours": "Kleuren",
+		"pets": "Huisdieren",
+		"items": "Voorwerpen",
+		"mesos": "Mesos",
+		"mesosAmount": "{{amount, number}} mesos",
+		"owned": "al in bezit",
+		"hasPet": "heeft al een huisdier",
+		"full": "heeft er al het maximum van",
+		"unavailable": "{{name}} ({{why}})",
+		"howMany": "Hoeveel stuks",
+		"howMuch": "Hoeveel",
+		"upTo": "Hoogstens {{max, number}} tegelijk.",
+		"give": "Geven",
+		"given": "{{name}} is aangekomen."
 	}
 }

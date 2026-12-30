@@ -1379,7 +1379,14 @@
 		"full": "Ce serveur a {{limit, number}} tirages en cours ou programmés, le maximum. Terminez-en ou supprimez-en un d’abord.",
 		"entryCount_one": "{{count, number}} personne",
 		"entryCount_many": "{{count, number}} de personnes",
-		"entryCount_other": "{{count, number}} personnes"
+		"entryCount_other": "{{count, number}} personnes",
+		"handedBy": "Qui remet le lot",
+		"handedByHint": "Pour un titre, une couleur, un animal, un objet ou des mesos, {{bot}} peut le donner lui-même aux gagnants.",
+		"byStaff": "Votre équipe",
+		"byBot": "{{bot}}",
+		"handsOver": "Remis par {{bot}}",
+		"toCollect": "À récupérer",
+		"giftKept": "La personne tirée reçoit aussi le lot, et celle qui l’avait déjà le garde."
 	},
 	"levelling": {
 		"summaryIn": "Les membres gagnent de l’XP en discutant, et chaque montée de niveau est annoncée dans {{channel}}.",
@@ -2930,7 +2937,8 @@
 		"noticeStartPast": "Cette heure est déjà passée. Choisis-en une au moins une minute plus tard, ou publie-la maintenant.",
 		"noticeStartTooFar": "Une notification peut être programmée au plus {{max}} jours à l’avance.",
 		"noticeEndBeforeStart": "Elle doit être retirée après sa publication, et plus tard que maintenant.",
-		"noticeEndTooLong": "Une notification peut rester au plus {{max}} jours."
+		"noticeEndTooLong": "Une notification peut rester au plus {{max}} jours.",
+		"giveawayGift": "Choisissez quoi remettre, et en quelle quantité."
 	},
 	"status": {
 		"title": "État",
@@ -4397,7 +4405,8 @@
 			"lotteryLeft": "Reste d’un tirage",
 			"lotteryBase": "Cagnotte de départ de la loterie",
 			"stashCatch": "Prises emportées par Mango",
-			"heldClosed": "Plus destiné à personne"
+			"heldClosed": "Plus destiné à personne",
+			"giveawayPrize": "Gagné dans un tirage au sort"
 		}
 	},
 	"backup": {
@@ -4682,5 +4691,26 @@
 		"healthCommandsOk": "Chaque rôle d’équipe voit les commandes que son niveau lui donne.",
 		"healthCommandsHidden": "{{list}}. Autorisez chaque rôle sur ces commandes dans Paramètres du serveur → Intégrations. Les commandes à préfixe fonctionnent dans tous les cas.",
 		"healthCommandsRole": "{{role}} ne voit pas {{commands}}"
+	},
+	"gifts": {
+		"title": "Offrir quelque chose",
+		"body": "Un titre, une couleur, un animal ou un objet de l’économie. Il arrive aussitôt et figure dans les modifications.",
+		"pick": "Quoi offrir",
+		"pickOne": "Choisissez quelque chose",
+		"titles": "Titres",
+		"colours": "Couleurs",
+		"pets": "Animaux",
+		"items": "Objets",
+		"mesos": "Mesos",
+		"mesosAmount": "{{amount, number}} mesos",
+		"owned": "déjà obtenu",
+		"hasPet": "a déjà un animal",
+		"full": "maximum atteint",
+		"unavailable": "{{name}} ({{why}})",
+		"howMany": "Combien",
+		"howMuch": "Quel montant",
+		"upTo": "Jusqu’à {{max, number}} à la fois.",
+		"give": "Offrir",
+		"given": "{{name}} est bien arrivé."
 	}
 }

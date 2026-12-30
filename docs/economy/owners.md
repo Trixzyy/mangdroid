@@ -38,5 +38,6 @@ Each one goes from 25% to 300% of the bot's own numbers.
 | `/lottery setup`      | Start a lottery                                                             | Manage Server. Administrator for a starting pot above 50,000 mesos |
 | `/treasure configure` | Hide mesos in chat                                                          | Manage Server. Administrator for drops above 5,000 mesos           |
 | `/give currency`      | Give a member mesos                                                         | Administrator                                                      |
+| `/give prize`         | Give a member a title, a colour, a pet or an item                           | Administrator                                                      |
 | `/reset user`         | Wipe one member's economy                                                   | Administrator                                                      |
 | `/reset server`       | Wipe everybody's. There is no way back                                      | Administrator                                                      |

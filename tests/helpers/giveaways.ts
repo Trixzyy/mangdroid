@@ -101,6 +101,7 @@ export function fakeDiscord(): FakeDiscord {
 		channels: { fetch: fetchChannel },
 		users: { send: fake.dm, cache: new Collection() },
 		rest: { patch: fake.patch },
+		featuresOff: new Set(),
 		timers: new TimerRegistry(),
 		logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 	} as unknown as TestifyClient;

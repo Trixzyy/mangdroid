@@ -6,6 +6,7 @@ const SENTENCES: Record<ProblemCode, (values: Record<string, number>) => string>
 	"automod.word": () => "Type the word or phrase to block.",
 	"automod.mentionLimit": () => "Choose how many mentions to allow.",
 	"giveaway.channel": () => "Pick a channel to post it in.",
+	"giveaway.gift": () => "Pick what to hand over, and how much of it.",
 	"giveaway.prize": () => "Say what is being given away.",
 	"giveaway.prizeLength": ({ max = 0 }) => `The prize cannot be longer than ${String(max)} characters.`,
 	"giveaway.winners": () => "There has to be at least one winner.",

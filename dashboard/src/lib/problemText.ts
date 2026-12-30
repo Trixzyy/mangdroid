@@ -6,6 +6,7 @@ const KEYS: Record<ProblemCode, TranslationKey> = {
 	"automod.word": "problem.automodWord",
 	"automod.mentionLimit": "problem.automodMentionLimit",
 	"giveaway.channel": "problem.giveawayChannel",
+	"giveaway.gift": "problem.giveawayGift",
 	"giveaway.prize": "problem.giveawayPrize",
 	"giveaway.prizeLength": "problem.giveawayPrizeLength",
 	"giveaway.winners": "problem.giveawayWinners",

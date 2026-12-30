@@ -1341,7 +1341,14 @@
 		"openCount": "{{used, number}} von {{limit, number}} laufend oder geplant",
 		"full": "Auf diesem Server laufen {{limit, number}} Verlosungen oder sind geplant, mehr geht nicht. Beende oder lösche zuerst eine.",
 		"entryCount_one": "{{count, number}} Person",
-		"entryCount_other": "{{count, number}} Personen"
+		"entryCount_other": "{{count, number}} Personen",
+		"handedBy": "Wer den Preis übergibt",
+		"handedByHint": "Einen Titel, eine Farbe, ein Haustier, einen Gegenstand oder Mesos kann {{bot}} den Gewinnern selbst geben.",
+		"byStaff": "Dein Team",
+		"byBot": "{{bot}}",
+		"handsOver": "Übergibt {{bot}}",
+		"toCollect": "Noch abzuholen",
+		"giftKept": "Wer neu gewinnt, bekommt den Preis ebenfalls, und wer ihn schon hat, behält ihn."
 	},
 	"levelling": {
 		"summaryIn": "Mitglieder verdienen XP, während sie schreiben, und jeder Level-Aufstieg wird in {{channel}} angekündigt.",
@@ -2854,7 +2861,8 @@
 		"noticeStartPast": "Diese Zeit ist schon vorbei. Wähle eine, die mindestens eine Minute in der Zukunft liegt, oder veröffentliche sie jetzt.",
 		"noticeStartTooFar": "Eine Benachrichtigung kann höchstens {{max}} Tage im Voraus geplant werden.",
 		"noticeEndBeforeStart": "Sie muss nach ihrem Erscheinen verschwinden, und später als jetzt.",
-		"noticeEndTooLong": "Eine Benachrichtigung kann höchstens {{max}} Tage lang sichtbar bleiben."
+		"noticeEndTooLong": "Eine Benachrichtigung kann höchstens {{max}} Tage lang sichtbar bleiben.",
+		"giveawayGift": "Wähle aus, was übergeben wird und wie viel davon."
 	},
 	"status": {
 		"title": "Status",
@@ -4288,7 +4296,8 @@
 			"lotteryLeft": "Rest einer Ziehung",
 			"lotteryBase": "Starttopf der Lotterie",
 			"stashCatch": "Fänge, die Mango nahm",
-			"heldClosed": "Ohne Empfänger verfallen"
+			"heldClosed": "Ohne Empfänger verfallen",
+			"giveawayPrize": "In Verlosungen gewonnen"
 		}
 	},
 	"backup": {
@@ -4567,5 +4576,26 @@
 		"healthCommandsOk": "Jede Teamrolle sieht die Befehle, die ihre Stufe ihr gibt.",
 		"healthCommandsHidden": "{{list}}. Erlaube jeder Rolle diese Befehle in Servereinstellungen → Integrationen. Präfixbefehle funktionieren so oder so.",
 		"healthCommandsRole": "{{role}} sieht {{commands}} nicht"
+	},
+	"gifts": {
+		"title": "Etwas schenken",
+		"body": "Ein Titel, eine Farbe, ein Haustier oder ein Gegenstand aus der Wirtschaft. Es kommt sofort an und wird unter Änderungen festgehalten.",
+		"pick": "Was du gibst",
+		"pickOne": "Etwas auswählen",
+		"titles": "Titel",
+		"colours": "Farben",
+		"pets": "Haustiere",
+		"items": "Gegenstände",
+		"mesos": "Mesos",
+		"mesosAmount": "{{amount, number}} Mesos",
+		"owned": "schon vorhanden",
+		"hasPet": "hat schon ein Haustier",
+		"full": "mehr geht nicht",
+		"unavailable": "{{name}} ({{why}})",
+		"howMany": "Wie viele",
+		"howMuch": "Wie viel",
+		"upTo": "Höchstens {{max, number}} auf einmal.",
+		"give": "Geben",
+		"given": "{{name}} ist angekommen."
 	}
 }

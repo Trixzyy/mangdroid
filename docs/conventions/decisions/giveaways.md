@@ -35,6 +35,8 @@ seconds. Load-bearing:
   that cannot be posted turns `failed` and its host is told; a new start time schedules it again.
 - **`/giveaway` asks for Manage Server and so does every press of its panel**, which outlives the permission.
 
+**A prize the bot hands over** has its own rules: [gifts.md](gifts.md).
+
 **Giveaways from before**
 
 - `giveaways_x` is what `discord-giveaways` stored. `carryOverLegacyGiveaways` copies each one once, at start-up, and never

@@ -1,11 +1,13 @@
-import { type Guild } from "discord.js";
+import { type Guild, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { type ApiBindings, guildOf } from "@api/context";
 import { badRequest, notFound } from "@api/errors";
+import { holdsPermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { findGiveaway, type StoredGiveaway } from "@database/repositories/giveawayRepository";
+import { GIFT_CHOICES, giftName } from "@lib/economy";
 import {
 	changeGiveaway,
 	deleteGiveaway,
@@ -22,8 +24,18 @@ export const giveaways = new Hono<ApiBindings>();
 giveaways.use("*", requireGuild);
 
 async function listFor(context: Context<ApiBindings>, guild: Guild): Promise<GiveawayList> {
-	return { giveaways: await listGiveaways(context.get("client"), guild.id) };
+	const client = context.get("client");
+	const { mayGive } = giverOf(context);
+	return {
+		giveaways: await listGiveaways(client, guild.id),
+		gifts: mayGive && !client.featuresOff.has("economy") ? [...GIFT_CHOICES] : null,
+	};
 }
+
+/** Giving out what the economy sells asks what `/give` does, whichever way it leaves the bot. */
+const giverOf = (context: Context<ApiBindings>): { mayGive: boolean } => ({
+	mayGive: holdsPermission(context, PermissionFlagsBits.Administrator),
+});
 
 async function existing(context: Context<ApiBindings>, guild: Guild): Promise<StoredGiveaway> {
 	const { giveawayId } = parseParams(context, giveawayParams);
@@ -48,16 +60,22 @@ giveaways.post("/", async (context) => {
 	const hostedBy = context.get("session")?.userId;
 	if (hostedBy === undefined) throw badRequest("Sign in again to start a giveaway.");
 
-	await startGiveaway(context.get("client"), guild, {
-		...body,
-		startAt: startAt === null ? null : new Date(startAt),
-		hostedBy,
-	});
+	await startGiveaway(
+		context.get("client"),
+		guild,
+		{
+			...body,
+			startAt: startAt === null ? null : new Date(startAt),
+			hostedBy,
+		},
+		giverOf(context),
+	);
+	const handed = body.gift === null ? "" : `, which hands over ${giftName(body.gift) ?? ""}`;
 	await auditChange(
 		context,
 		startAt === null
-			? { action: "giveaway.start", summary: `Started a giveaway for ${body.prize}` }
-			: { action: "giveaway.schedule", summary: `Scheduled a giveaway for ${body.prize}` },
+			? { action: "giveaway.start", summary: `Started a giveaway for ${body.prize}${handed}` }
+			: { action: "giveaway.schedule", summary: `Scheduled a giveaway for ${body.prize}${handed}` },
 	);
 
 	return context.json(await listFor(context, guild));
@@ -69,11 +87,17 @@ giveaways.put("/:giveawayId", async (context) => {
 	const { endAt, startAt, ...changes } = await parseBody(context, giveawayEdit);
 	requireChannel(guild, changes.channelId);
 
-	await changeGiveaway(context.get("client"), guild, id, {
-		...changes,
-		...(endAt === undefined ? {} : { endAt: new Date(endAt) }),
-		...(startAt === undefined ? {} : { startAt: new Date(startAt) }),
-	});
+	await changeGiveaway(
+		context.get("client"),
+		guild,
+		id,
+		{
+			...changes,
+			...(endAt === undefined ? {} : { endAt: new Date(endAt) }),
+			...(startAt === undefined ? {} : { startAt: new Date(startAt) }),
+		},
+		giverOf(context),
+	);
 	await auditChange(context, { action: "giveaway.edit", summary: `Changed the giveaway for ${prize}` });
 
 	return context.json(await listFor(context, guild));
@@ -104,7 +128,7 @@ giveaways.post("/:giveawayId/reroll", async (context) => {
 	const { id, prize } = await existing(context, guild);
 	const { winnerId } = await parseBody(context, giveawayReroll);
 
-	await rerollGiveaway(context.get("client"), guild, id, winnerId ?? null);
+	await rerollGiveaway(context.get("client"), guild, id, winnerId ?? null, giverOf(context));
 	await auditChange(context, { action: "giveaway.reroll", summary: `Drew new winners for ${prize}` });
 
 	return context.json(await listFor(context, guild));

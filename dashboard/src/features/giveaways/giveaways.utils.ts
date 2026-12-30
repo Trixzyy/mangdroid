@@ -1,4 +1,6 @@
 import {
+	type Gift,
+	type GiftChoice,
 	type GiveawayEdit,
 	giveawayLengthProblem,
 	type GiveawayRow,
@@ -14,6 +16,7 @@ import { type BadgeTone } from "@/components/primitives";
 import { fromLocalInput, toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { type TranslationKey } from "@/i18n";
 import { dateAndTime } from "@/lib/datetime";
+import { giftReady } from "@/lib/gifts";
 import { sanitiseInput } from "@/lib/sanitise";
 
 export const DURATION_UNITS = [
@@ -35,6 +38,9 @@ export interface GiveawayDraft {
 	channelId: string | null;
 	prize: string;
 	description: string;
+	/** Whether the bot hands over something from the economy, rather than staff handing over anything at all. */
+	byBot: boolean;
+	gift: Gift | null;
 	winnerCount: number;
 	amount: number;
 	unit: DurationUnit;
@@ -48,6 +54,8 @@ export const EMPTY_DRAFT: GiveawayDraft = {
 	channelId: null,
 	prize: "",
 	description: "",
+	byBot: false,
+	gift: null,
 	winnerCount: 1,
 	amount: 24,
 	unit: "hours",
@@ -72,6 +80,8 @@ export function draftOf(row: GiveawayRow): GiveawayDraft {
 		channelId: row.channelId,
 		prize: row.prize,
 		description: row.description,
+		byBot: row.gift !== null,
+		gift: null,
 		winnerCount: row.winnerCount,
 		...lengthParts(row.durationMs),
 		startsAt: toLocalInput(row.startAt),
@@ -84,8 +94,14 @@ function timeProblem(localTime: string, check: (at: Date) => Problem | null): Pr
 	return at === null ? problem("giveaway.startPast") : check(at);
 }
 
-export function newProblem(draft: GiveawayDraft, later: boolean, now: Date): Problem | null {
+export function newProblem(
+	draft: GiveawayDraft,
+	later: boolean,
+	now: Date,
+	gifts: readonly GiftChoice[],
+): Problem | null {
 	if (draft.channelId === null) return problem("giveaway.channel");
+	if (draft.byBot && !giftReady(draft.gift, gifts)) return problem("giveaway.gift");
 	return (
 		giveawayTextProblem(draft) ??
 		giveawayLengthProblem(durationMsOf(draft.amount, draft.unit)) ??
@@ -101,6 +117,7 @@ export function startOf(draft: GiveawayDraft, later: boolean): GiveawayStart | n
 		description: sanitiseInput(draft.description),
 		winnerCount: draft.winnerCount,
 		durationMs: durationMsOf(draft.amount, draft.unit),
+		gift: draft.byBot ? draft.gift : null,
 		startAt: later ? (fromLocalInput(draft.startsAt)?.toISOString() ?? null) : null,
 	};
 }
