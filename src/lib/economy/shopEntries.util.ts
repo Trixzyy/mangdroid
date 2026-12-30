@@ -274,7 +274,7 @@ function cosmeticEntries(slot: Cosmetic["slot"], balances: Balances): Entry[] {
 				{
 					icon: "image",
 					title: "Where it shows",
-					lines: ["`/profile view` and `/economy stats`"],
+					lines: ["Your profile, stats, rank card and the leaderboard"],
 					small: "It changes nothing you earn",
 				},
 				{ icon: "check", title: "Yours to keep", lines: ["Put it on or take it off when you like"] },
