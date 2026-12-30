@@ -17,11 +17,14 @@
 			"src/lib/applications/applicationPosts.util.ts",
 			"src/lib/discord/embeds.util.ts",
 			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/careerActions.util.ts",
 			"src/lib/economy/closeAccount.util.ts",
+			"src/lib/economy/firstSteps.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/repairActions.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/giveaways/giveawayPost.util.ts",
@@ -52,11 +55,14 @@
 			"src/lib/applications/applicationPosts.util.ts",
 			"src/lib/discord/embeds.util.ts",
 			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/careerActions.util.ts",
 			"src/lib/economy/closeAccount.util.ts",
+			"src/lib/economy/firstSteps.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/repairActions.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/giveaways/giveawayPost.util.ts",
@@ -87,11 +93,14 @@
 			"src/lib/applications/applicationPosts.util.ts",
 			"src/lib/discord/embeds.util.ts",
 			"src/lib/economy/balancePanel.util.ts",
+			"src/lib/economy/careerActions.util.ts",
 			"src/lib/economy/closeAccount.util.ts",
+			"src/lib/economy/firstSteps.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/moneyPanel.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/repairActions.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/giveaways/giveawayPost.util.ts",
@@ -118,6 +127,7 @@
 			"src/lib/appeals/appealPanel.util.ts",
 			"src/lib/applications/applicationPosts.util.ts",
 			"src/lib/discord/embeds.util.ts",
+			"src/lib/economy/careerActions.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/staff/staffLimits.util.ts",
@@ -140,6 +150,7 @@
 			"src/lib/appeals/appealPanel.util.ts",
 			"src/lib/applications/applicationPosts.util.ts",
 			"src/lib/discord/embeds.util.ts",
+			"src/lib/economy/careerActions.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
 			"src/lib/info/permissionText.util.ts",
 			"src/lib/staff/staffLimits.util.ts",
@@ -166,6 +177,7 @@
 			"src/lib/birthdays/birthdayPanel.util.ts",
 			"src/lib/discord/embeds.util.ts",
 			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
@@ -212,6 +224,7 @@
 			"src/lib/birthdays/birthdayPanel.util.ts",
 			"src/lib/discord/embeds.util.ts",
 			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/giveaways/giveawayPanel.util.ts",
 			"src/lib/ideas/ideaPanel.util.ts",
@@ -433,10 +446,10 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/buttons/ticket.ts",
-			"src/commands/economy/rob.command.ts",
 			"src/commands/moderation/lock.command.ts",
 			"src/commands/moderation/modmail.command.ts",
 			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/robberyActions.util.ts",
 			"src/lib/games/hackReport.util.ts",
 			"src/lib/modmail/modmailActions.util.ts",
 			"src/lib/tickets/openTickets.util.ts",
@@ -452,10 +465,10 @@
 		"colour": "grey",
 		"usedBy": [
 			"src/buttons/ticket.ts",
-			"src/commands/economy/rob.command.ts",
 			"src/commands/moderation/lock.command.ts",
 			"src/commands/moderation/modmail.command.ts",
 			"src/lib/economy/gatherActions.util.ts",
+			"src/lib/economy/robberyActions.util.ts",
 			"src/lib/games/hackReport.util.ts",
 			"src/lib/modmail/modmailActions.util.ts",
 			"src/lib/tickets/openTickets.util.ts",
@@ -670,6 +683,7 @@
 		"colour": "mango",
 		"usedBy": [
 			"src/commands/economy/work.command.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
@@ -685,6 +699,7 @@
 		"colour": "mango",
 		"usedBy": [
 			"src/commands/economy/work.command.ts",
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
@@ -785,6 +800,7 @@
 		"usedBy": [
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/moderation/auditLog.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
 		]
@@ -799,6 +815,7 @@
 		"usedBy": [
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/moderation/auditLog.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
 		]
@@ -813,6 +830,7 @@
 		"usedBy": [
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/moderation/auditLog.util.ts",
 			"src/lib/moderation/auditPanel.util.ts"
 		]
@@ -962,6 +980,7 @@
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/spotScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -983,6 +1002,7 @@
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/spotScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1004,6 +1024,7 @@
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/spotScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1025,6 +1046,7 @@
 			"src/lib/economy/gatherScreen.util.ts",
 			"src/lib/economy/questActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/spotScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
 		]
 	},
@@ -1036,6 +1058,7 @@
 		"meaning": "Time, reminders, waiting",
 		"colour": "grey",
 		"usedBy": [
+			"src/commands/economy/work.command.ts",
 			"src/commands/games/subcommands/fastType.command.ts",
 			"src/lib/afk/afk.util.ts",
 			"src/lib/appeals/appealPanel.util.ts",
@@ -1059,6 +1082,7 @@
 		"meaning": "Time, reminders, waiting",
 		"colour": "grey",
 		"usedBy": [
+			"src/commands/economy/work.command.ts",
 			"src/commands/games/subcommands/fastType.command.ts",
 			"src/lib/afk/afk.util.ts",
 			"src/lib/appeals/appealPanel.util.ts",
@@ -1086,6 +1110,7 @@
 			"src/config/categories.ts",
 			"src/lib/afk/afk.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/music/musicPanel.util.ts",
 			"src/lib/music/musicSystemPanel.util.ts",
@@ -1107,6 +1132,7 @@
 			"src/config/categories.ts",
 			"src/lib/afk/afk.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/music/musicPanel.util.ts",
 			"src/lib/music/musicSystemPanel.util.ts",
@@ -1127,7 +1153,6 @@
 			"src/buttons/gather.ts",
 			"src/commands/economy/beg.command.ts",
 			"src/commands/economy/gather.command.ts",
-			"src/commands/economy/rob.command.ts",
 			"src/config/categories.ts",
 			"src/events/message/treasureDrops.event.ts",
 			"src/lib/economy/balancePanel.util.ts",
@@ -1137,6 +1162,8 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/robberyActions.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
@@ -1153,7 +1180,6 @@
 			"src/buttons/gather.ts",
 			"src/commands/economy/beg.command.ts",
 			"src/commands/economy/gather.command.ts",
-			"src/commands/economy/rob.command.ts",
 			"src/config/categories.ts",
 			"src/events/message/treasureDrops.event.ts",
 			"src/lib/economy/balancePanel.util.ts",
@@ -1163,6 +1189,8 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/robberyActions.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
@@ -1179,7 +1207,6 @@
 			"src/buttons/gather.ts",
 			"src/commands/economy/beg.command.ts",
 			"src/commands/economy/gather.command.ts",
-			"src/commands/economy/rob.command.ts",
 			"src/config/categories.ts",
 			"src/events/message/treasureDrops.event.ts",
 			"src/lib/economy/balancePanel.util.ts",
@@ -1189,6 +1216,8 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/inventoryScreen.util.ts",
 			"src/lib/economy/petCard.util.ts",
+			"src/lib/economy/questScreen.util.ts",
+			"src/lib/economy/robberyActions.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/economy/shopScreen.util.ts",
 			"src/lib/economy/statsCard.util.ts"
@@ -1273,7 +1302,6 @@
 		"colour": "blue",
 		"usedBy": [
 			"src/buttons/antiNukeUndo.ts",
-			"src/commands/info/permissions.command.ts",
 			"src/commands/info/privacy.command.ts",
 			"src/commands/info/roleInfo.command.ts",
 			"src/commands/info/serverInfo.command.ts",
@@ -1289,6 +1317,7 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/info/permissionText.util.ts",
+			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/antiLinkPanel.util.ts",
 			"src/lib/moderation/caseActions.util.ts",
 			"src/lib/moderation/moderationActions.util.ts",
@@ -1310,7 +1339,6 @@
 		"colour": "blue",
 		"usedBy": [
 			"src/buttons/antiNukeUndo.ts",
-			"src/commands/info/permissions.command.ts",
 			"src/commands/info/privacy.command.ts",
 			"src/commands/info/roleInfo.command.ts",
 			"src/commands/info/serverInfo.command.ts",
@@ -1326,6 +1354,7 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/info/permissionText.util.ts",
+			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/antiLinkPanel.util.ts",
 			"src/lib/moderation/caseActions.util.ts",
 			"src/lib/moderation/moderationActions.util.ts",
@@ -1347,7 +1376,6 @@
 		"colour": "blue",
 		"usedBy": [
 			"src/buttons/antiNukeUndo.ts",
-			"src/commands/info/permissions.command.ts",
 			"src/commands/info/privacy.command.ts",
 			"src/commands/info/roleInfo.command.ts",
 			"src/commands/info/serverInfo.command.ts",
@@ -1363,6 +1391,7 @@
 			"src/lib/economy/heistActions.util.ts",
 			"src/lib/economy/petCard.util.ts",
 			"src/lib/info/permissionText.util.ts",
+			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/antiLinkPanel.util.ts",
 			"src/lib/moderation/caseActions.util.ts",
 			"src/lib/moderation/moderationActions.util.ts",
@@ -1445,9 +1474,11 @@
 		"meaning": "Tickets, lottery",
 		"colour": "cyan",
 		"usedBy": [
+			"src/buttons/gather.ts",
 			"src/commands/tickets/ticket.command.ts",
 			"src/config/categories.ts",
 			"src/jobs/lotteryDraw.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
 			"src/lib/tickets/ticketActions.util.ts"
 		]
@@ -1460,9 +1491,11 @@
 		"meaning": "Tickets, lottery",
 		"colour": "cyan",
 		"usedBy": [
+			"src/buttons/gather.ts",
 			"src/commands/tickets/ticket.command.ts",
 			"src/config/categories.ts",
 			"src/jobs/lotteryDraw.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
 			"src/lib/tickets/ticketActions.util.ts"
 		]
@@ -1475,9 +1508,11 @@
 		"meaning": "Tickets, lottery",
 		"colour": "cyan",
 		"usedBy": [
+			"src/buttons/gather.ts",
 			"src/commands/tickets/ticket.command.ts",
 			"src/config/categories.ts",
 			"src/jobs/lotteryDraw.util.ts",
+			"src/lib/economy/gatherActions.util.ts",
 			"src/lib/economy/lotteryCard.util.ts",
 			"src/lib/tickets/ticketActions.util.ts"
 		]
@@ -1640,7 +1675,9 @@
 		"meaning": "Maintenance, troubleshooting",
 		"colour": "grey",
 		"usedBy": [
-			"src/core/checks.ts"
+			"src/commands/economy/work.command.ts",
+			"src/core/checks.ts",
+			"src/lib/economy/repairActions.util.ts"
 		]
 	},
 	{
@@ -1651,7 +1688,9 @@
 		"meaning": "Maintenance, troubleshooting",
 		"colour": "grey",
 		"usedBy": [
-			"src/core/checks.ts"
+			"src/commands/economy/work.command.ts",
+			"src/core/checks.ts",
+			"src/lib/economy/repairActions.util.ts"
 		]
 	},
 	{
@@ -1785,6 +1824,7 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
 	},
@@ -1798,6 +1838,7 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
 	},
@@ -1811,6 +1852,7 @@
 		"usedBy": [
 			"src/lib/economy/balancePanel.util.ts",
 			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/questScreen.util.ts",
 			"src/lib/music/musicPanel.util.ts"
 		]
 	},
@@ -2162,6 +2204,7 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
@@ -2176,6 +2219,7 @@
 		"meaning": "Pictures and media",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/petCard.util.ts",
 			"src/lib/economy/shopEntries.util.ts",
 			"src/lib/info/userCards.util.ts",
 			"src/lib/moderation/auditMediaPanel.util.ts",
@@ -2218,12 +2262,12 @@
 		"meaning": "Alarm, a failure to look at now",
 		"colour": "red",
 		"usedBy": [
-			"src/commands/economy/rob.command.ts",
 			"src/lib/antiNuke/antiNukeActions.util.ts",
 			"src/lib/antiNuke/antiNukePanel.util.ts",
 			"src/lib/bot/ownerAudit.util.ts",
 			"src/lib/economy/bountyActions.util.ts",
 			"src/lib/economy/heistActions.util.ts",
+			"src/lib/economy/robberyActions.util.ts",
 			"src/lib/raid/raidActions.util.ts"
 		]
 	},
@@ -2237,7 +2281,8 @@
 		"usedBy": [
 			"src/commands/economy/bounty.command.ts",
 			"src/lib/economy/bountyActions.util.ts",
-			"src/lib/economy/cosmetics.util.ts"
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/questScreen.util.ts"
 		]
 	},
 	{
@@ -2250,7 +2295,8 @@
 		"usedBy": [
 			"src/commands/economy/bounty.command.ts",
 			"src/lib/economy/bountyActions.util.ts",
-			"src/lib/economy/cosmetics.util.ts"
+			"src/lib/economy/cosmetics.util.ts",
+			"src/lib/economy/questScreen.util.ts"
 		]
 	},
 	{
@@ -2336,6 +2382,7 @@
 		"colour": "red",
 		"usedBy": [
 			"src/commands/developer/feedback.command.ts",
+			"src/lib/economy/contractActions.util.ts",
 			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/goalActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
@@ -2351,6 +2398,7 @@
 		"colour": "red",
 		"usedBy": [
 			"src/commands/developer/feedback.command.ts",
+			"src/lib/economy/contractActions.util.ts",
 			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/goalActions.util.ts",
 			"src/lib/economy/questScreen.util.ts",
@@ -2365,6 +2413,7 @@
 		"meaning": "Every server",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
 			"src/lib/games/hackReport.util.ts"
 		]
@@ -2377,6 +2426,7 @@
 		"meaning": "Every server",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
 			"src/lib/games/hackReport.util.ts"
 		]
@@ -2389,6 +2439,7 @@
 		"meaning": "Every server",
 		"colour": "blue",
 		"usedBy": [
+			"src/lib/economy/cosmetics.util.ts",
 			"src/lib/economy/leaderboardActions.util.ts",
 			"src/lib/games/hackReport.util.ts"
 		]

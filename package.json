@@ -131,7 +131,6 @@
 		"glob": "14.0.6",
 		"hono": "4.13.28",
 		"image-size": "2.1.0",
-		"mathjs": "15.3.0",
 		"mongoose": "9.13.6",
 		"obscenity": "0.4.6",
 		"pino": "10.4.0",

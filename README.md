@@ -11,7 +11,7 @@
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
 
 <p align="center">
-<strong>93 commands and over 160 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
+<strong>91 commands and over 160 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
 and games — plus a web dashboard. Every command works as <code>/ban</code> <strong>and</strong> as
 <code>t?ban</code>, because underneath it is one command, not two copies. Self-hosted, MIT-licensed, and one
 <code>docker compose</code> command from running.
@@ -472,10 +472,10 @@ generated list.
 | ------------- | :-------: | ---------------------------------------------------------------------------- |
 | 💰 Economy    |    20     | Balance, work, daily, rob, heist, shop, pets, lottery, leaderboards          |
 | 🛡️ Moderation |    18     | Ban, kick, mute, warn, cases, softban, lock, clear, roles, slowmode          |
-| 📚 Info       |    14     | User, server and role info, profiles, help, `/ask`, notices, delete my data  |
+| 📚 Info       |    13     | User, server and role info, profiles, help, `/ask`, notices, delete my data  |
 | ⚙️ Settings   |    14     | Automod, raid protection, audit logging, auto-responders, schedules, welcome |
 | 👑 Owner      |     5     | Eval, blacklist, guild list, DM, flush logs                                  |
-| 👥 Community  |    10     | Birthdays, polls, reminders, ideas, starboard, join to create, a calculator  |
+| 👥 Community  |     9     | Birthdays, polls, reminders, ideas, starboard, join to create                |
 | 🎮 Fun        |     2     | ASCII art, fake tweets, hack, IQ, nitro, Oogway quotes                       |
 | 📈 Levelling  |     2     | Rank cards and the levelling settings                                        |
 | 💬 Feedback   |     2     | Suggestions and bug reports                                                  |

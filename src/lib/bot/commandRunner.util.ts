@@ -1,3 +1,4 @@
+import { type CommandRunRequest, type RunOutput } from "@testify/shared";
 import {
 	ComponentType,
 	type APIEmbed,
@@ -22,19 +23,11 @@ import {
 	subcommandsOf,
 } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { type CommandRunRequest, type RunOutput } from "@testify/shared";
 
 /** Running a command from the dashboard, for owner commands on an opt-in allowlist only. */
 
 /** Every command the runner may execute; a command whose real work is a panel belongs on its own screen. */
-export const ALLOWED_IN_DASHBOARD: readonly string[] = [
-	"bot",
-	"guild-list",
-	"permissions",
-	"role-info",
-	"server-info",
-	"user-info",
-];
+export const ALLOWED_IN_DASHBOARD: readonly string[] = ["bot", "guild-list", "role-info", "server-info", "user-info"];
 
 /** `/eval` turns a stolen session cookie into a shell, and no allowlist entry is worth that. */
 export const NEVER_IN_DASHBOARD: readonly string[] = ["eval", "dm", "flush-logs"];
