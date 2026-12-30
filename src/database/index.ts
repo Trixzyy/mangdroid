@@ -101,6 +101,7 @@ export * from "./repositories/dashboardSessionRepository";
 export * from "./repositories/earlierUsageRepository";
 export * from "./repositories/economyDayRepository";
 export * from "./repositories/economyLockRepository";
+export * from "./repositories/economyResetRepository";
 export * from "./repositories/economySnapshotRepository";
 export * from "./repositories/economyRepository";
 export * from "./repositories/githubTrafficRepository";
