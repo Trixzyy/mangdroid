@@ -113,6 +113,7 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 			"earning-money",
 			"economy",
 			"economy-admin",
+			"economy-first-steps",
 			"gathering",
 			"heists",
 			"jobs",
