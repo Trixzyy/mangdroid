@@ -7,8 +7,9 @@ import { UserFacingError } from "@core/errors";
 import { type JobTask } from "@database/models/economy.schema";
 import { getOrCreateAccount, saveTask, settleTask } from "@database/repositories/economyRepository";
 import { button, row } from "@lib/discord/components.util";
-import { type MadeTask, makeTask, outcomeOf, ROADS, type TaskOutcome } from "@lib/economy/careers.util";
+import { type MadeTask, makeTask, outcomeOf, PATROLS, ROADS, type TaskOutcome } from "@lib/economy/careers.util";
 import { WORK_ID } from "@lib/economy/economy.constants";
+import { bagCatches } from "@lib/economy/gatherActions.util";
 import { BAIT_EMOJI } from "@lib/economy/gathering.util";
 import { formatMesos } from "@lib/format/format.util";
 
@@ -53,14 +54,38 @@ export async function answerTask(
 	now = Date.now(),
 ): Promise<string> {
 	const { task } = await getOrCreateAccount(guildId, userId);
-	if (task?.id !== taskId || task.until.getTime() <= now || !(choice >= 0 && choice <= 2)) {
+	if (task?.id !== taskId || task.until.getTime() <= now || !(choice >= 0 && choice < optionsOf(task.kind))) {
 		throw new UserFacingError("That task is over. Your shift was paid already, and `/work` brings the next one.");
 	}
 	const outcome = outcomeOf(task, choice, roll);
 	if (!(await settleTask(guildId, userId, taskId, new Date(now), outcome))) {
 		throw new UserFacingError("You have already answered that one.");
 	}
+	if (outcome.catches !== undefined) return bringBack(guildId, userId, task, choice, outcome, roll);
 	return outcomeText(task, choice, outcome);
+}
+
+const optionsOf = (kind: JobTask["kind"]): number => (kind === "patrol" ? PATROLS.length : 3);
+
+/** Puts what a Ranger caught in the bag, and says what it was. */
+async function bringBack(
+	guildId: string,
+	userId: string,
+	task: JobTask,
+	choice: number,
+	{ catches = [], right }: TaskOutcome,
+	roll: () => number,
+): Promise<string> {
+	const { soldFor, news } = await bagCatches(guildId, userId, catches, roll);
+	const names = catches.map((entry) => `${entry.emoji} **${entry.name}**`).join(" and ");
+	const where =
+		task.kind === "tracks"
+			? right
+				? `${icon("check")} ${task.right} it was. You followed it home and came back with`
+				: `${icon("cross")} It was **${task.right.toLowerCase()}**. You ended up at the river, and came back with`
+			: `${icon("check")} All quiet at ${(PATROLS[choice] ?? "").toLowerCase()}. You came back with`;
+	const kept = soldFor > 0 ? ` Your bag was full, so you got ${formatMesos(soldFor, { bold: true })} for it.` : "";
+	return [`${where} ${names}.${kept}`, ...news].join("\n");
 }
 
 const WELL: Record<JobTask["kind"], string> = {
@@ -70,6 +95,9 @@ const WELL: Record<JobTask["kind"], string> = {
 	output: "Exactly that.",
 	remedy: "They feel better already.",
 	course: "Counted right, down to the last one.",
+	patrol: "",
+	tracks: "",
+	fault: "",
 };
 
 function outcomeText(task: JobTask, choice: number, { mesos, bait, right }: TaskOutcome): string {
@@ -81,6 +109,11 @@ function outcomeText(task: JobTask, choice: number, { mesos, bait, right }: Task
 		return right
 			? `${icon("check")} The shortcut worked. You were early and got ${extra}.`
 			: `${icon("cross")} The shortcut had a cow in it. No tip this time.`;
+	}
+	if (task.kind === "fault") {
+		return right
+			? `${icon("check")} That was it. They thanked you with ${BAIT_EMOJI} **${String(bait)} bait** from the boot.`
+			: `${icon("cross")} It was **${task.right.toLowerCase()}**. The repair kit is still yours.`;
 	}
 	return right
 		? `${icon("check")} ${WELL[task.kind]} You got ${extra}.`

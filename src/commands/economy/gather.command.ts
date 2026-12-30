@@ -1,7 +1,9 @@
 import { randomInt } from "node:crypto";
+import { strings } from "@config/strings";
 import { type TestifyClient } from "@core/client";
 import { defineCommand, inGuild } from "@core/command";
 import { type CommandInput } from "@core/command";
+import { UserFacingError } from "@core/errors";
 import { lookAtAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
@@ -14,6 +16,7 @@ import {
 	collectionScreen,
 	gather,
 	gatherText,
+	repairScreen,
 	scoutScreen,
 	sellBag,
 	SPOTS,
@@ -123,6 +126,24 @@ export default defineCommand({
 				const guild = inGuild(interaction);
 				const account = await lookAtAccount(guild.id, interaction.user.id);
 				await reply(interaction, collectionScreen(account, interaction.user.id));
+			},
+		},
+		{
+			name: "repair",
+			description: "Uses a Mechanic's repair kit on your rod or rifle, or a friend's.",
+			aliases: ["repair"],
+			options: [{ name: "user", description: "Whose tools to repair. Defaults to you.", type: "user" }],
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				const target = interaction.options.getUser("user") ?? interaction.user;
+				if (target.bot) throw new UserFacingError(strings.economy.botTarget);
+				const { kits = 0 } = await lookAtAccount(guild.id, interaction.user.id);
+				const bench = {
+					userId: target.id,
+					...(target.id === interaction.user.id ? {} : { name: target.username }),
+					tools: await lookAtAccount(guild.id, target.id),
+				};
+				await reply(interaction, repairScreen(kits, bench, interaction.user.id, Date.now()));
 			},
 		},
 		{

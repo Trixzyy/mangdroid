@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
-import { DAY_MS, ECONOMY } from "@config/constants";
+import { DAY_MS, ECONOMY, KITS } from "@config/constants";
+import { customId } from "@core/button";
 import { defineCommand, inGuild } from "@core/command";
 import { animatedIcon, icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
@@ -9,10 +10,11 @@ import {
 	claimEarlyShift,
 	countShift,
 	getOrCreateAccount,
+	giveKit,
 	raiseJobLevel,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
+import { button, embed, groupsOf, iconFact, linesOf, reply, row } from "@lib/discord";
 import {
 	boosted,
 	careerTitleAt,
@@ -25,6 +27,7 @@ import {
 	petEffects,
 	progressNote,
 	recordProgress,
+	REPAIR_ID,
 	shiftPay,
 	taskRow,
 	wearTitleRow,
@@ -109,9 +112,15 @@ export default defineCommand({
 				? null
 				: await offerTask(guild.id, interaction.user.id, { jobId: job.id, experience, pay }, roll, now);
 
+		const kit = job?.id === "mechanic" && (await giveKit(guild.id, interaction.user.id, KITS.held));
+		const kits = job?.id === "mechanic" ? Math.min(KITS.held, (account.kits ?? 0) + (kit ? 1 : 0)) : 0;
+
 		await reply(interaction, {
 			components: [
 				...(task === null ? [] : [taskRow(task, interaction.user.id)]),
+				...(kits > 0
+					? [row(button({ id: customId(REPAIR_ID, "open", interaction.user.id), label: "Choose what to repair" }))]
+					: []),
 				...(title === undefined ? [] : [wearTitleRow(title, interaction.user.id)]),
 			],
 			embeds: [
@@ -125,6 +134,8 @@ export default defineCommand({
 						SCENARIOS[randomInt(SCENARIOS.length)],
 						early &&
 							`${icon("clock")} Your Coffee break let you start **${formatDuration(readyAt - now)}** early. The next one is ${discordTime(now + DAY_MS, "R")}.`,
+						kits > 0 &&
+							`${icon("wrench")} ${kit ? "You finished with a **repair kit** left over" : "You already hold as many **repair kits** as you can, so use one"}: ${String(kits)} of ${String(KITS.held)}.`,
 						promoted &&
 							`${animatedIcon("mango")} Promoted to **level ${String(level)}**: every shift now pays ${String(level * 10)}% more.`,
 						title !== undefined && wonTitleText(title),

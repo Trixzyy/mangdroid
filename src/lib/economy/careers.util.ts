@@ -1,5 +1,6 @@
 import { CAREERS } from "@config/constants";
 import { type JobTask } from "@database/models/economy.schema";
+import { type Catch, rollCatch } from "@lib/economy/gathering.util";
 
 /**
  * What happens on a shift beside the pay: a road to choose, a bug to find, a remedy to match. Every task is made here from a
@@ -144,10 +145,84 @@ function course(roll: Roll): MadeTask {
 	};
 }
 
-const TASKS: Readonly<Record<string, readonly [(roll: Roll) => MadeTask, (roll: Roll) => MadeTask]>> = {
+export const PATROLS = ["The river", "The forest"] as const;
+
+const SEEN = [
+	"Somebody saw smoke by the old bridge.",
+	"A fence is down somewhere.",
+	"A tourist has lost a hat, and possibly a tourist.",
+	"It has been quiet for days, which is never good.",
+];
+
+function patrol(roll: Roll): MadeTask {
+	return {
+		kind: "patrol",
+		question: `${pick(SEEN, roll)} Where do you look today?\n\n-# You come back from the river with ${String(CAREERS.patrol.river)} fish, and from the forest with one animal. They go in your bag.`,
+		options: [...PATROLS],
+		answer: -1,
+	};
+}
+
+/** What leaves which tracks; every description fits only its own animal. */
+export const TRACKS: readonly { says: string; animal: string }[] = [
+	{ says: "Two long marks in front of two small ones, and a chewed carrot.", animal: "A rabbit" },
+	{ says: "Three thin toes, a long tail feather and no footprints at all after the hedge.", animal: "A pheasant" },
+	{ says: "The whole ground is dug up, and there is a muddy dent in a tree at knee height.", animal: "A wild boar" },
+	{ says: "Neat split hooves, and the bark is nibbled as high as your chest.", animal: "A deer" },
+	{ says: "Big round pads, no claw marks, and the camp's fish is gone.", animal: "A cat" },
+	{ says: "Webbed feet leading into the pond, and a lot of opinions about bread.", animal: "A duck" },
+];
+
+/** The second kind of patrol: reading tracks. */
+function tracks(roll: Roll): MadeTask {
+	const case_ = pick(TRACKS, roll);
+	const others = TRACKS.filter((entry) => entry !== case_);
+	const first = pick(others, roll);
+	const second = pick(
+		others.filter((entry) => entry !== first),
+		roll,
+	);
+	return {
+		kind: "tracks",
+		question: `You find tracks: “${case_.says}”\nWhat was here?\n\n-# Follow the right ones for a catch from the forest. Follow the wrong ones and you end up at the river, with a fish.`,
+		...shuffled(case_.animal, [first.animal, second.animal], roll),
+	};
+}
+
+/** What is wrong and the part that explains it. */
+export const FAULTS: readonly { says: string; part: string }[] = [
+	{ says: "It starts, but it will not stop.", part: "The brakes" },
+	{ says: "It turns left. Only left.", part: "The steering" },
+	{ says: "It is completely silent, and so are the lights.", part: "The battery" },
+	{ says: "It leaves a puddle wherever it has been.", part: "A seal" },
+	{ says: "It pulls to one side and goes thump, thump, thump.", part: "A tyre" },
+	{ says: "It squeaks every time somebody sits down.", part: "The seat springs" },
+	{ says: "You cannot see anything the moment it rains.", part: "The wipers" },
+];
+
+/** The second kind of repair: which part is at fault. */
+function fault(roll: Roll): MadeTask {
+	const case_ = pick(FAULTS, roll);
+	const others = FAULTS.filter((entry) => entry !== case_);
+	const first = pick(others, roll);
+	const second = pick(
+		others.filter((entry) => entry !== first),
+		roll,
+	);
+	return {
+		kind: "fault",
+		question: `A customer says: “${case_.says}”\nWhat do you look at first?\n\n-# Your repair kit is yours either way. Get it right and they thank you with bait.`,
+		...shuffled(case_.part, [first.part, second.part], roll),
+	};
+}
+
+/** A Mechanic's first kind asks nothing: the shift leaves a repair kit, and the choice is what to use it on. */
+const TASKS: Readonly<Record<string, readonly [((roll: Roll) => MadeTask) | null, (roll: Roll) => MadeTask]>> = {
 	delivery_driver: [road, van],
 	programmer: [bug, output],
 	doctor: [remedy, course],
+	ranger: [patrol, tracks],
+	mechanic: [null, fault],
 };
 
 /** What a shift in this job asks, if anything: the second kind joins in once somebody has the shifts for it. */
@@ -155,13 +230,15 @@ export function makeTask(jobId: string, experience: number, roll: Roll): MadeTas
 	const kinds = TASKS[jobId];
 	if (kinds === undefined) return null;
 	const kind = experience >= CAREERS.secondKindAt && roll() < 0.5 ? kinds[1] : kinds[0];
-	return kind(roll);
+	return kind === null ? null : kind(roll);
 }
 
 export interface TaskOutcome {
 	/** What it adds, on top of a shift already paid. */
 	mesos: number;
 	bait: number;
+	/** What a Ranger brings back, for the bag. */
+	catches?: Catch[];
 	/** Whether it went well, for a task that can go badly. */
 	right: boolean;
 }
@@ -175,7 +252,16 @@ export function outcomeOf(task: Pick<JobTask, "kind" | "answer" | "pay">, choice
 		const through = roll() < CAREERS.road.chance;
 		return { mesos: through ? share(CAREERS.road.risky) : 0, bait: 0, right: through };
 	}
+	const caught = (where: "river" | "forest"): Catch[] =>
+		Array.from({ length: CAREERS.patrol[where] }, () => rollCatch(where === "river" ? "carbon" : "rifle", roll()));
+	if (task.kind === "patrol") {
+		return { mesos: 0, bait: 0, catches: caught(choice === 0 ? "river" : "forest"), right: true };
+	}
 	const right = choice === task.answer;
+	if (task.kind === "tracks") {
+		return { mesos: 0, bait: 0, catches: right ? caught("forest") : caught("river").slice(0, 1), right };
+	}
+	if (task.kind === "fault") return { mesos: 0, bait: right ? CAREERS.faultBait : 0, right };
 	return { mesos: right ? share(CAREERS.right[task.kind]) : 0, bait: 0, right };
 }
 
@@ -190,6 +276,16 @@ export const CAREER_TITLES: Readonly<Record<string, readonly { at: number; id: s
 		{ at: 10, id: "bug_spotter", name: "Bug Spotter" },
 		{ at: 25, id: "semicolon_keeper", name: "Keeper of Semicolons" },
 		{ at: 50, id: "works_on_my_machine", name: "Works on My Machine" },
+	],
+	ranger: [
+		{ at: 10, id: "trail_finder", name: "Trail Finder" },
+		{ at: 25, id: "river_warden", name: "River Warden" },
+		{ at: 50, id: "friend_of_the_forest", name: "Friend of the Forest" },
+	],
+	mechanic: [
+		{ at: 10, id: "spare_parts", name: "Spare Parts Collector" },
+		{ at: 25, id: "duct_tape_artist", name: "Duct Tape Artist" },
+		{ at: 50, id: "needed_a_kick", name: "It Just Needed a Kick" },
 	],
 	doctor: [
 		{ at: 10, id: "bedside_manner", name: "Good Bedside Manner" },

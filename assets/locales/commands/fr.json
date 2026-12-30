@@ -150,6 +150,8 @@
 "gather fish --spot": "Où pêcher. Tu y restes jusqu'à ce que tu en choisisses un autre.",
 "gather spots": "Montre où pêcher et ce qui mord en ce moment à chaque endroit.",
 "gather hunt": "Part à la chasse. Il faut un fusil.",
+"gather repair": "Utilise un kit de réparation sur ta canne ou ton fusil, ou ceux d'un ami.",
+"gather repair --user": "À qui sont les outils. Par défaut, les tiens.",
 "gather scout": "Choisis un lieu à fouiller parmi quelques-uns. Aucun outil requis.",
 "gather bag": "Montre ce que tu as attrapé, pour le vendre sorte par sorte.",
 "gather collection": "Toutes tes prises, la plus grosse de chacune et celles qui manquent.",

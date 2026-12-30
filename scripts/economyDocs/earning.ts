@@ -18,6 +18,7 @@ import { TREASURE_DEFAULTS } from "@testify/shared";
 
 const DOCTOR = findJob("doctor")!;
 const DRIVER = findJob("delivery_driver")!;
+const RANGER = findJob("ranger")!;
 const LAPTOP = findShopItem("laptop")!;
 
 function daily(): string {
@@ -82,6 +83,7 @@ function jobs(): string {
 						`${job.emoji} ${job.name}`,
 						[
 							...job.requirements.map((id) => findShopItem(id)?.name ?? id),
+							...(job.anyOf === undefined ? [] : [job.anyOf.words]),
 							...(job.shifts === undefined ? [] : [`${n(job.shifts)} shifts`]),
 						].join(" and ") || "Nothing",
 						n(job.basePay),
@@ -100,6 +102,12 @@ function jobs(): string {
 						`${pct(CAREERS.road.sure)} for sure, ${pct(CAREERS.road.risky)} half of the time, or ${n(CAREERS.road.bait)} bait`,
 					],
 					["Programmer", "Find the wrong line", `${pct(CAREERS.right.bug)} if you are right`],
+					[
+						RANGER.name,
+						"Choose the river or the forest",
+						`${n(CAREERS.patrol.river)} fish, or ${n(CAREERS.patrol.forest)} animal`,
+					],
+					["Mechanic", "Nothing to answer", "A repair kit"],
 					[DOCTOR.name, "Match a remedy", `${pct(CAREERS.right.remedy)} if you are right`],
 				],
 			),

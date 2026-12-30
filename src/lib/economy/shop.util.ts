@@ -39,6 +39,8 @@ interface JobItem {
 	task?: string;
 	/** Items that have to be held when the job is taken. */
 	requirements: string[];
+	/** Items of which one has to be held, with the words for them. */
+	anyOf?: { itemIds: readonly string[]; words: string };
 	/** Shifts worked in any job before this one can be taken. */
 	shifts?: number;
 	/** No longer offered; whoever has it keeps it and its pay until they take another. */
@@ -228,6 +230,30 @@ export const JOBS: readonly JobItem[] = [
 		basePay: 800,
 		requirements: ["laptop"],
 		emoji: "💻",
+	},
+	{
+		id: "ranger",
+		name: "Ranger",
+		description: "Look after the river and the forest",
+		task: "Choose the river or the forest, and bring back a catch",
+		basePay: 1250,
+		shifts: 10,
+		requirements: [],
+		anyOf: {
+			itemIds: ["starter_rod", "fishing_rod", "carbon_rod", "hunting_rifle"],
+			words: "a fishing rod or a hunting rifle",
+		},
+		emoji: "🏕️",
+	},
+	{
+		id: "mechanic",
+		name: "Mechanic",
+		description: "Keep everybody's tools going",
+		task: "Get a repair kit, for your own rod or rifle or a friend's",
+		basePay: 1300,
+		shifts: 10,
+		requirements: [],
+		emoji: "🔧",
 	},
 	{
 		id: "doctor",

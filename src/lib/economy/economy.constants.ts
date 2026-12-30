@@ -27,9 +27,12 @@ export const PET_PANEL_ID = "pet";
 
 export const SHOP_ID = "shop";
 
-/** What an account with no job has stored as its job. */
 export const WORK_ID = "work";
 
+/** The buttons on somebody's tools, for a repair kit. */
+export const REPAIR_ID = "repair";
+
+/** What an account with no job has stored as its job. */
 export const NO_JOB = "Unemployed";
 
 /** The front page and every list in the shop. The names travel in buttons already posted, so none is ever renamed. */

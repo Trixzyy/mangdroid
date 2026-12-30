@@ -190,6 +190,17 @@ export const CAREERS = {
 	road: { sure: 0.15, risky: 0.4, chance: 0.5, bait: 2 },
 	/** What a right answer adds, as a share of the shift. */
 	right: { van: 0.2, bug: 0.75, output: 0.75, remedy: 0.1, course: 0.1 },
+	/** What a Ranger brings back: catches rolled on a tool's table, sold like any other. */
+	patrol: { river: 2, forest: 1 },
+	/** Bait a Mechanic is thanked with for finding the fault. */
+	faultBait: 2,
+} as const;
+
+/** A Mechanic's repair kits. A tool gets back at most as many uses over its life as it had when new. */
+export const KITS = {
+	held: 3,
+	/** Uses one kit gives back, by what the tool is for. */
+	gives: { fish: 10, hunt: 3 },
 } as const;
 
 /** What improving a business twice costs and does. Two pay for themselves in time; the Restaurant's and Tech Company's do not. */

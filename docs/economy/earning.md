@@ -46,20 +46,24 @@ Some jobs bring a small **task** with a shift: choose a road, find a bug or matc
 
 ### Jobs: nerdy details
 
-| Job                | Needs                | A shift at level 0 |  At level 10 |
-| ------------------ | -------------------- | -----------------: | -----------: |
-| Odd jobs           | Nothing              |         150 to 600 | 300 to 1,200 |
-| 🚚 Delivery Driver | Nothing              |                400 |          800 |
-| 💻 Programmer      | Laptop               |                800 |        1,600 |
-| 👨‍⚕️ Doctor          | Laptop and 10 shifts |              1,500 |        3,000 |
+| Job                | Needs                                          | A shift at level 0 |  At level 10 |
+| ------------------ | ---------------------------------------------- | -----------------: | -----------: |
+| Odd jobs           | Nothing                                        |         150 to 600 | 300 to 1,200 |
+| 🚚 Delivery Driver | Nothing                                        |                400 |          800 |
+| 💻 Programmer      | Laptop                                         |                800 |        1,600 |
+| 🏕️ Ranger          | a fishing rod or a hunting rifle and 10 shifts |              1,250 |        2,500 |
+| 🔧 Mechanic        | 10 shifts                                      |              1,300 |        2,600 |
+| 👨‍⚕️ Doctor          | Laptop and 10 shifts                           |              1,500 |        3,000 |
 
 One level for every 10 shifts, up to level 10. A pet's boost and any prestige are added together, then put on top.
 
-| Job             | Its task            | What it adds to the shift                     |
-| --------------- | ------------------- | --------------------------------------------- |
-| Delivery Driver | Choose a road       | 15% for sure, 40% half of the time, or 2 bait |
-| Programmer      | Find the wrong line | 75% if you are right                          |
-| Doctor          | Match a remedy      | 10% if you are right                          |
+| Job             | Its task                       | What it adds to the shift                     |
+| --------------- | ------------------------------ | --------------------------------------------- |
+| Delivery Driver | Choose a road                  | 15% for sure, 40% half of the time, or 2 bait |
+| Programmer      | Find the wrong line            | 75% if you are right                          |
+| Ranger          | Choose the river or the forest | 2 fish, or 1 animal                           |
+| Mechanic        | Nothing to answer              | A repair kit                                  |
+| Doctor          | Match a remedy                 | 10% if you are right                          |
 
 After 25 shifts in a job, half of its tasks are of a second kind, worth about the same. 10, 25 and 50 shifts in a job each earn a title.
 
