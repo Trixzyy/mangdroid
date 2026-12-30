@@ -168,8 +168,8 @@ describeWithMongo("a robbery", () => {
 
 			expect(await purses(robber.id)).toEqual([0, 2_000]);
 			expect(await purses(target.id)).toEqual([10_000, 0]);
-			expect(won.allowedMentions).toEqual({ users: [robber.id] });
-			expect(won.components).toBeUndefined();
+			// It is drawn over the robbery, whose ping and button must go.
+			expect(won).toMatchObject({ content: "", components: [], allowedMentions: { parse: [] } });
 		});
 
 		it("costs nothing when it fails, and is then used up", async () => {
