@@ -246,10 +246,19 @@ export const CONTRACT = {
 	leastPeople: 4,
 	/** Shifts in one of a contract's two jobs before somebody's help counts double. */
 	expertAt: 25,
-	/** What counts as having helped, and what everybody who did is paid. */
+	/** What counts as having helped. */
 	minActions: 3,
-	reward: 750,
-	bait: 3,
+	/** Everybody who helped is paid this for each person who did, up to `mostPeople` of them. */
+	perPerson: 500,
+	mostPeople: 15,
+	bait: 5,
+} as const;
+
+/** The week after a server's economy starts again, and the titles for being there; none is ever given at another time. */
+export const OPENING = {
+	lastsMs: 7 * DAY_MS,
+	returningTitle: "old_money",
+	firstWeekTitle: "day_one",
 } as const;
 
 /** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */

@@ -10,7 +10,8 @@ export type ContractPart = (typeof CONTRACT_PARTS)[number];
 interface ContractKind {
 	id: string;
 	name: string;
-	story: string;
+	/** What to do, said plainly. No made-up people and nobody's voice. */
+	what: string;
 	parts: readonly ContractPart[];
 	/** The two jobs whose experience counts double. */
 	jobs: readonly [string, string];
@@ -21,28 +22,28 @@ export const CONTRACTS: readonly ContractKind[] = [
 	{
 		id: "harbour_festival",
 		name: "The harbour festival",
-		story: "Somebody promised fried fish for everybody. Nobody has any fish.",
+		what: "Fish, work and scout together to get the festival ready.",
 		parts: ["fish", "work", "scout"],
 		jobs: ["ranger", "delivery_driver"],
 	},
 	{
 		id: "old_lodge",
 		name: "Mend the old lodge",
-		story: "The roof is in the kitchen, and something with antlers has moved in.",
+		what: "Hunt, work and finish daily quests together to repair the lodge.",
 		parts: ["hunt", "work", "quest"],
 		jobs: ["mechanic", "doctor"],
 	},
 	{
 		id: "lost_river",
 		name: "Map the lost river",
-		story: "It was here last week. Several people have signed a statement.",
+		what: "Scout, work and fish together to map the whole river.",
 		parts: ["scout", "work", "fish"],
 		jobs: ["ranger", "programmer"],
 	},
 	{
 		id: "market_day",
 		name: "Market day",
-		story: "Forty stalls, one extension lead, and it opens in three days.",
+		what: "Work, finish daily quests and scout together to set up the market.",
 		parts: ["work", "quest", "scout"],
 		jobs: ["doctor", "delivery_driver"],
 	},
@@ -113,6 +114,18 @@ export interface ContractView extends ContractCount {
 	mine: ContractShare | null;
 }
 
-export function contractClaimable({ filled, mine }: Pick<ContractView, "filled" | "mine">): boolean {
-	return filled && mine !== null && mine.actions >= CONTRACT.minActions && !mine.paid;
+/** How many people's worth a share is. Four parts are needed to fill anything, so it is never less than that. */
+export function peoplePaidFor(helpers: number): number {
+	return Math.min(CONTRACT.mostPeople, Math.max(CONTRACT.leastPeople, helpers));
+}
+
+/** What everybody who helped is paid once it is done, with this many of them, before the server's quest rate. */
+export function contractReward(helpers: number): number {
+	return peoplePaidFor(helpers) * CONTRACT.perPerson;
+}
+
+/** What this member can claim now: the whole share, or what it grew by since they last did. */
+export function contractOwed({ filled, mine, helpers }: Pick<ContractView, "filled" | "mine" | "helpers">): number {
+	if (!filled || mine === null || mine.actions < CONTRACT.minActions) return 0;
+	return Math.max(0, peoplePaidFor(helpers) - mine.paidFor) * CONTRACT.perPerson;
 }

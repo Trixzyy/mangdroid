@@ -12,6 +12,7 @@ import { backupFolder, stamp } from "./database/tools";
 import { MINUTE_MS } from "@config/constants";
 import { type Wealth } from "@database/models/economyDay.schema";
 import { lockEconomy, unlockEconomy } from "@database/repositories/economyLockRepository";
+import { recordOpening } from "@database/repositories/economyOpeningRepository";
 import {
 	bookClosing,
 	deleteEconomy,
@@ -20,6 +21,8 @@ import {
 	leftAfterReset,
 	lockReason,
 	LOTTERY_COLLECTION,
+	membersIn,
+	OPENING_COLLECTION,
 	planReset,
 	readSavedLine,
 	type ResetPlan,
@@ -88,6 +91,7 @@ const NAMES: Record<string, string> = {
 
 export function planLines({ counts, wealth, lottery }: ResetPlan): string[] {
 	const rows = counts
+		.filter(({ name }) => name !== OPENING_COLLECTION)
 		.filter(({ name, here, elsewhere }) => name in NAMES || here + elsewhere > 0)
 		.map(
 			({ name, here, elsewhere }) =>
@@ -106,6 +110,7 @@ export function planLines({ counts, wealth, lottery }: ResetPlan): string[] {
 					`The lottery loses ${count(lottery.entries)} entries, and its pool goes from ${count(lottery.pool)} to ${count(lottery.base)}.`,
 				]),
 		"",
+		"Everybody with an account here gets the title Old Money, and whoever plays in the first week gets Day One.",
 		"Kept: economy settings, roles for sale and roles people bought, levels, warnings and everything else.",
 		"The other servers' records are not touched.",
 	];
@@ -205,6 +210,8 @@ async function reset(server: string): Promise<void> {
 		]);
 	}
 	step("done", "Checked", "nothing is left here, and every other server is exactly as it was");
+	// Last, so the first week starts when the economy can be used again, and from the file, so a second run knows them too.
+	await recordOpening(server, membersIn((await readSaved(server, name)).records), new Date());
 	await unlockEconomy(server);
 	panel(
 		"Everybody starts fresh",

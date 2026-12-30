@@ -22,6 +22,7 @@ import {
 import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
 import { CATCH_SETS } from "@lib/economy/collection.util";
+import { contractReward } from "@lib/economy/contracts.util";
 import { BAG_STACKS, BAIT_PER_FIND, CATCHES, findTool } from "@lib/economy/gathering.util";
 import { ALL_PETS } from "@lib/economy/pets.util";
 import { ACHIEVEMENTS } from "@lib/economy/quests.util";
@@ -137,7 +138,8 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"contract.limit": `${String(CONTRACT.limit * 100)}%`,
 	"contract.expertAt": String(CONTRACT.expertAt),
 	"contract.minActions": String(CONTRACT.minActions),
-	"contract.reward": formatNumber(CONTRACT.reward),
+	"contract.perPerson": formatNumber(CONTRACT.perPerson),
+	"contract.most": formatNumber(contractReward(CONTRACT.mostPeople)),
 	"contract.bait": String(CONTRACT.bait),
 	"contract.leastPeople": String(CONTRACT.leastPeople),
 	"luck.cap": formatNumber(LUCK.cap),
