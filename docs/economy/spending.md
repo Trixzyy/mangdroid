@@ -141,6 +141,8 @@ Some are for sale. The others have to be earned, and money cannot buy them.
 
 **Which shows, my role's colours or my colour from the shop?** The one from the shop, while you wear it. Take it off under **Looks** in `/shop` to show your role's colours again. Titles work with both.
 
+**How do I get Old Money or Day One?** They come only with a fresh start, when a server's whole economy begins again. **Old Money** goes to everybody who had an account before, when they come back. **Day One** goes to everybody who opens an account within 7 days of the start. After that week, Day One is never given again.
+
 **Do they follow me to other servers?** No. What you own belongs to the server you got it in.
 
 ### Titles and colours: nerdy details

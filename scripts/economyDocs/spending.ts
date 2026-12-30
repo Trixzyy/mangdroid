@@ -1,6 +1,6 @@
 import { capital, economyPage, type EconomyPage, list, each, n, pct, table, topic, wait } from "./text";
-import { ECONOMY, ECONOMY_COOLDOWNS, FACILITIES, PETS } from "@config/constants";
-import { COSMETICS } from "@lib/economy/cosmetics.util";
+import { ECONOMY, ECONOMY_COOLDOWNS, FACILITIES, OPENING, PETS } from "@config/constants";
+import { COSMETICS, findCosmetic } from "@lib/economy/cosmetics.util";
 import { FACILITY_TEXT, type FacilityOwner } from "@lib/economy/facilities.util";
 import { sellBack } from "@lib/economy/rewards.util";
 import {
@@ -15,6 +15,8 @@ import { BUSINESSES, findShopItem, HOUSES, SHOP_ITEMS } from "@lib/economy/shop.
 /** Keeping mesos safe, and everything there is to spend them on. */
 
 const LAPTOP = findShopItem("laptop")!;
+const RETURNING = findCosmetic(OPENING.returningTitle, "title")!.name;
+const FIRST_WEEK = findCosmetic(OPENING.firstWeekTitle, "title")!.name;
 
 const SCENE_NAMES: Record<SceneRule["scene"], string> = {
 	pickpocket: "A quick pickpocket",
@@ -227,6 +229,10 @@ function looks(): string {
 			[
 				"Which shows, my role's colours or my colour from the shop?",
 				"The one from the shop, while you wear it. Take it off under **Looks** in `/shop` to show your role's colours again. Titles work with both.",
+			],
+			[
+				`How do I get ${RETURNING} or ${FIRST_WEEK}?`,
+				`They come only with a fresh start, when a server's whole economy begins again. **${RETURNING}** goes to everybody who had an account before, when they come back. **${FIRST_WEEK}** goes to everybody who opens an account within ${wait(OPENING.lastsMs)} of the start. After that week, ${FIRST_WEEK} is never given again.`,
 			],
 			["Do they follow me to other servers?", "No. What you own belongs to the server you got it in."],
 		],
