@@ -13,7 +13,7 @@ import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { giftIcon, giftPrice, giftWords } from "@lib/economy/gifts.util";
 import { findPet, petLook } from "@lib/economy/pets.util";
-import { capitalise, discordTime, escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
 import { type HandedOut, type PetChoice } from "@lib/giveaways/giveawayPrizes.util";
 import { GIVEAWAY_ID } from "@lib/giveaways/giveaways.constants";
 import { DELETED_USER_ID, DELETED_USER_NAME, GIVEAWAY_POST } from "@testify/shared";
@@ -153,7 +153,7 @@ function prizeLines(giveaway: StoredGiveaway, winnerIds: readonly string[], hand
 	const several = (ids: readonly string[], one: string, more: string): string => (ids.length === 1 ? one : more);
 	return [
 		has.length > 0 &&
-			`${icon("check")} ${capitalise(giftWords(gift))} is already ${winnerIds.length === 1 ? "yours" : `with ${mentions(has)}`}.`,
+			`${icon("check")} ${winnerIds.length === 1 ? "It is already yours" : `${mentions(has)} already ${several(has, "has", "have")} it`}.`,
 		paid.length > 0 &&
 			`${icon("moneybag")} ${mentions(paid)} already had it, so ${formatMesos(giftPrice(gift), { bold: true })} went to their wallet instead.`,
 		waiting.length > 0 &&
