@@ -12,6 +12,7 @@ website, where they're checked against the code, so they don't go out of date.
 | ------------------------------------------ | ---------------------------------------------------- |
 | Add mangdroid to your server and set it up | [Using mangdroid](Using-mangdroid)                   |
 | Configure your server from a browser       | [The dashboard](The-dashboard)                       |
+| Learn how the economy works                | [The economy](The-economy)                           |
 | Look up a command                          | [Commands](Commands)                                 |
 | Fix something that isn't working           | [Help and troubleshooting](Help-and-troubleshooting) |
 | Run your own copy of the bot               | [Self-hosting](Self-hosting)                         |

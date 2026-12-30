@@ -1,7 +1,7 @@
 ---
 id: treasure
 title: Random money drops
-topic: setup
+topic: economy
 keywords: treasure, drops, money drop, random money, chat rewards, loot, treasure drops, explainer
 questions: How do treasure drops work? | How do I give members random money for chatting?
 commands: treasure

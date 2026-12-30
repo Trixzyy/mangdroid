@@ -22,8 +22,12 @@ export const DOC_FILES = [
 	"docs/commands.md",
 	"docs/economy.md",
 	"docs/economy/earning.md",
+	"docs/economy/spending.md",
 	"docs/economy/gathering.md",
+	"docs/economy/pets.md",
 	"docs/economy/together.md",
+	"docs/economy/goals.md",
+	"docs/economy/owners.md",
 	"docs/contributing.md",
 	"docs/security.md",
 	"docs/dashboard/guide.md",
@@ -60,8 +64,12 @@ export const LOADERS: Record<DocFile, () => Promise<string>> = {
 	"docs/commands.md": async () => (await import("@repo/docs/commands.md?raw")).default,
 	"docs/economy.md": async () => (await import("@repo/docs/economy.md?raw")).default,
 	"docs/economy/earning.md": async () => (await import("@repo/docs/economy/earning.md?raw")).default,
+	"docs/economy/spending.md": async () => (await import("@repo/docs/economy/spending.md?raw")).default,
 	"docs/economy/gathering.md": async () => (await import("@repo/docs/economy/gathering.md?raw")).default,
+	"docs/economy/pets.md": async () => (await import("@repo/docs/economy/pets.md?raw")).default,
 	"docs/economy/together.md": async () => (await import("@repo/docs/economy/together.md?raw")).default,
+	"docs/economy/goals.md": async () => (await import("@repo/docs/economy/goals.md?raw")).default,
+	"docs/economy/owners.md": async () => (await import("@repo/docs/economy/owners.md?raw")).default,
 	"docs/contributing.md": async () => (await import("@repo/docs/contributing.md?raw")).default,
 	"docs/security.md": async () => (await import("@repo/docs/security.md?raw")).default,
 	"docs/dashboard/guide.md": async () => (await import("@repo/docs/dashboard/guide.md?raw")).default,
@@ -76,12 +84,13 @@ export const LOADERS: Record<DocFile, () => Promise<string>> = {
 	".env.example": async () => (await import("@repo/.env.example?raw")).default,
 };
 
-export const DOC_GROUPS = ["run", "use", "change", "learn"] as const;
+export const DOC_GROUPS = ["run", "use", "economy", "change", "learn"] as const;
 type DocGroup = (typeof DOC_GROUPS)[number];
 
 export const GROUP_LABELS: Record<DocGroup, TranslationKey> = {
 	run: "docs.groups.run",
 	use: "docs.groups.use",
+	economy: "docs.groups.economy",
 	change: "docs.groups.change",
 	learn: "docs.groups.learn",
 };
@@ -197,38 +206,6 @@ export const DOC_PAGES: readonly DocPage[] = [
 		sources: [{ file: "docs/commands.md" }],
 	},
 	{
-		slug: "economy",
-		group: "use",
-		kind: "markdown",
-		titleKey: "docs.pages.economy",
-		summaryKey: "docs.pages.economySummary",
-		sources: [{ file: "docs/economy.md" }],
-	},
-	{
-		slug: "economy-earning",
-		group: "use",
-		kind: "markdown",
-		titleKey: "docs.pages.economyEarning",
-		summaryKey: "docs.pages.economyEarningSummary",
-		sources: [{ file: "docs/economy/earning.md" }],
-	},
-	{
-		slug: "economy-gathering",
-		group: "use",
-		kind: "markdown",
-		titleKey: "docs.pages.economyGathering",
-		summaryKey: "docs.pages.economyGatheringSummary",
-		sources: [{ file: "docs/economy/gathering.md" }],
-	},
-	{
-		slug: "economy-together",
-		group: "use",
-		kind: "markdown",
-		titleKey: "docs.pages.economyTogether",
-		summaryKey: "docs.pages.economyTogetherSummary",
-		sources: [{ file: "docs/economy/together.md" }],
-	},
-	{
 		slug: "slash-and-prefix",
 		group: "use",
 		kind: "markdown",
@@ -258,6 +235,70 @@ export const DOC_PAGES: readonly DocPage[] = [
 		titleKey: "docs.pages.troubleshooting",
 		summaryKey: "docs.pages.troubleshootingSummary",
 		sources: [{ file: "README.md", sections: ["Troubleshooting"] }],
+	},
+	{
+		slug: "economy",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economy",
+		summaryKey: "docs.pages.economySummary",
+		sources: [{ file: "docs/economy.md" }],
+	},
+	{
+		slug: "economy-earning",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economyEarning",
+		summaryKey: "docs.pages.economyEarningSummary",
+		sources: [{ file: "docs/economy/earning.md" }],
+	},
+	{
+		slug: "economy-spending",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economySpending",
+		summaryKey: "docs.pages.economySpendingSummary",
+		sources: [{ file: "docs/economy/spending.md" }],
+	},
+	{
+		slug: "economy-gathering",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economyGathering",
+		summaryKey: "docs.pages.economyGatheringSummary",
+		sources: [{ file: "docs/economy/gathering.md" }],
+	},
+	{
+		slug: "economy-pets",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economyPets",
+		summaryKey: "docs.pages.economyPetsSummary",
+		sources: [{ file: "docs/economy/pets.md" }],
+	},
+	{
+		slug: "economy-together",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economyTogether",
+		summaryKey: "docs.pages.economyTogetherSummary",
+		sources: [{ file: "docs/economy/together.md" }],
+	},
+	{
+		slug: "economy-goals",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economyGoals",
+		summaryKey: "docs.pages.economyGoalsSummary",
+		sources: [{ file: "docs/economy/goals.md" }],
+	},
+	{
+		slug: "economy-owners",
+		group: "economy",
+		kind: "markdown",
+		titleKey: "docs.pages.economyOwners",
+		summaryKey: "docs.pages.economyOwnersSummary",
+		sources: [{ file: "docs/economy/owners.md" }],
 	},
 	{
 		slug: "adding-a-command",
@@ -367,6 +408,17 @@ export const DOC_PAGES: readonly DocPage[] = [
 export function docPage(slug: string | undefined): DocPage | undefined {
 	return DOC_PAGES.find((page) => page.slug === slug);
 }
+
+/** Topics that have moved to a page of their own, so a link in an old Discord message still lands on its topic. */
+export const MOVED_TOPICS: Readonly<Record<string, string>> = {
+	"economy#for-server-owners": "economy-owners#rates",
+	"economy-earning#bank-and-robbing": "economy-spending#bank-and-robbing",
+	"economy-earning#property": "economy-spending#property",
+	"economy-earning#the-shop": "economy-spending#the-shop",
+	"economy-gathering#pets": "economy-pets#what-a-pet-does",
+	"economy-together#quests-and-the-weekly-goal": "economy-goals#daily-quests",
+	"economy-together#prestige": "economy-goals#prestige",
+};
 
 export const PAGES_BY_FILE: Readonly<Record<string, string>> = Object.fromEntries(
 	DOC_PAGES.flatMap((page) =>

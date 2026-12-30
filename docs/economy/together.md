@@ -1,8 +1,8 @@
-# Together and long-term
+# Playing together
 
-What to do with other people, and what to work towards. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
+Everything that takes more than one of you. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
 
-**On this page:** [Heists](#heists) · [Bounties](#bounties) · [Quests and the weekly goal](#quests-and-the-weekly-goal) · [Prestige](#prestige) · [The lottery](#the-lottery)
+**On this page:** [Heists](#heists) · [Bounties](#bounties) · [The weekly goal](#the-weekly-goal) · [Town contracts](#town-contracts) · [The lottery](#the-lottery)
 
 ## Heists
 
@@ -53,6 +53,8 @@ If the raid works, the crew shares what it takes and the bounty. If it fails, ev
 
 Nobody worth less than 50,000 can have a bounty on them, so new players are safe.
 
+Placing one posts a **Wanted** message in the channel, and its **Open a raid** button does the same as `/bounty raid`.
+
 ### Bounties: what people ask
 
 **There is a bounty on me. What do I do?** Buy a **Vault Lock** for 15,000. If a raid starts you are pinged, and pressing **Use a Vault Lock** in time stops it dead. A Guard pet makes a raid less likely to work.
@@ -62,6 +64,8 @@ Nobody worth less than 50,000 can have a bounty on them, so new players are safe
 **How much can I lose?** At most 15% of your bank and wallet together, and never more than 3 times the bounty. It can happen once every day, win or lose.
 
 **Can I raid somebody I put a bounty on?** No. Somebody else has to.
+
+**Why did a raid take nothing?** They had nothing in their bank or their wallet by then. The crew still shares the bounty.
 
 ### Bounties: nerdy details
 
@@ -89,120 +93,54 @@ Each raider's pet adds the same as it does in a [heist](#heists).
 
 Somebody with 1,000,000 in the bank could lose no more than 30,000 to that same bounty.
 
-## Quests and the weekly goal
+## The weekly goal
 
-`/quests` gives you three small jobs a day, picked from things you can do. Finish one and press **Claim**. Claim all three for a bonus.
+The whole server works on one number. Everybody's fishing, hunting and scouting counts towards it, one for each trip, and when you get there, everybody who made at least 10 trips can claim a share.
 
-The **weekly goal** is for the whole server. Everybody's fishing, hunting and scouting counts towards one number, and when you get there, everybody who made at least 10 trips can claim a share.
+`/quests goal` shows how far along you are, with the **Claim** button. The bot says so in chat when the goal is reached.
 
-A **town contract** is for the whole server too: a job of 3 days that you fill by playing as you always do. Everybody who helped at least 3 times can claim a reward when it is done.
+### The weekly goal: what people ask
 
-There are 17 **achievements** too. They pay by themselves, once each.
+**When does it start again?** Every Monday at midnight UTC. You can claim last week's share until the end of the week after.
 
-New here? The **First steps** tab has eight small goals that show you round. Each pays by itself, once, and none of them runs out.
+**Do shifts count?** Not here. They count towards a [town contract](#town-contracts).
 
-### Quests and the weekly goal: what people ask
+### The weekly goal: nerdy details
 
-**When do new quests come?** At midnight UTC. A quest you finished but did not claim by then is gone.
-
-**Why did feeding my pet not count?** It was not hungry. Feeding and walking count once the bar is below 90%.
-
-**When does the weekly goal start again?** Every Monday at midnight UTC. You can claim last week's share until the end of the week after.
-
-### Quests and the weekly goal: nerdy details
-
-| Quest                         | Pays |
-| ----------------------------- | ---: |
-| Work 2 shifts                 |  400 |
-| Work 4 shifts                 |  700 |
-| Collect your daily            |  250 |
-| Go fishing 3 times            |  450 |
-| Go fishing 6 times            |  700 |
-| Go hunting 3 times            |  450 |
-| Go scouting twice             |  350 |
-| Go scouting 4 times           |  600 |
-| Sell 10 catches from your bag |  450 |
-| Feed your pet                 |  250 |
-| Walk your pet                 |  250 |
-| Take part in a heist          |  500 |
-| **All of the day's quests**   |  500 |
-
-The weekly goal pays 1,000 and the title Team Player. Each goal asks for 10% more than the server managed the week before, rounded up to the next ten, and never less than 100 trips.
+A share is 1,000 and the title Team Player. Each goal asks for 10% more than the server managed the week before, rounded up to the next ten, and never less than 100 trips.
 
 **Worked example.** The server made 320 trips last week, so this week's goal is 360. A quiet week makes the next one easier.
 
-| Town contract        | Asks for                                     | These two count double  |
-| -------------------- | -------------------------------------------- | ----------------------- |
-| The harbour festival | casts, shifts, scouting trips                | Ranger, Delivery Driver |
-| Mend the old lodge   | hunts, shifts, daily quests claimed          | Mechanic, Doctor        |
-| Map the lost river   | scouting trips, shifts, casts                | Ranger, Programmer      |
-| Market day           | shifts, daily quests claimed, scouting trips | Doctor, Delivery Driver |
+## Town contracts
 
-A contract lasts 3 days and pays 750 and 3 bait. Each part is 60% of what the server did in a usual 3 days over the last two weeks, and one person can fill 25% of it. Counting double takes 25 shifts in that job.
+A town contract is a job for the whole server that lasts 3 days, such as catching fish and working shifts for a festival. You fill it by playing as you always do. There is nothing to sign up for.
 
-| First step                                   | Gives                       |
-| -------------------------------------------- | --------------------------- |
-| Claim your daily                             | 100 mesos                   |
-| Work a shift                                 | 100 mesos                   |
-| Take a job                                   | a Starter Rod with 15 casts |
-| Go fishing 5 times                           | 3 bait                      |
-| Sell what you caught                         | 150 mesos                   |
-| Finish and claim a daily quest               | a Padlock                   |
-| Have 1,000 mesos in the bank                 | 150 mesos                   |
-| Work 10 shifts, then move up to a better job | 500 mesos                   |
+Everybody who helped at least 3 times can claim a reward when it is done. `/quests goal` shows it, under the weekly goal.
 
-The Starter Rod lasts 15 casts, catches what a Fishing Rod does, and cannot be bought or sold. Steps stay done after a prestige.
+### Town contracts: what people ask
 
-| Achievement   | For                         |            Pays |
-| ------------- | --------------------------- | --------------: |
-| Clocked in    | Work your first shift       |             250 |
-| Hard worker   | Work 50 shifts              |           3,000 |
-| Career        | Work 250 shifts             |          12,000 |
-| Angler        | Go fishing 50 times         |           3,000 |
-| Master angler | Go fishing 500 times        |          15,000 |
-| Tracker       | Go hunting 50 times         |           3,000 |
-| Big game      | Go hunting 500 times        |          15,000 |
-| Explorer      | Go scouting 50 times        |           3,000 |
-| Trader        | Sell 500 catches            |           5,000 |
-| Good carer    | Feed your pet 30 times      |           3,000 |
-| In the crew   | Pull off 5 heists           |           4,000 |
-| Regular       | Reach a 7-day daily streak  |           2,000 |
-| Devoted       | Reach a 30-day daily streak |          10,000 |
-| Questing      | Finish 25 quests            |           5,000 |
-| Quest master  | Finish 100 quests           |          20,000 |
-| Fresh start   | Prestige for the first time | Bragging rights |
-| Legend        | Prestige ten times          | Bragging rights |
+**Can I fill it by myself?** No. One person can add 25% of each part, so it takes at least four of you.
 
-## Prestige
+**What if we do not finish it?** Nobody loses anything, and the next one starts. If you did finish, you can claim until the end of the next contract.
 
-Prestige is starting again on purpose. You give up your wallet, your bank, your house and your businesses. In return you earn more from work, the daily, gathering, houses, businesses and daily quests, for good, and get a star beside your name.
+**Why is there no contract here?** One opens once at least four people have played in the last two weeks.
 
-Your bag and your progress on today's quests go too, so sell your catches and claim your quests first.
+**Can others see what I added?** No. The server sees totals, and your own part is shown only to you.
 
-You keep your pet, your items, your titles and colours, your collection, your job level and your achievements. Find it on the **Prestige** tab of `/quests`.
+### Town contracts: nerdy details
 
-### Prestige: what people ask
+| Town contract        | Asks for                                     | These two jobs count double |
+| -------------------- | -------------------------------------------- | --------------------------- |
+| The harbour festival | casts, shifts, scouting trips                | Ranger, Delivery Driver     |
+| Mend the old lodge   | hunts, shifts, daily quests claimed          | Mechanic, Doctor            |
+| Map the lost river   | scouting trips, shifts, casts                | Ranger, Programmer          |
+| Market day           | shifts, daily quests claimed, scouting trips | Doctor, Delivery Driver     |
 
-**When should I do it?** When you have run out of things to buy. It cannot be undone, and the bot asks you twice.
+They take turns in that order. The reward is 750 and 3 bait. Counting double takes 25 shifts in that job, and the limit stays the same.
 
-**Should I spend first?** Yes. A pet, tools, titles and colours all stay with you, so spend whatever you have over what it costs.
+Each part is 60% of what the server did in a usual 3 days over the last two weeks, rounded up to a multiple of four.
 
-### Prestige: nerdy details
-
-What counts is your wallet, your bank and what your house and businesses cost, so there is no need to sell them first. Mesos in a heist, a raid or a bounty do not count, and come back by their own rules. You start again with 500 in your wallet. The weekly goal, achievements, a pet's allowance, begging, heists and robbing pay the same as before. Each prestige adds 5%, up to 10 times.
-
-| Prestige |  You need | You then earn |
-| -------: | --------: | ------------: |
-|        1 |   500,000 |       5% more |
-|        2 | 1,000,000 |      10% more |
-|        3 | 1,500,000 |      15% more |
-|        4 | 2,000,000 |      20% more |
-|        5 | 2,500,000 |      25% more |
-|        6 | 3,000,000 |      30% more |
-|        7 | 3,500,000 |      35% more |
-|        8 | 4,000,000 |      40% more |
-|        9 | 4,500,000 |      45% more |
-|       10 | 5,000,000 |      50% more |
+**Worked example.** The server cast 280 times in two weeks, which is 60 in 3 days. The contract asks for 36 casts, and one person can add 9 of them.
 
 ## The lottery
 

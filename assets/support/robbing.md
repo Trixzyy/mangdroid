@@ -1,7 +1,7 @@
 ---
 id: robbing
 title: Robbing, and keeping your money safe
-topic: community
+topic: economy
 keywords: rob, revenge, get it back, robbery, steal, stolen, padlock, protect wallet, robbed, thief
 questions: How do I rob someone? | How do I get stolen money back? | How do I stop people robbing me? | Someone robbed me
 commands: rob, bank
@@ -24,4 +24,4 @@ The bot pings you with a **Get it back** button. You have one try, within {fact:
 - Money in the bank cannot be robbed. `/bank deposit all` moves your wallet there.
 - A **padlock** from the shop stops one robbery. It breaks in the process.
 
-Everything that can happen, with its odds, are in the [economy guide](/docs/economy-earning#bank-and-robbing).
+Everything that can happen, with its odds, are in the [economy guide](/docs/economy-spending#bank-and-robbing).

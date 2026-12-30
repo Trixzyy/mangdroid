@@ -7,6 +7,10 @@
 - [Commands](Commands)
 - [Help and troubleshooting](Help-and-troubleshooting)
 
+**The economy**
+
+- [How the economy works](The-economy)
+
 **Running your own**
 
 - [Self-hosting](Self-hosting)

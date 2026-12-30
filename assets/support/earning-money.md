@@ -1,7 +1,7 @@
 ---
 id: earning-money
 title: Ways to earn money
-topic: community
+topic: economy
 keywords: earn money, make money, daily, work, beg, income, get rich, rewards, streak, daily streak, explainer
 questions: How do I earn money? | How does the daily reward work? | How often can I work?
 commands: daily, work, beg, gather

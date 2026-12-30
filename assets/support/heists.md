@@ -1,7 +1,7 @@
 ---
 id: heists
 title: Heists
-topic: community
+topic: economy
 keywords: heist, group heist, bank job, team robbery, stake, explainer
 questions: How do heists work? | How do I start a heist?
 commands: heist

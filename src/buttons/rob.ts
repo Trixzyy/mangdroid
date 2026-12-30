@@ -23,8 +23,8 @@ export default defineButton({
 			const [stolen, id] = rest;
 			if (id === undefined || !Number.isSafeInteger(Number(stolen))) throw new UserFacingError("That robbery is over.");
 			const answer = await takeRevenge({ guildId, victim: user, robber: other, stolen: Number(stolen), id });
-			await interaction.followUp(answer);
-			await interaction.editReply({ components: [] }).catch(() => undefined);
+			// Drawn over the robbery, so the two of them stay one message.
+			await interaction.editReply(answer);
 			return;
 		}
 

@@ -1,7 +1,7 @@
 ---
 id: pets
 title: Pets
-topic: community
+topic: economy
 keywords: pet, pets, adopt, feed pet, walk pet, rename pet, trip, postcard, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
 questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist? | How do pet trips work?
 commands: pet
@@ -35,4 +35,4 @@ Happiness and fullness each fall {fact:pets.decay} points an hour. A pet gives i
 
 Server staff can make every pet stronger or weaker with **Pet strength** in `/economy settings`.
 
-Every pet side by side, and how much a neglected one still helps, is in the [economy guide](/docs/economy-gathering#pets).
+Every pet side by side, and how much a neglected one still helps, is in the [economy guide](/docs/economy-pets#what-a-pet-does).

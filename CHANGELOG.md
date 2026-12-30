@@ -18,16 +18,25 @@ What changed in each release of mangdroid. The newest release is first.
 - **Giveaways that were running keep going.** Everybody who reacted to one is still in, and it gains the button.
 - `/giveaway end`, `reroll` and `delete` now call their option `giveaway` rather than `message-id`.
 
+### Commands
+
+- **`/permissions` is now part of `/user-info`**, as a fourth button. Typing `t?permissions` still opens it.
+- **`/calculate` is gone.** Hardly anybody used it.
+
 ### Economy
 
 - **An opening week after a reset.** Everybody who had an account before gets the title Old Money when they come back, and whoever
   plays in the first week gets Day One. `/balance` tells you and puts one on.
+- **The economy guide is a section of its own** on the website and in help, with a page to a subject. It now covers repair kits, town
+  contracts, first steps, pet trips and the titles you can earn. Old links still land on the right topic.
 - **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
   their wallet with 1,000 of yours at risk. Only you see the choice.
 - **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.
 - **Bounties pay more and are easier to find.** A raid takes 10 to 15% of what the target has in their bank and wallet together, instead
   of 5 to 10% of the bank. Placing one posts a Wanted message with a button to open a raid, and never says who paid.
 - **A raid's result says where the money came from**, also when the target had nothing to take.
+- **One message each.** Getting your money back changes the robbery's own message, and a raid takes the Wanted post's place
+  and ends in the same message.
 - **A Money screen on the dashboard** shows what a server's economy holds, where its mesos come from and go, how that changes
   day by day, and whether the books match. It only shows totals, for days that are over.
 - **Every meso is counted by where it came from or went**, added up for the whole server each day with no names and no list

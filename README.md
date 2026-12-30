@@ -11,7 +11,7 @@
 <h3 align="center">An all-in-one Discord bot, written once for both slash <em>and</em> prefix commands.</h3>
 
 <p align="center">
-<strong>93 commands and over 160 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
+<strong>91 commands and over 160 subcommands</strong> — moderation, economy, levelling, music, tickets, giveaways
 and games — plus a web dashboard. Every command works as <code>/ban</code> <strong>and</strong> as
 <code>t?ban</code>, because underneath it is one command, not two copies. Self-hosted, MIT-licensed, and one
 <code>docker compose</code> command from running.
@@ -113,9 +113,10 @@ Everything the old bot did is still here, apart from the integrations that neede
 - **Pets** with furry species that boost what you earn, gain perks and help on heists when they are cared for
 - **Quests, achievements and prestige**, three daily quests picked from what you can actually do
 - **Bounties** — pool mesos on a rich member and raid their bank as a crew, unless they hold a Vault Lock
+- **Goals for the whole server**, a weekly one and town contracts that everybody fills together
 - **Shop, inventory and server roles for sale**
 - **Per-server rates** for pay, pace, passive income, gathering, pets, quests, the starting wallet, robbing, bounties, XP and its cooldown
-- **Every number written down** in [the economy guide](docs/economy.md), a small wiki generated from the code
+- **Every number written down** in [the economy guide](docs/economy.md), a wiki of its own, generated from the code
 - **Lottery and treasure drops** run by the server
 - **Leaderboards** by total, wallet or bank, for one server or every server
 
@@ -472,10 +473,10 @@ generated list.
 | ------------- | :-------: | ---------------------------------------------------------------------------- |
 | 💰 Economy    |    20     | Balance, work, daily, rob, heist, shop, pets, lottery, leaderboards          |
 | 🛡️ Moderation |    18     | Ban, kick, mute, warn, cases, softban, lock, clear, roles, slowmode          |
-| 📚 Info       |    14     | User, server and role info, profiles, help, `/ask`, notices, delete my data  |
+| 📚 Info       |    13     | User, server and role info, profiles, help, `/ask`, notices, delete my data  |
 | ⚙️ Settings   |    14     | Automod, raid protection, audit logging, auto-responders, schedules, welcome |
 | 👑 Owner      |     5     | Eval, blacklist, guild list, DM, flush logs                                  |
-| 👥 Community  |    10     | Birthdays, polls, reminders, ideas, starboard, join to create, a calculator  |
+| 👥 Community  |     9     | Birthdays, polls, reminders, ideas, starboard, join to create                |
 | 🎮 Fun        |     2     | ASCII art, fake tweets, hack, IQ, nitro, Oogway quotes                       |
 | 📈 Levelling  |     2     | Rank cards and the levelling settings                                        |
 | 💬 Feedback   |     2     | Suggestions and bug reports                                                  |

@@ -47,7 +47,7 @@ describe("the robbery's buttons", () => {
 		expect(interaction.deleteReply).toHaveBeenCalled();
 	});
 
-	it("goes after the robber for what was stolen, and takes the button away", async () => {
+	it("goes after the robber for what was stolen, on the robbery's own message", async () => {
 		const { interaction, run } = press("back", [OTHER, "1500", "abcd1234", ME]);
 		await run;
 		expect(takeRevenge).toHaveBeenCalledWith({
@@ -57,7 +57,8 @@ describe("the robbery's buttons", () => {
 			stolen: 1500,
 			id: "abcd1234",
 		});
-		expect(interaction.editReply).toHaveBeenCalledWith({ components: [] });
+		expect(interaction.editReply).toHaveBeenCalledWith({ embeds: ["back"] });
+		expect(interaction.followUp).not.toHaveBeenCalled();
 	});
 
 	it("does nothing for a press the gate refuses, or one it cannot read", async () => {

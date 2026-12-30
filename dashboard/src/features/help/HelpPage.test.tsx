@@ -55,6 +55,14 @@ describe("HelpPage", () => {
 		);
 	});
 
+	it("gives the economy a section of its own, with every page of its guide", async () => {
+		renderPage();
+
+		expect(await screen.findByRole("heading", { level: 2, name: "The economy" })).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "The economy guide" })).toHaveAttribute("href", "/docs/economy");
+		expect(screen.getByRole("link", { name: "For server owners" })).toHaveAttribute("href", "/docs/economy-owners");
+	});
+
 	it("has no accessibility violations", async () => {
 		const { container } = renderPage();
 		await screen.findByRole("heading", { level: 1 });
