@@ -1,8 +1,14 @@
 // The pure rules behind bounties and raids; no database, no Discord.
 import { BOUNTIES } from "@config/constants";
+import { type EconomyAccount } from "@database/models/economy.schema";
 import { type ServerTuning } from "@testify/shared";
 
 /** Why bounties cannot be used in a server right now, or null when they can. */
+/** What decides whether somebody is rich enough to have a bounty on them. Businesses are left out, unlike for prestige. */
+export function targetWorthOf(account: Pick<EconomyAccount, "wallet" | "bank" | "house">): number {
+	return account.wallet + account.bank + (account.house?.value ?? 0);
+}
+
 export function bountiesRefusal(tuning: Pick<ServerTuning, "robbing" | "bounties">): string | null {
 	if (!tuning.bounties) return "Bounties are turned off in this server.";
 	if (!tuning.robbing) return "Robbing is turned off in this server, so bounties are too.";

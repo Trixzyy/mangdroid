@@ -149,9 +149,11 @@ The weekly goal pays 1,000 and the title Team Player. Each goal asks for 10% mor
 
 ## Prestige
 
-Prestige is starting again on purpose. You give up your wallet, your bank, your house and your businesses. In return you earn more from work, the daily and gathering, for good, and get a star beside your name.
+Prestige is starting again on purpose. You give up your wallet, your bank, your house and your businesses. In return you earn more from work, the daily, gathering, houses, businesses and daily quests, for good, and get a star beside your name.
 
-You keep your pet, your items, your bag, your collection, your job level and your achievements. Find it on the **Prestige** tab of `/quests`.
+Your bag and your progress on today's quests go too, so sell your catches and claim your quests first.
+
+You keep your pet, your items, your titles and colours, your collection, your job level and your achievements. Find it on the **Prestige** tab of `/quests`.
 
 ### Prestige: what people ask
 
@@ -161,7 +163,7 @@ You keep your pet, your items, your bag, your collection, your job level and you
 
 ### Prestige: nerdy details
 
-What counts is your wallet, your bank and what your house cost. Businesses do not count, and you lose them, so if you are a little short, sell them first. You start again with 500 in your wallet. Each prestige adds 5%, up to 10 times.
+What counts is your wallet, your bank and what your house and businesses cost, so there is no need to sell them first. Mesos in a heist, a raid or a bounty do not count, and come back by their own rules. You start again with 500 in your wallet. The weekly goal, achievements, a pet's allowance, begging, heists and robbing pay the same as before. Each prestige adds 5%, up to 10 times.
 
 | Prestige |  You need | You then earn |
 | -------: | --------: | ------------: |

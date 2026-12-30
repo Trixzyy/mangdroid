@@ -17,7 +17,7 @@ import { heldItems } from "@lib/economy/inventoryScreen.util";
 import { incomeOf, nextPayoutAt } from "@lib/economy/passiveIncome.util";
 import { percentText, petEffects, petWait } from "@lib/economy/petEffects.util";
 import { petLook, petMeters, petStatus } from "@lib/economy/pets.util";
-import { netWorthOf, prestigeShare } from "@lib/economy/quests.util";
+import { businessesWorth, netWorthOf, prestigeShare } from "@lib/economy/quests.util";
 import { earnsPassively } from "@lib/economy/rewards.util";
 import { startHint } from "@lib/economy/starting.util";
 import { discordTime, escapeMarkdown, formatMesos, formatNumber, mentionOf, mesosText } from "@lib/format/format.util";
@@ -95,6 +95,7 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 	const name = escapeMarkdown(view.username);
 	const items = heldItems(account).length;
 	const prestige = account.prestige ?? 0;
+	const businesses = businessesWorth(account.businesses);
 	const look = wornLook(account);
 
 	const daily = button({
@@ -117,6 +118,7 @@ export function statsCard(view: StatsView, ownerId: string): ContainerMessage {
 				iconFact("wallet", "Wallet", mesosText(account.wallet)),
 				iconFact("bank", "Bank", mesosText(account.bank)),
 				account.house !== null && iconFact("home", "House", mesosText(account.house.value)),
+				businesses > 0 && iconFact("briefcase", "Businesses", mesosText(businesses)),
 			],
 			thumbnail: { url: view.avatarUrl, description: `${view.username}'s avatar` },
 			sections: [
