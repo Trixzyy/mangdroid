@@ -619,6 +619,7 @@ describe("who can change a balance", () => {
 			"database/repositories/economyDayRepository.ts",
 			"database/repositories/economyLockRepository.ts",
 			"database/repositories/economyRepository.ts",
+			"database/repositories/economyResetRepository.ts",
 			"database/repositories/economySnapshotRepository.ts",
 			"database/repositories/moneyRepository.ts",
 		]);
@@ -632,6 +633,7 @@ describe("who can change a balance", () => {
 			"database/repositories/accountRepository.ts",
 			"database/repositories/bountyRepository.ts",
 			"database/repositories/economyDayRepository.ts",
+			"database/repositories/economyResetRepository.ts",
 			"database/repositories/economySnapshotRepository.ts",
 			"database/repositories/heistRepository.ts",
 			"database/repositories/lotteryRepository.ts",

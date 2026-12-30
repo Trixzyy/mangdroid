@@ -37,7 +37,7 @@ there**, and when a rule changes, change its file in the same commit. `CLAUDE.md
 | `npm run i18n:commands` | Regenerate `assets/locales/commands/en.json`, then translate the new strings |
 
 Never start the bot, connect to a database, upload emojis (`emoji:sync`) or run a destructive script (`db:wipe`,
-`db:move`, `db:restore`, `commands:clear`) unless asked.
+`economy:reset`, `db:move`, `db:restore`, `commands:clear`) unless asked.
 Generated files are regenerated, never edited: `docs/commands.md`, `docs/economy.md`, `docs/economy/`, `assets/locales/commands/en.json`,
 `testify.config.schema.json` (`npm run config:schema`) and `docs/images/bot/` (`npm run docs:images`).
 
