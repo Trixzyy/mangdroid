@@ -13,6 +13,7 @@ import {
 	MINUTE_MS,
 	PETS,
 	QUESTS,
+	STARTER_ROD_USES,
 	TICKET,
 } from "@config/constants";
 import { instanceConfig } from "@config/instance";
@@ -95,6 +96,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"pets.decay": String(PETS.decayPerHour),
 	"pets.careFull": `${String(PETS.careFull)}%`,
 	"pets.careNone": `${String(PETS.careNone)}%`,
+	"quests.starterCasts": String(STARTER_ROD_USES),
 	"quests.perDay": String(QUESTS.perDay),
 	"quests.bonus": formatNumber(QUESTS.allDoneBonus),
 	"quests.prestigeShare": `${String(Math.round(QUESTS.prestigeShare * 100))}%`,

@@ -33,6 +33,7 @@ import {
 	findAccount,
 	getOrCreateAccount,
 	grantAchievement,
+	grantFirstStep,
 	payHourlyIncome,
 	removeBusiness,
 	sellHouse,
@@ -213,6 +214,14 @@ const PATHS: [name: string, sources: MoneySource[], run: () => Promise<unknown>]
 		async () => {
 			await getOrCreateAccount(GUILD, ALICE);
 			await grantAchievement(GUILD, ALICE, "first-shift", 200, new Date());
+		},
+	],
+	[
+		"a first step",
+		["first-step"],
+		async () => {
+			await getOrCreateAccount(GUILD, ALICE);
+			await grantFirstStep(GUILD, ALICE, "daily", { mesos: 100 });
 		},
 	],
 	[

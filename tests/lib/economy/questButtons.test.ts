@@ -52,7 +52,7 @@ const sent = (interaction: ReturnType<typeof pressed>): ContainerMessage =>
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	jest.mocked(openQuests).mockResolvedValue({ account: ACCOUNT as never, granted: [] });
+	jest.mocked(openQuests).mockResolvedValue({ account: ACCOUNT as never, granted: [], steps: "" });
 });
 
 describe("the quests panel's buttons", () => {
@@ -107,7 +107,9 @@ describe("the quests panel's buttons", () => {
 		expect(textOf(sent(claim))).toContain("The title **Team Player** is yours.");
 		expect(wearIds(claim)).toEqual([`shop:put-on:team_player:${OWNER}`]);
 
-		jest.mocked(openQuests).mockResolvedValue({ account: { ...ACCOUNT, title: "team_player" } as never, granted: [] });
+		jest
+			.mocked(openQuests)
+			.mockResolvedValue({ account: { ...ACCOUNT, title: "team_player" } as never, granted: [], steps: "" });
 		const again = pressed();
 		await quests.run(again as never, { client, action: "share", args: ["2026-12-28", OWNER] });
 		expect(wearIds(again)).toEqual([]);

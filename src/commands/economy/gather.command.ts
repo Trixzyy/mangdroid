@@ -107,7 +107,7 @@ export default defineCommand({
 			description: "Sells everything in your bag.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const { sold, coins } = await sellBag(guild.id, interaction.user.id);
+				const { sold, coins, note } = await sellBag(guild.id, interaction.user.id);
 
 				await reply(interaction, {
 					embeds: [
@@ -118,7 +118,7 @@ export default defineCommand({
 							description:
 								sold === 0
 									? "Your bag is empty. `/gather fish` and `/gather hunt` fill it."
-									: `You sold **${formatNumber(sold)}** catch${sold === 1 ? "" : "es"} for ${formatMesos(coins, { bold: true })}.`,
+									: `You sold **${formatNumber(sold)}** catch${sold === 1 ? "" : "es"} for ${formatMesos(coins, { bold: true })}.${note === "" ? "" : `\n\n${note}`}`,
 						}),
 					],
 				});

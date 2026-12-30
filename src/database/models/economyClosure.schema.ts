@@ -10,6 +10,7 @@ export interface EconomyClosure {
 	/** Added later, so absent on older records. */
 	goal?: GoalShare | null;
 	lastGoal?: GoalShare | null;
+	firstSteps?: string[];
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -22,6 +23,7 @@ const economyClosureSchema = new Schema<EconomyClosure>(
 		quests: { type: Schema.Types.Mixed, default: null },
 		goal: { type: Schema.Types.Mixed, default: null },
 		lastGoal: { type: Schema.Types.Mixed, default: null },
+		firstSteps: { type: [String], default: undefined },
 	},
 	{ timestamps: true, minimize: false },
 );

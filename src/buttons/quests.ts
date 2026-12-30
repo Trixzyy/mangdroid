@@ -29,11 +29,11 @@ export default defineButton({
 
 		const show = async (tab: QuestTab, note?: string, confirming = false, won?: string): Promise<void> => {
 			const now = Date.now();
-			const { account, granted } = await openQuests(guildId, userId, now);
+			const { account, granted, steps } = await openQuests(guildId, userId, now);
 			const { questRate } = await getTuning(guildId);
 			const goal = tab === "goal" ? { goal: await readGoal(guildId, account, now) } : {};
 			const earned = granted.map((entry) => `${animatedIcon("trophy")} Achievement: **${entry.name}**.`);
-			const lines = [note, ...earned].filter((line) => line !== undefined);
+			const lines = [note, ...earned, steps].filter((line) => line !== undefined && line !== "");
 			await interaction.update(
 				questScreen(
 					{

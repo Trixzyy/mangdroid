@@ -1,4 +1,4 @@
-import { PLANTATION } from "@config/constants";
+import { PLANTATION, STARTER_ROD_USES } from "@config/constants";
 import { type BagStack, type InventoryItem } from "@database/models/economy.schema";
 import { luckFactor } from "@lib/economy/luck.util";
 import { atRate } from "@testify/shared";
@@ -96,6 +96,7 @@ export interface Tool {
 export const TOOLS: readonly Tool[] = [
 	{ itemId: "carbon_rod", activity: "fish", uses: 200, table: "carbon" },
 	{ itemId: "fishing_rod", activity: "fish", uses: 60, table: "rod" },
+	{ itemId: "starter_rod", activity: "fish", uses: STARTER_ROD_USES, table: "rod" },
 	{ itemId: "hunting_rifle", activity: "hunt", uses: 40, table: "rifle" },
 ];
 

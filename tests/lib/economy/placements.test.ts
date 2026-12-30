@@ -618,7 +618,12 @@ describeWithMongo("a won raid's loot", () => {
 
 describeWithMongo("catches", () => {
 	const bag = (quantity: number) =>
-		setAccount(GUILD, BOB, { economyVersion: 1, wallet: 0, bag: [{ itemId: "salmon", quantity }] });
+		setAccount(GUILD, BOB, {
+			economyVersion: 1,
+			wallet: 0,
+			firstSteps: ["sell"],
+			bag: [{ itemId: "salmon", quantity }],
+		});
 	const held = async (): Promise<number> => (await account(BOB))?.bag?.[0]?.quantity ?? 0;
 
 	it("are in the bag or paid for wherever a stop falls while they are sold, and paid for once", async () => {

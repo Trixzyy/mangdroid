@@ -5,9 +5,9 @@ topic: community
 keywords: quest, quests, daily quest, weekly goal, server goal, shared goal, achievement, achievements, badge, prestige, star, reset, goals
 questions: What are quests? | How do I claim a quest? | What are achievements? | What does prestige do? | How do I prestige? | What is the weekly server goal?
 commands: quests
-related: earning-money, gathering, pets
+related: economy-first-steps, earning-money, gathering, pets
 ---
-`/quests` opens a panel with four tabs: today's quests, the server's weekly goal, your achievements and prestige.
+`/quests` opens a panel with a tab each for today's quests, the server's weekly goal, your achievements and prestige, and one for your first steps until you finish them.
 
 ### Quests
 Every day you get {fact:quests.perDay} small tasks, such as working two shifts, going fishing or walking your pet. They are picked from what you can do, so you only get a fishing quest if you have a rod.

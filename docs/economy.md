@@ -6,7 +6,7 @@ How to earn mesos, keep them and spend them. Every number in this guide is read 
 
 ## Start here
 
-Everything runs on **mesos**, and every server has its own economy. This is all you need for your first day:
+Everything runs on **mesos**, and every server has its own economy. This is all you need for your first day, and `/quests first-steps` gives you a small reward for each part of it:
 
 1. **Type `/daily`.** It opens your account with 500 mesos and pays your first daily on top. Come back every day and it pays more.
 2. **Get a job.** Open `/shop`, choose **Jobs** and take Delivery Driver. It is free. Then `/work` every 3 hours.

@@ -99,11 +99,16 @@ export function movedPanel(
 	action: MoneyAction,
 	amount: number,
 	balances: { wallet: number; bank: number },
+	note = "",
 ): ContainerMessage {
 	return containerMessage(
 		container({
 			category: "economy",
-			parts: [text(`## ${icon("check")} ${LABELS[action].done} ${mesosText(amount)}`), text(balancesLine(balances))],
+			parts: [
+				text(`## ${icon("check")} ${LABELS[action].done} ${mesosText(amount)}`),
+				text(balancesLine(balances)),
+				...(note === "" ? [] : [text(note)]),
+			],
 		}),
 	);
 }

@@ -175,14 +175,14 @@ describe("selling", () => {
 			Promise.resolve({ sold: held[itemId] ?? 0, coins: worth(held[itemId] ?? 0) }),
 		);
 
-		expect(await sellBag(GUILD, ALICE)).toEqual({ sold: 3, coins: 470 });
+		expect(await sellBag(GUILD, ALICE)).toEqual({ sold: 3, coins: 470, note: "" });
 		expect(repo.sellCatches).toHaveBeenCalledTimes(2);
 	});
 
 	/** A second press on Sell finds the stack gone and pays nothing. */
 	it("pays nothing for a stack already sold or a kind it does not know", async () => {
-		expect(await sellStack(GUILD, ALICE, "sardine")).toEqual({ sold: 0, coins: 0 });
-		expect(await sellStack(GUILD, ALICE, "unknown")).toEqual({ sold: 0, coins: 0 });
+		expect(await sellStack(GUILD, ALICE, "sardine")).toEqual({ sold: 0, coins: 0, note: "" });
+		expect(await sellStack(GUILD, ALICE, "unknown")).toEqual({ sold: 0, coins: 0, note: "" });
 		expect(repo.adjustWallet).not.toHaveBeenCalled();
 	});
 });

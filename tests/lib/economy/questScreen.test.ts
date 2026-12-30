@@ -157,4 +157,15 @@ describe("the server goal's tab", () => {
 		const early = { current: { ...WEEK, mine: 4 }, last: null };
 		expect(textOf(questScreen(view({ tab: "goal", goal: early }), OWNER))).toContain("4 of the 10 you need");
 	});
+
+	it("shows the first steps with the next one marked, and leaves their tab out once all are paid", () => {
+		const some = questScreen(view({ tab: "first" }, { firstSteps: ["daily"] }), OWNER);
+		expect(textOf(some)).toContain("**1 of 8** done");
+		expect(textOf(some)).toContain("**Work a shift**");
+		expect(button(some, "First steps")).toHaveLength(1);
+
+		const all = { firstSteps: ["daily", "shift", "job", "fish", "sell", "quest", "bank", "career"] };
+		expect(button(questScreen(view({}, all), OWNER), "First steps")).toHaveLength(0);
+		expect(textOf(questScreen(view({ tab: "first" }, all), OWNER))).toContain("All done.");
+	});
 });

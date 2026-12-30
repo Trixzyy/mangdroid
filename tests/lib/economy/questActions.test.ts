@@ -108,7 +108,8 @@ describeWithMongo("quests", () => {
 
 		expect(news.achievements.map((entry) => entry.id)).toEqual(["first_shift"]);
 		expect(opened.granted).toEqual([]);
-		expect(opened.account.wallet).toBe(before + 250);
+		// The first shift is also the second of the first steps, which pays 100.
+		expect(opened.account.wallet).toBe(before + 250 + 100);
 	});
 
 	it("trades money and properties for prestige, once, and keeps the pet", async () => {

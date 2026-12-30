@@ -23,10 +23,10 @@ import { escapeMarkdown, mesosText, formatNumber } from "@lib/format";
 
 const roll = (): number => randomInt(1_000_000) / 1_000_000;
 
-function soldNote(sold: number, coins: number): string {
+function soldNote({ sold, coins, note }: Awaited<ReturnType<typeof sellBag>>): string {
 	return sold === 0
 		? "Nothing left to sell there."
-		: `${icon("moneybag")} Sold ${formatNumber(sold)} for **${mesosText(coins)}**.`;
+		: `${icon("moneybag")} Sold ${formatNumber(sold)} for **${mesosText(coins)}**.${note === "" ? "" : `\n${note}`}`;
 }
 
 /** The name members see, with nothing in it that could ping or format. */
@@ -82,14 +82,14 @@ export default defineButton({
 
 			case "sell": {
 				const [itemId = "", rawPage = "0"] = context.args;
-				const { sold, coins } = await sellStack(guildId, userId, itemId);
-				await redrawBag(Number.parseInt(rawPage, 10) || 0, soldNote(sold, coins));
+				const sale = await sellStack(guildId, userId, itemId);
+				await redrawBag(Number.parseInt(rawPage, 10) || 0, soldNote(sale));
 				return;
 			}
 
 			case "sellall": {
-				const { sold, coins } = await sellBag(guildId, userId);
-				await redrawBag(0, soldNote(sold, coins));
+				const sale = await sellBag(guildId, userId);
+				await redrawBag(0, soldNote(sale));
 				return;
 			}
 

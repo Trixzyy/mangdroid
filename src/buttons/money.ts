@@ -2,10 +2,11 @@ import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { deposit, lookAtAccount, withdraw } from "@database/repositories/economyRepository";
-import { modalForm } from "@lib/discord";
+import { linesOf, modalForm } from "@lib/discord";
 import {
 	balancePanel,
 	dailyReadyIn,
+	firstStepsNote,
 	MONEY_PANEL_ID,
 	type MoneyAction,
 	moneyAction,
@@ -72,10 +73,11 @@ export default defineButton({
 		}
 
 		const updated = await move(action, guildId, userId, amount);
+		const steps = action === "dep" ? await firstStepsNote(guildId, userId) : "";
 
 		if (interaction.isModalSubmit() && !interaction.isFromMessage()) {
 			await interaction.reply({
-				...movedPanel(action, amount, updated),
+				...movedPanel(action, amount, updated, steps),
 				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
 			});
 			return;
@@ -92,7 +94,7 @@ export default defineButton({
 						avatarUrl: interaction.user.displayAvatarURL(),
 						own: true,
 						dailyReady: await dailyReadyIn(guildId, account.lastDaily),
-						note: movedNote(action, amount),
+						note: linesOf(movedNote(action, amount), steps),
 					},
 					userId,
 				),
@@ -100,6 +102,6 @@ export default defineButton({
 			return;
 		}
 
-		await interaction.update(movedPanel(action, amount, updated));
+		await interaction.update(movedPanel(action, amount, updated, steps));
 	},
 });

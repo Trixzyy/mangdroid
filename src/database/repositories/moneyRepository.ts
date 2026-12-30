@@ -111,11 +111,11 @@ export async function findAccount(guildId: string, userId: string): Promise<Econ
 	return current(await Economy.findOne({ guildId, userId }).lean<EconomyAccount>().exec());
 }
 
-type PaidOnce = Pick<EconomyClosure, "achievements" | "quests" | "goal" | "lastGoal">;
+type PaidOnce = Pick<EconomyClosure, "achievements" | "quests" | "goal" | "lastGoal" | "firstSteps">;
 
 export async function findClosure(guildId: string, userId: string): Promise<PaidOnce | null> {
 	return EconomyClosureEntry.findOne({ guildId, userId })
-		.select("achievements quests goal lastGoal")
+		.select("achievements quests goal lastGoal firstSteps")
 		.lean<PaidOnce>()
 		.exec();
 }
@@ -199,6 +199,7 @@ async function openAccount(guildId: string, userId: string, openedFor?: string):
 							quests: closure.quests,
 							goal: closure.goal ?? null,
 							lastGoal: closure.lastGoal ?? null,
+							firstSteps: closure.firstSteps ?? [],
 						}),
 			},
 		},
@@ -851,6 +852,7 @@ export async function closeAccount(account: EconomyAccount): Promise<boolean> {
 				quests: account.quests ?? null,
 				goal: account.goal ?? null,
 				lastGoal: account.lastGoal ?? null,
+				firstSteps: account.firstSteps ?? [],
 			},
 		},
 		{ upsert: true },

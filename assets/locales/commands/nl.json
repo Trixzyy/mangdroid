@@ -316,6 +316,7 @@
 "profile set --birthday": "Je verjaardag als JJJJ-MM-DD.",
 "profile delete": "Verwijder je profiel.",
 "quests": "De opdrachten van vandaag, het weekdoel van de server, je prestaties en prestige.",
+"quests first-steps": "Acht kleine doelen om te beginnen, elk met een beloning.",
 "quests today": "Toont de drie opdrachten van vandaag, om te innen als ze klaar zijn.",
 "quests goal": "Toont hoe dicht de server bij het gezamenlijke weekdoel is, om je deel te innen.",
 "quests achievements": "Toont elke prestatie en hoe dichtbij je bent.",
