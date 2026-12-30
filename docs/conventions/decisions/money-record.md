@@ -203,7 +203,7 @@ The day records stay when an account is deleted, and when the bot leaves a serve
 
 ## Shutting a server's economy
 
-The rules a maintenance script has to follow. Nothing in the bot uses the lock yet.
+The rules a maintenance script has to follow. `npm run economy:reset` is the one that exists: [economy-reset.md](economy-reset.md).
 
 - **`lockEconomy(guildId, reason)` takes the lock.** It writes a record in `economylocks`, then sets `shut: "locked"` on
   every account in the server. The record alone would not be enough: a change that read it a moment earlier would

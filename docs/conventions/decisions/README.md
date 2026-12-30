@@ -9,6 +9,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [leaderboard.md](leaderboard.md)                   | One `/leaderboard`, no pages, its buttons; no command that only forwards to another      |
 | [music.md](music.md)                               | yt-dlp and FFmpeg, passthrough, buffering, volume, the live panel, sources, refusals     |
 | [new-money.md](new-money.md)                       | Administrator for large prizes, a new account's transfers, heists while on cooldown      |
+| [economy-reset.md](economy-reset.md)               | `npm run economy:reset`: a new start for one server, its dry run and taking it back      |
 | [money-record.md](money-record.md)                 | Where money comes from and goes, held money, the daily count, batches, closing, the lock |
 | [warnings.md](warnings.md)                         | Warning steps, `issueWarning`, expiry, kick and ban from the dashboard                   |
 | [support.md](support.md)                           | `/ask` and the help desk: articles only, the model picks an id, the leak guard           |
