@@ -1,5 +1,5 @@
 import { type PipelineStage } from "mongoose";
-import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
+import { ECONOMY, type EconomyCooldownKey, PET_TRIPS } from "@config/constants";
 import { type Activity, activityOf, type MoneyOut, type PropertySource } from "@config/moneySources";
 import {
 	booked,
@@ -651,6 +651,45 @@ export async function updatePet(
 	const changes = Object.fromEntries(Object.entries(fields).map(([field, value]) => [`pet.${field}`, value]));
 	const result = await Economy.updateOne({ guildId, userId, "pet.petId": petId }, { $set: changes }).exec();
 	return result.matchedCount === 1;
+}
+
+/** Sends the pet out unless it is still out, unseen since it came back, or left too lately; one press wins. */
+export async function sendPetOut(guildId: string, userId: string, petId: string, now: Date): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			"pet.petId": petId,
+			$or: [
+				{ "pet.trip": null },
+				{ "pet.trip.welcomed": true, "pet.trip.leftAt": { $lte: new Date(now.getTime() - PET_TRIPS.everyMs) } },
+			],
+		},
+		{ $set: { "pet.trip": { leftAt: now, welcomed: false } } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Sees the pet home from that trip, once, with its postcard, any bait and a walk's cheer when it left well kept. */
+export async function welcomePetHome(
+	guildId: string,
+	userId: string,
+	petId: string,
+	leftAt: Date,
+	{ place, bait, walkedAt }: { place: string; bait: number; walkedAt?: Date },
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, "pet.petId": petId, "pet.trip.leftAt": leftAt, "pet.trip.welcomed": false },
+		{
+			$set: {
+				"pet.trip.welcomed": true,
+				...(walkedAt === undefined ? {} : { "pet.happiness": 100, "pet.lastWalked": walkedAt }),
+			},
+			$addToSet: { postcards: place },
+			$inc: { bait },
+		},
+	).exec();
+	return result.modifiedCount === 1;
 }
 
 /** Adds a business unless it is already owned, taking its price in the same update; false when owned or too dear. */

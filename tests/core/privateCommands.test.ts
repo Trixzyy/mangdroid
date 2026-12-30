@@ -91,6 +91,7 @@ describe("which commands answer privately", () => {
 				"pet rehome",
 				"pet rename",
 				"pet shop",
+				"pet trip",
 				"pet walk",
 				"prefix",
 				"privacy",

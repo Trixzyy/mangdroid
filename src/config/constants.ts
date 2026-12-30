@@ -157,6 +157,17 @@ export const PLANTATION = {
 } as const;
 
 /** Luck makes uncommon and better catches likelier: their weight is multiplied by `1 + luck / 100`. */
+/** A pet's trips: nothing is lost by leaving one, or by never sending it. */
+export const PET_TRIPS = {
+	awayMs: 4 * HOUR_MS,
+	/** From one leaving to the next, so three a day at most. */
+	everyMs: 8 * HOUR_MS,
+	baitChance: 0.35,
+	bait: 2,
+	/** Something from the place itself, worth about 100 mesos; the rest of the time it is only the postcard. */
+	catchChance: 0.35,
+} as const;
+
 export const LUCK = {
 	/** However many things add luck, it never counts for more than this. */
 	cap: 50,

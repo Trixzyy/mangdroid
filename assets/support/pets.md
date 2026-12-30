@@ -2,8 +2,8 @@
 id: pets
 title: Pets
 topic: community
-keywords: pet, pets, adopt, feed pet, walk pet, rename pet, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
-questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist?
+keywords: pet, pets, adopt, feed pet, walk pet, rename pet, trip, postcard, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
+questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist? | How do pet trips work?
 commands: pet
 related: shop, gathering, earning-money
 ---
@@ -25,6 +25,9 @@ Adopt a pet from the **Pets** section of `/shop`, or browse them with `/pet shop
 Happiness and fullness each fall {fact:pets.decay} points an hour. A pet gives its whole effect while both are at {fact:pets.careFull} or more, less and less below that, and nothing at {fact:pets.careNone}.
 - `/pet feed` fills it up. Food costs about a tenth of what the pet's boost earns a casual player in a day.
 - `/pet walk` takes it out, which is free and fills its happiness.
+
+### Trips
+**Send on a trip** on its card, or `/pet trip`, sends it out for {fact:pets.tripAway}. It comes home with a postcard, and sometimes {fact:pets.tripBait} pieces of bait or something it caught on the way. It keeps helping you while it is out, it cannot get lost or hurt, and the postcard waits until you read it. It can leave again {fact:pets.tripEvery} after it last left.
 
 ### Other commands
 - `/pet rename` gives it a name of your own.

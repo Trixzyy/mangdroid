@@ -1,5 +1,7 @@
 import { defineButton } from "@core/button";
-import { feedPet, PET_PANEL_ID, readPetCard, walkPet } from "@lib/economy";
+import { feedPet, PET_PANEL_ID, readPetCard, tripPet, walkPet } from "@lib/economy";
+
+const ACTIONS = { feed: feedPet, walk: walkPet, trip: tripPet };
 
 export default defineButton({
 	id: PET_PANEL_ID,
@@ -7,10 +9,11 @@ export default defineButton({
 
 	async run(interaction, context) {
 		if (interaction.guildId === null || !interaction.isButton()) return;
-		if (context.action !== "feed" && context.action !== "walk") return;
+		const { action } = context;
+		if (action !== "feed" && action !== "walk" && action !== "trip") return;
 
 		const { guildId, user } = interaction;
-		const note = await (context.action === "feed" ? feedPet : walkPet)(guildId, user.id);
+		const note = await ACTIONS[action](guildId, user.id);
 		await interaction.update(await readPetCard(guildId, user.id, note));
 	},
 });

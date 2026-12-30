@@ -174,6 +174,8 @@ Look after it and it gives its best. `/pet feed` costs a few mesos, `/pet walk` 
 
 **Can my pet die or run away?** Never. The worst it does is sulk.
 
+**What are trips?** **Send on a trip** on its card sends it out for 4 hours. It comes back with a postcard, and sometimes with bait or something from the place it went. Forgetting about it costs nothing: the postcard waits, and your pet helps you as usual while it is out.
+
 **Which pet should I get?** Any. Even a 1,000 Fennec adds 3%, and food always costs less than a pet earns you if you play most days. An Epic or Legendary one also pays you by the hour.
 
 **Do I get my money back if I rehome it?** Half of its price.
@@ -201,6 +203,8 @@ A pet starts to fade when its happiness or its fullness is under 80%, whichever 
 | Generous | Legendary | a bigger daily                                  | 25% more                    |
 
 A pet has every perk of its own rarity and of the ones below it.
+
+A pet can leave on a trip 8 hours after it last left. It brings 2 pieces of bait 35% of the time and a catch from where it went, worth about 100 mesos on average, 35% of the time. A pet that left with both bars at 80% or more comes back as happy as after a walk.
 
 | Pet             | Rarity    |     Price | Adds to pay | Food | Pays an hour | In a heist |
 | --------------- | --------- | --------: | ----------: | ---: | -----------: | ---------- |

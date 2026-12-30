@@ -295,6 +295,7 @@
 "pet view": "Schau nach deinem Haustier und sieh, was es für dich tut.",
 "pet feed": "Füttere dein Haustier.",
 "pet walk": "Geh mit deinem Haustier raus und muntere es auf.",
+"pet trip": "Schick dein Haustier auf Reisen oder sieh, was es mitgebracht hat.",
 "play": "Spielt einen Titel oder fügt ihn der Warteschlange hinzu.",
 "play --query": "Ein Link zum Abspielen oder ein Suchbegriff.",
 "play --next": "Direkt nach dem aktuellen Titel einreihen.",
