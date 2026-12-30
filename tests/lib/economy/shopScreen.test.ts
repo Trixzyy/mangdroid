@@ -2,9 +2,10 @@ import { ButtonStyle, MessageFlags } from "discord.js";
 import { parseCustomId } from "@core/button";
 import { SHOP_ID, SHOP_PARTS, SHOP_SECTIONS } from "@lib/economy/economy.constants";
 import { type Balances, type ShopState } from "@lib/economy/economy.types";
-import { HOUSES, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { findShopItem, HOUSES, SHOP_ITEMS } from "@lib/economy/shop.util";
 import { entriesFor } from "@lib/economy/shopEntries.util";
 import {
+	amountBought,
 	decodeShopState,
 	encodeShopState,
 	isPetRarity,
@@ -13,6 +14,7 @@ import {
 	SHOP_PAGE_SIZE,
 	shopScreen,
 } from "@lib/economy/shopScreen.util";
+import { mesosText } from "@lib/format/format.util";
 import { actionRowSizes, buttonsOf, componentCount, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
@@ -333,6 +335,30 @@ describe("the detail screen", () => {
 
 		const banked = shopScreen({ section: "items", selectedId: item.id }, { ...BROKE, bank: item.price }, OWNER);
 		expect(textOf(banked)).toContain("withdraw it first");
+	});
+
+	const smoothie = findShopItem("mango_smoothie")!;
+	const severalOf = (selectedId: string, balances = RICH): { label?: string; disabled?: boolean }[] =>
+		buttonsOf(shopScreen({ section: "items", selectedId }, balances, OWNER)).filter(({ label }) =>
+			/^Buy \d+ for/.test(typeof label === "string" ? label : ""),
+		);
+
+	it("sells five or ten at once with the whole price on the button, and only what the wallet covers", () => {
+		expect(severalOf(smoothie.id).map(({ label }) => label)).toEqual([
+			`Buy 5 for ${mesosText(smoothie.price * 5)}`,
+			`Buy 10 for ${mesosText(smoothie.price * 10)}`,
+		]);
+		const five = severalOf(smoothie.id, { ...RICH, wallet: smoothie.price * 5 });
+		expect(five.map(({ disabled }) => disabled === true)).toEqual([false, true]);
+	});
+
+	it("does not offer several of what one can hold only a few of, or needs once", () => {
+		expect(severalOf("vault_lock")).toEqual([]);
+		expect(severalOf("laptop")).toEqual([]);
+	});
+
+	it("reads how many a button buys, and nothing else as a purchase", () => {
+		expect(["buy", "buy-5", "buy-10", "buy-1000", "sell"].map(amountBought)).toEqual([1, 5, 10, null, null]);
 	});
 
 	/** A stale ID should show the catalogue rather than an empty detail view. */

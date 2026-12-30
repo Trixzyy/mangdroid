@@ -10,6 +10,8 @@ interface ShopItem {
 	usable: boolean;
 	/** The most one member can hold at once. */
 	maxHeld?: number;
+	/** Holding more than one does nothing, so the shop does not offer several. */
+	oneIsEnough?: true;
 }
 
 interface HouseItem {
@@ -75,6 +77,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		category: "tools",
 		emoji: "💻",
 		usable: false,
+		oneIsEnough: true,
 	},
 	{
 		id: "hunting_rifle",

@@ -19,6 +19,7 @@ import {
 } from "@database/repositories/economyRepository";
 import { linesOf, successEmbed } from "@lib/discord";
 import {
+	amountBought,
 	buyShopRole,
 	changeWait,
 	decodeShopState,
@@ -61,7 +62,13 @@ async function notSold(guildId: string, userId: string, price: number, otherwise
 	);
 }
 
-async function purchase(state: ShopState, guild: Guild, userId: string, account: EconomyAccount): Promise<string> {
+async function purchase(
+	state: ShopState,
+	guild: Guild,
+	userId: string,
+	account: EconomyAccount,
+	amount: number,
+): Promise<string> {
 	const id = state.selectedId ?? "";
 	const guildId = guild.id;
 
@@ -168,11 +175,11 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const item = findShopItem(id);
 			if (!item) throw new UserFacingError("That item is no longer for sale.");
 
-			const price = itemPrice(item.price, facilityLevel(account.businesses, "supermarket"));
+			const price = itemPrice(item.price, facilityLevel(account.businesses, "supermarket")) * amount;
 			const added = await addInventoryItem(
 				guildId,
 				userId,
-				{ itemId: item.id, name: item.name, emoji: item.emoji, quantity: 1 },
+				{ itemId: item.id, name: item.name, emoji: item.emoji, quantity: amount },
 				item.maxHeld,
 				price,
 			);
@@ -184,7 +191,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				throw await notSold(guildId, userId, price, full);
 			}
 
-			return `Bought ${item.emoji} **${item.name}** for ${formatMesos(price, { bold: true })}.`;
+			return `Bought ${amount > 1 ? `**${String(amount)}** ` : ""}${item.emoji} **${item.name}** for ${formatMesos(price, { bold: true })}.`;
 		}
 
 		case "titles":
@@ -393,7 +400,8 @@ export default defineButton({
 			return;
 		}
 
-		if (context.action !== "buy") return;
+		const amount = amountBought(context.action);
+		if (amount === null) return;
 
 		const account = await lookAtAccount(guildId, userId);
 
@@ -406,7 +414,7 @@ export default defineButton({
 			return;
 		}
 
-		const message = await purchase(state, guild, userId, account);
+		const message = await purchase(state, guild, userId, account, amount);
 		const updated = await lookAtAccount(guildId, userId);
 
 		await interaction.update(shopScreen(listState(state), await shopBalances(guild, userId, updated), userId, message));
