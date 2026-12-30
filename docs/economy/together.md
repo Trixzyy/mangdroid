@@ -129,16 +129,16 @@ The weekly goal pays 1,000 and the title Team Player. Each goal asks for 10% mor
 
 **Worked example.** The server made 320 trips last week, so this week's goal is 360. A quiet week makes the next one easier.
 
-| First step                                              | Gives                       |
-| ------------------------------------------------------- | --------------------------- |
-| Claim your daily                                        | 100 mesos                   |
-| Work a shift                                            | 100 mesos                   |
-| Take a job                                              | a Starter Rod with 15 casts |
-| Go fishing 5 times                                      | 3 bait                      |
-| Sell what you caught                                    | 150 mesos                   |
-| Finish and claim a daily quest                          | a Padlock                   |
-| Have 1,000 mesos in the bank                            | 150 mesos                   |
-| Work 10 shifts, then take a job that asks for something | 500 mesos                   |
+| First step                                   | Gives                       |
+| -------------------------------------------- | --------------------------- |
+| Claim your daily                             | 100 mesos                   |
+| Work a shift                                 | 100 mesos                   |
+| Take a job                                   | a Starter Rod with 15 casts |
+| Go fishing 5 times                           | 3 bait                      |
+| Sell what you caught                         | 150 mesos                   |
+| Finish and claim a daily quest               | a Padlock                   |
+| Have 1,000 mesos in the bank                 | 150 mesos                   |
+| Work 10 shifts, then move up to a better job | 500 mesos                   |
 
 The Starter Rod lasts 15 casts, catches what a Fishing Rod does, and cannot be bought or sold. Steps stay done after a prestige.
 

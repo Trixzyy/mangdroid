@@ -79,7 +79,7 @@ export const FIRST_STEPS: readonly FirstStep[] = [
 	},
 	{
 		id: "career",
-		text: `Work ${String(CAREER_SHIFTS)} shifts, then take a job that asks for something`,
+		text: `Work ${String(CAREER_SHIFTS)} shifts, then move up to a better job`,
 		how: "`/shop section:jobs`",
 		reward: { mesos: 500 },
 		reached: (account) => {
