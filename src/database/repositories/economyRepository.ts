@@ -147,7 +147,7 @@ export const COOLDOWN_FIELDS = {
 
 /** Either field can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
 type IncomeEarner = Pick<EconomyAccount, "guildId" | "userId"> &
-	Partial<Pick<EconomyAccount, "house" | "businesses" | "pet" | "incomeHour" | "lastActive">>;
+	Partial<Pick<EconomyAccount, "house" | "businesses" | "pet" | "prestige" | "incomeHour" | "lastActive">>;
 
 /**
  * Every account with a house, a business or a pet that has not been paid for this hour, in every server, and whose
@@ -161,7 +161,7 @@ export function incomeEarners(hour: number, activeSince: Date): AsyncIterable<In
 			{ lastActive: { $gt: activeSince } },
 		],
 	})
-		.select({ guildId: 1, userId: 1, house: 1, businesses: 1, pet: 1, incomeHour: 1, lastActive: 1 })
+		.select({ guildId: 1, userId: 1, house: 1, businesses: 1, pet: 1, prestige: 1, incomeHour: 1, lastActive: 1 })
 		.lean<IncomeEarner[]>()
 		.cursor();
 }
@@ -986,7 +986,8 @@ export async function grantAchievement(
 
 /**
  * Trades money and properties for the next prestige, only while the record is still at `level` and worth `cost`, so a
- * second press, or money spent meanwhile, changes nothing.
+ * second press, or money spent meanwhile, changes nothing. The bag and today's quest progress go too, or they could be
+ * saved up and paid at the higher rate.
  */
 export async function prestigeAccount(
 	guildId: string,
@@ -995,16 +996,13 @@ export async function prestigeAccount(
 	cost: number,
 	startingWallet: number,
 ): Promise<boolean> {
-	const worth = {
-		$add: [{ $ifNull: ["$wallet", 0] }, { $ifNull: ["$bank", 0] }, { $ifNull: ["$house.value", 0] }],
-	};
 	const result = await Economy.updateOne(
 		{
 			guildId,
 			userId,
 			...OPEN,
 			...(level === 0 ? { prestige: { $in: [0, null] } } : { prestige: level }),
-			$expr: { $gte: [worth, cost] },
+			$expr: { $gte: [{ $add: [LIQUID, PROPERTY] }, cost] },
 		},
 		[
 			{
@@ -1016,6 +1014,14 @@ export async function prestigeAccount(
 					bank: ECONOMY.startingBank,
 					house: null,
 					businesses: [],
+					bag: [],
+					quests: {
+						$cond: [
+							{ $eq: [{ $type: "$quests" }, "object"] },
+							{ $mergeObjects: ["$quests", { progress: { $literal: {} } }] },
+							"$quests",
+						],
+					},
 				},
 			},
 		],

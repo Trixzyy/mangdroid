@@ -68,6 +68,8 @@ export interface Balances {
 	bank?: number;
 	/** The server's rate on what property pays, as a percentage. */
 	passiveRate?: number;
+	/** Their prestige level, which raises what property pays. */
+	prestige?: number;
 	/** False for somebody with no account here yet, who is shown where to start. */
 	opened?: boolean;
 	ownsHouse: boolean;

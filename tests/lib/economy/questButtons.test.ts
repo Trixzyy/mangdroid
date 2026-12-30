@@ -83,11 +83,11 @@ describe("the quests panel's buttons", () => {
 	it("asks before a prestige, takes it on Yes, and does nothing on Cancel", async () => {
 		const ask = pressed();
 		await quests.run(ask as never, { client, action: "ask", args: [OWNER] });
-		expect(textOf(sent(ask))).toContain("Are you sure?");
+		expect(textOf(sent(ask))).toContain("This cannot be undone");
 
 		const cancel = pressed();
 		await quests.run(cancel as never, { client, action: "cancel", args: [OWNER] });
-		expect(textOf(sent(cancel))).not.toContain("Are you sure?");
+		expect(textOf(sent(cancel))).not.toContain("This cannot be undone");
 
 		jest.mocked(takePrestige).mockResolvedValue(1);
 		const yes = pressed();

@@ -1,7 +1,9 @@
 import { QUESTS } from "@config/constants";
 import { inlineIcon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
+import { businessWorth } from "@database/moneyHeld.util";
 import { toolFor } from "@lib/economy/gathering.util";
+import { atRate } from "@testify/shared";
 
 /** A task the bot counts, towards today's quests and the lifetime totals achievements read. */
 export type Deed = "work" | "daily" | "fish" | "hunt" | "scout" | "sell" | "feed" | "walk" | "heist" | "quest";
@@ -186,9 +188,16 @@ export function dueAchievements(account: StatSource & Pick<EconomyAccount, "achi
 	return ACHIEVEMENTS.filter((entry) => !earned.has(entry.id) && statOf(account, entry.stat) >= entry.target);
 }
 
-/** What a member is worth for prestige: money and the house, which is what prestige gives up. */
-export function netWorthOf(account: Pick<EconomyAccount, "wallet" | "bank" | "house">): number {
-	return account.wallet + account.bank + (account.house?.value ?? 0);
+/** What an account's businesses cost, together. */
+export function businessesWorth(businesses: EconomyAccount["businesses"] | undefined): number {
+	return (businesses ?? []).reduce((sum, business) => sum + businessWorth(business), 0);
+}
+
+/** What a member is worth for prestige: the money and property it gives up. `prestigeAccount` checks the same sum. */
+export function netWorthOf(account: Partial<Pick<EconomyAccount, "wallet" | "bank" | "house" | "businesses">>): number {
+	return (
+		(account.wallet ?? 0) + (account.bank ?? 0) + (account.house?.value ?? 0) + businessesWorth(account.businesses)
+	);
 }
 
 /** The net worth the next prestige asks for, from the level held now. */
@@ -196,9 +205,19 @@ export function prestigeCost(level: number): number {
 	return QUESTS.prestigeStep * (level + 1);
 }
 
-/** The lasting share a prestige level adds to work, the daily and gathering. */
+/** The lasting share a prestige level adds to work, the daily, gathering, property and daily quests. */
 export function prestigeShare(level: number | undefined): number {
 	return Math.min(Math.max(0, level ?? 0), QUESTS.prestigeMax) * QUESTS.prestigeShare;
+}
+
+/** An amount with a prestige on top and no pet, for property and daily quests. Whole percents, so nothing is lost to rounding. */
+export function prestiged(amount: number, level: number | undefined): number {
+	return amount + Math.floor((amount * Math.round(prestigeShare(level) * 100)) / 100);
+}
+
+/** What a daily quest, or the bonus for all of them, pays at the server's rate and with a prestige. */
+export function questPay(reward: number, questRate: number, prestige: number | undefined): number {
+	return prestiged(atRate(reward, questRate), prestige);
 }
 
 /** The badge beside a prestiged name; nothing before the first. */

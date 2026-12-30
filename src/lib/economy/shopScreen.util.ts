@@ -4,6 +4,7 @@ import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
+import { type FactBlock, factPart } from "@lib/discord/card.util";
 import { button, option, row, select, selectRow } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -18,13 +19,13 @@ import {
 	type ShopState,
 } from "@lib/economy/economy.types";
 import { type GuideTopic, smallLink } from "@lib/economy/guide.util";
+import { propertyIncome } from "@lib/economy/passiveIncome.util";
 import { ALL_PETS, findPet, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
 import { BUSINESSES, findBusiness, findHouse, findItem, JOBS } from "@lib/economy/shop.util";
-import { entriesFor, type Entry, type Fact, findEntry } from "@lib/economy/shopEntries.util";
+import { entriesFor, type Entry, findEntry } from "@lib/economy/shopEntries.util";
 import { startHint } from "@lib/economy/starting.util";
 import { capitalise, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
-import { atRate } from "@testify/shared";
 
 /** The shop: a front page, six parts with one menu between them, and a page for each thing where it is bought. */
 
@@ -168,7 +169,10 @@ function propertyOf(balances: Balances): { count: number; perHour: number } {
 		...BUSINESSES.filter(({ id }) => balances.ownedBusinessIds.includes(id)).map(({ income }) => income),
 	];
 	const rate = balances.passiveRate ?? 100;
-	return { count: incomes.length, perHour: incomes.reduce((sum, income) => sum + atRate(income, rate), 0) };
+	return {
+		count: incomes.length,
+		perHour: incomes.reduce((sum, income) => sum + propertyIncome(income, rate, balances.prestige), 0),
+	};
 }
 
 /** Whether they work somewhere: an account with no job stores a word for it. */
@@ -419,13 +423,8 @@ function catalogue(state: ShopState, balances: Balances, ownerId: string, note?:
 	return containerMessage(container({ category: "economy", parts }));
 }
 
-/** Each fact is a text part of its own, because Discord leaves a gap between parts and none between lines. */
-function factPart({ icon: name, title, lines, small }: Fact): ContainerPart {
-	return text(`${icon(name)} **${title}**\n${lines.join("\n")}${small === undefined ? "" : `\n-# ${small}`}`);
-}
-
 /** Why it cannot be bought now, and where the rest of the money is when they have it. */
-function reasonFor(entry: Entry, balances: Balances): Fact | undefined {
+function reasonFor(entry: Entry, balances: Balances): FactBlock | undefined {
 	if (entry.blocked !== undefined) {
 		return { icon: "warning", title: "You cannot get this now", lines: [entry.blocked] };
 	}
@@ -441,7 +440,7 @@ function reasonFor(entry: Entry, balances: Balances): Fact | undefined {
 	};
 }
 
-function priceFact(entry: Entry, balances: Balances): Fact {
+function priceFact(entry: Entry, balances: Balances): FactBlock {
 	const left = balances.wallet - entry.price;
 	return {
 		icon: "mesos",
@@ -601,6 +600,7 @@ export function balancesOf(
 		wallet: account.wallet,
 		bank: account.bank,
 		passiveRate,
+		prestige: account.prestige ?? 0,
 		...(account.opened === false ? { opened: false } : {}),
 		ownsHouse: account.house !== null,
 		...(account.house !== null ? { houseId: account.house.houseId } : {}),
