@@ -1,7 +1,7 @@
 import { defineCommand, inGuild } from "@core/command";
 import { lookAtAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
-import { balancesOf, isShopSection, rolesForSale, SHOP_SECTIONS, shopScreen } from "@lib/economy";
+import { sectionFor, SHOP_PARTS, SHOP_SECTIONS, shopBalances, shopScreen } from "@lib/economy";
 
 export default defineCommand({
 	name: "shop",
@@ -15,20 +15,17 @@ export default defineCommand({
 			name: "section",
 			description: "Jump straight to a part of the shop.",
 			type: "string",
-			choices: SHOP_SECTIONS.map((section) => ({ name: section, value: section })),
+			choices: SHOP_PARTS.map((part) => ({ name: part, value: part })),
+			alsoTyped: SHOP_SECTIONS,
 		},
 	],
 
 	async run(interaction) {
 		const guild = inGuild(interaction);
-		const section = interaction.options.getString("section") ?? "items";
+		const section = sectionFor(interaction.options.getString("section") ?? "home");
 		const account = await lookAtAccount(guild.id, interaction.user.id);
-		const member = await guild.members.fetch(interaction.user.id).catch(() => null);
-		const balances = balancesOf(account, await rolesForSale(guild, member));
+		const balances = await shopBalances(guild, interaction.user.id, account);
 
-		await reply(
-			interaction,
-			shopScreen({ section: isShopSection(section) ? section : "items" }, balances, interaction.user.id),
-		);
+		await reply(interaction, shopScreen({ section }, balances, interaction.user.id));
 	},
 });

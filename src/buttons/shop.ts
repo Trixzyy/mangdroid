@@ -16,8 +16,6 @@ import {
 } from "@database/repositories/economyRepository";
 import { successEmbed } from "@lib/discord";
 import {
-	type Balances,
-	balancesOf,
 	buyShopRole,
 	decodeShopState,
 	findBusiness,
@@ -27,22 +25,22 @@ import {
 	findJob,
 	findPet,
 	findShopItem,
-	itemNames,
+	isPetRarity,
+	JOBS,
+	jobNeeds,
+	listState,
+	NO_JOB,
 	ownsCosmetic,
+	quitConfirmScreen,
+	sectionFor,
 	sellBack,
 	sellConfirmScreen,
 	SHOP_ID,
+	shopBalances,
 	shopScreen,
 	type ShopState,
-	rolesForSale,
 } from "@lib/economy";
 import { formatMesos } from "@lib/format";
-
-/** The roles on sale are read with every screen, since a role can be moved or deleted while the shop is open. */
-async function balancesFor(guild: Guild, userId: string, account: EconomyAccount): Promise<Balances> {
-	const member = await guild.members.fetch(userId).catch(() => null);
-	return balancesOf(account, await rolesForSale(guild, member));
-}
 
 /** Why a purchase did not happen; the price goes with the goods or not at all, so nothing was taken. */
 async function notSold(guildId: string, userId: string, price: number, otherwise: string): Promise<UserFacingError> {
@@ -57,6 +55,9 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 	const guildId = guild.id;
 
 	switch (state.section) {
+		case "home":
+			throw new UserFacingError("That is no longer for sale.");
+
 		case "houses": {
 			const house = findHouse(id);
 			if (!house) throw new UserFacingError("That house is no longer for sale.");
@@ -108,11 +109,11 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 
 		case "jobs": {
 			const job = findJob(id);
-			if (!job) throw new UserFacingError("That job is no longer going.");
+			if (!job || job.retired === true) throw new UserFacingError("That job is no longer going.");
 
 			const owned = account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId);
-			const missing = job.requirements.filter((required) => !owned.includes(required));
-			if (missing.length > 0) throw new UserFacingError(`You still need: ${itemNames(missing)}.`);
+			const missing = jobNeeds(job, owned, account.worked);
+			if (missing !== null) throw new UserFacingError(missing);
 
 			await getOrCreateAccount(guildId, userId);
 			await setJob(guildId, userId, job.name);
@@ -233,25 +234,41 @@ export default defineButton({
 		const userId = interaction.user.id;
 		const state = decodeShopState(context.args);
 
-		if (context.action === "pick" && interaction.isStringSelectMenu()) {
-			const [picked] = interaction.values;
+		if (interaction.isStringSelectMenu()) {
+			const [picked = ""] = interaction.values;
+			const from = state.from === undefined ? {} : { from: state.from };
+			const next: ShopState =
+				context.action === "rarity"
+					? { section: "pets", ...(isPetRarity(picked) ? { rarity: picked } : {}), ...from }
+					: { section: sectionFor(picked), ...from };
 			await interaction.update(
-				shopScreen(
-					{ ...state, ...(picked !== undefined ? { selectedId: picked } : {}) },
-					await balancesFor(guild, userId, await lookAtAccount(guildId, userId)),
-					userId,
-				),
+				shopScreen(next, await shopBalances(guild, userId, await lookAtAccount(guildId, userId)), userId),
 			);
 			return;
 		}
 
 		if (!interaction.isButton()) return;
 
-		if (context.action === "nav" || context.action === "page") {
-			const { selectedId: _cleared, ...withoutSelection } = state;
+		if (context.action === "nav" || context.action === "page" || context.action === "open") {
+			const shown = context.action === "open" ? state : listState(state);
 			await interaction.update(
-				shopScreen(withoutSelection, await balancesFor(guild, userId, await lookAtAccount(guildId, userId)), userId),
+				shopScreen(shown, await shopBalances(guild, userId, await lookAtAccount(guildId, userId)), userId),
 			);
+			return;
+		}
+
+		if (context.action === "quit" || context.action === "quit-yes") {
+			const balances = await shopBalances(guild, userId, await lookAtAccount(guildId, userId));
+			if (!JOBS.some((job) => job.name === balances.job)) throw new UserFacingError("You have no job to leave.");
+			if (context.action === "quit") {
+				await interaction.update(quitConfirmScreen(balances, userId, state));
+				return;
+			}
+
+			await setJob(guildId, userId, NO_JOB);
+			const note = `You left your job as a **${balances.job}**.`;
+			const after = await shopBalances(guild, userId, await lookAtAccount(guildId, userId));
+			await interaction.update(shopScreen(listState(state), after, userId, note));
 			return;
 		}
 
@@ -265,7 +282,7 @@ export default defineButton({
 				embeds: [
 					successEmbed(
 						`You are now wearing **${cosmetic.name}**. It shows on \`/profile view\` and \`/economy stats\`.\n` +
-							"-# `/shop section:titles` has all of yours, to change or take off.",
+							"-# `/shop section:looks` has all of yours, to change or take off.",
 					),
 				],
 				flags: MessageFlags.Ephemeral,
@@ -282,17 +299,16 @@ export default defineButton({
 			const worn = context.action === "wear" ? cosmetic.id : null;
 			await wearCosmetic(guildId, userId, cosmetic.slot, worn);
 
-			const { selectedId: _changed, ...here } = state;
-			const balances = await balancesFor(guild, userId, await lookAtAccount(guildId, userId));
+			const balances = await shopBalances(guild, userId, await lookAtAccount(guildId, userId));
 			const note = `You ${worn === null ? "took off" : "are now wearing"} **${cosmetic.name}**.`;
-			await interaction.update(shopScreen(here, balances, userId, note));
+			await interaction.update(shopScreen(listState(state), balances, userId, note));
 			return;
 		}
 
 		if (context.action === "sell") {
 			const account = await lookAtAccount(guildId, userId);
 			const section = state.section === "businesses" ? "businesses" : "houses";
-			const balances = await balancesFor(guild, userId, account);
+			const balances = await shopBalances(guild, userId, account);
 			const entry = findEntry({ section }, balances, state.selectedId ?? "");
 			if (entry?.owned !== true) throw new UserFacingError("That is not something you own.");
 
@@ -307,7 +323,7 @@ export default defineButton({
 						section: state.section === "businesses" ? "businesses" : "houses",
 						...(state.from ? { from: state.from } : {}),
 					},
-					await balancesFor(guild, userId, await lookAtAccount(guildId, userId)),
+					await shopBalances(guild, userId, await lookAtAccount(guildId, userId)),
 					userId,
 				),
 			);
@@ -326,7 +342,7 @@ export default defineButton({
 						section: state.section === "businesses" ? "businesses" : "houses",
 						...(state.from ? { from: state.from } : {}),
 					},
-					await balancesFor(guild, userId, updated),
+					await shopBalances(guild, userId, updated),
 					userId,
 					`Sold **${sold.name}** for ${formatMesos(sold.refund, { bold: true, icon: true })}.`,
 				),
@@ -339,7 +355,7 @@ export default defineButton({
 		const account = await lookAtAccount(guildId, userId);
 
 		// Re-checked, since the money may have been spent after the screen rendered.
-		const balances = await balancesFor(guild, userId, account);
+		const balances = await shopBalances(guild, userId, account);
 		const entry = findEntry(state, balances, state.selectedId ?? "");
 		if (entry?.blocked !== undefined) throw new UserFacingError(entry.blocked);
 		if (entry !== undefined && state.price !== undefined && state.price !== entry.price) {
@@ -350,13 +366,6 @@ export default defineButton({
 		const message = await purchase(state, guild, userId, account);
 		const updated = await lookAtAccount(guildId, userId);
 
-		await interaction.update(
-			shopScreen(
-				{ section: state.section, ...(state.from ? { from: state.from } : {}) },
-				await balancesFor(guild, userId, updated),
-				userId,
-				message,
-			),
-		);
+		await interaction.update(shopScreen(listState(state), await shopBalances(guild, userId, updated), userId, message));
 	},
 });

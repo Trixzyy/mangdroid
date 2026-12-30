@@ -3,7 +3,6 @@ import { UserFacingError } from "@core/errors";
 import { giveUpPet, lookAtAccount, updatePet } from "@database/repositories/economyRepository";
 import { reply, successEmbed } from "@lib/discord";
 import {
-	balancesOf,
 	feedPet,
 	findPet,
 	isPetRarity,
@@ -12,6 +11,7 @@ import {
 	PET_RARITIES,
 	petLook,
 	readPetCard,
+	shopBalances,
 	shopScreen,
 	walkPet,
 } from "@lib/economy";
@@ -45,7 +45,7 @@ export default defineCommand({
 					interaction,
 					shopScreen(
 						{ section: "pets", ...(isPetRarity(rarity) ? { rarity } : {}) },
-						balancesOf(account),
+						await shopBalances(guild, interaction.user.id, account),
 						interaction.user.id,
 					),
 				);

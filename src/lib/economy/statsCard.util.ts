@@ -10,7 +10,7 @@ import { button, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { wornLook } from "@lib/economy/cosmetics.util";
-import { BALANCE_PANEL_ID, STATS_PANEL_ID } from "@lib/economy/economy.constants";
+import { BALANCE_PANEL_ID, NO_JOB, STATS_PANEL_ID } from "@lib/economy/economy.constants";
 import { toolFor } from "@lib/economy/gathering.util";
 import { guideLink } from "@lib/economy/guide.util";
 import { heldItems } from "@lib/economy/inventoryScreen.util";
@@ -36,8 +36,6 @@ interface StatsView {
 	tuning: Tuning;
 	now: number;
 }
-
-const NO_JOB = "Unemployed";
 
 const days = (count: number): string => `${formatNumber(count)} ${count === 1 ? "day" : "days"}`;
 

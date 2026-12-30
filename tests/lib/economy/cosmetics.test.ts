@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { CATCH_SETS } from "@lib/economy/collection.util";
 import {
 	COSMETICS,
@@ -53,5 +55,15 @@ describe("titles and styles", () => {
 		expect(wornLook(owner)).toEqual({ title: "Fruit Picker", icon: "mango", colour: "#4caf50" });
 		expect(wornLook({ ...owner, cosmetics: [] })).toEqual({});
 		expect(wornLook({ cosmetics: ["leaf"], title: "leaf", style: "gone" })).toEqual({});
+	});
+
+	/** The shop shows a colour by its icon, so a colour changed in one place only would sell the wrong one. */
+	it("have a swatch of exactly the colour each style is", () => {
+		const palette = JSON.parse(readFileSync(join(__dirname, "../../../assets/emoji/palette.json"), "utf8")) as {
+			tile: Record<string, string>;
+		};
+		const styles = COSMETICS.flatMap((entry) => (entry.slot === "style" ? [entry] : []));
+		expect(styles.map((entry) => entry.icon)).toEqual(styles.map((entry) => `swatch_${entry.id}`));
+		expect(styles.map((entry) => palette.tile[entry.id]?.toLowerCase())).toEqual(styles.map((entry) => entry.colour));
 	});
 });

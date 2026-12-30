@@ -202,7 +202,7 @@ function prestige(): string {
 			],
 			[
 				"Should I spend first?",
-				"Yes. A pet, tools, titles and styles all stay with you, so spend whatever you have over what it costs.",
+				"Yes. A pet, tools, titles and colours all stay with you, so spend whatever you have over what it costs.",
 			],
 		],
 		nerdy: [

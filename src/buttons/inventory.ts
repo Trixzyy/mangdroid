@@ -5,10 +5,10 @@ import {
 	announceGoal,
 	BALANCE_PANEL_ID,
 	balancePanel,
-	balancesOf,
 	dailyReadyIn,
 	INVENTORY_PANEL_ID,
 	inventoryScreen,
+	shopBalances,
 	shopScreen,
 	useItem,
 } from "@lib/economy";
@@ -48,7 +48,9 @@ export default defineButton({
 
 			case "shop": {
 				const account = await lookAtAccount(guildId, userId);
-				await interaction.update(shopScreen({ section: "items" }, balancesOf(account), userId));
+				await interaction.update(
+					shopScreen({ section: "items" }, await shopBalances(interaction.guild, userId, account), userId),
+				);
 				return;
 			}
 

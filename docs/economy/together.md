@@ -157,7 +157,7 @@ You keep your pet, your items, your bag, your collection, your job level and you
 
 **When should I do it?** When you have run out of things to buy. It cannot be undone, and the bot asks you twice.
 
-**Should I spend first?** Yes. A pet, tools, titles and styles all stay with you, so spend whatever you have over what it costs.
+**Should I spend first?** Yes. A pet, tools, titles and colours all stay with you, so spend whatever you have over what it costs.
 
 ### Prestige: nerdy details
 

@@ -1,5 +1,6 @@
 import { type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { UserFacingError } from "@core/errors";
+import { type EconomyAccount } from "@database/models/economy.schema";
 import { adjustWallet, debitWallet } from "@database/repositories/economyRepository";
 import {
 	countShopRoles,
@@ -8,7 +9,9 @@ import {
 	removeShopRole,
 	saveShopRole,
 } from "@database/repositories/shopRoleRepository";
-import { type RoleForSale } from "@lib/economy/economy.types";
+import { getTuning } from "@database/repositories/tuningRepository";
+import { type Balances, type RoleForSale } from "@lib/economy/economy.types";
+import { balancesOf } from "@lib/economy/shopScreen.util";
 import { escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
 import { offerProblem, pickProblem } from "@lib/roles/roleReach.util";
 import { SHOP_ROLE_LIMITS, type ShopRole } from "@testify/shared";
@@ -31,7 +34,7 @@ export async function readShopRoles(guild: Guild): Promise<ShopRole[]> {
 	});
 }
 
-/** What the shop's Roles tab shows one member. */
+/** What the shop's Roles part shows one member. */
 export async function rolesForSale(guild: Guild, member: GuildMember | null): Promise<RoleForSale[]> {
 	const roles = await readShopRoles(guild);
 
@@ -44,6 +47,16 @@ export async function rolesForSale(guild: Guild, member: GuildMember | null): Pr
 			held: member?.roles.cache.has(role.roleId) === true,
 			problem: role.problem,
 		}));
+}
+
+/** Everything a shop screen needs about one member; the roles are read each time, since one can be moved or deleted meanwhile. */
+export async function shopBalances(
+	guild: Guild,
+	userId: string,
+	account: EconomyAccount & { opened?: boolean },
+): Promise<Balances> {
+	const [member, tuning] = await Promise.all([guild.members.fetch(userId).catch(() => null), getTuning(guild.id)]);
+	return balancesOf(account, await rolesForSale(guild, member), tuning.passiveRate);
 }
 
 /** Only Manage Roles may change what the shop sells, on every surface; no member means a bot owner on the dashboard. */

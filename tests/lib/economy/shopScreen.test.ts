@@ -1,15 +1,15 @@
 import { ButtonStyle, MessageFlags } from "discord.js";
 import { parseCustomId } from "@core/button";
-import { SHOP_ID, SHOP_SECTIONS } from "@lib/economy/economy.constants";
+import { SHOP_ID, SHOP_PARTS, SHOP_SECTIONS } from "@lib/economy/economy.constants";
 import { type Balances, type ShopState } from "@lib/economy/economy.types";
 import { HOUSES, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { entriesFor } from "@lib/economy/shopEntries.util";
 import {
 	decodeShopState,
 	encodeShopState,
-	entriesFor,
 	isPetRarity,
-	isShopSection,
-	rarityLook,
+	quitConfirmScreen,
+	sectionFor,
 	SHOP_PAGE_SIZE,
 	shopScreen,
 } from "@lib/economy/shopScreen.util";
@@ -60,15 +60,26 @@ describe("shop state", () => {
 	});
 
 	/** A tampered or stale ID should land on the catalogue, not crash. */
-	it("falls back to items for a section it does not recognise", () => {
-		expect(decodeShopState(["nonsense", "-", "-"]).section).toBe("items");
+	it("falls back to the front page for a section it does not recognise", () => {
+		expect(decodeShopState(["nonsense", "-", "-"]).section).toBe("home");
 	});
 });
 
-describe("the section guards", () => {
-	it("rejects anything else", () => {
-		expect(isShopSection("weapons")).toBe(false);
+describe("the words that open a part", () => {
+	it("opens the six parts, and still every name from before there were parts", () => {
+		expect(SHOP_PARTS.map(sectionFor)).toEqual(["items", "houses", "jobs", "pets", "titles", "roles"]);
+		expect(SHOP_SECTIONS.map(sectionFor)).toEqual([...SHOP_SECTIONS]);
+		expect(sectionFor("weapons")).toBe("home");
 		expect(isPetRarity("mythic")).toBe(false);
+	});
+
+	it("still reads the buttons on a shop posted before the parts", () => {
+		expect(decodeShopState(["businesses", "-", "restaurant", "0", "bal", "150000", OWNER])).toEqual({
+			section: "businesses",
+			selectedId: "restaurant",
+			from: "balance",
+			price: 150_000,
+		});
 	});
 });
 
@@ -125,6 +136,24 @@ it("names the items a job still needs rather than their ids", () => {
 	expect(jobs.join()).not.toMatch(/laptop|_/);
 });
 
+describe("jobs in the shop", () => {
+	const jobs = (balances: Partial<Balances>) => entriesFor({ section: "jobs" }, { ...RICH, ...balances });
+	const blocked = (id: string, balances: Partial<Balances>) => jobs(balances).find((job) => job.id === id)?.blocked;
+
+	it("leaves out a job that is no longer offered, even for somebody who still has it", () => {
+		expect(jobs({ job: "Cashier" }).map((job) => job.id)).toEqual(["delivery_driver", "programmer", "doctor"]);
+	});
+
+	it("offers Doctor after ten shifts and a Laptop, and says what is missing", () => {
+		expect(blocked("doctor", { shifts: 10 })).toBeUndefined();
+		expect(blocked("doctor", { shifts: 9 })).toBe("You need 10 shifts worked in any job, and you have 9.");
+		expect(blocked("doctor", { ownedItemIds: [] })).toBe(
+			"You need a Laptop, and 10 shifts worked in any job, and you have 0.",
+		);
+		expect(blocked("programmer", {})).toBeUndefined();
+	});
+});
+
 describe("the catalogue screen", () => {
 	const screen = shopScreen({ section: "items" }, RICH, OWNER);
 
@@ -153,6 +182,56 @@ describe("the catalogue screen", () => {
 	it("carries the page through the custom ID", () => {
 		const second = shopScreen({ section: "pets", page: 1 }, RICH, OWNER);
 		expect(textOf(second)).toContain("Page 2 of");
+	});
+});
+
+interface Menu {
+	custom_id: string;
+	options: { value: string; default?: boolean }[];
+}
+
+function menusOf(screen: ReturnType<typeof shopScreen>): Menu[] {
+	const [body] = screen.components.map((component) => component.toJSON() as { components?: { components?: Menu[] }[] });
+	return (body?.components ?? []).flatMap((entry) => entry.components ?? []).filter((entry) => "options" in entry);
+}
+
+describe("the front page", () => {
+	it("says what each part sells and what is already theirs, and buys nothing", () => {
+		const screen = shopScreen(
+			{ section: "home" },
+			{
+				...RICH,
+				bank: 500,
+				ownsHouse: true,
+				houseId: "small_apartment",
+				ownedBusinessIds: ["coffee_shop"],
+				job: "Programmer",
+				shifts: 1,
+				hasPet: true,
+				petId: "hamster",
+				held: { fishing_rod: 1, laptop: 1, padlock: 3, vault_lock: 0 },
+				cosmetics: { owned: ["team_player"], worn: ["team_player", "lagoon"] },
+			},
+			OWNER,
+		);
+		const shown = textOf(screen);
+		for (const line of [
+			"Bank **500** mesos",
+			"You hold: Fishing Rod, Laptop and 1 more",
+			"You own 2 · 170 mesos an hour",
+			"You are a Programmer · 1 shift",
+			"You have: Fennec",
+			"Wearing Team Player and Lagoon",
+			"None for sale right now",
+		])
+			expect(shown).toContain(line);
+		expect(buttonsOf(screen)).toEqual([]);
+	});
+
+	it("reads well for somebody who has nothing", () => {
+		const shown = textOf(shopScreen({ section: "home" }, BROKE, OWNER));
+		for (const line of ["You hold nothing yet", "You own none yet", "You have no job yet", "You are wearing none"])
+			expect(shown).toContain(line);
 	});
 });
 
@@ -196,19 +275,19 @@ describe("Discord's component limits", () => {
 		expect(offenders).toEqual([]);
 	});
 
-	it("keeps every section reachable from every catalogue", () => {
-		const stranded = everyCatalogue().filter(({ screen }) => {
-			const reachable = new Set(
-				idsOf(screen)
-					.map((id) => parseCustomId(id))
-					.filter((parsed) => parsed.id === SHOP_ID && parsed.action === "nav")
-					.map((parsed) => decodeShopState(parsed.args).section),
-			);
+	/** One menu moves between the parts on every screen; the tabs it replaced were eight buttons under every list. */
+	it("offers every part from every screen in one menu, and marks the one that is open", () => {
+		for (const { label, screen } of everyCatalogue()) {
+			const menus = menusOf(screen).filter((menu) => parseCustomId(menu.custom_id).action === "go");
+			expect({ label, menus: menus.length }).toEqual({ label, menus: 1 });
+			const values = menus[0]!.options.map((entry) => entry.value);
+			expect(values).toEqual(expect.arrayContaining([...SHOP_PARTS]));
 
-			return SHOP_SECTIONS.some((section) => !reachable.has(section));
-		});
-
-		expect(stranded.map(({ label }) => label)).toEqual([]);
+			const section = JSON.parse(label).section as string;
+			const chosen = menus[0]!.options.filter((entry) => entry.default === true).map((entry) => entry.value);
+			if (section === "home") expect(chosen).toEqual([]);
+			else expect(chosen.map(sectionFor)).toEqual([{ businesses: "houses", styles: "titles" }[section] ?? section]);
+		}
 	});
 
 	it("keeps every rendered screen within Discord's 40-component limit", () => {
@@ -221,6 +300,22 @@ describe("Discord's component limits", () => {
 });
 
 describe("the detail screen", () => {
+	/** As one text the icons touched each other; Discord leaves a gap only between parts. */
+	it("gives every fact a part of its own", () => {
+		for (const [section, selectedId] of [
+			["businesses", "restaurant"],
+			["pets", "lion"],
+			["jobs", "doctor"],
+			["titles", "fruit_picker"],
+		] as const) {
+			const body = shopScreen({ section, selectedId }, RICH, OWNER).components[0]!.toJSON();
+			const texts = (body.components as { type: number; content?: string }[]).flatMap((part) => part.content ?? []);
+			expect(texts.length).toBeGreaterThan(2);
+			for (const content of texts.slice(1))
+				expect(content.split("\n").filter((line) => /^\S+ \*\*[^*]+\*\*$/.test(line))).toHaveLength(1);
+		}
+	});
+
 	const item = SHOP_ITEMS[0]!;
 
 	it("disables buying when the item cannot be afforded, and says why", () => {
@@ -228,36 +323,76 @@ describe("the detail screen", () => {
 
 		expect(buttonsOf(poor)[0]?.disabled).toBe(true);
 		expect(textOf(poor)).toContain("cannot afford");
+		expect(textOf(poor)).not.toContain("withdraw");
+
+		const banked = shopScreen({ section: "items", selectedId: item.id }, { ...BROKE, bank: item.price }, OWNER);
+		expect(textOf(banked)).toContain("withdraw it first");
 	});
 
 	/** A stale ID should show the catalogue rather than an empty detail view. */
 	it("falls back to the catalogue when the selection no longer exists", () => {
 		const stale = shopScreen({ section: "items", selectedId: "no_such_item" }, RICH, OWNER);
-		expect(idsOf(stale).filter((id) => parseCustomId(id).action === "nav").length).toBeGreaterThan(0);
+		expect(idsOf(stale).filter((id) => parseCustomId(id).action === "open").length).toBeGreaterThan(0);
 	});
 });
 
-describe("pet rarity colours", () => {
-	/** A buy is always green; the rarity is named in the entry, and only the filter tabs wear its colour. */
-	it("keeps every Buy green and names the rarity in the entry, colouring only the tabs", () => {
-		const rare = shopScreen({ section: "pets", rarity: "rare" }, RICH, OWNER);
-		const buys = buttonsOf(rare).filter((entry) => String(entry.custom_id).includes(":buy:"));
+describe("a list", () => {
+	const actions = (screen: ReturnType<typeof shopScreen>) => idsOf(screen).map((id) => parseCustomId(id).action);
 
-		expect(buys.length).toBeGreaterThan(0);
-		expect(buys.every((entry) => entry.style === ButtonStyle.Success && entry.emoji === undefined)).toBe(true);
-		expect(textOf(rare)).toContain("**Rare**");
-		expect(buttonsOf(rare).find((entry) => entry.label === "Rare")).toMatchObject({ style: ButtonStyle.Primary });
-		const tabs = buttonsOf(rare).filter((entry) => entry.label === "Legendary");
-		expect(tabs[0]).toMatchObject({ style: ButtonStyle.Danger, emoji: { name: "⭐" } });
+	/** One wrong press in a list used to spend the money at once. */
+	it("never buys or sells straight away", () => {
+		for (const section of SHOP_SECTIONS) {
+			const owner: Balances = { ...RICH, ownsHouse: true, houseId: HOUSES[0]!.id, ownedBusinessIds: ["restaurant"] };
+			for (const balances of [RICH, BROKE, owner]) {
+				const pressed = actions(shopScreen({ section }, balances, OWNER));
+				expect(pressed.filter((action) => /^(buy|sell)/.test(action))).toEqual([]);
+			}
+		}
 	});
 
-	it("leaves everything that is not a pet green", () => {
-		const buys = buttonsOf(shopScreen({ section: "items" }, RICH, OWNER)).filter((entry) =>
-			String(entry.custom_id).includes(":buy:"),
-		);
+	it("is green only beside what can be bought now", () => {
+		const looks = (balances: Balances) =>
+			buttonsOf(shopScreen({ section: "items" }, balances, OWNER))
+				.filter((entry) => entry.label === "View")
+				.map((entry) => entry.style);
+		expect(new Set(looks(RICH))).toEqual(new Set([ButtonStyle.Success]));
+		expect(new Set(looks(BROKE))).toEqual(new Set([ButtonStyle.Secondary]));
+	});
 
-		expect(buys.every((entry) => entry.style === ButtonStyle.Success)).toBe(true);
-		expect(rarityLook("Common").style).toBe(ButtonStyle.Secondary);
+	it("keeps the page and rarity through a pet's page and back", () => {
+		const pet = shopScreen({ section: "pets", rarity: "common", page: 1, selectedId: "hamster" }, RICH, OWNER);
+		const back = idsOf(pet).find((id) => parseCustomId(id).action === "nav");
+		expect(decodeShopState(parseCustomId(back!).args)).toEqual({ section: "pets", rarity: "common", page: 1 });
+	});
+
+	it("filters the pets by the rarity in its menu", () => {
+		const menu = menusOf(shopScreen({ section: "pets", rarity: "rare" }, RICH, OWNER)).find(
+			(entry) => parseCustomId(entry.custom_id).action === "rarity",
+		);
+		expect(menu?.options.find((entry) => entry.default === true)?.value).toBe("rare");
+		expect(menu?.options).toHaveLength(6);
+	});
+});
+
+describe("leaving a job", () => {
+	it("is offered only to somebody who has one, and warns when it could not be taken again", () => {
+		const offered = (job: string) =>
+			idsOf(shopScreen({ section: "jobs" }, { ...RICH, job }, OWNER)).some((id) => parseCustomId(id).action === "quit");
+		expect(offered("Doctor")).toBe(true);
+		expect(offered("Unemployed")).toBe(false);
+
+		const asked = (job: string) => textOf(quitConfirmScreen({ ...RICH, job }, OWNER, { section: "jobs" }));
+		expect(asked("Cashier")).toContain("could not come back");
+		expect(asked("Doctor")).not.toContain("could not come back");
+	});
+});
+
+describe("property on a server with its own rate", () => {
+	it("shows what it pays there", () => {
+		const line = (passiveRate: number) =>
+			entriesFor({ section: "houses" }, { ...RICH, passiveRate }).find((entry) => entry.id === "mansion");
+		expect(line(100)?.small).toBe("Pays for itself in about 30 days");
+		expect(line(50)?.line).toBe("350 mesos an hour");
 	});
 });
 
@@ -288,7 +423,7 @@ describe("custom ID uniqueness", () => {
 describe("a shop opened from the balance panel", () => {
 	const fromBalance: ShopState = { section: "items", from: "balance" };
 
-	/** Every tab, page, rarity and Back press re-renders the shop, so each has to carry the way back with it. */
+	/** Every menu, page, rarity and Back press re-renders the shop, so each has to carry the way back with it. */
 	it("keeps the way back through every button the shop draws", () => {
 		for (const section of SHOP_SECTIONS) {
 			const screen = shopScreen({ section, from: "balance" }, RICH, OWNER);
@@ -302,7 +437,7 @@ describe("a shop opened from the balance panel", () => {
 		for (const id of idsOf(detail)) expect(decodeShopState(parseCustomId(id).args).from).toBe("balance");
 	});
 
-	/** Discord caps a Components V2 message at 40 components, and the pets tab is the fullest screen. */
+	/** Discord caps a Components V2 message at 40 components, and a list of five is the fullest screen. */
 	it("still fits Discord's component limit with the extra button", () => {
 		const pets = shopScreen({ section: "pets", from: "balance" }, RICH, OWNER);
 		let count = 0;

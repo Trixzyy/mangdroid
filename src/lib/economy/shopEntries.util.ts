@@ -1,0 +1,294 @@
+import { ECONOMY } from "@config/constants";
+import type { IconName } from "@config/icons";
+import { icon, inlineIcon } from "@core/emoji";
+import { type Cosmetic, COSMETICS } from "@lib/economy/cosmetics.util";
+import { type Balances, type PetSpecies, type ShopState } from "@lib/economy/economy.types";
+import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
+import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
+import { BUSINESSES, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
+import { atRate } from "@testify/shared";
+
+/** What each part of the shop sells, as one member sees it. */
+
+const DAY_HOURS = 24;
+
+/** One thing a page says: a heading, its lines under it, and small print. */
+export interface Fact {
+	icon: IconName;
+	title: string;
+	lines: string[];
+	small?: string;
+}
+
+export interface Entry {
+	id: string;
+	name: string;
+	emoji: string;
+	price: number;
+	/** Shown in place of the price, for something that is not simply for sale. */
+	priceText?: string;
+	description: string;
+	/** Small print under the description on its own page. */
+	tag?: string;
+	/** What it does, shown in the list in place of the description. */
+	line?: string;
+	/** The small print under it in the list, where the part's own heading already says why something is blocked. */
+	small?: string;
+	/** What its own page says about it, a spaced block each. */
+	facts?: Fact[];
+	/** Why this entry cannot be bought right now. */
+	blocked?: string;
+	/** Already yours, and sellable: its page sells rather than buys. */
+	owned?: boolean;
+	refund?: number;
+	/** Sells back for its whole price, in the month after the rebalance. */
+	fullRefund?: boolean;
+	/** The job they have now. */
+	current?: boolean;
+	/** A title or colour already theirs, to put on or take off. */
+	wear?: "wear" | "off";
+}
+
+function petEntry(pet: PetSpecies, balances: Balances): Entry {
+	const perks = perksOf(pet.rarity).map((perk) => PERK_TEXT[perk]);
+	const allowance = pet.allowance > 0 ? atRate(pet.allowance, balances.passiveRate ?? 100) : 0;
+	return {
+		id: pet.id,
+		name: pet.name,
+		emoji: pet.emoji,
+		price: pet.price,
+		description: pet.description,
+		tag: `${pet.rarity} pet`,
+		line: `**+${String(pet.boost)}%** to your pay`,
+		small: [...perks.map((perk) => perk.name), `Feeding costs ${formatMesos(pet.feedCost)}`].join(" · "),
+		facts: [
+			{
+				icon: "briefcase",
+				title: "Bonus",
+				lines: [`**+${String(pet.boost)}%** to your pay`],
+				small: "From work, catches and scouting",
+			},
+			...(allowance > 0
+				? [
+						{
+							icon: "clock" as const,
+							title: "Allowance",
+							lines: [`Up to ${formatMesos(allowance, { bold: true })} an hour`],
+						},
+					]
+				: []),
+			...(perks.length > 0
+				? [{ icon: "star" as const, title: "Skills", lines: perks.map((perk) => `**${perk.name}** · ${perk.does}`) }]
+				: []),
+			{ icon: "cart", title: "Feeding", lines: [`${formatMesos(pet.feedCost, { bold: true })} each time`] },
+		],
+		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
+	};
+}
+
+/** What a house or business pays, how soon that covers its price, and what selling it returns. */
+function propertyEntry(
+	property: (typeof HOUSES)[number] | (typeof BUSINESSES)[number],
+	balances: Balances,
+	owned: boolean,
+	blocked?: string,
+): Entry {
+	const income = atRate(property.income, balances.passiveRate ?? 100);
+	const back = balances.sellBack?.[property.id];
+	const usualRefund = Math.floor(property.price * ECONOMY.sellBackShare);
+	const refund = back?.refund ?? usualRefund;
+	const selling = (back: number): Fact => ({
+		icon: "moneybag",
+		title: "Selling",
+		lines: [`You get ${formatMesos(back, { bold: true })} back`],
+	});
+	const days = `${formatNumber(Math.ceil(property.price / (income * DAY_HOURS)))} days`;
+
+	const pays: Fact = {
+		icon: "clock",
+		title: "Income",
+		lines: [
+			`${formatMesos(income, { bold: true })} an hour`,
+			...(owned ? [] : [`Pays for itself in about **${days}**`]),
+		],
+		small: "While you are around at least once a day",
+	};
+
+	return {
+		id: property.id,
+		name: property.name,
+		emoji: property.emoji,
+		price: property.price,
+		description: property.description,
+		line: `${formatMesos(income)} an hour`,
+		...(owned
+			? {
+					priceText: "Yours",
+					small: `Sells back for ${formatMesos(refund)}`,
+					facts: [pays, selling(refund)],
+					owned: true,
+					refund,
+					...(back?.full === true ? { fullRefund: true } : {}),
+				}
+			: {
+					small: `Pays for itself in about ${days}`,
+					facts: [pays, selling(usualRefund)],
+					...(blocked !== undefined ? { blocked } : {}),
+				}),
+	};
+}
+
+/** Job requirements as the shop names them, since `laptop` is an id and "Laptop" is what is on sale. */
+export function itemNames(ids: readonly string[]): string {
+	return ids.map((id) => findShopItem(id)?.name ?? id).join(", ");
+}
+
+/** What somebody still needs before they can take a job; null when nothing is missing. */
+export function jobNeeds(
+	job: Pick<(typeof JOBS)[number], "requirements" | "shifts">,
+	ownedItemIds: readonly string[],
+	shifts: number,
+): string | null {
+	const missing = job.requirements.filter((id) => !ownedItemIds.includes(id));
+	const needs = [
+		...(missing.length > 0 ? [`a ${itemNames(missing)}`] : []),
+		...(shifts < (job.shifts ?? 0)
+			? [`${String(job.shifts)} shifts worked in any job, and you have ${formatNumber(shifts)}`]
+			: []),
+	];
+	return needs.length > 0 ? `You need ${needs.join(", and ")}.` : null;
+}
+
+function jobEntry(job: (typeof JOBS)[number], balances: Balances): Entry {
+	const current = balances.job === job.name;
+	const missing = current ? null : jobNeeds(job, balances.ownedItemIds, balances.shifts ?? 0);
+	const pay = `${formatMesos(job.basePay)} a shift`;
+	return {
+		id: job.id,
+		name: job.name,
+		emoji: job.emoji,
+		price: 0,
+		priceText: pay,
+		description: job.description,
+		...(missing !== null ? { small: missing } : {}),
+		facts: [
+			{
+				icon: "mesos",
+				title: "Pay",
+				lines: [`${formatMesos(job.basePay, { bold: true })} a shift`],
+				small: "Rises with your job level",
+			},
+			{ icon: "check", title: "Cost", lines: ["Free to take"], small: "Your job level comes with you" },
+		],
+		...(current ? { current: true, blocked: "This is already your job." } : {}),
+		...(missing !== null ? { blocked: missing } : {}),
+	};
+}
+
+function cosmeticEntries(slot: Cosmetic["slot"], balances: Balances): Entry[] {
+	const { owned = [], worn = [] } = balances.cosmetics ?? {};
+	const inSlot = COSMETICS.filter((cosmetic) => cosmetic.slot === slot);
+	const isTheirs = (cosmetic: Cosmetic): boolean => owned.includes(cosmetic.id);
+	// Theirs first, so an earned title is not two pages behind the ones for sale.
+	const sorted = [...inSlot.filter(isTheirs), ...inSlot.filter((cosmetic) => !isTheirs(cosmetic))];
+	return sorted.map((cosmetic) => {
+		const isMine = isTheirs(cosmetic);
+		const isWorn = worn.includes(cosmetic.id);
+		return {
+			id: cosmetic.id,
+			name: cosmetic.name,
+			emoji: icon(cosmetic.icon),
+			price: cosmetic.price ?? 0,
+			description: cosmetic.description,
+			facts: [
+				{
+					icon: "image",
+					title: "Where it shows",
+					lines: ["`/profile view` and `/economy stats`"],
+					small: "It changes nothing you earn",
+				},
+				{ icon: "check", title: "Yours to keep", lines: ["Put it on or take it off when you like"] },
+			],
+			...(isMine
+				? { priceText: isWorn ? "Wearing it" : "Yours", wear: isWorn ? ("off" as const) : ("wear" as const) }
+				: cosmetic.how !== undefined
+					? { priceText: "Earned", blocked: `Not for sale: ${cosmetic.how}.` }
+					: {}),
+		};
+	});
+}
+
+function itemEntry(item: (typeof SHOP_ITEMS)[number], balances: Balances): Entry {
+	const held = balances.held?.[item.id] ?? 0;
+	const full = item.maxHeld !== undefined && held >= item.maxHeld;
+	return {
+		id: item.id,
+		name: item.name,
+		emoji: item.emoji,
+		price: item.price,
+		description: item.description,
+		...(held > 0 && !full ? { small: `You hold ${formatNumber(held)}` } : {}),
+		facts: [
+			...(held > 0 ? [{ icon: "box" as const, title: "You hold", lines: [`**${formatNumber(held)}** already`] }] : []),
+			...(item.usable ? [{ icon: "check" as const, title: "Using it", lines: ["Press **Use** in `/inventory`"] }] : []),
+		],
+		...(full ? { blocked: `You already hold ${String(item.maxHeld)}, the most you can.` } : {}),
+	};
+}
+
+/** Everything in one section, already annotated with what they cannot buy. */
+export function entriesFor(state: ShopState, balances: Balances): Entry[] {
+	switch (state.section) {
+		case "home":
+			return [];
+
+		case "houses":
+			return HOUSES.map((house) => {
+				const isMine = balances.ownsHouse && balances.houseId === house.id;
+				const blocked =
+					balances.ownsHouse && !isMine ? "You live in one house at a time, so sell yours first." : undefined;
+				return propertyEntry(house, balances, isMine, blocked);
+			});
+
+		case "businesses":
+			return BUSINESSES.map((business) =>
+				propertyEntry(business, balances, balances.ownedBusinessIds.includes(business.id)),
+			);
+
+		case "jobs":
+			return JOBS.filter((job) => job.retired !== true).map((job) => jobEntry(job, balances));
+
+		case "pets":
+			return (state.rarity === undefined ? ALL_PETS : PETS_BY_RARITY[state.rarity]).map((pet) =>
+				petEntry(pet, balances),
+			);
+
+		case "titles":
+			return cosmeticEntries("title", balances);
+
+		case "styles":
+			return cosmeticEntries("style", balances);
+
+		case "roles":
+			return balances.rolesForSale.map((role) => ({
+				id: role.roleId,
+				name: escapeMarkdown(role.name),
+				emoji: inlineIcon("tag"),
+				price: role.price,
+				description: "A role in this server, yours to keep.",
+				...(role.held
+					? { priceText: "Yours", blocked: "You already have this role." }
+					: role.problem !== null
+						? { blocked: escapeMarkdown(role.problem) }
+						: {}),
+			}));
+
+		case "items":
+			return SHOP_ITEMS.map((item) => itemEntry(item, balances));
+	}
+}
+
+export function findEntry(state: ShopState, balances: Balances, id: string): Entry | undefined {
+	return entriesFor(state, balances).find((entry) => entry.id === id);
+}

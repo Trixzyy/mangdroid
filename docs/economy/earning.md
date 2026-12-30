@@ -34,7 +34,7 @@ Your job level goes up as you work, every 10 shifts, and each level adds 10% to 
 
 ### Jobs: what people ask
 
-**Which job should I take?** Delivery Driver, straight away, since it needs nothing. Then buy a Laptop and become a Doctor. The Laptop costs 5,000, and the better pay earns that back in 5 shifts.
+**Which job should I take?** Delivery Driver, straight away, since it needs nothing. Then buy a Laptop and become a Programmer, and a Doctor once you have worked 10 shifts in any job. The Laptop costs 5,000, and a Doctor's better pay earns that back in 5 shifts.
 
 **Do I lose my level if I change job?** No. Your level is yours, whichever job you do.
 
@@ -42,13 +42,12 @@ Your job level goes up as you work, every 10 shifts, and each level adds 10% to 
 
 ### Jobs: nerdy details
 
-| Job                | Needs   | A shift at level 0 |  At level 10 |
-| ------------------ | ------- | -----------------: | -----------: |
-| Odd jobs           | Nothing |         150 to 600 | 300 to 1,200 |
-| 💰 Cashier         | Nothing |                250 |          500 |
-| 🚚 Delivery Driver | Nothing |                400 |          800 |
-| 💻 Programmer      | Laptop  |                800 |        1,600 |
-| 👨‍⚕️ Doctor          | Laptop  |              1,500 |        3,000 |
+| Job                | Needs                | A shift at level 0 |  At level 10 |
+| ------------------ | -------------------- | -----------------: | -----------: |
+| Odd jobs           | Nothing              |         150 to 600 | 300 to 1,200 |
+| 🚚 Delivery Driver | Nothing              |                400 |          800 |
+| 💻 Programmer      | Laptop               |                800 |        1,600 |
+| 👨‍⚕️ Doctor          | Laptop and 10 shifts |              1,500 |        3,000 |
 
 One level for every 10 shifts, up to level 10. A pet's boost and any prestige are added together, then put on top.
 
@@ -113,11 +112,11 @@ They pay while you are around. After 1 day without an economy command they stop 
 | 🏢 Small Apartment |    25,000 |      60 |  1,440 |          17.4 days |    15,000 |
 | 🏡 Suburban House  |    75,000 |     160 |  3,840 |          19.5 days |    45,000 |
 | 🏖️ Beach House     |   150,000 |     300 |  7,200 |          20.8 days |    90,000 |
-| 🏰 Mansion         |   500,000 |     900 | 21,600 |          23.1 days |   300,000 |
+| 🏰 Mansion         |   500,000 |     700 | 16,800 |          29.8 days |   300,000 |
 | ☕ Coffee Shop     |    50,000 |     110 |  2,640 |          18.9 days |    30,000 |
 | 🍽️ Restaurant      |   150,000 |     300 |  7,200 |          20.8 days |    90,000 |
 | 🛒 Supermarket     |   300,000 |     550 | 13,200 |          22.7 days |   180,000 |
-| 📱 Tech Company    | 1,000,000 |   1,700 | 40,800 |          24.5 days |   600,000 |
+| 📱 Tech Company    | 1,000,000 |   1,300 | 31,200 |          32.1 days |   600,000 |
 
 **Worked example.** A Coffee Shop costs 50,000 and pays 110 an hour. Play once a day and it never stops, so it makes 2,640 a day. Sell it after 10 days and you have had 26,400 from it and get 30,000 back, 6,400 more than you paid.
 
@@ -129,7 +128,7 @@ They pay while you are around. After 1 day without an economy command they stop 
 - **Houses** and **Businesses**: they pay you every hour. See [Property](#property).
 - **Jobs**: free. See [Jobs](#jobs).
 - **Pets**: see [Pets](gathering.md#pets).
-- **Titles** and **Styles**: a line and a colour for your profile, just for show.
+- **Looks**: a title and a colour for your profile, just for show.
 - **Roles**: any roles your server sells.
 
 What you own is in `/inventory`, with a **Use** button beside anything you can use.
@@ -138,9 +137,9 @@ What you own is in `/inventory`, with a **Use** button beside anything you can u
 
 **What should I buy first?** A Laptop, for the better job. Then a Fishing Rod, for something to do between shifts. Then a cheap pet or a Small Apartment.
 
-**Do titles and styles do anything?** No. They never change what you earn. Some titles cannot be bought at all.
+**Do titles and colours do anything?** No. They never change what you earn. Some titles cannot be bought at all.
 
-**Can I sell things back?** Houses, businesses and pets, for part of what they cost. Not items, titles or styles.
+**Can I sell things back?** Houses, businesses and pets, for part of what they cost. Not items, titles or colours.
 
 ### The shop: nerdy details
 

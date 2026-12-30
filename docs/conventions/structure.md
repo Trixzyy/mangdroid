@@ -113,7 +113,7 @@ Each is a pure state→message function paired with a handler in `src/buttons/`.
 
 | Renderer                     | Handler                        | Pattern it demonstrates                                    |
 | ---------------------------- | ------------------------------ | ---------------------------------------------------------- |
-| `shopScreen.util.ts`         | `buttons/shop.ts`              | Paged catalogue, per-item buttons, confirm step            |
+| `shopScreen.util.ts`         | `buttons/shop.ts`              | Front page, one menu, a page for each thing, confirm step  |
 | `auditPanel.util.ts`         | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
 | `levelPanel.util.ts`         | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
 | `balancePanel.util.ts`       | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |

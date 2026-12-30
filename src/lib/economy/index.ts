@@ -39,6 +39,7 @@ export * from "./quests.util";
 export * from "./rewards.util";
 export * from "./robbery.util";
 export * from "./shop.util";
+export * from "./shopEntries.util";
 export * from "./shopRoles.util";
 export * from "./shopScreen.util";
 export * from "./starting.util";

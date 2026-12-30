@@ -54,7 +54,7 @@ function jobs(): string {
 		questions: [
 			[
 				"Which job should I take?",
-				`${DRIVER.name}, straight away, since it needs nothing. Then buy a ${LAPTOP.name} and become a ${DOCTOR.name}. The ${LAPTOP.name} costs ${n(LAPTOP.price)}, and the better pay earns that back in ${String(shifts)} shifts.`,
+				`${DRIVER.name}, straight away, since it needs nothing. Then buy a ${LAPTOP.name} and become a Programmer, and a ${DOCTOR.name} once you have worked ${n(DOCTOR.shifts ?? 0)} shifts in any job. The ${LAPTOP.name} costs ${n(LAPTOP.price)}, and a ${DOCTOR.name}'s better pay earns that back in ${String(shifts)} shifts.`,
 			],
 			["Do I lose my level if I change job?", "No. Your level is yours, whichever job you do."],
 			["Does the laptop wear out?", "No. Buy it once and keep it."],
@@ -69,11 +69,12 @@ function jobs(): string {
 						`${n(ECONOMY.workMinPay)} to ${n(ECONOMY.workMaxPay)}`,
 						`${n(shiftPay(ECONOMY.workMinPay, ECONOMY.jobLevelCap, 100).pay)} to ${n(shiftPay(ECONOMY.workMaxPay, ECONOMY.jobLevelCap, 100).pay)}`,
 					],
-					...JOBS.map((job) => [
+					...JOBS.filter((job) => job.retired !== true).map((job) => [
 						`${job.emoji} ${job.name}`,
-						job.requirements.length > 0
-							? job.requirements.map((id) => findShopItem(id)?.name ?? id).join(", ")
-							: "Nothing",
+						[
+							...job.requirements.map((id) => findShopItem(id)?.name ?? id),
+							...(job.shifts === undefined ? [] : [`${n(job.shifts)} shifts`]),
+						].join(" and ") || "Nothing",
 						n(job.basePay),
 						n(shiftPay(job.basePay, ECONOMY.jobLevelCap, 100).pay),
 					]),
@@ -204,7 +205,7 @@ function shop(): string {
 				"**Houses** and **Businesses**: they pay you every hour. See [Property](#property).",
 				"**Jobs**: free. See [Jobs](#jobs).",
 				"**Pets**: see [Pets](gathering.md#pets).",
-				"**Titles** and **Styles**: a line and a colour for your profile, just for show.",
+				"**Looks**: a title and a colour for your profile, just for show.",
 				"**Roles**: any roles your server sells.",
 			),
 			"What you own is in `/inventory`, with a **Use** button beside anything you can use.",
@@ -215,12 +216,12 @@ function shop(): string {
 				`A ${LAPTOP.name}, for the better job. Then a Fishing Rod, for something to do between shifts. Then a cheap pet or a Small Apartment.`,
 			],
 			[
-				"Do titles and styles do anything?",
+				"Do titles and colours do anything?",
 				"No. They never change what you earn. Some titles cannot be bought at all.",
 			],
 			[
 				"Can I sell things back?",
-				"Houses, businesses and pets, for part of what they cost. Not items, titles or styles.",
+				"Houses, businesses and pets, for part of what they cost. Not items, titles or colours.",
 			],
 		],
 		nerdy: [

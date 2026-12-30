@@ -8,13 +8,24 @@
 		"grey": "#4E5058",
 		"purple": "#8B5CF6",
 		"pink": "#EC4899",
-		"cyan": "#06B6D4"
+		"cyan": "#06B6D4",
+		"leaf": "#4CAF50",
+		"lagoon": "#18A7C9",
+		"berry": "#E0508C",
+		"dusk": "#7A5CD6",
+		"ember": "#D1432B",
+		"gilded": "#D9A520"
 	},
 	"glyph": {
 		"amber": "#C5890E",
 		"mango": "#D97D00",
 		"grey": "#797C88",
 		"purple": "#8D5EF6",
-		"cyan": "#05A3BE"
+		"cyan": "#05A3BE",
+		"leaf": "#49A84D",
+		"lagoon": "#17A1C2",
+		"dusk": "#866ADA",
+		"ember": "#D64F38",
+		"gilded": "#BA8D1B"
 	}
 }
