@@ -23,6 +23,7 @@ import { DashboardAudits } from "@database/models/dashboardAudit.schema";
 import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
 import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
+import { EconomyOpeningEntry } from "@database/models/economyOpening.schema";
 import { Giveaway, GiveawayEntry } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
 import { Heist } from "@database/models/heist.schema";
@@ -98,6 +99,7 @@ export const ERASURE = {
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise", "owed.toId": "remove" },
 	economyclosures: { userId: "delete" },
+	economyopenings: { memberIds: "remove" },
 	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove", "owed.toId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
@@ -236,6 +238,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		UserLevel.deleteMany({ userId }).exec(),
 
 		Economy.updateMany({ lastRobbedBy: userId }, { $set: { lastRobbedBy: null } }).exec(),
+		EconomyOpeningEntry.updateMany({ memberIds: userId }, { $pull: { memberIds: userId } }).exec(),
 		Counting.updateMany({ lastUserId: userId }, { $set: { lastUserId: null } }).exec(),
 		Idea.updateMany(
 			{ $or: [{ upVoters: userId }, { downVoters: userId }] },

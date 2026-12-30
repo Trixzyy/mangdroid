@@ -1,10 +1,12 @@
+import { DAY_MS } from "@config/constants";
 import { Economy } from "@database/models/economy.schema";
 import { type AccountLook } from "@database/repositories/economyRepository";
 import { balancePanel } from "@lib/economy/balancePanel.util";
 import { inventoryScreen } from "@lib/economy/inventoryScreen.util";
 import { amountPanel } from "@lib/economy/moneyPanel.util";
 import { balancesOf, shopScreen } from "@lib/economy/shopScreen.util";
-import { textOf } from "@tests/helpers/containers";
+import { newOpeningTitles } from "@lib/economy/starting.util";
+import { idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 const look = (opened: boolean): AccountLook => ({
@@ -31,5 +33,39 @@ describe("a screen for somebody with no account here yet", () => {
 
 		expect(textOf(balancePanel(view, OWNER))).not.toContain("New here?");
 		expect(textOf(inventoryScreen(look(false), "b", OWNER, 0, undefined, false))).not.toContain("New here?");
+	});
+});
+
+describe("the week after everybody started again", () => {
+	const won = { wallet: 0, bank: 0, username: "a", avatarUrl: "https://a", own: true };
+	const now = Date.now();
+	const account = { cosmetics: ["old_money", "leaf", "day_one"], title: null, createdAt: new Date(now) };
+
+	it("welcomes back whoever was here before, and names both titles", () => {
+		const text = textOf(balancePanel({ ...won, opened: false, openingTitles: ["old_money", "day_one"] }, OWNER));
+		expect(text).toContain("Welcome back.");
+		expect(text).toContain("the titles **Old Money** and **Day One** are yours");
+		expect(text).not.toContain("New here?");
+	});
+
+	it("does not welcome back somebody who was never here", () => {
+		const text = textOf(balancePanel({ ...won, opened: false, openingTitles: ["day_one"] }, OWNER));
+		expect(text).not.toContain("Welcome back.");
+		expect(text).toContain("the title **Day One** is yours");
+	});
+
+	it("offers each title with a button, and only on their own balance", () => {
+		const openingTitles = newOpeningTitles(account, now);
+		const panel = balancePanel({ ...won, opened: true, openingTitles }, OWNER);
+		expect(idsOf(panel)).toEqual(
+			expect.arrayContaining([`shop:put-on:old_money:${OWNER}`, `shop:put-on:day_one:${OWNER}`]),
+		);
+		expect(textOf(balancePanel({ ...won, own: false, openingTitles }, OWNER))).not.toContain("Day One");
+	});
+
+	it("stops once they wear any title, or after a week", () => {
+		expect(newOpeningTitles(account, now)).toEqual(["old_money", "day_one"]);
+		expect(newOpeningTitles({ ...account, title: "leaf" }, now)).toEqual([]);
+		expect(newOpeningTitles(account, now + 7 * DAY_MS)).toEqual([]);
 	});
 });

@@ -20,6 +20,8 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Economy
 
+- **An opening week after a reset.** Everybody who had an account before gets the title Old Money when they come back, and whoever
+  plays in the first week gets Day One. `/balance` tells you and puts one on.
 - **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
   their wallet with 1,000 of yours at risk. Only you see the choice.
 - **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.

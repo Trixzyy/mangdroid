@@ -12,6 +12,7 @@ jest.mock("@database/models/economyClosure.schema", () => ({
 		findOne: () => ({ select: () => ({ lean: () => ({ exec: () => Promise.resolve(null) }) }) }),
 	},
 }));
+jest.mock("@database/repositories/economyOpeningRepository", () => ({ openingTitlesFor: () => Promise.resolve([]) }));
 jest.mock("@database/repositories/economyLockRepository", () => ({ refuseWhileLocked: jest.fn() }));
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ startingWallet: 100 })),

@@ -14,6 +14,10 @@
   What was already off before the reset is kept in the saved file and stays off, or a mistake would be hidden in it.
 - **It proves it touched nobody else.** The other servers' records have the same fingerprint before and after, or the economy
   stays shut.
+- **The opening week.** The last step before the economy opens writes `economyopenings`: when it opened, and who had an account,
+  read from the saved file. Opening an account then gives **Old Money** to whoever was here before and **Day One** to anybody in the
+  first 7 days (`OPENING`). They are stored on the account, are worth nothing, and are given at no other time. `/balance` offers
+  them until any title is worn. Delete my data takes somebody off the list, and an undo removes it.
 - **No refunds.** Paying anybody would open the accounts again.
 - **What stays**: tuning, roles for sale, roles members bought, treasure settings, the lottery's price, channel and schedule,
   levels, moderation, and the past money days, which name nobody.
