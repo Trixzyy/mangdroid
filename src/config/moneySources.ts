@@ -26,6 +26,7 @@ export const MONEY_SOURCES = {
 	"quest-bonus": { kind: "created", flow: "in" },
 	"weekly-goal": { kind: "created", flow: "in" },
 	achievement: { kind: "created", flow: "in" },
+	"first-step": { kind: "created", flow: "in" },
 	"hourly-income": { kind: "created", flow: "in" },
 	treasure: { kind: "created", flow: "in" },
 	"heist-won": { kind: "created", flow: "in" },

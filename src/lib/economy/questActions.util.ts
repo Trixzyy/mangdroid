@@ -6,6 +6,7 @@ import {
 	claimQuestBonus,
 	claimQuestReward,
 	getOrCreateAccount,
+	grantFirstStep,
 	lookAtAccount,
 	grantAchievement,
 	prestigeAccount,
@@ -13,6 +14,7 @@ import {
 	startQuestDay,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { dueSteps, type FirstStep, nextStep, stepsNote } from "@lib/economy/firstSteps.util";
 import { countsForGoal } from "@lib/economy/goal.util";
 import { countTrip } from "@lib/economy/goalActions.util";
 import {
@@ -28,12 +30,16 @@ import {
 	type Quest,
 	questDay,
 } from "@lib/economy/quests.util";
+import { findItem } from "@lib/economy/shop.util";
 import { formatMesos } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 export interface ProgressNews {
 	finished: Quest[];
 	achievements: Achievement[];
+	/** First steps this finished, and the one that comes after them. */
+	steps: FirstStep[];
+	nextStep?: FirstStep;
 	questRate: number;
 	/** The member's prestige, which raises what a quest pays. */
 	prestige: number;
@@ -41,7 +47,7 @@ export interface ProgressNews {
 	goalReached?: number;
 }
 
-const NOTHING: ProgressNews = { finished: [], achievements: [], questRate: 100, prestige: 0 };
+const NOTHING: ProgressNews = { finished: [], achievements: [], steps: [], questRate: 100, prestige: 0 };
 
 const seedOf = (guildId: string, userId: string, day: string): string => `${guildId}:${userId}:${day}`;
 
@@ -59,6 +65,34 @@ async function award(account: EconomyAccount, questRate: number, now: number): P
 		if (paid) granted.push(entry);
 	}
 	return granted;
+}
+
+/** Pays every first step the record has reached, answering the ones this call paid and the one that comes next. */
+async function takeSteps(
+	account: EconomyAccount,
+	questRate: number,
+): Promise<Pick<ProgressNews, "steps" | "nextStep">> {
+	const steps: FirstStep[] = [];
+	for (const step of dueSteps(account)) {
+		const { reward } = step;
+		const item = "itemId" in reward ? findItem(reward.itemId) : undefined;
+		const given = await grantFirstStep(account.guildId, account.userId, step.id, {
+			...("mesos" in reward ? { mesos: atRate(reward.mesos, questRate) } : {}),
+			...("bait" in reward ? { bait: reward.bait } : {}),
+			...(item === undefined ? {} : { item: { itemId: item.id, name: item.name, emoji: item.emoji } }),
+		});
+		if (given) steps.push(step);
+	}
+	const next = nextStep([...(account.firstSteps ?? []), ...steps.map((step) => step.id)]);
+	return { steps, ...(next === undefined ? {} : { nextStep: next }) };
+}
+
+/** For what is not a counted task, such as taking a job: pays the first steps it reached and says so. */
+export async function firstStepsNote(guildId: string, userId: string): Promise<string> {
+	const account = await getOrCreateAccount(guildId, userId);
+	const { questRate } = await getTuning(guildId);
+	const taken = await takeSteps(account, questRate);
+	return stepsNote(taken.steps, taken.nextStep, questRate).join("\n");
 }
 
 /** Counts a task towards today's quests and the achievements; nothing at all for somebody with no account. */
@@ -80,6 +114,7 @@ export async function recordProgress(
 	return {
 		finished: justFinished(account, day, deed, amount),
 		achievements: await award(account, questRate, now),
+		...(await takeSteps(account, questRate)),
 		questRate,
 		prestige: account.prestige ?? 0,
 		...(goalReached === null ? {} : { goalReached }),
@@ -99,6 +134,7 @@ export function progressNote(news: ProgressNews): string {
 				(entry.reward > 0 ? ` (+${formatMesos(atRate(entry.reward, news.questRate))})` : "") +
 				".",
 		),
+		...stepsNote(news.steps, news.nextStep, news.questRate),
 	];
 	return lines.join("\n");
 }
@@ -108,14 +144,14 @@ export async function openQuests(
 	guildId: string,
 	userId: string,
 	now = Date.now(),
-): Promise<{ account: EconomyAccount; granted: Achievement[] }> {
+): Promise<{ account: EconomyAccount; granted: Achievement[]; steps: string }> {
 	const day = questDay(now);
 	const look = await lookAtAccount(guildId, userId);
 	if (!look.opened) {
 		// Picked the same way as they will be stored, so the first task counts towards what is shown here.
 		const ids = pickQuests(seedOf(guildId, userId, day), look);
 		const today = look.quests?.day === day ? look.quests : { day, ids, progress: {}, claimed: [], bonus: false };
-		return { account: { ...look, quests: today }, granted: [] };
+		return { account: { ...look, quests: today }, granted: [], steps: "" };
 	}
 
 	let account: EconomyAccount = look;
@@ -125,8 +161,9 @@ export async function openQuests(
 	}
 	const { questRate } = await getTuning(guildId);
 	const granted = await award(account, questRate, now);
-	if (granted.length > 0) account = await getOrCreateAccount(guildId, userId);
-	return { account, granted };
+	const taken = await takeSteps(account, questRate);
+	if (granted.length > 0 || taken.steps.length > 0) account = await getOrCreateAccount(guildId, userId);
+	return { account, granted, steps: stepsNote(taken.steps, taken.nextStep, questRate).join("\n") };
 }
 
 export interface ClaimResult {

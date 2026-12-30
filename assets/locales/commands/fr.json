@@ -316,6 +316,7 @@
 "profile set --birthday": "Votre anniversaire, au format AAAA-MM-JJ.",
 "profile delete": "Supprimez votre profil.",
 "quests": "Les quêtes du jour, l'objectif de la semaine du serveur, tes succès et le prestige.",
+"quests first-steps": "Huit petits objectifs pour bien démarrer, chacun avec une récompense.",
 "quests today": "Affiche les trois quêtes du jour, à réclamer une fois terminées.",
 "quests goal": "Montre où en est le serveur dans son objectif de la semaine, pour réclamer ta part.",
 "quests achievements": "Affiche chaque succès et ce qu'il te reste à faire.",

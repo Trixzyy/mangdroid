@@ -43,7 +43,7 @@ beforeEach(() => {
 
 describe("the bag's buttons", () => {
 	it("sells a stack, then redraws the bag with what it paid", async () => {
-		jest.mocked(sellStack).mockResolvedValue({ sold: 3, coins: 180 });
+		jest.mocked(sellStack).mockResolvedValue({ sold: 3, coins: 180, note: "" });
 		const interaction = pressed();
 
 		await gather.run(interaction as never, { client, action: "sell", args: ["sardine", "0", OWNER] });
@@ -54,7 +54,7 @@ describe("the bag's buttons", () => {
 	});
 
 	it("sells everything with Sell all, and says when there was nothing", async () => {
-		jest.mocked(sellBag).mockResolvedValue({ sold: 0, coins: 0 });
+		jest.mocked(sellBag).mockResolvedValue({ sold: 0, coins: 0, note: "" });
 		const interaction = pressed();
 
 		await gather.run(interaction as never, { client, action: "sellall", args: [OWNER] });

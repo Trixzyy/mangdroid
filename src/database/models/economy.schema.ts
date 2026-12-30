@@ -161,6 +161,8 @@ export interface EconomyAccount extends Bookkeeping {
 	goal?: GoalShare | null;
 	/** The week before that one, so a share can still be claimed once a new week has begun. */
 	lastGoal?: GoalShare | null;
+	/** The first steps already paid, by id. */
+	firstSteps?: string[];
 	/** Titles and styles bought, or earned in a way the rest of the account does not show. */
 	cosmetics?: string[];
 	/** The title and style they chose to wear. */
@@ -329,6 +331,7 @@ const economySchema = new Schema<EconomyAccount>(
 		prestige: { type: Number, default: 0 },
 		goal: { type: goalShareSchema, default: null },
 		lastGoal: { type: goalShareSchema, default: null },
+		firstSteps: { type: [String], default: undefined },
 		cosmetics: { type: [String], default: [] },
 		title: { type: String, default: null },
 		style: { type: String, default: null },

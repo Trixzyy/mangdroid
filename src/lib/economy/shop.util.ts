@@ -1,4 +1,4 @@
-import { LUCK } from "@config/constants";
+import { LUCK, STARTER_ROD_USES } from "@config/constants";
 
 interface ShopItem {
 	id: string;
@@ -111,13 +111,20 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	},
 ];
 
-/** Things the shop never sells: they are only found. */
+/** Things the shop never sells: they are found, or given to somebody new. */
 export const FOUND_ITEMS: readonly Omit<ShopItem, "price" | "category">[] = [
 	{
 		id: "golden_mango",
 		name: "Golden Mango",
 		description: `+${String(LUCK.goldenMango.luck)} luck for your next ${String(LUCK.goldenMango.uses)} casts or hunts. No shop sells it.`,
 		emoji: "🥭",
+		usable: true,
+	},
+	{
+		id: "starter_rod",
+		name: "Starter Rod",
+		description: `Lasts ${String(STARTER_ROD_USES)} casts with \`/gather fish\`. A gift for your first job. No shop sells it.`,
+		emoji: "🎣",
 		usable: true,
 	},
 ];

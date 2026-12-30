@@ -54,4 +54,4 @@ export const CLOSE_ACCOUNT_ID = "closeacct";
 /** Today's quests, the achievements and prestige, behind `/quests`. */
 export const QUESTS_PANEL_ID = "quests";
 
-export const QUEST_TABS = ["today", "goal", "badges", "prestige"] as const;
+export const QUEST_TABS = ["first", "today", "goal", "badges", "prestige"] as const;

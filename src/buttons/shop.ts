@@ -14,7 +14,7 @@ import {
 	setJob,
 	wearCosmetic,
 } from "@database/repositories/economyRepository";
-import { successEmbed } from "@lib/discord";
+import { linesOf, successEmbed } from "@lib/discord";
 import {
 	buyShopRole,
 	decodeShopState,
@@ -25,6 +25,7 @@ import {
 	findJob,
 	findPet,
 	findShopItem,
+	firstStepsNote,
 	isPetRarity,
 	JOBS,
 	jobNeeds,
@@ -117,7 +118,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 
 			await getOrCreateAccount(guildId, userId);
 			await setJob(guildId, userId, job.name);
-			return `You are now a ${job.emoji} **${job.name}**.`;
+			return linesOf(`You are now a ${job.emoji} **${job.name}**.`, await firstStepsNote(guildId, userId));
 		}
 
 		case "pets": {

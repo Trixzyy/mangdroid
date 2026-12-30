@@ -10,6 +10,7 @@ import { container, containerMessage, divider, sectionWithButton, text } from "@
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { findCosmetic, GOAL_TITLE } from "@lib/economy/cosmetics.util";
 import { QUEST_TABS, QUESTS_PANEL_ID } from "@lib/economy/economy.constants";
+import { FIRST_STEPS, nextStep, rewardText } from "@lib/economy/firstSteps.util";
 import { claimable, type GoalWeek, weekEndsAt } from "@lib/economy/goal.util";
 import { type GoalStatus } from "@lib/economy/goalActions.util";
 import { smallLink } from "@lib/economy/guide.util";
@@ -47,6 +48,7 @@ type QuestAccount = Pick<
 	| "prestige"
 	| "businesses"
 	| "bag"
+	| "firstSteps"
 	| "wallet"
 	| "bank"
 	| "house"
@@ -68,16 +70,24 @@ export interface QuestView {
 }
 
 const TAB_LABELS: Record<QuestTab, string> = {
+	first: "First steps",
 	today: "Today",
 	goal: "Server goal",
 	badges: "Achievements",
 	prestige: "Prestige",
 };
-const TAB_ICON: Record<QuestTab, IconName> = { today: "clipboard", goal: "flag", badges: "trophy", prestige: "star" };
+const TAB_ICON: Record<QuestTab, IconName> = {
+	first: "mango",
+	today: "clipboard",
+	goal: "flag",
+	badges: "trophy",
+	prestige: "star",
+};
 
-function tabRow(current: QuestTab, ownerId: string): ContainerPart {
+/** The first steps leave the row once all are done, so it only ever holds what there is still something to do in. */
+function tabRow(current: QuestTab, ownerId: string, stepsLeft: boolean): ContainerPart {
 	return row(
-		...QUEST_TABS.map((tab) =>
+		...QUEST_TABS.filter((tab) => tab !== "first" || stepsLeft || current === "first").map((tab) =>
 			button({
 				id: customId(QUESTS_PANEL_ID, "tab", tab, ownerId),
 				label: TAB_LABELS[tab],
@@ -87,6 +97,27 @@ function tabRow(current: QuestTab, ownerId: string): ContainerPart {
 			}),
 		),
 	);
+}
+
+function firstStepParts({ account, questRate }: QuestView): ContainerPart[] {
+	const paid = account.firstSteps ?? [];
+	const done = FIRST_STEPS.filter((step) => paid.includes(step.id)).length;
+	const next = nextStep(paid);
+	const lines = FIRST_STEPS.map((step) => {
+		if (paid.includes(step.id)) return `${icon("check")} ${step.text}`;
+		const reward = `-# ${step.how} · ${rewardText(step.reward, questRate)}`;
+		return step === next ? `${icon("mango")} **${step.text}**\n${reward}` : `${icon("todo")} ${step.text}\n${reward}`;
+	});
+	return [
+		text(
+			`## ${icon("mango")} First steps\n` +
+				(next === undefined
+					? "All done. You know your way around now."
+					: `**${String(done)} of ${String(FIRST_STEPS.length)}** done. Each one pays by itself, once, and none of them runs out.`),
+		),
+		divider(),
+		...lines.map((line) => text(line)),
+	];
 }
 
 function todayParts(view: QuestView, ownerId: string): ContainerPart[] {
@@ -293,20 +324,22 @@ function prestigeParts(view: QuestView, ownerId: string): ContainerPart[] {
 /** The quests panel: one tab at a time, with the tabs along the bottom. */
 export function questScreen(view: QuestView, ownerId: string): ContainerMessage {
 	const body =
-		view.tab === "today"
-			? todayParts(view, ownerId)
-			: view.tab === "goal"
-				? goalParts(view, ownerId)
-				: view.tab === "badges"
-					? badgeParts(view)
-					: prestigeParts(view, ownerId);
+		view.tab === "first"
+			? firstStepParts(view)
+			: view.tab === "today"
+				? todayParts(view, ownerId)
+				: view.tab === "goal"
+					? goalParts(view, ownerId)
+					: view.tab === "badges"
+						? badgeParts(view)
+						: prestigeParts(view, ownerId);
 	const parts: ContainerPart[] = [
 		...(view.note !== undefined ? [text(view.note)] : []),
 		...(view.won !== undefined ? [wearTitleRow(view.won, ownerId)] : []),
 		...(view.note !== undefined || view.won !== undefined ? [divider()] : []),
 		...body,
 		divider(),
-		tabRow(view.tab, ownerId),
+		tabRow(view.tab, ownerId, nextStep(view.account.firstSteps) !== undefined),
 	];
 	return containerMessage(container({ category: "economy", parts }));
 }

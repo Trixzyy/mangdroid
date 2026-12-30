@@ -200,7 +200,7 @@ function drinkLine({ itemId, luck, left }: NonNullable<GatherResult["drink"]>): 
 /** The sentence a gather answers with, the same from the command and the inventory. */
 export function gatherText(result: GatherResult, gatherRate: number): string {
 	const { caught, tool } = result;
-	const toolName = findShopItem(tool.itemId)?.name ?? "tool";
+	const toolName = findItem(tool.itemId)?.name ?? "tool";
 	const verb = tool.activity === "fish" ? "You caught" : "You tracked down";
 	const lines = [
 		`${caught.emoji} ${verb} **${caught.name}** (${RARITY_LABEL[caught.rarity]}), worth ${formatMesos(atRate(caught.price, gatherRate), { bold: true })}.`,
@@ -418,12 +418,13 @@ async function drink(guildId: string, userId: string, itemId: string): Promise<s
 }
 
 /** Sells every stack in the bag, one stack at a time so each is paid once. */
-export async function sellBag(guildId: string, userId: string): Promise<{ sold: number; coins: number }> {
+export async function sellBag(guildId: string, userId: string): Promise<Sale> {
 	const account = await getOrCreateAccount(guildId, userId);
 	const tuning = await getTuning(guildId);
 	const pet = petEffects(account.pet, Date.now(), tuning.petStrength);
 	let sold = 0;
 	let coins = 0;
+	const notes: string[] = [];
 
 	for (const stack of heldStacks(account.bag)) {
 		const sale = await sellStack(guildId, userId, stack.itemId, {
@@ -433,8 +434,16 @@ export async function sellBag(guildId: string, userId: string): Promise<{ sold: 
 		});
 		sold += sale.sold;
 		coins += sale.coins;
+		if (sale.note !== "") notes.push(sale.note);
 	}
-	return { sold, coins };
+	return { sold, coins, note: notes.join("\n") };
+}
+
+interface Sale {
+	sold: number;
+	coins: number;
+	/** Quests, achievements and first steps the sale finished. */
+	note: string;
 }
 
 interface SaleRates {
@@ -454,17 +463,11 @@ async function saleRates(guildId: string, userId: string): Promise<SaleRates> {
 }
 
 /** Sells one kind of catch, taking the stack and paying for it at once; a pet's boost and any prestige land on the sale. */
-export async function sellStack(
-	guildId: string,
-	userId: string,
-	itemId: string,
-	rates?: SaleRates,
-): Promise<{ sold: number; coins: number }> {
-	if (!findCatch(itemId)) return { sold: 0, coins: 0 };
+export async function sellStack(guildId: string, userId: string, itemId: string, rates?: SaleRates): Promise<Sale> {
+	if (!findCatch(itemId)) return { sold: 0, coins: 0, note: "" };
 	const { gatherRate, pet, prestige } = rates ?? (await saleRates(guildId, userId));
 	const sale = await sellCatches(guildId, userId, itemId, (quantity) =>
 		boosted(stackValue({ itemId, quantity }, gatherRate), pet, prestige),
 	);
-	await recordProgress(guildId, userId, "sell", sale.sold);
-	return sale;
+	return { ...sale, note: progressNote(await recordProgress(guildId, userId, "sell", sale.sold)) };
 }

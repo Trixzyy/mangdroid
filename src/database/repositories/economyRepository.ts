@@ -982,6 +982,35 @@ export async function grantCosmetic(guildId: string, userId: string, id: string)
 	await Economy.updateOne({ guildId, userId }, { $addToSet: { cosmetics: id } }).exec();
 }
 
+/** Records a first step and gives its reward in one update, so none is ever paid twice. */
+export async function grantFirstStep(
+	guildId: string,
+	userId: string,
+	id: string,
+	reward: { mesos?: number; bait?: number; item?: Pick<InventoryItem, "itemId" | "name" | "emoji"> },
+): Promise<boolean> {
+	const { mesos = 0, bait = 0, item } = reward;
+	const where = { firstSteps: { $ne: id } };
+	const pays = { "first-step": mesos };
+	if (item === undefined) {
+		return movedWith({ guildId, userId }, where, pays, { $push: { firstSteps: id }, $inc: { bait } });
+	}
+
+	// One held already is stacked; a row used up or added in between is found on the second round.
+	for (let round = 0; round < 2; round += 1) {
+		const stacked = await movedWith({ guildId, userId }, { ...where, "inventory.itemId": item.itemId }, pays, {
+			$push: { firstSteps: id },
+			$inc: { "inventory.$.quantity": 1 },
+		});
+		if (stacked) return true;
+		const added = await movedWith({ guildId, userId }, { ...where, "inventory.itemId": { $ne: item.itemId } }, pays, {
+			$push: { firstSteps: id, inventory: { ...item, quantity: 1, purchasedAt: new Date() } },
+		});
+		if (added) return true;
+	}
+	return false;
+}
+
 /** Records an achievement and pays it in one update, so it can never be paid twice. */
 export async function grantAchievement(
 	guildId: string,

@@ -172,6 +172,9 @@ export const QUESTS = {
 	careBelow: 90,
 } as const;
 
+/** Casts in the rod a newcomer is given for taking their first job; no shop sells or mends one. */
+export const STARTER_ROD_USES = 15;
+
 /** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */
 export const GOAL = {
 	/** The smallest goal, which a handful of regulars can reach. */

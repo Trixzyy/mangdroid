@@ -1,13 +1,19 @@
 ---
 id: quests
-title: Quests, achievements and prestige
+title: Quests, first steps, achievements and prestige
 topic: community
-keywords: quest, quests, daily quest, weekly goal, server goal, shared goal, achievement, achievements, badge, prestige, star, reset, goals
-questions: What are quests? | How do I claim a quest? | What are achievements? | What does prestige do? | How do I prestige? | What is the weekly server goal?
+keywords: first steps, new, begin, quest, quests, daily quest, weekly goal, server goal, shared goal, achievement, achievements, badge, prestige, star, reset, goals
+questions: What are quests? | How do I claim a quest? | What are achievements? | What does prestige do? | How do I prestige? | What is the weekly server goal? | What are the first steps?
 commands: quests
 related: earning-money, gathering, pets
 ---
-`/quests` opens a panel with four tabs: today's quests, the server's weekly goal, your achievements and prestige.
+`/quests` opens a panel with a tab each for today's quests, the server's weekly goal, your achievements and prestige, and one for your first steps until you finish them.
+
+### First steps
+Eight small goals show you round: your first daily, a shift, a job, fishing, selling a catch, a daily quest, the bank and a better job. The **First steps** tab, or `/quests first-steps`, shows which one is next.
+- Each one pays by itself, once, as soon as you reach it. There is nothing to claim, and none of them runs out.
+- Taking a job gets you a **Starter Rod** with {fact:quests.starterCasts} casts. It cannot be sold, and once it breaks the shop has better ones.
+- Been here a while? What you have already done counts. Open the tab and it pays.
 
 ### Quests
 Every day you get {fact:quests.perDay} small tasks, such as working two shifts, going fishing or walking your pet. They are picked from what you can do, so you only get a fishing quest if you have a rod.

@@ -18,6 +18,7 @@ jest.mock("@lib/economy/economyActions.util", () => ({
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
 	lookAtAccount: jest.fn(),
+	getOrCreateAccount: jest.fn(() => Promise.resolve({ worked: 0, job: "Unemployed", deeds: {}, bank: 400 })),
 	deposit: jest.fn(),
 	withdraw: jest.fn(),
 }));

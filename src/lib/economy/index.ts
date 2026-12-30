@@ -11,6 +11,7 @@ export * from "./wonTitle.util";
 export * from "./economy.constants";
 export * from "./economy.types";
 export * from "./economyActions.util";
+export * from "./firstSteps.util";
 export * from "./gatherActions.util";
 export * from "./gatherScreen.util";
 export * from "./gathering.util";

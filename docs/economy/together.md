@@ -97,6 +97,8 @@ The **weekly goal** is for the whole server. Everybody's fishing, hunting and sc
 
 There are 17 **achievements** too. They pay by themselves, once each.
 
+New here? The **First steps** tab has eight small goals that show you round. Each pays by itself, once, and none of them runs out.
+
 ### Quests and the weekly goal: what people ask
 
 **When do new quests come?** At midnight UTC. A quest you finished but did not claim by then is gone.
@@ -126,6 +128,19 @@ There are 17 **achievements** too. They pay by themselves, once each.
 The weekly goal pays 1,000 and the title Team Player. Each goal asks for 10% more than the server managed the week before, rounded up to the next ten, and never less than 100 trips.
 
 **Worked example.** The server made 320 trips last week, so this week's goal is 360. A quiet week makes the next one easier.
+
+| First step                                              | Gives                       |
+| ------------------------------------------------------- | --------------------------- |
+| Claim your daily                                        | 100 mesos                   |
+| Work a shift                                            | 100 mesos                   |
+| Take a job                                              | a Starter Rod with 15 casts |
+| Go fishing 5 times                                      | 3 bait                      |
+| Sell what you caught                                    | 150 mesos                   |
+| Finish and claim a daily quest                          | a Padlock                   |
+| Have 1,000 mesos in the bank                            | 150 mesos                   |
+| Work 10 shifts, then take a job that asks for something | 500 mesos                   |
+
+The Starter Rod lasts 15 casts, catches what a Fishing Rod does, and cannot be bought or sold. Steps stay done after a prestige.
 
 | Achievement   | For                         |            Pays |
 | ------------- | --------------------------- | --------------: |

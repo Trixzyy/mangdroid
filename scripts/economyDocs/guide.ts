@@ -20,7 +20,7 @@ function startHere(): string {
 	const home = HOUSES[0]!;
 	return [
 		"## Start here",
-		"Everything runs on **mesos**, and every server has its own economy. This is all you need for your first day:",
+		"Everything runs on **mesos**, and every server has its own economy. This is all you need for your first day, and `/quests first-steps` gives you a small reward for each part of it:",
 		[
 			`1. **Type \`/daily\`.** It opens your account with ${n(ECONOMY.startingWallet)} mesos and pays your first daily on top. Come back every day and it pays more.`,
 			`2. **Get a job.** Open \`/shop\`, choose **Jobs** and take ${driver.name}. It is free. Then \`/work\` ${each(ECONOMY_COOLDOWNS.work)}.`,
@@ -130,13 +130,16 @@ function nerdy(): string {
 			[
 				row("Beg", (ECONOMY.begMin + ECONOMY.begMax) / 2, "beg"),
 				row("Scout", scoutExpectedCoins("safe"), "scout"),
-				...TOOLS.map((tool) => {
-					const item = findShopItem(tool.itemId)!;
-					return row(
-						`${tool.activity === "fish" ? "Fish" : "Hunt"} with a ${item.name}`,
-						expectedValue(tool.table) - item.price / tool.uses,
-						tool.activity,
-					);
+				...TOOLS.flatMap((tool) => {
+					const item = findShopItem(tool.itemId);
+					if (item === undefined) return [];
+					return [
+						row(
+							`${tool.activity === "fish" ? "Fish" : "Hunt"} with a ${item.name}`,
+							expectedValue(tool.table) - item.price / tool.uses,
+							tool.activity,
+						),
+					];
 				}),
 				row(`Work as a ${doctor.name}, level 0`, shiftPay(doctor.basePay, 0, 100).pay, "work"),
 				row(`Work as a ${doctor.name}, level ${String(top)}`, shiftPay(doctor.basePay, top, 100).pay, "work"),

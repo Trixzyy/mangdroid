@@ -316,6 +316,7 @@
 "profile set --birthday": "Tu cumpleaños, como AAAA-MM-DD.",
 "profile delete": "Borra tu perfil.",
 "quests": "Las misiones de hoy, la meta semanal del servidor, tus logros y el prestigio.",
+"quests first-steps": "Ocho pequeños objetivos para empezar, cada uno con su recompensa.",
 "quests today": "Muestra las tres misiones de hoy, para cobrarlas al terminarlas.",
 "quests goal": "Muestra cuánto le falta al servidor para la meta de esta semana, para cobrar tu parte.",
 "quests achievements": "Muestra cada logro y lo cerca que estás.",

@@ -13,8 +13,18 @@ import {
 	topic,
 	wait,
 } from "./text";
-import { BOUNTIES, ECONOMY, ECONOMY_COOLDOWNS, GOAL, HEIST_GEAR, PETS, QUESTS } from "@config/constants";
+import {
+	BOUNTIES,
+	ECONOMY,
+	ECONOMY_COOLDOWNS,
+	GOAL,
+	HEIST_GEAR,
+	PETS,
+	QUESTS,
+	STARTER_ROD_USES,
+} from "@config/constants";
 import { afterFee, raidChance, raidStake, raidTake, shareEach } from "@lib/economy/bounty.util";
+import { FIRST_STEPS, rewardText } from "@lib/economy/firstSteps.util";
 import { targetAfter } from "@lib/economy/goal.util";
 import { gearFor, heistChanceWithPets } from "@lib/economy/petEffects.util";
 import { ACHIEVEMENTS, prestigeCost, QUEST_POOL } from "@lib/economy/quests.util";
@@ -156,6 +166,7 @@ function quests(): string {
 			`\`/quests\` gives you ${word(QUESTS.perDay)} small jobs a day, picked from things you can do. Finish one and press **Claim**. Claim all ${word(QUESTS.perDay)} for a bonus.`,
 			`The **weekly goal** is for the whole server. Everybody's fishing, hunting and scouting counts towards one number, and when you get there, everybody who made at least ${n(GOAL.minTrips)} trips can claim a share.`,
 			`There are ${n(ACHIEVEMENTS.length)} **achievements** too. They pay by themselves, once each.`,
+			"New here? The **First steps** tab has eight small goals that show you round. Each pays by itself, once, and none of them runs out.",
 		],
 		questions: [
 			["When do new quests come?", "At midnight UTC. A quest you finished but did not claim by then is gone."],
@@ -179,6 +190,11 @@ function quests(): string {
 			),
 			`The weekly goal pays ${n(GOAL.reward)} and the title Team Player. Each goal asks for ${pct(GOAL.growth - 1)} more than the server managed the week before, rounded up to the next ten, and never less than ${n(GOAL.minTarget)} trips.`,
 			`**Worked example.** The server made ${n(last)} trips last week, so this week's goal is ${n(targetAfter(last))}. A quiet week makes the next one easier.`,
+			table(
+				["First step", "Gives"],
+				FIRST_STEPS.map((step) => [step.text, rewardText(step.reward, 100)]),
+			),
+			`The Starter Rod lasts ${n(STARTER_ROD_USES)} casts, catches what a Fishing Rod does, and cannot be bought or sold. Steps stay done after a prestige.`,
 			table(
 				["Achievement", "For", "Pays"],
 				ACHIEVEMENTS.map((entry) => [entry.name, entry.text, entry.reward > 0 ? n(entry.reward) : "Bragging rights"]),
