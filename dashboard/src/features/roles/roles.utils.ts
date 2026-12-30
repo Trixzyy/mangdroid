@@ -7,6 +7,7 @@ export const USE_SCREENS: Record<RoleUseKind, { path: string; labelKey: Translat
 	levelReward: { path: "/levelling", labelKey: "nav.levelling" },
 	levelBoost: { path: "/levelling", labelKey: "nav.levelling" },
 	levelIgnored: { path: "/levelling", labelKey: "nav.levelling" },
+	cardColours: { path: "/levelling", labelKey: "nav.levelling" },
 	joinRole: { path: "/settings", labelKey: "nav.settings" },
 	roleMenu: { path: "/role-menus", labelKey: "nav.roleMenus" },
 	dj: { path: "/music", labelKey: "nav.music" },
@@ -24,6 +25,8 @@ export function useText(use: RoleUse, t: TFunction): string {
 			return t("roles.levelBoost", { multiplier: formatNumber(use.multiplier) });
 		case "levelIgnored":
 			return t("roles.levelIgnored");
+		case "cardColours":
+			return t("roles.cardColours");
 		case "joinRole":
 			return t("roles.joinRole");
 		case "roleMenu":

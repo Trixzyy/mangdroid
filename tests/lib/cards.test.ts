@@ -63,6 +63,20 @@ describe("a worn look", () => {
 	});
 });
 
+describe("a role's gradient", () => {
+	const pixels = async (overrides: Partial<RankCardData>) =>
+		(await renderRankCard(card(overrides))).attachment as Buffer;
+
+	it("colours the card, whether the role has one colour or three", async () => {
+		const plain = await pixels({});
+		const one = await pixels({ gradient: ["#2ec4b6"] });
+		const three = await pixels({ gradient: ["#a9c9ff", "#ffbbec", "#ffc3a0"], title: "Team Player" });
+
+		expect(one.equals(plain)).toBe(false);
+		expect(three.equals(one)).toBe(false);
+	});
+});
+
 describe("boardLayout", () => {
 	const rows = (count: number) => Array.from({ length: count }, () => ({}) as BoardCard["rows"][number]);
 

@@ -2,6 +2,7 @@ export type RoleUse =
 	| { kind: "levelReward"; level: number }
 	| { kind: "levelBoost"; multiplier: number }
 	| { kind: "levelIgnored" }
+	| { kind: "cardColours" }
 	| { kind: "joinRole" }
 	| { kind: "roleMenu"; menuId: string; title: string }
 	| { kind: "dj" }

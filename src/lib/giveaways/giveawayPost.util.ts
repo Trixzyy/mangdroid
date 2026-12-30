@@ -187,6 +187,7 @@ export function petChoiceCard({ giveaway, won, current, refund }: PetChoice): Qu
 	const kind = findPet(won);
 	const name = `${kind?.emoji ?? ""} **${kind?.name ?? "your pet"}**`;
 	const mine = current === null ? "" : `${petLook(current).emoji} **${escapeMarkdown(petLook(current).name)}**`;
+	const onTrip = current?.trip?.welcomed === false;
 	return withoutPings(
 		card({
 			category: "giveaway",
@@ -201,6 +202,7 @@ export function petChoiceCard({ giveaway, won, current, refund }: PetChoice): Qu
 				{
 					lines: [
 						iconFact("chart", "Raises your pay by", kind === undefined ? null : `${String(kind.boost)}%`),
+						onTrip && `${icon("clock")} It is on a trip, and what it brings is lost if you swap now.`,
 						current !== null &&
 							iconFact(
 								"home",

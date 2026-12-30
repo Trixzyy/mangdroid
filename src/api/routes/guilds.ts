@@ -59,6 +59,7 @@ import {
 } from "@database/repositories/dashboardAuditRepository";
 import { canPostInChannel, readerSees } from "@lib/discord";
 import { readInsights } from "@lib/info";
+import { roleColours } from "@lib/levelling";
 import { readServerChanges } from "@lib/moderation";
 import { isPowerful, readRoleUses } from "@lib/roles";
 import { featuresOf, missingPermissions, placesOf, readInbox, readWeek } from "@lib/settings";
@@ -216,6 +217,7 @@ guilds.get("/:guildId/roles", (context) => {
 			id: role.id,
 			name: role.name,
 			colour: colourOf(role),
+			...gradientOf(role),
 			position: role.position,
 			managed: role.managed,
 			assignableByBot: !role.managed && role.position < highest,
@@ -286,6 +288,10 @@ function kindOf(channel: GuildBasedChannel): ChannelKind {
 }
 
 function colourOf(role: Role): string | null {
-	const { primaryColor } = role.colors;
-	return primaryColor === 0 ? null : `#${primaryColor.toString(16).padStart(6, "0")}`;
+	return roleColours(role)[0] ?? null;
+}
+
+function gradientOf(role: Role): Pick<RoleSummary, "gradient"> {
+	const colours = roleColours(role);
+	return colours.length > 1 ? { gradient: colours } : {};
 }

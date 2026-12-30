@@ -215,6 +215,64 @@ describe("the ignores tab", () => {
 	});
 });
 
+describe("the rank cards tab", () => {
+	const [member, booster, admin] = someRoles;
+
+	function listen(cardRoleIds: string[]): unknown[] {
+		const sent: unknown[] = [];
+		server.use(
+			http.get("/api/guilds/:guildId/roles", () =>
+				HttpResponse.json([member, { ...booster, gradient: ["#ff5fa2", "#ffb347"] }, admin]),
+			),
+			http.get("/api/guilds/:guildId/levelling", () => HttpResponse.json({ ...levelConfig, cardRoleIds })),
+			http.put("/api/guilds/:guildId/levelling/card-roles", async ({ request }) => {
+				const body = (await request.json()) as string[];
+				sent.push(body);
+				return HttpResponse.json({ ...levelConfig, cardRoleIds: body });
+			}),
+		);
+		return sent;
+	}
+
+	/** The search narrows what is on the page, and must not narrow what is saved. */
+	it("keeps the roles a search hides when one is ticked, and drops a deleted one", async () => {
+		const user = userEvent.setup();
+		const sent = listen([admin!.id, "1"]);
+		renderPage("cards");
+
+		await user.type(await screen.findByRole("searchbox", { name: /find a role/i }), "BOOST");
+		expect(screen.queryByRole("checkbox", { name: /admin/i })).not.toBeInTheDocument();
+		await user.click(screen.getByRole("checkbox", { name: /booster/i }));
+
+		await waitFor(() => {
+			expect(sent).toEqual([[admin!.id, booster!.id]]);
+		});
+	});
+
+	it("chooses every role with a gradient, or every role a search shows, in one press", async () => {
+		const user = userEvent.setup();
+		const sent = listen([]);
+		renderPage("cards");
+
+		await user.click(await screen.findByRole("button", { name: "Add 1 role with a gradient" }));
+		await user.type(screen.getByRole("searchbox", { name: /find a role/i }), "m");
+		await user.click(await screen.findByRole("button", { name: "Add 2 roles found" }));
+		await user.click(await screen.findByRole("button", { name: "Clear all" }));
+
+		await waitFor(() => {
+			expect(sent).toEqual([[booster!.id], [booster!.id, member!.id, admin!.id], []]);
+		});
+	});
+
+	it("has no automatically detectable violations", async () => {
+		listen([booster!.id]);
+		const { container } = renderPage("cards");
+		await screen.findByRole("checkbox", { name: /booster/i });
+
+		await expectNoViolations(container);
+	});
+});
+
 describe("LevellingPage accessibility", () => {
 	it("has no automatically detectable violations", async () => {
 		const { container } = renderPage();

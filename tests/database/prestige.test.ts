@@ -26,7 +26,7 @@ const KEPT = [
 	..."lastHeist lastBegged pet incomeHour lastActive economyVersion convertedAt upgradeRefund bait lastFished".split(
 		" ",
 	),
-	..."lastHunted lastScouted scoutOffered scoutPlaces catchLog luckBoost deeds achievements goal lastGoal firstSteps contract lastContract fishSpot boatUntil careers jobChangedAt earlyShift kits repairedOn task postcards".split(
+	..."lastHunted lastScouted scoutOffered scoutPlaces catchLog luckBoost deeds achievements goal lastGoal firstSteps contract lastContract fishSpot boatUntil careers jobChangedAt earlyShift kits repairedOn task".split(
 		" ",
 	),
 	..."cosmetics title style sent received createdAt".split(" "),

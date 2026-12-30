@@ -5,7 +5,7 @@ import { renderRankCard } from "@lib/canvas";
 import { reply } from "@lib/discord";
 import { drawnLook, looksOf } from "@lib/economy";
 import { escapeMarkdown } from "@lib/format";
-import { multiplierFor, normaliseSettings, progressOf } from "@lib/levelling";
+import { memberCardRole, multiplierFor, normaliseSettings, progressOf } from "@lib/levelling";
 
 export default defineCommand({
 	name: "rank",
@@ -32,6 +32,7 @@ export default defineCommand({
 			client.featuresOff.has("economy") ? null : looksOf(guild.id, [target.id]),
 		]);
 
+		const role = await memberCardRole(guild.id, member);
 		const config = normaliseSettings(settings);
 		const progress = progressOf(record.xp, record.level);
 
@@ -44,7 +45,7 @@ export default defineCommand({
 			progress: progress.progress,
 			needed: progress.needed,
 			multiplier: member === null ? 1 : multiplierFor(config, [...member.roles.cache.keys()]),
-			...drawnLook(looks?.get(target.id)),
+			...drawnLook(looks?.get(target.id), role),
 		});
 
 		await reply(interaction, { files: [card] });
