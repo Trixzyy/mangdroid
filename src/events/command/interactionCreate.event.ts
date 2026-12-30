@@ -15,7 +15,7 @@ import { parseCustomId } from "@core/button";
 import { checkCommand, checkContextMenu, missingToRun } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { ackPlanOf } from "@core/command";
-import { answerFailure, runButton, runCommand, toError } from "@core/errors";
+import { answerFailure, runButton, runCommand, toError, UserFacingError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
 import { databaseBack } from "@database/connection";
@@ -198,9 +198,9 @@ async function answerCommand(
 	}
 
 	const started = Date.now();
-	const { ok } = await runCommand(interaction, command, client);
+	const { ok, error } = await runCommand(interaction, command, client);
 	const durationMs = Date.now() - started;
-	recordCommandTime(durationMs, ok);
+	recordCommandTime(durationMs, ok || error instanceof UserFacingError);
 	logCommandUse(client, interaction, command, {
 		surface: "slash",
 		ok,

@@ -5,7 +5,7 @@ import { botName } from "@core/brand";
 import { checkCommand } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { chosenSubcommand, givenOptions } from "@core/command";
-import { answerFailure, runCommand, toError } from "@core/errors";
+import { answerFailure, runCommand, toError, UserFacingError } from "@core/errors";
 import { permissionList, readerLanguage, say } from "@core/language";
 import { defineMessageHandler } from "@core/message";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
@@ -106,7 +106,7 @@ export default defineMessageHandler({
 		const started = Date.now();
 		const { ok, error } = await runCommand(interaction, command, client);
 		const durationMs = Date.now() - started;
-		recordCommandTime(durationMs, ok);
+		recordCommandTime(durationMs, ok || error instanceof UserFacingError);
 		logCommandUse(client, interaction, command, {
 			surface: "prefix",
 			ok,
