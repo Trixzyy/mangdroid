@@ -188,13 +188,14 @@ export function itemNames(ids: readonly string[]): string {
 
 /** What somebody still needs before they can take a job; null when nothing is missing. */
 export function jobNeeds(
-	job: Pick<(typeof JOBS)[number], "requirements" | "shifts">,
+	job: Pick<(typeof JOBS)[number], "requirements" | "anyOf" | "shifts">,
 	ownedItemIds: readonly string[],
 	shifts: number,
 ): string | null {
 	const missing = job.requirements.filter((id) => !ownedItemIds.includes(id));
 	const needs = [
 		...(missing.length > 0 ? [`a ${itemNames(missing)}`] : []),
+		...(job.anyOf?.itemIds.some((id) => ownedItemIds.includes(id)) === false ? [job.anyOf.words] : []),
 		...(shifts < (job.shifts ?? 0)
 			? [`${String(job.shifts)} shifts worked in any job, and you have ${formatNumber(shifts)}`]
 			: []),

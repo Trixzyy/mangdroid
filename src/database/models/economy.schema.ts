@@ -9,6 +9,8 @@ export interface InventoryItem {
 	purchasedAt: Date;
 	/** Uses left on the tool in hand; absent means a fresh one. Only tools carry it. */
 	uses?: number;
+	/** Kits used on the tool in hand, which starts again with the next one. */
+	repairs?: number;
 }
 
 /** A stack of one kind of catch, waiting to be sold. */
@@ -111,7 +113,7 @@ export type AccountShut = "opening" | "closing" | "locked";
 /** The task a shift left behind, with its answer, which no button ever carries. */
 export interface JobTask {
 	id: string;
-	kind: "road" | "van" | "bug" | "output" | "remedy" | "course";
+	kind: "road" | "van" | "bug" | "output" | "remedy" | "course" | "patrol" | "tracks" | "fault";
 	/** Which option is right, or -1 where every option goes somewhere. */
 	answer: number;
 	/** The right option in words, for telling somebody who missed it. */
@@ -170,6 +172,9 @@ export interface EconomyAccount extends Bookkeeping {
 	careers?: Record<string, number>;
 	/** When they last took a job. */
 	jobChangedAt?: Date | null;
+	/** Repair kits held, and the UTC day one was last used on this account's tools, whoever used it. */
+	kits?: number;
+	repairedOn?: string | null;
 	/** When a Coffee break last let a shift start early. */
 	earlyShift?: Date | null;
 	task?: JobTask | null;
@@ -221,6 +226,7 @@ const inventoryItemSchema = new Schema<InventoryItem>(
 		quantity: { type: Number, required: true, default: 1 },
 		purchasedAt: { type: Date, required: true, default: Date.now },
 		uses: { type: Number },
+		repairs: { type: Number },
 	},
 	{ _id: false },
 );
@@ -368,6 +374,8 @@ const economySchema = new Schema<EconomyAccount>(
 		lastFished: { type: Date, default: null },
 		careers: { type: Schema.Types.Mixed },
 		jobChangedAt: { type: Date, default: null },
+		kits: { type: Number, default: 0 },
+		repairedOn: { type: String, default: null },
 		earlyShift: { type: Date, default: null },
 		task: { type: Schema.Types.Mixed, default: null },
 		fishSpot: { type: String, default: undefined },

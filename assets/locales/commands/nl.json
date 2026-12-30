@@ -150,6 +150,8 @@
 "gather fish --spot": "Waar je vist. Je blijft daar tot je een andere plek kiest.",
 "gather spots": "Toont de visplekken en wat er nu overal bijt.",
 "gather hunt": "Gaat op jacht. Heeft een geweer nodig.",
+"gather repair": "Gebruikt een reparatieset op je hengel of geweer, of die van een vriend.",
+"gather repair --user": "Wiens gereedschap je repareert. Standaard dat van jou.",
 "gather scout": "Kies een van een paar plekken om te doorzoeken. Geen gereedschap nodig.",
 "gather bag": "Toont wat je hebt gevangen, om per soort te verkopen.",
 "gather collection": "Elke vangst die je hebt gevonden, je grootste van elk en wat er nog mist.",

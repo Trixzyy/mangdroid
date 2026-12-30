@@ -141,7 +141,13 @@ describe("jobs in the shop", () => {
 	const blocked = (id: string, balances: Partial<Balances>) => jobs(balances).find((job) => job.id === id)?.blocked;
 
 	it("leaves out a job that is no longer offered, even for somebody who still has it", () => {
-		expect(jobs({ job: "Cashier" }).map((job) => job.id)).toEqual(["delivery_driver", "programmer", "doctor"]);
+		expect(jobs({ job: "Cashier" }).map((job) => job.id)).toEqual([
+			"delivery_driver",
+			"programmer",
+			"ranger",
+			"mechanic",
+			"doctor",
+		]);
 	});
 
 	it("offers Doctor after ten shifts and a Laptop, and says what is missing", () => {

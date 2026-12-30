@@ -165,6 +165,31 @@ export async function gather(
 	};
 }
 
+/** Puts catches that no cast or hunt of theirs brought in the bag and the collection; a full bag sells them. */
+export async function bagCatches(
+	guildId: string,
+	userId: string,
+	catches: readonly Catch[],
+	roll: () => number,
+): Promise<{ soldFor: number; news: string[] }> {
+	const { pet, prestige } = await getOrCreateAccount(guildId, userId);
+	const tuning = await getTuning(guildId);
+	let soldFor = 0;
+	const news: string[] = [];
+	for (const caught of catches) {
+		if (!(await addToBag(guildId, userId, caught.id, BAG_STACKS))) {
+			const effects = petEffects(pet, Date.now(), tuning.petStrength);
+			const price = boosted(atRate(caught.price, tuning.gatherRate), effects, prestige);
+			soldFor += price;
+			await adjustWallet(guildId, userId, price, "catch-sold");
+		}
+		const size = sizeOf(caught, roll());
+		const log = logNews(await logCatch(guildId, userId, caught.id, 1, size), caught.id, size);
+		news.push(...logLines({ log, caught }));
+	}
+	return { soldFor, news };
+}
+
 /** Moves somebody to a spot; the deep sea needs a boat ticket first. */
 export async function chooseSpot(
 	guildId: string,
@@ -206,12 +231,12 @@ const RARITY_LABEL = {
 } as const;
 
 /** The title a catch won by finishing a set. */
-export function titleWonBy(result: GatherResult): string | undefined {
+export function titleWonBy(result: Pick<GatherResult, "log">): string | undefined {
 	return result.log?.finished === undefined ? undefined : SET_TITLES[result.log.finished.id];
 }
 
 /** The size of the catch, and whatever it changed in the collection. */
-function logLines(result: GatherResult): string[] {
+function logLines(result: Pick<GatherResult, "log" | "caught">): string[] {
 	const { log, caught } = result;
 	if (log === undefined) return [];
 	const size = sizeText(caught.id, log.size);

@@ -530,6 +530,52 @@ export async function countShift(guildId: string, userId: string, jobId: string 
 	).exec();
 }
 
+/** Gives a Mechanic a repair kit, unless they already hold as many as they can. */
+export async function giveKit(guildId: string, userId: string, held: number): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, ...OPEN, kits: { $not: { $gte: held } } },
+		{ $inc: { kits: 1 } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+export async function takeKit(guildId: string, userId: string): Promise<boolean> {
+	const result = await Economy.updateOne({ guildId, userId, ...OPEN, kits: { $gt: 0 } }, { $inc: { kits: -1 } }).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Puts back a kit whose repair was refused; whoever earned another meanwhile keeps both. */
+export async function returnKit(guildId: string, userId: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $inc: { kits: 1 } }).exec();
+}
+
+/** Repairs the tool in somebody's hand: once a day for all their tools, never past full, and only so often in its life. */
+export async function repairTool(
+	guildId: string,
+	userId: string,
+	tool: { itemId: string; full: number; gives: number; most: number },
+	day: string,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			...OPEN,
+			repairedOn: { $ne: day },
+			inventory: {
+				$elemMatch: {
+					itemId: tool.itemId,
+					quantity: { $gte: 1 },
+					uses: { $gt: 0, $lte: tool.full - tool.gives },
+					repairs: { $not: { $gte: tool.most } },
+				},
+			},
+		},
+		{ $inc: { "inventory.$.uses": tool.gives, "inventory.$.repairs": 1 }, $set: { repairedOn: day } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
 export async function saveTask(guildId: string, userId: string, task: JobTask): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $set: { task } }).exec();
 }
@@ -721,7 +767,7 @@ async function wearOnce(guildId: string, userId: string, itemId: string, fullUse
 
 	const last = await Economy.updateOne(
 		{ guildId, userId, inventory: { $elemMatch: { ...held, uses: { $in: fullUses > 1 ? [1] : [1, null, 0] } } } },
-		{ $inc: { "inventory.$.quantity": -1 }, $unset: { "inventory.$.uses": "" } },
+		{ $inc: { "inventory.$.quantity": -1 }, $unset: { "inventory.$.uses": "", "inventory.$.repairs": "" } },
 	).exec();
 	if (last.modifiedCount !== 1) return "none";
 

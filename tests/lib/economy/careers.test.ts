@@ -8,11 +8,13 @@ import {
 	CAREER_TITLES,
 	careerTitleAt,
 	COMPLAINTS,
+	FAULTS,
 	jobFreeAt,
 	type MadeTask,
 	makeTask,
 	outcomeOf,
 	ROADS,
+	TRACKS,
 } from "@lib/economy/careers.util";
 import { findCosmetic, ownsCosmetic } from "@lib/economy/cosmetics.util";
 import { JOBS } from "@lib/economy/shop.util";
@@ -35,7 +37,7 @@ function seeded(seed: number): () => number {
 
 function many(jobId: string, experience: number, count = 1_500): MadeTask[] {
 	const roll = seeded(7);
-	return Array.from({ length: count }, () => makeTask(jobId, experience, roll)!);
+	return Array.from({ length: count }, () => makeTask(jobId, experience, roll)).filter((task) => task !== null);
 }
 
 /** Works the answer out from the question alone, the way somebody at the keyboard would. */
@@ -43,7 +45,12 @@ function solve({ kind, question, options }: MadeTask): number {
 	const numbers = [...question.matchAll(/\d+/g)].map(Number);
 	switch (kind) {
 		case "road":
+		case "patrol":
 			return -1;
+		case "tracks":
+			return options.indexOf(TRACKS.find((entry) => question.includes(entry.says))?.animal ?? "");
+		case "fault":
+			return options.indexOf(FAULTS.find((entry) => question.includes(entry.says))?.part ?? "");
 		case "van":
 			return options.findIndex(
 				(option) => [...option.matchAll(/\d+/g)].reduce((sum, match) => sum + Number(match[0]), 0) === numbers[0],
@@ -91,6 +98,42 @@ describe("a shift's task", () => {
 			const share = tasks.filter((task) => task.answer === place).length / tasks.length;
 			expect(Math.abs(share - 1 / 3)).toBeLessThan(0.03);
 		}
+	});
+
+	it.each([
+		["ranger", "tracks"],
+		["mechanic", "fault"],
+	])("gives a %s of 25 shifts one right answer, in each place about as often", (job, kind) => {
+		const tasks = many(job, 30, 8_000).filter((task) => task.kind === kind);
+		for (const task of tasks) expect(solve(task)).toBe(task.answer);
+		for (const place of [0, 1, 2]) {
+			const share = tasks.filter((task) => task.answer === place).length / tasks.length;
+			expect(Math.abs(share - 1 / 3)).toBeLessThan(0.03);
+		}
+	});
+
+	it("asks a new Mechanic nothing, since the shift brings a kit anyway", () => {
+		expect(makeTask("mechanic", 24, () => 0)).toBeNull();
+	});
+
+	/** The river comes to about 425 mesos and the forest to about 370, and no shift is worth more than that. */
+	it("sends a Ranger home with what was agreed, from either side", () => {
+		const roll = seeded(3);
+		const worth = (kind: "patrol" | "tracks", choice: number): number => {
+			const rounds = 20_000;
+			let sum = 0;
+			for (let round = 0; round < rounds; round += 1) {
+				const { catches = [] } = outcomeOf({ kind, answer: 1, pay: 1250 }, choice, roll);
+				sum += catches.reduce((total, caught) => total + caught.price, 0);
+			}
+			return sum / rounds;
+		};
+		expect(outcomeOf({ kind: "patrol", answer: -1, pay: 1250 }, 0, () => 0.5).catches).toHaveLength(2);
+		expect(outcomeOf({ kind: "patrol", answer: -1, pay: 1250 }, 1, () => 0.5).catches).toHaveLength(1);
+		expect(Math.abs(worth("patrol", 0) - 425)).toBeLessThan(15);
+		expect(Math.abs(worth("patrol", 1) - 370)).toBeLessThan(15);
+		expect(worth("tracks", 1)).toBeLessThan(400);
+		expect(worth("tracks", 0)).toBeLessThan(230);
 	});
 
 	it("brings the second kind in at 25 shifts, and none for odd jobs or a retired one", () => {
@@ -211,6 +254,17 @@ describeWithMongo("working in a profession", () => {
 			"2 bait",
 		);
 		expect((await account()).bait).toBe(2);
+	});
+
+	it("puts a Ranger's catches in the bag and the collection, and pays nothing for them yet", async () => {
+		const { wallet } = await getOrCreateAccount(GUILD, ALICE);
+		const task = (await offerTask(GUILD, ALICE, { ...shift, jobId: "ranger" }, () => 0.5, NOW))!;
+		await expect(answerTask(GUILD, ALICE, task.id, 2, () => 0.5, NOW)).rejects.toThrow(/over/);
+		expect(await answerTask(GUILD, ALICE, task.id, 0, () => 0.5, NOW)).toContain("All quiet at the river");
+		const after = await account();
+		expect(after.wallet).toBe(wallet);
+		expect(after.bag?.reduce((sum, stack) => sum + stack.quantity, 0)).toBe(2);
+		expect(after.deeds?.fish ?? 0).toBe(0);
 	});
 
 	it("lets one of two changes of job through, and none for the rest of the day", async () => {

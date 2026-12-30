@@ -15,3 +15,10 @@
 - **`takeJob` claims the day in the update that sets the job.** Leaving a job is free and frees nothing.
 - **A profession's titles are hidden in the shop until earned**, or fifteen of them would bury the ones for sale. The job's own
   page says which one comes next.
+- **A Ranger's catches go in the bag like any other** and are money only when sold. They wear out no tool, use no bait or luck and
+  count for no quest.
+- **A Mechanic's kit comes with the shift, whatever they answer**, so it is never a payment for being right. A kit cannot be given
+  or sold: it is a number on the account (`kits`), not an item.
+- **A repair is one update on the tool's owner**, matched on the day (`repairedOn`), the count of repairs on the tool in hand
+  (`repairs`) and how worn it is. That is what keeps twenty Mechanics from making a rod last for ever. The count goes when the
+  tool breaks, and a spare has none. The kit is taken first and put back if the repair is refused.
