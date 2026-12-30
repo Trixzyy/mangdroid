@@ -16,6 +16,7 @@ const USED_BY: Partial<Record<RoleUse["kind"], BotFeature>> = {
 	levelReward: "levelling",
 	levelBoost: "levelling",
 	levelIgnored: "levelling",
+	cardColours: "levelling",
 	dj: "music",
 	ticketStaff: "tickets",
 	shop: "economy",
@@ -44,6 +45,7 @@ export async function readRoleUses(guildId: string, off: ReadonlySet<BotFeature>
 			{ kind: "levelBoost", multiplier: boost.multiplier },
 		]),
 		...levelling.ignoredRoleIds.map((roleId): [string, RoleUse] => [roleId, { kind: "levelIgnored" }]),
+		...levelling.cardRoleIds.map((roleId): [string, RoleUse] => [roleId, { kind: "cardColours" }]),
 		...(autoRoles?.roleIds ?? []).map((roleId): [string, RoleUse] => [roleId, { kind: "joinRole" }]),
 		...menus.flatMap((menu) =>
 			menu.roleIds.map((roleId): [string, RoleUse] => [

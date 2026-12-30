@@ -172,6 +172,22 @@ describe("the ignore lists", () => {
 	});
 });
 
+describe("the roles whose colours show on cards", () => {
+	/** A custom role is often one person's, so a server can have as many of them as Discord allows roles. */
+	it("takes hundreds at once and records the change", async () => {
+		const roleIds = Array.from({ length: 250 }, (_, index) => String(300000000000000000n + BigInt(index)));
+
+		expect((await send("PUT", "/card-roles", roleIds)).status).toBe(200);
+		expect(saved).toHaveBeenLastCalledWith(GUILD, { cardRoleIds: roleIds });
+		expect(audited).toHaveBeenLastCalledWith(expect.objectContaining({ action: "levelling.cards.update" }));
+	});
+
+	it("refuses the same role twice and anything that is not a role id", async () => {
+		expect((await send("PUT", "/card-roles", [ROLE, ROLE])).status).toBe(400);
+		expect((await send("PUT", "/card-roles", ["everyone"])).status).toBe(400);
+	});
+});
+
 describe("clearing the configuration", () => {
 	/** Wiping settings and wiping everyone's XP are very different things, so the answer says which happened. */
 	it("says out loud that nobody lost their XP", async () => {

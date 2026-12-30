@@ -21,6 +21,7 @@ export const levelConfig: LevelConfigResponse = {
 	voiceXp: false,
 	ignoredChannelIds: [],
 	ignoredRoleIds: [],
+	cardRoleIds: [],
 };
 
 export const welcomeConfig: WelcomeConfigResponse = {

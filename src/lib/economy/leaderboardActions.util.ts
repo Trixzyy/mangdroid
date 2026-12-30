@@ -23,6 +23,7 @@ import { LEADERBOARD_ID } from "@lib/economy/economy.constants";
 import { type BoardKind } from "@lib/economy/economy.types";
 import { drawnLook, looksOf } from "@lib/economy/looks.util";
 import { formatNumber, ordinal, truncate } from "@lib/format/format.util";
+import { cardRolesIn } from "@lib/levelling/cardRole.util";
 import { BOARD_SCOPES, type BoardScope, MONEY_SORT_LABELS, MONEY_SORTS, type MoneySort } from "@testify/shared";
 
 /** The leaderboards as one picture: the top ten, the reader's own place, and buttons to change what is ranked. */
@@ -161,13 +162,14 @@ export async function boardMessage(
 		decorateRows(guild, entries, 1, scope),
 		looksOf(guild.id, showLooks ? [...entries.map((entry) => entry.userId), viewerId] : []),
 	]);
+	const roles = await cardRolesIn(guild, [...entries.map((entry) => entry.userId), viewerId]);
 	const rows: BoardRow[] = decorated.map((person, index) => ({
 		rank: person.rank,
 		displayName: person.displayName,
 		avatarUrl: person.avatarUrl ?? "",
 		...describe(state.kind, entries[index]!, state.sort),
 		you: person.userId === viewerId,
-		...drawnLook(looks.get(person.userId)),
+		...drawnLook(looks.get(person.userId), roles.get(person.userId)),
 	}));
 
 	const onBoard = rows.some((entry) => entry.you === true);
@@ -181,7 +183,7 @@ export async function boardMessage(
 				avatarUrl: person.avatarUrl ?? "",
 				...describe(state.kind, standing.entry, state.sort),
 				you: true,
-				...drawnLook(looks.get(viewerId)),
+				...drawnLook(looks.get(viewerId), roles.get(viewerId)),
 			};
 		}
 	}

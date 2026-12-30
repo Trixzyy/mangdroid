@@ -220,6 +220,14 @@ function looks(): string {
 				"Do I lose them?",
 				"No. They are yours to keep, also after a [prestige](goals.md#prestige). Put them on and take them off as you like.",
 			],
+			[
+				"I have a custom role. Can my card match it?",
+				"Yes, once staff have chosen that role. Your `/rank` card and your place on the `/leaderboard` then show the role's own colours, a gradient included, and follow it when they change. With several chosen roles, your highest one counts.",
+			],
+			[
+				"Which shows, my role's colours or my colour from the shop?",
+				"The one from the shop, while you wear it. Take it off under **Looks** in `/shop` to show your role's colours again. Titles work with both.",
+			],
 			["Do they follow me to other servers?", "No. What you own belongs to the server you got it in."],
 		],
 		nerdy: [

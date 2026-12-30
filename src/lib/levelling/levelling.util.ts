@@ -21,12 +21,20 @@ export const DEFAULT_LEVEL_CONFIG: LevelConfig = {
 	voiceXp: false,
 	ignoredChannelIds: [],
 	ignoredRoleIds: [],
+	cardRoleIds: [],
 };
 
 const CURRENT_CHANNEL = "current";
 
 type AddedLater =
-	"boosts" | "rewards" | "stackRewards" | "announce" | "voiceXp" | "ignoredChannelIds" | "ignoredRoleIds";
+	| "boosts"
+	| "rewards"
+	| "stackRewards"
+	| "announce"
+	| "voiceXp"
+	| "ignoredChannelIds"
+	| "ignoredRoleIds"
+	| "cardRoleIds";
 
 /** What a stored document can actually look like, as opposed to what the schema declares. */
 export type StoredLevelSettings = Omit<LevelSettings, AddedLater> & Partial<Pick<LevelSettings, AddedLater>>;
@@ -53,6 +61,7 @@ export function normaliseSettings(settings: StoredLevelSettings | null): LevelCo
 		voiceXp: settings.voiceXp ?? false,
 		ignoredChannelIds: settings.ignoredChannelIds ?? [],
 		ignoredRoleIds: settings.ignoredRoleIds ?? [],
+		cardRoleIds: settings.cardRoleIds ?? [],
 	};
 }
 

@@ -1,4 +1,11 @@
-import { type Canvas, createCanvas, type Image, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
+import {
+	type Canvas,
+	type CanvasGradient,
+	createCanvas,
+	type Image,
+	loadImage,
+	type SKRSContext2D,
+} from "@napi-rs/canvas";
 import { AttachmentBuilder } from "discord.js";
 import { imageSize } from "image-size";
 import { clusters, drawText } from "@lib/canvas/text.util";
@@ -124,7 +131,8 @@ export function drawAvatarImage(
 	y: number,
 	size: number,
 	initial: string,
-	background = "#5865f2",
+	background: string | CanvasGradient = "#5865f2",
+	ink = "#ffffff",
 ): void {
 	if (image !== null) {
 		circleClip(ctx, x + size / 2, y + size / 2, size / 2);
@@ -144,7 +152,7 @@ export function drawAvatarImage(
 	drawText(ctx, letter, x + size / 2, y + size / 2, {
 		size: Math.round(size * 0.45),
 		weight: 700,
-		colour: "#ffffff",
+		colour: ink,
 		align: "center",
 	});
 }
@@ -156,9 +164,10 @@ export async function drawAvatarOrInitial(
 	y: number,
 	size: number,
 	initial: string,
-	background = "#5865f2",
+	background: string | CanvasGradient = "#5865f2",
+	ink = "#ffffff",
 ): Promise<boolean> {
 	const image = await loadAvatar(url);
-	drawAvatarImage(ctx, image, x, y, size, initial, background);
+	drawAvatarImage(ctx, image, x, y, size, initial, background, ink);
 	return image !== null;
 }

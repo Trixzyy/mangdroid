@@ -461,3 +461,16 @@ describe("a shop opened from the balance panel", () => {
 		expect(count).toBeLessThanOrEqual(40);
 	});
 });
+
+describe("somebody whose role colours their cards", () => {
+	const colours = (balances: Partial<Balances>): string =>
+		textOf(shopScreen({ section: "styles" }, { ...RICH, ...balances }, OWNER));
+
+	it("is told which colours show, and how to get the role's back while they wear one", () => {
+		expect(colours({ cardRole: "Sunset" })).toContain("show the colours of your **Sunset** role");
+		expect(colours({ cardRole: "Sunset", cosmetics: { owned: ["leaf"], worn: ["leaf"] } })).toContain(
+			"Take off your colour to show the ones from your **Sunset** role",
+		);
+		expect(colours({})).not.toContain("role");
+	});
+});

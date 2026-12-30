@@ -57,4 +57,11 @@ describe("RoleSwatch", () => {
 		const swatch = name.parentElement!.querySelector("[aria-hidden]");
 		expect(swatch).toHaveStyle({ backgroundColor: "#1a1a1a" });
 	});
+
+	it("runs a gradient role's colours across the swatch", () => {
+		render(<RoleSwatch name="Sunset" colour="#ff5fa2" gradient={["#ff5fa2", "#ffb347"]} />);
+
+		const swatch = screen.getByText("Sunset").parentElement!.querySelector<HTMLElement>("[aria-hidden]");
+		expect(swatch?.style.backgroundImage).toContain("linear-gradient");
+	});
 });

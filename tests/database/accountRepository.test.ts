@@ -67,6 +67,7 @@ const NOT_A_PERSON = new Set([
 	"imageId",
 	"botChannelId",
 	"businessId",
+	"cardRoleIds",
 	"categoryId",
 	"channelId",
 	"channelIds",

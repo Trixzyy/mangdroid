@@ -53,6 +53,8 @@ export interface LevelSettings {
 	voiceXp: boolean;
 	ignoredChannelIds: string[];
 	ignoredRoleIds: string[];
+	/** Roles whose holders get the role's own colours on their cards. */
+	cardRoleIds: string[];
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -87,6 +89,7 @@ const levelSettingsSchema = new Schema<LevelSettings>(
 		voiceXp: { type: Boolean, required: true, default: false },
 		ignoredChannelIds: { type: [String], required: true, default: [] },
 		ignoredRoleIds: { type: [String], required: true, default: [] },
+		cardRoleIds: { type: [String], required: true, default: [] },
 	},
 	{ timestamps: true },
 );

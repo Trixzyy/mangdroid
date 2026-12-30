@@ -10,6 +10,8 @@ export interface BoardRow {
 	/** The title and colour they wear. */
 	title?: string;
 	colour?: string;
+	/** The colours of a role staff chose, one to three of them, in place of a worn colour. */
+	gradient?: readonly string[];
 }
 
 export type BoardTheme = "money" | "levels";
