@@ -1,9 +1,9 @@
 import { randomInt } from "node:crypto";
+import { EmbedBuilder } from "discord.js";
 import { defineButton } from "@core/button";
-import { embed } from "@lib/discord";
-import { answerTask, WORK_ID } from "@lib/economy";
+import { answerTask, WORK_ID, withOutcome } from "@lib/economy";
 
-/** The three buttons under a shift. The message keeps what the shift paid and loses its buttons. */
+/** The three buttons under a shift. The message keeps what the shift paid and any other button, and loses these. */
 export default defineButton({
 	id: WORK_ID,
 	ownerOnly: true,
@@ -18,9 +18,14 @@ export default defineButton({
 			Number.parseInt(choice, 10),
 			() => randomInt(1_000_000) / 1_000_000,
 		);
+		const [shift] = interaction.message.embeds;
 		await interaction.update({
-			embeds: [...interaction.message.embeds.slice(0, 1), embed({ category: "economy", description: outcome })],
-			components: [],
+			embeds: [EmbedBuilder.from(shift ?? {}).setDescription(withOutcome(shift?.description ?? "", outcome))],
+			components: interaction.message.components.filter(
+				(line) =>
+					!("components" in line) ||
+					!line.components.some((part) => "customId" in part && part.customId?.startsWith(`${WORK_ID}:do:`) === true),
+			),
 		});
 	},
 });

@@ -31,6 +31,7 @@ import {
 	REPAIR_ID,
 	shiftPay,
 	taskRow,
+	taskSection,
 	wearTitleRow,
 	wonTitleText,
 } from "@lib/economy";
@@ -154,17 +155,9 @@ export default defineCommand({
 									.filter((part) => part !== false)
 									.join(" + ")}`,
 						),
+						task !== null && taskSection(task),
 					),
 				}),
-				...(task === null
-					? []
-					: [
-							embed({
-								category: "economy",
-								title: "On this shift",
-								description: `${task.question}\n\n-# Extra pay, until ${discordTime(task.until, "t")}. Nothing is lost if you leave it.`,
-							}),
-						]),
 			],
 		});
 		await announceContract(client, interaction.channel, news.contract);
