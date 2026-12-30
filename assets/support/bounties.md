@@ -1,7 +1,7 @@
 ---
 id: bounties
 title: Bounties and raids
-topic: community
+topic: economy
 keywords: bounty, bounties, raid, bank raid, wanted, vault lock, crew, explainer
 questions: How do bounties work? | How do I raid someone's bank? | How do I stop a raid on my bank?
 commands: bounty

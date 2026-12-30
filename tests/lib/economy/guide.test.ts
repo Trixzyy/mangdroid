@@ -10,7 +10,7 @@ describe("links to the economy guide", () => {
 		setWebsite("https://bot.example.com/");
 
 		expect(guideLink("heists")).toBe("[How heists work](https://bot.example.com/docs/economy-together#heists)");
-		expect(smallLink("pets")).toBe("\n-# [How pets work](https://bot.example.com/docs/economy-gathering#pets)");
+		expect(smallLink("pets")).toBe("\n-# [How pets work](https://bot.example.com/docs/economy-pets#what-a-pet-does)");
 	});
 
 	it("says nothing when there is no website members can open", () => {

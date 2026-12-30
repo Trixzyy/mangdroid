@@ -25,6 +25,8 @@ What changed in each release of mangdroid. The newest release is first.
 
 ### Economy
 
+- **The economy guide is a section of its own** on the website and in help, with a page to a subject. It now covers repair kits, town
+  contracts, first steps, pet trips and the titles you can earn. Old links still land on the right topic.
 - **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
   their wallet with 1,000 of yours at risk. Only you see the choice.
 - **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.

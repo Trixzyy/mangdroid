@@ -38,21 +38,21 @@
 
 ### For everyone
 
-| File                                          | What it is                                                                                          |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands`                    |
-| 💰 [`economy.md`](economy.md)                 | How the economy works, in four pages, with every number. **Generated** — run `npm run docs:economy` |
-| 📝 [`../CHANGELOG.md`](../CHANGELOG.md)       | What changed in each release, newest first                                                          |
-| ✅ [`release-qa.md`](release-qa.md)           | The manual checks to run before releasing 3.0.0, stage by stage                                     |
-| 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                                         |
-| 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks                          |
-| 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway                         |
-| 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there                         |
-| 🗄️ [`database.md`](database.md)               | MongoDB on your own machine: setting it up, moving, backups, and opening it with Compass            |
-| 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception                           |
-| 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem                                 |
-| 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting                        |
-| 🗺️ [`wiki/`](wiki/Home.md)                    | The GitHub wiki's pages, published from here: edit them here, never on GitHub                       |
+| File                                          | What it is                                                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands`                          |
+| 💰 [`economy.md`](economy.md)                 | How the economy works, a page to a subject, with every number. **Generated** — run `npm run docs:economy` |
+| 📝 [`../CHANGELOG.md`](../CHANGELOG.md)       | What changed in each release, newest first                                                                |
+| ✅ [`release-qa.md`](release-qa.md)           | The manual checks to run before releasing 3.0.0, stage by stage                                           |
+| 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                                               |
+| 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks                                |
+| 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway                               |
+| 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there                               |
+| 🗄️ [`database.md`](database.md)               | MongoDB on your own machine: setting it up, moving, backups, and opening it with Compass                  |
+| 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception                                 |
+| 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem                                       |
+| 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting                              |
+| 🗺️ [`wiki/`](wiki/Home.md)                    | The GitHub wiki's pages, published from here: edit them here, never on GitHub                             |
 
 ### The dashboard
 

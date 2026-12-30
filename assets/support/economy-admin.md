@@ -1,7 +1,7 @@
 ---
 id: economy-admin
 title: Managing the economy as an admin
-topic: community
+topic: economy
 keywords: give money, give xp, reset economy, reset levels, wipe, admin economy, economy server, add money, pay rate, xp rate, starting money, turn off robbing, double xp
 questions: How do I give someone money? | How do I reset the economy? | How do I reset everyone's levels? | How do I change how much the economy pays? | How do I turn off robbing? | How do I make XP faster?
 commands: give, reset, economy
@@ -23,14 +23,15 @@ These need **Administrator**.
 - **Passive income** scales what houses, businesses and pet allowances pay each hour.
 - **Gathering** scales what fishing, hunting and scouting pay.
 - **Pet strength** scales every pet's boost, perks, heist bonus and allowance.
-- **Quests** scales what daily quests and achievements pay.
+- **Quests** scales what first steps, daily quests, achievements, the weekly goal and town contracts pay.
 - **New accounts start with** sets the starting wallet, for accounts opened from then on.
+- **New accounts can send** sets how much somebody can `/transfer` a day in their first week. 0 means no limit.
 - **Robbing** can be turned off, and `/rob` is then refused.
 - **Bounties** can be turned off, and `/bounty` is then refused. They are off whenever robbing is.
 - **XP** scales what each message earns before any boost role, and **XP cooldown** sets the wait between messages that earn it.
 
-On the dashboard the first nine are **Economy settings** under Economy, and the XP ones are on the Levelling page.
+On the dashboard the XP ones are on the Levelling page, and the rest are **Economy settings** under Economy.
 
 > **Tip:** On the dashboard, a member's page can add or take money and XP too. It asks **Administrator**, just as `/give` does.
 
-What each setting does, with an example, is in the [economy guide](/docs/economy#for-server-owners).
+What each setting does, with an example, is in the [economy guide](/docs/economy-owners#rates).

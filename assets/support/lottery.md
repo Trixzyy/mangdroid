@@ -1,7 +1,7 @@
 ---
 id: lottery
 title: Running the lottery
-topic: setup
+topic: economy
 keywords: lottery, lottery tickets, pot, draw, jackpot, lotto, entry fee, prize pool, explainer
 questions: How does the lottery work? | How do I set up a lottery? | How do I enter the lottery?
 commands: lottery
