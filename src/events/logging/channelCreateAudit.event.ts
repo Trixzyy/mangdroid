@@ -10,6 +10,7 @@ export default defineEvent({
 			event: "channelCreate",
 			title: "Channel created",
 			tone: "created",
+			channelIds: [channel.parentId],
 			fields: [
 				{ name: "Channel", value: `${channel} (\`${channel.name}\`)`, inline: true },
 				{ name: "Type", value: ChannelType[channel.type], inline: true },

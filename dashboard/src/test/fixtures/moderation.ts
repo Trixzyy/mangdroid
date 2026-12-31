@@ -5,6 +5,7 @@ import {
 	type WordFilterSettings,
 	type AppealRow,
 	type AppealSettings,
+	type AuditIgnoredResponse,
 	type AuditLogConfigResponse,
 	AUDIT_MEDIA_DEFAULTS,
 	type AuditMediaResponse,
@@ -36,6 +37,17 @@ export const auditLogConfig: AuditLogConfigResponse = {
 	channelId: "400000000000000001",
 	events: ["messageDelete", "banAdd"],
 	all: false,
+};
+
+export const auditIgnored: AuditIgnoredResponse = {
+	available: true,
+	channelIds: [],
+	hidden: 0,
+	channels: [
+		{ id: "400000000000000001", name: "general", category: false, parentId: null },
+		{ id: "400000000000000010", name: "Staff", category: true, parentId: null },
+		{ id: "400000000000000011", name: "staff-chat", category: false, parentId: "400000000000000010" },
+	],
 };
 
 export const auditMedia: AuditMediaResponse = {

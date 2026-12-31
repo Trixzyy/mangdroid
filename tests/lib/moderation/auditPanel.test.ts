@@ -12,7 +12,7 @@ import {
 	isAuditEvent,
 	resolveEnabled,
 } from "@lib/moderation/auditPanel.util";
-import { AUDIT_MEDIA_PANEL_ID, AUDIT_PANEL_ID } from "@lib/moderation/moderation.constants";
+import { AUDIT_IGNORE_PANEL_ID, AUDIT_MEDIA_PANEL_ID, AUDIT_PANEL_ID } from "@lib/moderation/moderation.constants";
 import { buttonsOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
@@ -182,11 +182,22 @@ describe("the saved panel", () => {
 		expect(selectsOf(saved)).toHaveLength(0);
 	});
 
-	it("namespaces every control to the audit handler or its media copies, with the owner last", () => {
+	it("namespaces every control to the audit handler or a screen it opens, with the owner last", () => {
 		for (const id of idsOf(saved)) {
-			expect([AUDIT_PANEL_ID, AUDIT_MEDIA_PANEL_ID]).toContain(parseCustomId(id).id);
+			expect([AUDIT_PANEL_ID, AUDIT_MEDIA_PANEL_ID, AUDIT_IGNORE_PANEL_ID]).toContain(parseCustomId(id).id);
 			expect(parseCustomId(id).args.at(-1)).toBe(OWNER);
 		}
+	});
+});
+
+describe("ignored channels on the panel", () => {
+	/** A log that leaves something out has to say so, or its silence reads as nothing having happened. */
+	it("names what is not watched, and says nothing when everything is", () => {
+		const state = { channelId: CHANNEL, enabled: ["all"], ignored: ["400000000000000007"] };
+
+		expect(textOf(auditPanel(state, OWNER))).toContain("Not watching <#400000000000000007>");
+		expect(textOf(auditSavedPanel(state, OWNER))).toContain("Not watching <#400000000000000007>");
+		expect(textOf(auditPanel({ ...state, ignored: [] }, OWNER))).not.toContain("Not watching");
 	});
 });
 

@@ -1,4 +1,5 @@
 import { describeWithMongo } from "../helpers/mongo";
+import { getAuditIgnored, setAuditIgnored, setAuditLogConfig } from "@database/repositories/auditLogRepository";
 import {
 	countingChannel,
 	disableCounting,
@@ -32,6 +33,16 @@ describeWithMongo("a setting remembered between messages", () => {
 		expect((await getTreasureConfig(GUILD))?.isEnabled).toBe(false);
 		await purgeTreasure(GUILD);
 		expect(await getTreasureConfig(GUILD)).toBeNull();
+	});
+
+	it("follows the channels the audit log ignores, through a save of the rest", async () => {
+		expect(await getAuditIgnored(GUILD)).toBeNull();
+		expect(await setAuditIgnored(GUILD, ["400000000000000001"])).toBeNull();
+		await setAuditLogConfig(GUILD, "400000000000000009", ["all"]);
+		expect(await getAuditIgnored(GUILD)).toEqual([]);
+		await setAuditIgnored(GUILD, ["400000000000000001"]);
+		await setAuditLogConfig(GUILD, "400000000000000008", ["banAdd"]);
+		expect(await getAuditIgnored(GUILD)).toEqual(["400000000000000001"]);
 	});
 
 	it("follows the levelling settings", async () => {

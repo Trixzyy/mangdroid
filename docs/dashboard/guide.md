@@ -779,7 +779,7 @@ a gap; jsdom computes no styles, so it pins the class and a browser measurement 
 | `/guilds/:id/levelling`           | Five tabs, optimistic writes, hierarchy warnings                                            |
 | `/guilds/:id/welcome`             | Greeting and goodbye templates, live previews, saved on blur                                |
 | `/guilds/:id/birthdays`           | Where birthdays are posted and in what words, and whose come next                           |
-| `/guilds/:id/audit-log`           | Grouped event checklist held as a draft until Save                                          |
+| `/guilds/:id/audit-log`           | Grouped event checklist held as a draft until Save; ignored channels save at once           |
 | `/guilds/:id/automod`             | Discord's own filters — no database behind it                                               |
 | `/guilds/:id/cases`               | Every numbered case, searched and filtered, and where new ones are posted                   |
 | `/guilds/:id/bans`                | Everybody banned, searched, with Unban beside each                                          |

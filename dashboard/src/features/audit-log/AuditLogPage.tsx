@@ -23,6 +23,7 @@ import {
 	toggleEvent,
 } from "@/features/audit-log/auditLog.utils";
 import { EventGroup } from "@/features/audit-log/components/EventGroup";
+import { IgnoredChannels } from "@/features/audit-log/components/IgnoredChannels";
 import { MediaCopies } from "@/features/audit-log/components/MediaCopies";
 import { useAuditLog, useSaveAuditLog } from "@/features/audit-log/useAuditLog";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -164,6 +165,7 @@ export function AuditLogPage(): React.JSX.Element {
 				</div>
 			)}
 
+			<IgnoredChannels guildId={guildId} />
 			<MediaCopies guildId={guildId} channels={channels.data ?? []} />
 		</>
 	);

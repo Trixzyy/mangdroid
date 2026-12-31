@@ -2,6 +2,11 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+- **The audit log can ignore channels.** Choose channels or whole categories in `/audit-logging` or on the dashboard, and
+  nothing that happens in them is logged. Deleting an ignored channel still is.
+
 ## 3.2.1
 
 - **Stash Finder can be earned for certain.** Digging up Mango's stash still gives it, and now so does your 50th scouting trip.

@@ -23,6 +23,7 @@ export default defineEvent({
 			event: "messageBulkDelete",
 			title: "Messages deleted in bulk",
 			tone: "deleted",
+			channelIds: [channel.id],
 			fields: [
 				{ name: "Channel", value: `<#${channel.id}>`, inline: true },
 				{ name: "Messages", value: `${String(entries.length)} (${String(cached)} cached)`, inline: true },

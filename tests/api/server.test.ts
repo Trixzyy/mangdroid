@@ -166,6 +166,8 @@ describe("the guild settings sub-routes", () => {
 			["PATCH", "/api/guilds/:guildId/temp-voice"],
 			["GET", "/api/guilds/:guildId/audit-log"],
 			["PUT", "/api/guilds/:guildId/audit-log"],
+			["GET", "/api/guilds/:guildId/audit-log/ignored"],
+			["PUT", "/api/guilds/:guildId/audit-log/ignored"],
 			["GET", "/api/guilds/:guildId/audit-log/media"],
 			["PUT", "/api/guilds/:guildId/audit-log/media"],
 			["GET", "/api/guilds/:guildId/settings"],

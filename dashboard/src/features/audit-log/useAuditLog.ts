@@ -6,6 +6,8 @@ import {
 	type UseQueryResult,
 } from "@tanstack/react-query";
 import {
+	type AuditIgnoredPut,
+	type AuditIgnoredResponse,
 	type AuditLogConfigResponse,
 	type AuditLogPut,
 	type AuditMediaResponse,
@@ -32,8 +34,9 @@ export function useSaveAuditLog(guildId: string): UseMutationResult<AuditLogConf
 		},
 		onSettled: () => {
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).overview() });
-			// Turning the log on or off decides whether copies can be kept at all.
+			// Turning the log on or off decides whether copies can be kept, or channels left out, at all.
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).auditMedia() });
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).auditIgnored() });
 		},
 	});
 }
@@ -48,5 +51,18 @@ export function useAuditMedia(guildId: string): UseQueryResult<AuditMediaRespons
 export function useSaveAuditMedia(guildId: string): UseMutationResult<AuditMediaResponse, Error, AuditMediaSettings> {
 	return useDocumentMutation(keys.guild(guildId).auditMedia(), (next: AuditMediaSettings) =>
 		api.put<AuditMediaResponse>(`/guilds/${guildId}/audit-log/media`, next),
+	);
+}
+
+export function useAuditIgnored(guildId: string): UseQueryResult<AuditIgnoredResponse> {
+	return useQuery({
+		queryKey: keys.guild(guildId).auditIgnored(),
+		queryFn: () => api.get<AuditIgnoredResponse>(`/guilds/${guildId}/audit-log/ignored`),
+	});
+}
+
+export function useSaveAuditIgnored(guildId: string): UseMutationResult<AuditIgnoredResponse, Error, AuditIgnoredPut> {
+	return useDocumentMutation(keys.guild(guildId).auditIgnored(), (next: AuditIgnoredPut) =>
+		api.put<AuditIgnoredResponse>(`/guilds/${guildId}/audit-log/ignored`, next),
 	);
 }
