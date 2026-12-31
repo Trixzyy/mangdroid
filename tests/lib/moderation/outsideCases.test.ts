@@ -16,6 +16,7 @@ const BOT = "100000000000000099";
 const MOD = "100000000000000009";
 const SAM = "100000000000000001";
 const OTHER_BOT = "100000000000000050";
+const THIRD_BOT = "100000000000000051";
 const AT = Date.parse("2026-12-06T12:00:00.000Z");
 
 type Entry = Parameters<typeof outsideActionOf>[0];
@@ -116,6 +117,7 @@ describe("recordOutsideAction", () => {
 			fetch: jest.fn((id: string) => {
 				if (id === MOD) return Promise.resolve({ username: "mod", bot: false });
 				if (id === OTHER_BOT) return Promise.resolve({ username: "helper", bot: true });
+				if (id === THIRD_BOT) return Promise.resolve({ username: "third", bot: true });
 				return Promise.reject(new Error("unknown"));
 			}),
 		},
@@ -144,9 +146,19 @@ describe("recordOutsideAction", () => {
 
 		const recorded = jest.mocked(recordCase).mock.calls.map(([, input]) => [input.moderator, input.reason]);
 		expect(recorded).toEqual([
-			[{ id: MOD, name: "mod" }, "raiding"],
+			[{ id: MOD, name: "mod" }, "raiding (through helper)"],
 			[{ id: OTHER_BOT, name: "helper" }, "raiding"],
 		]);
+	});
+
+	it("keeps the case with the bot when it names itself, another bot or an account nobody can find", async () => {
+		const reasons = [OTHER_BOT, THIRD_BOT, SAM].map((id) => `raiding (by ${id} for 7d)`);
+		for (const reason of reasons) {
+			await recordOutsideAction(client, guild, entry({ executorId: OTHER_BOT, reason }));
+		}
+
+		const recorded = jest.mocked(recordCase).mock.calls.map(([, input]) => [input.moderator, input.reason]);
+		expect(recorded).toEqual(reasons.map((reason) => [{ id: OTHER_BOT, name: "helper" }, reason]));
 	});
 
 	it("does not let a person put their own ban on someone else", async () => {

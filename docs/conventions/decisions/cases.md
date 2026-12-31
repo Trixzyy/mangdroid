@@ -14,5 +14,7 @@
 - **Another bot can say who asked for its action.** Discord names that bot as the one who banned, so an audit log
   reason ending in `(by <user id>)`, or `(by <user id> for 7d)` for a ban that ends, gives the case to that person.
   Only a bot's reason is read this way: a person can type anything there, and would be able to blame someone else.
+  The case keeps "(through <bot>)" in its reason, since a bot that passes on what its user typed can be made to name
+  anyone, and it stays with the bot when the ID is not a person's.
 - **Cases are member records, kept like warnings.** `purgeCaseSettings` forgets only where cases are posted, and the
   privacy notice says so (`legal.storedL15`, `legal.retentionL16`).

@@ -92,9 +92,12 @@ export function outsideActionOf(entry: AuditEntry, botId: string): OutsideAction
 	};
 }
 
-async function userOf(client: TestifyClient, userId: string): Promise<{ username: string; bot: boolean }> {
+async function userOf(
+	client: TestifyClient,
+	userId: string,
+): Promise<{ username: string; bot: boolean; known: boolean }> {
 	const user = await client.users.fetch(userId).catch(() => null);
-	return { username: user?.username ?? userId, bot: user?.bot ?? false };
+	return { username: user?.username ?? userId, bot: user?.bot ?? false, known: user !== null };
 }
 
 /** Records the entry as a case when it is one and the server has not turned this off. Never throws, like `recordCase`. */
@@ -115,8 +118,13 @@ export async function recordOutsideAction(
 	const [user, executor] = await Promise.all([userOf(client, found.userId), userOf(client, found.moderatorId)]);
 
 	// A person can type anything as their reason, so only a bot's may name someone else.
-	const action = executor.bot ? creditAsker(found) : found;
-	const moderator = action.moderatorId === found.moderatorId ? executor : await userOf(client, action.moderatorId);
+	const credited = executor.bot ? creditAsker(found) : found;
+	const asker = credited.moderatorId === found.moderatorId ? null : await userOf(client, credited.moderatorId);
+	const isPerson = asker !== null && asker.known && !asker.bot;
+
+	// The bot stays on the case, because the name is only its word for who asked.
+	const action = isPerson ? { ...credited, reason: `${credited.reason} (through ${executor.username})` } : found;
+	const moderator = isPerson ? asker : executor;
 
 	return recordCase(guild, {
 		action: action.action,
