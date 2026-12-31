@@ -2,6 +2,7 @@ import { AuditLogEvent, type Guild, type GuildAuditLogsEntry } from "discord.js"
 import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { getCaseSettings } from "@database/repositories/caseRepository";
+import { parseDuration } from "@lib/format/duration.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { type CaseAction, type ModCase } from "@testify/shared";
 
@@ -53,6 +54,22 @@ function timeoutChange(entry: AuditEntry): Pick<OutsideAction, "action" | "durat
 	return null;
 }
 
+const ASKED_BY = /\(by (\d{17,20})(?: for (\w{1,20}))?\)$/;
+
+/** Another bot's audit reason can end in "(by <user id>)" or "(by <user id> for 7d)", naming who used it. */
+export function creditAsker(action: OutsideAction): OutsideAction {
+	const asked = ASKED_BY.exec(action.reason);
+	if (asked === null) return action;
+
+	const reason = action.reason.slice(0, asked.index).trim();
+	return {
+		...action,
+		moderatorId: asked[1]!,
+		reason: reason === "" ? NO_DISCORD_REASON : reason,
+		durationMs: action.durationMs ?? (action.action === "ban" ? parseDuration(asked[2] ?? "") : null),
+	};
+}
+
 /** Null for anything that is not a moderation action on a member, or one the bot made, which it has recorded itself. */
 export function outsideActionOf(entry: AuditEntry, botId: string): OutsideAction | null {
 	if (entry.executorId === null || entry.targetId === null || entry.executorId === botId) return null;
@@ -75,9 +92,9 @@ export function outsideActionOf(entry: AuditEntry, botId: string): OutsideAction
 	};
 }
 
-async function usernameOf(client: TestifyClient, userId: string): Promise<string> {
+async function userOf(client: TestifyClient, userId: string): Promise<{ username: string; bot: boolean }> {
 	const user = await client.users.fetch(userId).catch(() => null);
-	return user?.username ?? userId;
+	return { username: user?.username ?? userId, bot: user?.bot ?? false };
 }
 
 /** Records the entry as a case when it is one and the server has not turned this off. Never throws, like `recordCase`. */
@@ -89,21 +106,22 @@ export async function recordOutsideAction(
 	const botId = client.user?.id;
 	if (botId === undefined) return null;
 
-	const action = outsideActionOf(entry, botId);
-	if (action === null) return null;
+	const found = outsideActionOf(entry, botId);
+	if (found === null) return null;
 
 	const settings = await getCaseSettings(guild.id).catch(() => null);
 	if (settings?.outside === false) return null;
 
-	const [username, moderatorName] = await Promise.all([
-		usernameOf(client, action.userId),
-		usernameOf(client, action.moderatorId),
-	]);
+	const [user, executor] = await Promise.all([userOf(client, found.userId), userOf(client, found.moderatorId)]);
+
+	// A person can type anything as their reason, so only a bot's may name someone else.
+	const action = executor.bot ? creditAsker(found) : found;
+	const moderator = action.moderatorId === found.moderatorId ? executor : await userOf(client, action.moderatorId);
 
 	return recordCase(guild, {
 		action: action.action,
-		user: { id: action.userId, username },
-		moderator: { id: action.moderatorId, name: moderatorName },
+		user: { id: action.userId, username: user.username },
+		moderator: { id: action.moderatorId, name: moderator.username },
 		reason: action.reason,
 		durationMs: action.durationMs,
 		source: "discord",

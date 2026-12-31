@@ -2,7 +2,12 @@ import { AuditLogEvent, type Guild } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { getCaseSettings } from "@database/repositories/caseRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { NO_DISCORD_REASON, outsideActionOf, recordOutsideAction } from "@lib/moderation/outsideCases.util";
+import {
+	creditAsker,
+	NO_DISCORD_REASON,
+	outsideActionOf,
+	recordOutsideAction,
+} from "@lib/moderation/outsideCases.util";
 
 jest.mock("@database/repositories/caseRepository", () => ({ getCaseSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve(null)) }));
@@ -10,6 +15,7 @@ jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() =>
 const BOT = "100000000000000099";
 const MOD = "100000000000000009";
 const SAM = "100000000000000001";
+const OTHER_BOT = "100000000000000050";
 const AT = Date.parse("2026-12-06T12:00:00.000Z");
 
 type Entry = Parameters<typeof outsideActionOf>[0];
@@ -80,14 +86,38 @@ describe("outsideActionOf", () => {
 	});
 });
 
+describe("creditAsker", () => {
+	const ban = (reason: string, durationMs: number | null = null) =>
+		({ action: "ban", userId: SAM, moderatorId: OTHER_BOT, reason, durationMs }) as const;
+
+	it("credits whoever the reason ends by naming, and takes the note off the reason", () => {
+		expect(creditAsker(ban(`raiding (by ${MOD})`))).toEqual({ ...ban("raiding"), moderatorId: MOD });
+		expect(creditAsker(ban(`(by ${MOD})`))).toEqual({ ...ban(NO_DISCORD_REASON), moderatorId: MOD });
+	});
+
+	it("reads how long a ban is for, and leaves the length Discord gave a timeout", () => {
+		expect(creditAsker(ban(`raiding (by ${MOD} for 1d12h)`)).durationMs).toBe(129_600_000);
+		expect(creditAsker({ ...ban(`spam (by ${MOD} for 7d)`, 60_000), action: "timeout" }).durationMs).toBe(60_000);
+		expect(creditAsker({ ...ban(`sorry (by ${MOD} for 7d)`), action: "unban" }).durationMs).toBeNull();
+	});
+
+	it("leaves a reason alone when it does not end that way", () => {
+		const reasons = ["raiding", `(by ${MOD}) raiding`, "raiding (by mod)", "raiding (by 123)", `raiding (by ${MOD}`];
+		expect(reasons.filter((reason) => creditAsker(ban(reason)).reason !== reason)).toEqual([]);
+		expect(reasons.filter((reason) => creditAsker(ban(reason)).moderatorId !== OTHER_BOT)).toEqual([]);
+	});
+});
+
 describe("recordOutsideAction", () => {
 	const guild = { id: "900000000000000001" } as Guild;
 	const client = {
 		user: { id: BOT },
 		users: {
-			fetch: jest.fn((id: string) =>
-				id === MOD ? Promise.resolve({ username: "mod" }) : Promise.reject(new Error("unknown")),
-			),
+			fetch: jest.fn((id: string) => {
+				if (id === MOD) return Promise.resolve({ username: "mod", bot: false });
+				if (id === OTHER_BOT) return Promise.resolve({ username: "helper", bot: true });
+				return Promise.reject(new Error("unknown"));
+			}),
 		},
 	} as unknown as TestifyClient;
 
@@ -106,6 +136,27 @@ describe("recordOutsideAction", () => {
 			durationMs: null,
 			source: "discord",
 		});
+	});
+
+	it("credits the moderator another bot names, and the bot when it names nobody", async () => {
+		await recordOutsideAction(client, guild, entry({ executorId: OTHER_BOT, reason: `raiding (by ${MOD})` }));
+		await recordOutsideAction(client, guild, entry({ executorId: OTHER_BOT }));
+
+		const recorded = jest.mocked(recordCase).mock.calls.map(([, input]) => [input.moderator, input.reason]);
+		expect(recorded).toEqual([
+			[{ id: MOD, name: "mod" }, "raiding"],
+			[{ id: OTHER_BOT, name: "helper" }, "raiding"],
+		]);
+	});
+
+	it("does not let a person put their own ban on someone else", async () => {
+		const reason = `raiding (by ${SAM})`;
+		await recordOutsideAction(client, guild, entry({ reason }));
+
+		expect(recordCase).toHaveBeenCalledWith(
+			guild,
+			expect.objectContaining({ moderator: { id: MOD, name: "mod" }, reason }),
+		);
 	});
 
 	it("records nothing in a server that turned it off, or for an entry that is not a case", async () => {
