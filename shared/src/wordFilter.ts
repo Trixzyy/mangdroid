@@ -119,6 +119,114 @@ export function tierSettings(fields: WordFilterFields, tier: WordFilterTier): Wo
 	};
 }
 
+/** The rules a list follows once it catches something, apart from whether it is on and whom it leaves alone. */
+export type WordFilterRules = Pick<WordFilterTierSettings, "actions" | "timeoutMinutes" | "names">;
+
+function rulesOf(fields: WordFilterFields, tier: WordFilterTier): WordFilterRules {
+	const { actions, timeoutMinutes, names } = tierSettings(fields, tier);
+	return { actions, timeoutMinutes, names };
+}
+
+function sameRules(a: WordFilterRules, b: WordFilterRules): boolean {
+	return (
+		a.timeoutMinutes === b.timeoutMinutes &&
+		a.names === b.names &&
+		WORD_ACTIONS.every((action) => a.actions.includes(action) === b.actions.includes(action))
+	);
+}
+
+function exemptsNobody(fields: WordFilterFields, tier: WordFilterTier): boolean {
+	return fields[`${tier}ExemptRoleIds`].length === 0 && fields[`${tier}ExemptChannelIds`].length === 0;
+}
+
+/** The list whose rules stand for the whole filter: the worst one switched on. */
+function leadTier(fields: WordFilterFields): WordFilterTier {
+	return WORD_TIERS.find((tier) => fields[tier]) ?? "slurs";
+}
+
+/** The one set of rules the filter shows while its lists agree. */
+export function sharedRules(fields: WordFilterFields): WordFilterRules {
+	return rulesOf(fields, leadTier(fields));
+}
+
+/** Whether every switched-on list is handled alike, so one set of rules says all there is to say. */
+export function handledAlike(fields: WordFilterFields): boolean {
+	const shared = sharedRules(fields);
+	return WORD_TIERS.filter((tier) => fields[tier]).every(
+		(tier) => sameRules(rulesOf(fields, tier), shared) && exemptsNobody(fields, tier),
+	);
+}
+
+/** Whether a list takes the shared rules: a switched-off one somebody set up differently keeps what they chose. */
+function followsShared(fields: WordFilterFields, tier: WordFilterTier): boolean {
+	const rules = rulesOf(fields, tier);
+	return (
+		exemptsNobody(fields, tier) &&
+		(sameRules(rules, sharedRules(fields)) || sameRules(rules, rulesOf(WORD_FILTER_DEFAULTS, tier)))
+	);
+}
+
+/** The stored fields that give these lists these rules. */
+export function rulesPatch(tiers: readonly WordFilterTier[], rules: Partial<WordFilterRules>): WordFilterPatch {
+	const patch: Record<string, unknown> = {};
+	for (const tier of tiers) {
+		if (rules.actions !== undefined) patch[`${tier}Actions`] = [...rules.actions];
+		if (rules.timeoutMinutes !== undefined) patch[`${tier}Timeout`] = rules.timeoutMinutes;
+		if (rules.names !== undefined) patch[`${tier}Names`] = rules.names;
+	}
+	return patch;
+}
+
+/** Changes the shared rules, on every switched-on list and on the switched-off ones that follow them. */
+export function sharedRulesPatch(fields: WordFilterFields, change: Partial<WordFilterRules>): WordFilterPatch {
+	const rules = { ...sharedRules(fields), ...change };
+	return rulesPatch(
+		WORD_TIERS.filter((tier) => fields[tier] || followsShared(fields, tier)),
+		rules,
+	);
+}
+
+/** Switches a list on or off; one switched on beside lists that are handled alike joins them. */
+export function listSwitchPatch(fields: WordFilterFields, tier: WordFilterTier, on: boolean): WordFilterPatch {
+	const alone = !WORD_TIERS.some((other) => fields[other]);
+	if (!on || alone || !handledAlike(fields) || !followsShared(fields, tier)) return { [tier]: on };
+	return { [tier]: on, ...rulesPatch([tier], sharedRules(fields)) };
+}
+
+/**
+ * Gives every switched-on list the lead list's rules. A role or channel that all of them skipped stays skipped; one that
+ * only some skipped is checked again. Null when there is no room to keep the skipped ones.
+ */
+export function handleAlikePatch(fields: WordFilterFields): WordFilterPatch | null {
+	const on = WORD_TIERS.filter((tier) => fields[tier]);
+	const joined = (every: readonly string[], lists: readonly string[][]): string[] => {
+		const [first = [], ...rest] = lists;
+		return [...new Set([...every, ...first.filter((id) => rest.every((list) => list.includes(id)))])];
+	};
+	const exemptRoleIds = joined(
+		fields.exemptRoleIds,
+		on.map((tier) => fields[`${tier}ExemptRoleIds`]),
+	);
+	const exemptChannelIds = joined(
+		fields.exemptChannelIds,
+		on.map((tier) => fields[`${tier}ExemptChannelIds`]),
+	);
+	if (
+		exemptRoleIds.length > WORD_FILTER_LIMITS.maxExemptRoles ||
+		exemptChannelIds.length > WORD_FILTER_LIMITS.maxExemptChannels
+	) {
+		return null;
+	}
+
+	const cleared = Object.fromEntries(
+		on.flatMap((tier) => [
+			[`${tier}ExemptRoleIds`, []],
+			[`${tier}ExemptChannelIds`, []],
+		]),
+	) as WordFilterPatch;
+	return { ...rulesPatch(on, sharedRules(fields)), ...cleared, exemptRoleIds, exemptChannelIds };
+}
+
 const timeout = z.union(WORD_TIMEOUT_MINUTES.map((minutes) => z.literal(minutes))).nullable();
 const actions = z.array(z.enum(WORD_ACTIONS)).max(WORD_ACTIONS.length);
 const roles = z.array(snowflake).max(WORD_FILTER_LIMITS.maxExemptRoles);

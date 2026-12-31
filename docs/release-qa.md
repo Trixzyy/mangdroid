@@ -38,6 +38,8 @@ passes. Anything that fails goes in a bug report with the steps that caused it.
 - [ ] Switch profanity on, add a custom word. Both are deleted. Switching each off stops it.
 - [ ] Switch the AutoMod copy on. A matching rule appears in Discord's AutoMod settings, and switching it off
       removes it. Without Manage Server for the bot, the switch refuses and reverts.
+- [ ] Give one list a rule of its own. The panel and the dashboard show the lists apart, and **Handle them alike** joins
+      them again.
 - [ ] The dashboard's word filter screen shows and changes the same settings.
 
 ## Stage 5: anti-nuke and staff levels

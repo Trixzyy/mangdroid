@@ -76,6 +76,12 @@ beforeEach(() => {
 	jest.mocked(getWordFilter).mockResolvedValue(fields({ alertChannelId: ALERTS }));
 });
 
+describe("wordList", () => {
+	it("keeps a phrase beside the same letters run together, and drops a word spelled the same", () => {
+		expect(wordList(["badidea", "bad idea", "BAD  idea", "a$$"], 10)).toEqual(["badidea", "bad idea", "a$$"]);
+	});
+});
+
 describe("tiersFor", () => {
 	it("leaves out a switched-off tier, an exempt role or channel, and a thread whose parent is exempt", () => {
 		const settings = fields({ profanity: true, profanityExemptChannelIds: ["2"], slursExemptRoleIds: ["9"] });
