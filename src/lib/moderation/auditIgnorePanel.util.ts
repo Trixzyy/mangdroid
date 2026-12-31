@@ -2,7 +2,7 @@ import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
 import { channelSelect, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
-import { IGNORABLE_TYPES } from "@lib/moderation/auditIgnore.util";
+import { IGNORABLE_TYPES } from "@lib/discord/ignoredChannels.util";
 import { AUDIT_IGNORE_PANEL_ID } from "@lib/moderation/moderation.constants";
 import { settingsScreen } from "@lib/settings/settingsScreen.util";
 import { AUDIT_IGNORE_LIMIT } from "@testify/shared";

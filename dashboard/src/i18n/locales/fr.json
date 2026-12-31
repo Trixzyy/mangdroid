@@ -57,7 +57,11 @@
 		"hiddenChannelWarning": "Tu ne peux pas voir ce salon dans Discord, donc seule une personne qui le voit peut le modifier.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas.",
-		"actionScreenNotGiven": "{{action}} : ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas."
+		"actionScreenNotGiven": "{{action}} : ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas.",
+		"ignoredHint": "Cochez une catégorie pour ignorer tout ce qu’elle contient, y compris les salons ajoutés plus tard.",
+		"ignoredCategory": "{{name}} (toute la catégorie)",
+		"ignoredCovered": "Couvert par sa catégorie",
+		"ignoredHidden": "Salons ignorés que vous ne pouvez pas voir : {{total}}. Ils restent ignorés."
 	},
 	"nav": {
 		"roles": "Rôles",
@@ -749,10 +753,6 @@
 		"ignoredBody": "Les messages, fils, activités vocales et modifications de ces salons n’apparaissent pas dans le journal. La suppression d’un salon ignoré reste consignée. Chaque case est enregistrée aussitôt.",
 		"ignoredNeedsLog": "Activez d’abord le journal d’audit et enregistrez, pour qu’il y ait un journal dont exclure des salons.",
 		"ignoredList": "Exclure ceux-ci",
-		"ignoredHint": "Cochez une catégorie pour ignorer tout ce qu’elle contient, y compris les salons ajoutés plus tard.",
-		"ignoredCategory": "{{name}} (toute la catégorie)",
-		"ignoredCovered": "Couvert par sa catégorie",
-		"ignoredHidden": "Salons ignorés que vous ne pouvez pas voir : {{total}}. Ils restent ignorés.",
 		"mediaTitle": "Copies des médias",
 		"mediaOff": "Désactivé. Les images, GIF et messages vocaux supprimés sont seulement listés par nom, type et taille.",
 		"mediaOn": "Activé. Les copies jusqu’à {{size}} sont gardées {{time}} et republiées dans le salon du journal quand le message est supprimé ou le fichier retiré.",
@@ -1409,7 +1409,7 @@
 		"stack": "Les récompenses s’accumulent",
 		"stackHint": "Désactivé, seul le rôle de récompense le plus élevé est conservé à mesure des niveaux.",
 		"announceIn": "Annoncer les montées de niveau dans",
-		"ignoredChannels": "Salons ignorés",
+		"ignoredChannels": "Salons et catégories ignorés",
 		"ignoredRoles": "Rôles ignorés",
 		"boostRoles": "Rôles bonus",
 		"multiplier": "Multiplicateur",

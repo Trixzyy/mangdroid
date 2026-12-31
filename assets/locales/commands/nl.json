@@ -222,7 +222,7 @@
 "levelling edit": "Wijzig de levelinstellingen.",
 "levelling boosts": "Kies welke rollen extra XP krijgen.",
 "levelling rewards": "Kies welke rollen bij welk level worden gegeven.",
-"levelling ignored": "Kies kanalen en rollen die geen XP krijgen.",
+"levelling ignored": "Kies kanalen, categorieën en rollen die geen XP krijgen.",
 "levelling reset": "Verwijder de levelinstellingen. Verdiende XP blijft.",
 "lock": "Zorgt dat niemand meer in een kanaal kan schrijven.",
 "lock --channel": "Het kanaal om op slot te zetten. Standaard dit.",

@@ -3,14 +3,14 @@ import { type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { deleteLevelSettings, getLevelSettings } from "@database/repositories/levelRepository";
 import { reply, successEmbed } from "@lib/discord";
-import { canAnnounce, levelPanel, type LevelTab, normaliseSettings } from "@lib/levelling";
+import { levelPanel, levelPanelState, type LevelTab, normaliseSettings } from "@lib/levelling";
 import { recordsSettings } from "@lib/settings";
 
 async function openPanel(interaction: CommandInput, tab: LevelTab): Promise<void> {
 	const guild = inGuild(interaction);
 	const config = normaliseSettings(await getLevelSettings(guild.id));
 
-	await reply(interaction, levelPanel({ tab, config, canSend: canAnnounce(guild, config) }, interaction.user.id));
+	await reply(interaction, levelPanel(levelPanelState(guild, tab, config), interaction.user.id));
 }
 
 export default recordsSettings(
@@ -54,7 +54,7 @@ export default recordsSettings(
 			},
 			{
 				name: "ignored",
-				description: "Choose channels and roles that earn no XP.",
+				description: "Choose channels, categories and roles that earn no XP.",
 				async run(interaction) {
 					await openPanel(interaction, "ignores");
 				},

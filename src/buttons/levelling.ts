@@ -5,13 +5,12 @@ import { deleteLevelSettings, getLevelSettings, saveLevelSettings } from "@datab
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 import {
-	canAnnounce,
 	isLevelTab,
 	LEVEL_LIMITS,
 	LEVEL_PANEL_ID,
 	type LevelConfig,
 	levelPanel,
-	type LevelPanelState,
+	levelPanelState,
 	type LevelTab,
 	nextMultiplier,
 	normaliseSettings,
@@ -69,12 +68,7 @@ export default recordsSettings(
 			};
 
 			const show = async (next: LevelConfig, note?: string): Promise<void> => {
-				const state: LevelPanelState = {
-					tab,
-					config: next,
-					canSend: canAnnounce(guild, next),
-					...(note !== undefined ? { note } : {}),
-				};
+				const state = { ...levelPanelState(guild, tab, next), ...(note !== undefined ? { note } : {}) };
 				await redrawPanel(interaction, levelPanel(state, ownerId));
 			};
 

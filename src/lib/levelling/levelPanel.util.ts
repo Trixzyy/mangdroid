@@ -11,6 +11,7 @@ import {
 	withoutPings,
 } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { IGNORABLE_TYPES } from "@lib/discord/ignoredChannels.util";
 import { LEVEL_TABS, LEVEL_PANEL_ID } from "@lib/levelling/levelling.constants";
 import { type LevelPanelState, type LevelTab } from "@lib/levelling/levelling.types";
 import { LEVEL_LIMITS } from "@lib/levelling/levelling.util";
@@ -207,18 +208,19 @@ function ignores(state: LevelPanelState, ownerId: string): ContainerPart[] {
 
 	return [
 		text(
-			"Channels and roles that earn no XP at all.\n-# Useful for a spam channel, a bot-commands channel, or a muted role.",
+			"Channels, categories and roles that earn no XP at all, in text or in voice.\n-# Useful for tickets, a spam channel, a bot-commands channel, or a muted role.",
 		),
 		divider(),
 		text(
 			config.ignoredChannelIds.length === 0
-				? "**Ignored channels**\n-# None — every channel earns XP."
-				: `**Ignored channels**\n${config.ignoredChannelIds.map((id) => `<#${id}>`).join(" ")}`,
+				? "**Ignored channels and categories**\n-# None, so every channel earns XP. Pick a category to ignore everything in it."
+				: `**Ignored channels and categories**\n${config.ignoredChannelIds.map((id) => `<#${id}>`).join(" ")}\n-# A category covers every channel and thread in it, including ones made later.`,
 		),
 		row(
 			channelSelect({
 				id: control("ignore-channels", state, ownerId),
-				placeholder: "Channels that earn no XP…",
+				placeholder: "Channels or categories that earn no XP…",
+				channelTypes: IGNORABLE_TYPES,
 				minValues: 0,
 				maxValues: LEVEL_LIMITS.maxIgnoredChannels,
 				defaultChannelIds: config.ignoredChannelIds,

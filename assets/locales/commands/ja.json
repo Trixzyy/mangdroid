@@ -222,7 +222,7 @@
 "levelling edit": "レベルの設定を変えます。",
 "levelling boosts": "ボーナス XP を得るロールを選びます。",
 "levelling rewards": "どのレベルでどのロールを配るかを選びます。",
-"levelling ignored": "XP が入らないチャンネルとロールを選びます。",
+"levelling ignored": "XP が入らないチャンネル、カテゴリー、ロールを選びます。",
 "levelling reset": "レベルの設定を削除します。獲得した XP は残ります。",
 "lock": "チャンネルで全員が発言できないようにします。",
 "lock --channel": "ロックするチャンネル。省略するとここ。",

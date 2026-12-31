@@ -27,7 +27,11 @@ describe("the levelling message handler", () => {
 });
 
 describe("an ignored channel", () => {
-	it("gives no XP in its threads either", async () => {
+	it.each([
+		["a thread of an ignored channel", { id: "thread", parentId: "spam" }],
+		["a ticket in an ignored category", { id: "ticket", parentId: "spam" }],
+		["a thread in an ignored category", { id: "thread", parentId: "chat", parent: { parentId: "spam" } }],
+	])("gives no XP in %s", async (_where, channel) => {
 		jest.mocked(getTuning).mockResolvedValue(DEFAULT_TUNING);
 		jest.mocked(getLevelSettings).mockResolvedValueOnce({ ignoredChannelIds: ["spam"] } as never);
 		jest.mocked(awardXp).mockClear();
@@ -35,7 +39,7 @@ describe("an ignored channel", () => {
 			content: "hello",
 			overrides: {
 				member: { roles: { cache: mockCollection([]) } },
-				channel: { isThread: () => true, parentId: "spam" },
+				channel,
 			} as never,
 		});
 

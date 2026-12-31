@@ -2,6 +2,11 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+- **Levelling can ignore a whole category.** Pick one in `/levelling ignored` or on the dashboard, and nothing in it earns XP,
+  including tickets and other channels made there later. Voice channels can be picked too.
+
 ## 3.3.0
 
 - **One word filter.** Slurs, swearing and your own words are now switches in one filter, with one set of rules for what happens.

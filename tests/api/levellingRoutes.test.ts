@@ -1,4 +1,4 @@
-import { Collection } from "discord.js";
+import { ChannelType, Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -6,7 +6,7 @@ import { levelling } from "@api/routes/levelling";
 import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { getLevelSettings, saveLevelSettings } from "@database/repositories/levelRepository";
-import { type LevelConfigResponse } from "@testify/shared";
+import { type IgnoredChannels, type LevelConfigResponse } from "@testify/shared";
 import { BOT_ABOVE_ROLES, grantableRoles } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/levelRepository", () => ({
@@ -21,21 +21,42 @@ const OWNER = "100000000000000001";
 const ROLE = "300000000000000001";
 const OTHER_ROLE = "300000000000000002";
 const CHANNEL = "400000000000000001";
+const CATEGORY = "400000000000000002";
+const HIDDEN = "400000000000000003";
+const GONE = "400000000000000004";
+
+const visible = (seen: boolean) => ({
+	permissionsFor: () => new PermissionsBitField(seen ? PermissionFlagsBits.ViewChannel : 0n),
+});
 
 const stored = jest.mocked(getLevelSettings);
 const saved = jest.mocked(saveLevelSettings);
 const audited = jest.mocked(recordAudit);
+
+/** A bot owner sees every channel, so a test about hidden ones reads as a server manager instead. */
+let readsAsOwner = true;
+const manager = { id: OWNER, permissions: new PermissionsBitField(PermissionFlagsBits.ManageGuild) };
 
 function app(): Hono<ApiBindings> {
 	const guild = {
 		id: GUILD,
 		name: "Test Server",
 		roles: { cache: grantableRoles() },
-		members: { me: BOT_ABOVE_ROLES },
+		channels: {
+			cache: new Map([
+				[
+					CATEGORY,
+					{ id: CATEGORY, name: "Tickets", type: ChannelType.GuildCategory, parentId: null, ...visible(true) },
+				],
+				[CHANNEL, { id: CHANNEL, name: "ticket-a", type: ChannelType.GuildText, parentId: CATEGORY, ...visible(true) }],
+				[HIDDEN, { id: HIDDEN, name: "admins", type: ChannelType.GuildText, parentId: null, ...visible(false) }],
+			]),
+		},
+		members: { me: BOT_ABOVE_ROLES, cache: new Map([[OWNER, manager]]), fetch: () => Promise.resolve(manager) },
 	};
 	const client = {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
-		isOwner: (id: string) => id === OWNER,
+		isOwner: () => readsAsOwner,
 		logger: { error: jest.fn() },
 	} as unknown as TestifyClient;
 
@@ -169,6 +190,35 @@ describe("the ignore lists", () => {
 
 	it("needs both lists, so a partial body cannot silently clear one", async () => {
 		expect((await send("PUT", "/ignores", { channelIds: [CHANNEL] })).status).toBe(400);
+	});
+});
+
+describe("ignoring channels and categories", () => {
+	beforeEach(() => {
+		readsAsOwner = false;
+	});
+	afterEach(() => {
+		readsAsOwner = true;
+	});
+
+	it("offers categories above their channels, without naming one the reader cannot see", async () => {
+		stored.mockResolvedValue({ ignoredChannelIds: [CATEGORY, HIDDEN, GONE] } as never);
+
+		const body = (await (await send("GET", "/ignored-channels")).json()) as IgnoredChannels;
+
+		expect(body).toMatchObject({ channelIds: [CATEGORY], hidden: 1 });
+		expect(body.channels.map((channel) => channel.name)).toEqual(["Tickets", "ticket-a"]);
+	});
+
+	it("saves a category, keeps the hidden channel and forgets the deleted one", async () => {
+		stored.mockResolvedValue({ ignoredChannelIds: [CHANNEL, HIDDEN, GONE] } as never);
+
+		expect((await send("PUT", "/ignores", { channelIds: [CATEGORY], roleIds: [] })).status).toBe(200);
+
+		expect(saved).toHaveBeenLastCalledWith(GUILD, { ignoredChannelIds: [HIDDEN, CATEGORY], ignoredRoleIds: [] });
+		expect(audited).toHaveBeenLastCalledWith(
+			expect.objectContaining({ summary: "Ignoring 2 channels and categories and 0 roles" }),
+		);
 	});
 });
 

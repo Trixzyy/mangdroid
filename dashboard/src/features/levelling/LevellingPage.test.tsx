@@ -190,6 +190,23 @@ describe("the ignores tab", () => {
 		expect(await screen.findByText(`0 of 10 chosen`)).toBeInTheDocument();
 	});
 
+	it("ignores a whole category, and shows its channels as covered", async () => {
+		const user = userEvent.setup();
+		let sent: unknown;
+		server.use(
+			http.put("/api/guilds/:guildId/levelling/ignores", async ({ request }) => {
+				sent = await request.json();
+				return HttpResponse.json({ ...levelConfig, ignoredChannelIds: ["400000000000000010"] });
+			}),
+		);
+		renderPage("ignores");
+
+		await user.click(await screen.findByRole("checkbox", { name: "Staff (whole category)" }));
+
+		expect(await screen.findByRole("checkbox", { name: /#staff-chat.*covered by its category/i })).toBeDisabled();
+		expect(sent).toEqual({ channelIds: ["400000000000000010"], roleIds: [] });
+	});
+
 	it("drops a deleted channel and role from the next change", async () => {
 		const user = userEvent.setup();
 		const stale = { ...levelConfig, ignoredChannelIds: ["1"], ignoredRoleIds: ["1"] };

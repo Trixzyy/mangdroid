@@ -222,7 +222,7 @@
 "levelling edit": "Ändere die Levelling-Einstellungen.",
 "levelling boosts": "Wähle, welche Rollen Bonus-XP bekommen.",
 "levelling rewards": "Wähle, welche Rollen bei welchem Level vergeben werden.",
-"levelling ignored": "Wähle Kanäle und Rollen, die keine XP bekommen.",
+"levelling ignored": "Wähle Kanäle, Kategorien und Rollen, die keine XP bekommen.",
 "levelling reset": "Entferne die Levelling-Einstellungen. Gesammelte XP bleiben.",
 "lock": "Hindert alle daran, in einem Kanal zu schreiben.",
 "lock --channel": "Der zu sperrende Kanal. Standardmäßig dieser.",

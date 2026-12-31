@@ -56,7 +56,11 @@
 		"hiddenChannelWarning": "You can’t see this channel in Discord, so only somebody who can may change it.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "This needs the {{screen}} screen, which your access to this server doesn’t include.",
-		"actionScreenNotGiven": "{{action}}: this needs the {{screen}} screen, which your access to this server doesn’t include."
+		"actionScreenNotGiven": "{{action}}: this needs the {{screen}} screen, which your access to this server doesn’t include.",
+		"ignoredHint": "Tick a category to ignore everything in it, including channels added later.",
+		"ignoredCategory": "{{name}} (whole category)",
+		"ignoredCovered": "Covered by its category",
+		"ignoredHidden": "Ignored channels you can’t see: {{total}}. They stay ignored."
 	},
 	"nav": {
 		"roles": "Roles",
@@ -728,10 +732,6 @@
 		"ignoredBody": "Messages, threads, voice activity and channel changes in these are left out of the log. Deleting an ignored channel is still logged. Each tick saves at once.",
 		"ignoredNeedsLog": "Turn audit logging on and save it first, so there is a log to leave channels out of.",
 		"ignoredList": "Leave these out",
-		"ignoredHint": "Tick a category to ignore everything in it, including channels added later.",
-		"ignoredCategory": "{{name}} (whole category)",
-		"ignoredCovered": "Covered by its category",
-		"ignoredHidden": "Ignored channels you can’t see: {{total}}. They stay ignored.",
 		"mediaTitle": "Media copies",
 		"mediaOff": "Off. Deleted images, GIFs and voice messages are listed by name, type and size only.",
 		"mediaOn": "On. Copies up to {{size}} are kept for {{time}} and re-posted to the log channel when the message is deleted or the file is removed.",
@@ -1371,7 +1371,7 @@
 		"stack": "Rewards stack",
 		"stackHint": "Off means only the highest reward role is kept as members level past each tier.",
 		"announceIn": "Announce level-ups in",
-		"ignoredChannels": "Ignored channels",
+		"ignoredChannels": "Ignored channels and categories",
 		"ignoredRoles": "Ignored roles",
 		"boostRoles": "Boost roles",
 		"multiplier": "Multiplier",

@@ -53,7 +53,12 @@ export function LevellingPage(): React.JSX.Element {
 				{tab === "boosts" && <BoostsTab {...shared} boosts={config.data.boosts} />}
 				{tab === "cards" && <CardsTab {...shared} roleIds={config.data.cardRoleIds} />}
 				{tab === "ignores" && (
-					<IgnoresTab {...shared} channelIds={config.data.ignoredChannelIds} roleIds={config.data.ignoredRoleIds} />
+					<IgnoresTab
+						guildId={guildId}
+						roles={shared.roles}
+						channelIds={config.data.ignoredChannelIds}
+						roleIds={config.data.ignoredRoleIds}
+					/>
 				)}
 			</TabContent>
 		</>
