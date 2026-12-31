@@ -199,8 +199,7 @@
 		"antiNukeHint": "Не даёт разрушить сервер",
 		"applications": "Заявки",
 		"applicationsHint": "Участники подают заявки в модераторы, а вы решаете вместе",
-		"reviewApplications": "Заявки на рассмотрение",
-		"reviewApplicationsHint": "Заявки в модераторы на серверах, которыми ты помогаешь управлять"
+		"reviewApplicationsHint": "Читай заявки в модераторы и голосуй"
 	},
 	"account": {
 		"title": "Ваш аккаунт",
