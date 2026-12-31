@@ -7,6 +7,7 @@ import { OWNER_ONLY_NOTICE } from "@/app/RequireOwner";
 import { FIELD, Warning } from "@/components/form";
 import { EmptyState, SectionHeading, PageHeader, Pager, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
+import { useReviewableServers } from "@/features/applications/useApplications";
 import { useBot } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
 import { permissionLabel } from "@/features/commands/permissions.labels";
@@ -28,6 +29,7 @@ export function GuildPickerPage(): React.JSX.Element {
 	usePageTitle(t("guilds.title"));
 	const me = useMe();
 	const bot = useBot();
+	const reviews = useReviewableServers().data ?? [];
 	const [search, setSearch] = useState("");
 	const [params, setParams] = useSearchParams();
 	const location = useLocation();
@@ -133,7 +135,12 @@ export function GuildPickerPage(): React.JSX.Element {
 							<ul className="grid gap-4 sm:grid-cols-2 [&>li]:min-w-0">
 								{shown.items.map((guild) => (
 									<li key={guild.id}>
-										<GuildCard guild={guild} group={group.key} clientId={bot.data?.id} />
+										<GuildCard
+											guild={guild}
+											group={group.key}
+											clientId={bot.data?.id}
+											waiting={reviews.find(({ id }) => id === guild.id)?.waiting ?? 0}
+										/>
 									</li>
 								))}
 							</ul>

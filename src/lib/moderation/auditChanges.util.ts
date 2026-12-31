@@ -68,21 +68,27 @@ export function channelChange(
 	const nsfw = (channel: object): boolean => "nsfw" in channel && channel.nsfw === true;
 	const limit = (channel: object): number => ("userLimit" in channel ? Number(channel.userLimit) : 0);
 
-	return updated("channelUpdate", "Channel updated", { name: "Channel", value: `${after} (\`${after.name}\`)` }, [
-		...changed({
-			Name: [before.name, after.name],
-			Topic: [topic(before), topic(after)],
-			Category: [before.parent?.name, after.parent?.name],
-			"Slow mode": [slowMode(before), slowMode(after)],
-			"Age-restricted": [nsfw(before), nsfw(after)],
-			"Member limit": [limit(before), limit(after)],
-		}),
-		...listed("Permissions changed for", permissionsChanged(before, after)),
-	]);
+	const entry = updated(
+		"channelUpdate",
+		"Channel updated",
+		{ name: "Channel", value: `${after} (\`${after.name}\`)` },
+		[
+			...changed({
+				Name: [before.name, after.name],
+				Topic: [topic(before), topic(after)],
+				Category: [before.parent?.name, after.parent?.name],
+				"Slow mode": [slowMode(before), slowMode(after)],
+				"Age-restricted": [nsfw(before), nsfw(after)],
+				"Member limit": [limit(before), limit(after)],
+			}),
+			...listed("Permissions changed for", permissionsChanged(before, after)),
+		],
+	);
+	return entry === null ? null : { ...entry, channelIds: [after.id] };
 }
 
 export function threadChange(before: ThreadChannel, after: ThreadChannel): AuditEntry | null {
-	return updated(
+	const entry = updated(
 		"threadUpdate",
 		"Thread updated",
 		{ name: "Thread", value: `${after} (\`${after.name}\`)` },
@@ -93,6 +99,7 @@ export function threadChange(before: ThreadChannel, after: ThreadChannel): Audit
 			"Slow mode": [slowMode(before), slowMode(after)],
 		}),
 	);
+	return entry === null ? null : { ...entry, channelIds: [after.parentId] };
 }
 
 export function threadEntry(thread: ThreadChannel, happened: "created" | "deleted"): AuditEntry {
@@ -100,6 +107,7 @@ export function threadEntry(thread: ThreadChannel, happened: "created" | "delete
 		event: "threadUpdate",
 		title: `Thread ${happened}`,
 		tone: happened,
+		channelIds: [thread.parentId],
 		fields: [
 			{ name: "Thread", value: happened === "created" ? `${thread} (\`${thread.name}\`)` : `\`${thread.name}\`` },
 			{ name: "In", value: thread.parentId === null ? "Unknown" : `<#${thread.parentId}>` },
@@ -214,6 +222,7 @@ export function voiceChange(before: VoiceState, after: VoiceState): AuditEntry |
 		event: "voiceUpdate",
 		title: before.channelId === null ? "Joined voice" : after.channelId === null ? "Left voice" : "Moved voice channel",
 		tone: before.channelId === null ? "created" : after.channelId === null ? "left" : "updated",
+		channelIds: [before.channelId, after.channelId],
 		fields: [
 			{ name: "Member", value: `<@${after.id}> (\`${after.id}\`)`, inline: true },
 			{

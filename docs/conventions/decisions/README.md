@@ -12,6 +12,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [economy-reset.md](economy-reset.md)               | `npm run economy:reset`: a new start for one server, its dry run and taking it back      |
 | [money-record.md](money-record.md)                 | Where money comes from and goes, held money, the daily count, batches, closing, the lock |
 | [warnings.md](warnings.md)                         | Warning steps, `issueWarning`, expiry, kick and ban from the dashboard                   |
+| [word-filter.md](word-filter.md)                   | One filter over three stored lists, when they are shown apart, how words are matched     |
 | [support.md](support.md)                           | `/ask` and the help desk: articles only, the model picks an id, the leak guard           |
 | [casino.md](casino.md)                             | The casino was removed: the refund of what it held, and its name still accepted          |
 | [role-menus.md](role-menus.md)                     | What a menu may offer, the grant rule, roles the bot hands out by itself                 |
@@ -51,6 +52,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [feature-switches.md](feature-switches.md)         | `DISABLED_FEATURES` and `BOT_FEATURES`                                                   |
 | [giveaways.md](giveaways.md)                       | Entering in a rush, the counted post, a fair draw, drawing again, older giveaways        |
 | [gifts.md](gifts.md)                               | What staff and giveaways hand out, who may, and a prize that arrives once                |
+| [audit-ignores.md](audit-ignores.md)               | Channels the audit log leaves out: what is still logged, and what a write may not drop   |
 | [analytics.md](analytics.md)                       | Shardlens: the collector, audit mode, what leaves the bot, the three keys                |
 | [own-database.md](own-database.md)                 | The `db:*` commands: moving, backups, restoring, who may reach the database              |
 | [greeting-the-inviter.md](greeting-the-inviter.md) | The one message to whoever adds the bot                                                  |

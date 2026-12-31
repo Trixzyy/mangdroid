@@ -57,6 +57,7 @@ describe("the message audit entries", () => {
 		await deleted.run(createMockClient(), message(""));
 		await deleted.run(createMockClient(), message(null));
 
+		expect(written.mock.calls[0]?.[2]?.channelIds).toEqual(["2"]);
 		expect(fieldValues()).toContain("*No text.*");
 		expect(fieldValues().every((value) => value !== "")).toBe(true);
 		expect(fieldValues(1).join()).toContain("Not cached: it was sent before the bot last started");

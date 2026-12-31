@@ -6,9 +6,8 @@ import { redrawPanel } from "@lib/discord";
 import {
 	applyAuditMedia,
 	AUDIT_MEDIA_PANEL_ID,
+	auditHomePanel,
 	auditMediaPanel,
-	auditPanel,
-	auditSavedPanel,
 	readAuditMedia,
 } from "@lib/moderation";
 import {
@@ -55,13 +54,7 @@ export default defineButton({
 		}
 
 		if (context.action === "back") {
-			const config = await getAuditLogConfig(guild.id);
-			await redrawPanel(
-				interaction,
-				config === null
-					? auditPanel({ channelId: null, enabled: [], dirty: false }, userId)
-					: auditSavedPanel({ channelId: config.channelId, enabled: config.enabledLogs }, userId),
-			);
+			await redrawPanel(interaction, auditHomePanel(await getAuditLogConfig(guild.id), userId));
 			return;
 		}
 

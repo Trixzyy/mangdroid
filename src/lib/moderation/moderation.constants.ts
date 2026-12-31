@@ -20,3 +20,5 @@ export const TIMEOUT_MENU = {
 	botPermissions: [PermissionFlagsBits.ModerateMembers],
 };
 export const AUDIT_MEDIA_PANEL_ID = "auditmedia";
+
+export const AUDIT_IGNORE_PANEL_ID = "auditignore";

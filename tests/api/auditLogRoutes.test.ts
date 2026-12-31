@@ -1,12 +1,14 @@
-import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { ChannelType, Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { auditLog } from "@api/routes/auditLog";
 import { type TestifyClient } from "@core/client";
 import {
+	getAuditIgnored,
 	getAuditLogConfig,
 	getAuditMedia,
+	setAuditIgnored,
 	setAuditLogConfig,
 	setAuditMedia,
 } from "@database/repositories/auditLogRepository";
@@ -23,7 +25,9 @@ jest.mock("@database/repositories/auditLogRepository", () => ({
 	disableAuditLog: jest.fn(() => Promise.resolve(true)),
 	getAuditLogConfig: jest.fn(() => Promise.resolve(null)),
 	setAuditLogConfig: jest.fn(() => Promise.resolve({})),
+	getAuditIgnored: jest.fn(() => Promise.resolve(null)),
 	getAuditMedia: jest.fn(() => Promise.resolve(null)),
+	setAuditIgnored: jest.fn(() => Promise.resolve(null)),
 	setAuditMedia: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
@@ -36,6 +40,10 @@ const stored = jest.mocked(getAuditLogConfig);
 const saved = jest.mocked(setAuditLogConfig);
 const audited = jest.mocked(recordAudit);
 const media = new MediaCache(1_000, 1_000);
+const GONE = "400000000000000099";
+const listed = new Collection<string, unknown>([
+	[CHANNEL, { id: CHANNEL, name: "general", type: ChannelType.GuildText, parentId: null, position: 0 }],
+]);
 let botHolds: bigint = PermissionsBitField.All;
 
 function app(): Hono<ApiBindings> {
@@ -44,7 +52,7 @@ function app(): Hono<ApiBindings> {
 		name: "Test Server",
 		premiumTier: 2,
 		members: { me: {} },
-		channels: { fetch: () => Promise.resolve(channel) },
+		channels: { cache: listed, fetch: () => Promise.resolve(channel) },
 	};
 	const channel = {
 		guild,
@@ -226,5 +234,36 @@ describe("media copies", () => {
 		await send("PUT", { enabled: false, channelId: null, events: [] });
 
 		expect(media.take("1")).toBeNull();
+	});
+});
+
+describe("ignored channels", () => {
+	it("refuses while the server has no audit log", async () => {
+		expect((await send("PUT", { channelIds: [CHANNEL] }, "/ignored")).status).toBe(400);
+		expect(setAuditIgnored).not.toHaveBeenCalled();
+	});
+
+	it("saves the list, drops a channel deleted since, and records who changed it", async () => {
+		jest.mocked(getAuditIgnored).mockResolvedValue([GONE]);
+
+		const response = await send("PUT", { channelIds: [CHANNEL] }, "/ignored");
+
+		expect(response.status).toBe(200);
+		expect(setAuditIgnored).toHaveBeenCalledWith(GUILD, [CHANNEL]);
+		expect(audited).toHaveBeenCalledWith(
+			expect.objectContaining({
+				action: "audit-log.ignored",
+				summary: "The audit log now ignores 1 channel or category",
+			}),
+		);
+	});
+
+	it("refuses more than a Discord menu holds, and a field it does not know", async () => {
+		jest.mocked(getAuditIgnored).mockResolvedValue([]);
+		const many = Array.from({ length: 26 }, (_, index) => `4000000000000000${String(index + 10)}`);
+
+		expect((await send("PUT", { channelIds: many }, "/ignored")).status).toBe(400);
+		expect((await send("PUT", { channelIds: [], extra: true }, "/ignored")).status).toBe(400);
+		expect(setAuditIgnored).not.toHaveBeenCalled();
 	});
 });

@@ -396,7 +396,17 @@ describe("secretValues", () => {
 		DASHBOARD_BIND: "127.0.0.1",
 	} as Env;
 
-	it("finds the database's login in a string naming several hosts", () => {
+	/** A relay whose user name was the bot's name had every help article naming the bot withheld. */
+	it("leaves a user name out, and still finds a socks5 relay's password", () => {
+		const relay = `socks5://mangdroid:${["relay", "pass"].join("-")}@relay.example`;
+		const secrets = secretValues({ ...env, MUSIC_YOUTUBE_PROXY: relay });
+
+		expect(secrets).not.toContain("mangdroid");
+		expect(secrets).not.toContain("testify");
+		expect(secrets).toContain("relay-pass");
+	});
+
+	it("finds the database's password in a string naming several hosts", () => {
 		const uri = `mongodb://testify:${encodeURIComponent("p@ss/word")}@one:27017,two:27017/testify`;
 
 		expect(secretValues({ ...env, MONGODB_URI: uri })).toContain("p@ss/word");

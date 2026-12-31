@@ -6,8 +6,9 @@ import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { ageRestricted } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
+import { leavesOut } from "@lib/moderation/auditIgnore.util";
 import { type HeldFile, type HeldMessage } from "@lib/moderation/mediaCache.util";
-import { AUDIT_EVENTS, AUDIT_MEDIA_LIMITS, type AuditEvent } from "@testify/shared";
+import { AUDIT_EVENTS, AUDIT_MEDIA_LIMITS, type AuditEvent, auditIgnoredOf } from "@testify/shared";
 
 /** The event list lives in `@testify/shared`, so the dashboard's checklist and this dispatch cannot drift. */
 export { AUDIT_EVENTS, type AuditEvent };
@@ -35,6 +36,8 @@ export interface AuditEntry {
 	files?: { name: string; data: Buffer }[];
 	/** Copies of a deleted message's files, re-posted with the entry. */
 	media?: HeldMessage | null;
+	/** Where it happened, so a server can leave a channel out; an entry with none is always logged. */
+	channelIds?: (string | null)[];
 }
 
 /** Discord shows a file as a spoiler by its name alone. */
@@ -74,6 +77,7 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 	try {
 		const config = await getAuditLogConfig(guild.id);
 		if (!config || !isEnabled(config.enabledLogs, entry.event)) return;
+		if (leavesOut(auditIgnoredOf(config.ignoredChannelIds), guild, entry.channelIds ?? [])) return;
 
 		const channel = await client.channels.fetch(config.channelId).catch(() => null);
 		if (!channel?.isTextBased() || !channel.isSendable()) return;

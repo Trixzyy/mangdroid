@@ -3,8 +3,13 @@ import wordFilterButton from "@buttons/wordFilter";
 import { parseCustomId } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { applyWordFilterSettings, readWordFilterSettings } from "@lib/wordFilter/wordFilterActions.util";
-import { nextTimeout, tierSummary, wordFilterPanel } from "@lib/wordFilter/wordFilterPanel.util";
-import { tierSettings, WORD_FILTER_DEFAULTS, WORD_TIMEOUT_MINUTES, type WordFilterSettings } from "@testify/shared";
+import { nextTimeout, rulesSummary, wordFilterPanel } from "@lib/wordFilter/wordFilterPanel.util";
+import {
+	WORD_FILTER_DEFAULTS,
+	WORD_FILTER_NEEDS,
+	WORD_TIMEOUT_MINUTES,
+	type WordFilterSettings,
+} from "@testify/shared";
 import { componentCount, customIdsOf, textOf } from "@tests/helpers/containers";
 
 jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
@@ -21,22 +26,34 @@ const STAFF = new PermissionsBitField([PermissionFlagsBits.ManageGuild, Permissi
 describe("wordFilterPanel", () => {
 	/** Discord refuses a V2 message past 40 components, and every press is routed by the last argument. */
 	it("fits Discord's limit on every tab, and every control belongs to whoever opened it", () => {
-		for (const tab of ["general", "slurs", "custom", "profanity"] as const) {
-			const panel = wordFilterPanel({ ...CURRENT, botMissing: ["ManageMessages"], alertCanSend: false }, OWNER, tab);
+		for (const tab of ["general", "rules", "apart", "slurs", "custom", "profanity"] as const) {
+			const panel = wordFilterPanel(
+				{ ...CURRENT, botMissing: [...WORD_FILTER_NEEDS], alertCanSend: false },
+				OWNER,
+				tab,
+				"A note.",
+			);
 
 			expect(componentCount(panel)).toBeLessThanOrEqual(40);
 			expect(customIdsOf(panel).filter((id) => parseCustomId(id).args.at(-1) !== OWNER)).toEqual([]);
 		}
 	});
 
-	it("says what each list does, and warns about a missing permission", () => {
+	it("says once what happens while the lists agree, and warns about a missing permission", () => {
 		const panel = wordFilterPanel({ ...CURRENT, botMissing: ["ManageMessages"] }, OWNER);
 
-		expect(textOf(panel)).toContain("On — deletes, warns, tells staff, checks names");
+		expect(textOf(panel)).toContain("Deletes, warns, tells staff, checks names");
 		expect(textOf(panel)).toContain("Manage Messages, to delete messages");
-		expect(tierSummary(tierSettings({ ...CURRENT, profanity: true, profanityActions: [] }, "profanity"))).toBe(
-			"On, but does nothing yet",
-		);
+		expect(rulesSummary({ actions: [], timeoutMinutes: null, names: false })).toBe("nothing yet");
+	});
+
+	/** One set of rules over lists that differ would hide what a server chose for one of them. */
+	it("shows lists that differ one by one, even when the shared page is asked for", () => {
+		const panel = wordFilterPanel({ ...CURRENT, profanity: true }, OWNER, "rules");
+
+		expect(textOf(panel)).toContain("Each list has its own rules.");
+		expect(textOf(panel)).toContain("On — deletes, warns, tells staff, checks names");
+		expect(customIdsOf(panel).some((id) => parseCustomId(id).action === "alike")).toBe(true);
 	});
 
 	it("cycles a timeout through every length and back to none", () => {
@@ -109,6 +126,43 @@ describe("the word filter panel's buttons", () => {
 
 		await wordFilterButton.run(pressed("button") as never, context("toggle", "slurs"));
 		expect(applyWordFilterSettings).toHaveBeenLastCalledWith(expect.anything(), { slurs: false }, OWNER);
+	});
+
+	it("changes every list at once from the shared rules", async () => {
+		await wordFilterButton.run(pressed("button") as never, context("warn", "all"));
+
+		expect(applyWordFilterSettings).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.objectContaining({ slursActions: ["delete", "alert"], profanityActions: ["delete", "alert"] }),
+			OWNER,
+		);
+	});
+
+	/** A panel left open must not flatten lists somebody has set apart since it was drawn. */
+	it("changes nothing from an old shared panel once the lists differ", async () => {
+		jest.mocked(readWordFilterSettings).mockResolvedValue({ ...CURRENT, profanity: true });
+		const interaction = pressed("button");
+		await wordFilterButton.run(interaction as never, context("warn", "all"));
+
+		expect(applyWordFilterSettings).not.toHaveBeenCalled();
+		expect(interaction.update).toHaveBeenCalled();
+	});
+
+	it("switches a list on beside the others, and handles lists alike when asked", async () => {
+		await wordFilterButton.run(pressed("button") as never, context("list", "profanity"));
+		expect(applyWordFilterSettings).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.objectContaining({ profanity: true, profanityActions: ["delete", "warn", "alert"] }),
+			OWNER,
+		);
+
+		jest.mocked(readWordFilterSettings).mockResolvedValue({ ...CURRENT, profanity: true });
+		await wordFilterButton.run(pressed("button") as never, context("alike"));
+		expect(applyWordFilterSettings).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.objectContaining({ profanityNames: true, exemptRoleIds: [] }),
+			OWNER,
+		);
 	});
 
 	it("saves typed words, and switches custom words off when the list is emptied", async () => {

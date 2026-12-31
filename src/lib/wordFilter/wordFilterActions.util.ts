@@ -13,7 +13,7 @@ import { cleanupFooter } from "@lib/discord/tidyReply.util";
 import { escapeMarkdown } from "@lib/format/format.util";
 import { timeoutMember } from "@lib/moderation/sanctions.util";
 import { issueWarning } from "@lib/moderation/warnActions.util";
-import { customWordKey, redact, type WordMatch, WordMatcher } from "@lib/moderation/wordMatcher.util";
+import { customWordParts, redact, type WordMatch, WordMatcher } from "@lib/moderation/wordMatcher.util";
 import { syncNativeRule } from "@lib/wordFilter/nativeRule.util";
 import { MODERATED_NAME, TIER_LABELS } from "@lib/wordFilter/wordFilter.constants";
 import {
@@ -104,15 +104,15 @@ export function wordList(words: readonly string[], max: number): string[] {
 	const kept: string[] = [];
 	for (const raw of words) {
 		const word = raw.trim();
-		const key = customWordKey(word);
-		if (key.length < WORD_FILTER_LIMITS.minWordLength || seen.has(key)) continue;
+		const parts = customWordParts(word);
+		const key = parts.join(" ");
+		if (parts.join("").length < WORD_FILTER_LIMITS.minWordLength || seen.has(key)) continue;
 		seen.add(key);
 		kept.push(word.slice(0, WORD_FILTER_LIMITS.maxWordLength));
 	}
 	return kept.slice(0, max);
 }
 
-/** The one write, shared by the panel and the dashboard. */
 /** The settings the AutoMod copy is built from, so changing any of them brings it back in step. */
 const NATIVE_INPUTS = [
 	"nativeSync",
@@ -124,6 +124,7 @@ const NATIVE_INPUTS = [
 	"slursExemptChannelIds",
 ] as const satisfies readonly (keyof WordFilterPatch)[];
 
+/** The one write, shared by the panel and the dashboard. */
 export async function applyWordFilterSettings(
 	guild: Guild,
 	patch: WordFilterPatch,

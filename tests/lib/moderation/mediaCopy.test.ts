@@ -1,5 +1,5 @@
 import { Collection, GuildPremiumTier } from "discord.js";
-import { getAuditMedia, setAuditMedia } from "@database/repositories/auditLogRepository";
+import { getAuditIgnored, getAuditMedia, setAuditMedia } from "@database/repositories/auditLogRepository";
 import { MediaCache } from "@lib/moderation/mediaCache.util";
 import {
 	applyAuditMedia,
@@ -16,6 +16,7 @@ import { AUDIT_MEDIA_DEFAULTS } from "@testify/shared";
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({
+	getAuditIgnored: jest.fn(() => Promise.resolve([])),
 	getAuditMedia: jest.fn(),
 	setAuditMedia: jest.fn(),
 }));
@@ -181,6 +182,19 @@ describe("copying a new message's media", () => {
 		await new Promise((resolve) => setImmediate(resolve));
 
 		expect(debug).toHaveBeenCalledWith(expect.anything(), "[AUDIT_MEDIA] Could not copy a file.");
+	});
+});
+
+describe("an ignored channel", () => {
+	/** Nothing from it is logged, so nothing from it is downloaded and held either. */
+	it("has nothing copied", async () => {
+		jest.mocked(getAuditMedia).mockResolvedValue(ON);
+		jest.mocked(getAuditIgnored).mockResolvedValueOnce(["c1"]);
+		const guild = { id: "g1", premiumTier: GuildPremiumTier.None, channels: { cache: new Map() } };
+
+		await copyMessageMedia(createMockClient(), posted({ guild }) as never);
+
+		expect(fetched).not.toHaveBeenCalled();
 	});
 });
 

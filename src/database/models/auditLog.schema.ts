@@ -7,6 +7,8 @@ export interface AuditLogSettings {
 	enabledLogs: string[];
 	/** Added later, so a record from before it has none; read through `auditMediaOf`. */
 	media?: Partial<AuditMediaSettings>;
+	/** Channels and categories the log leaves out. Added later; read through `auditIgnoredOf`. */
+	ignoredChannelIds?: string[];
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -30,6 +32,7 @@ const auditLogSchema = new Schema<AuditLogSettings>(
 			),
 			required: false,
 		},
+		ignoredChannelIds: { type: [String], default: undefined },
 	},
 	{ timestamps: true },
 );

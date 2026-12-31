@@ -2,6 +2,21 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## 3.3.0
+
+- **One word filter.** Slurs, swearing and your own words are now switches in one filter, with one set of rules for what happens.
+  Lists you gave different rules keep them until you choose **Handle them alike**. Your saved settings stay as they are.
+- **The word filter matches better.** A phrase of your own, such as `bad idea`, now works. Short words no longer catch the wrong
+  ones: `ass` used to catch every `as`.
+- **The audit log can ignore channels.** Choose channels or whole categories in `/audit-logging` or on the dashboard, and
+  what happens in them is not logged. Deleting an ignored channel still is.
+- **Anti-nuke alerts name the server** and list what was hit, such as who was banned or which channels were deleted.
+- **Applications sit under their own server** in the dashboard's menu, with how many are waiting. Menu labels stay on one line.
+- **Cases name the moderator behind another bot's action** when that bot's reason ends in `(by <user id>)`. The case still names the bot.
+- **YouTube can use another connection.** Whoever runs the bot can set one for YouTube alone, and normal searches fall back to
+  SoundCloud while it is down.
+- **Missing help articles are back.** They were hidden when that connection's user name was the same as the bot's name.
+
 ## 3.2.1
 
 - **Stash Finder can be earned for certain.** Digging up Mango's stash still gives it, and now so does your 50th scouting trip.

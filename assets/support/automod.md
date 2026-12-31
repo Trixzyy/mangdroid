@@ -5,7 +5,7 @@ topic: setup
 keywords: automod, auto mod, filter, bad words, swear, profanity, spam, mention spam, keyword, block words, flagged words
 questions: How do I block bad words? | How do I stop spam? | How do I set up AutoMod?
 commands: automod
-related: link-filter, moderation
+related: word-filter, link-filter, moderation
 ---
 AutoMod rules are Discord's own message filters. {bot} sets them up, and Discord enforces them.
 
@@ -16,5 +16,7 @@ AutoMod rules are Discord's own message filters. {bot} sets them up, and Discord
 - `/automod keyword` blocks a word or phrase of your own.
 
 `/automod list` shows the rules, and `/automod delete` removes one. On the dashboard, open your server, then **AutoMod** under Moderation.
+
+For words, `/word-filter` catches more: it sees through look-alike letters, spacing and symbols, which Discord's rules do not.
 
 > **Tip:** Because Discord runs these rules, they keep working even while the bot is offline. They also appear under **Server Settings → AutoMod** in Discord.

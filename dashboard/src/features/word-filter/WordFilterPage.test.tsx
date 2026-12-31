@@ -31,7 +31,7 @@ describe("the word filter page", () => {
 	it("starts with slurs on, says so, and offers the AutoMod copy switched off", async () => {
 		const { container } = renderPage();
 
-		expect(await screen.findByRole("switch", { name: "Filter slurs" })).toBeChecked();
+		expect(await screen.findByRole("switch", { name: /^filter slurs/i })).toBeChecked();
 		expect(screen.getByText("On for: Slurs.")).toBeInTheDocument();
 		expect(screen.getByRole("switch", { name: /copy slurs to discord’s automod/i })).not.toBeChecked();
 		await expectNoViolations(container);
@@ -60,16 +60,63 @@ describe("the word filter page", () => {
 		});
 	});
 
-	it("changes one list's actions without touching the others", async () => {
+	it("changes what happens once for everything it catches", async () => {
 		const user = userEvent.setup();
 		const captured = capturePatch();
 		renderPage();
 
-		const actions = await screen.findByRole("group", { name: /what happens to slurs/i });
+		const actions = await screen.findByRole("group", { name: /what happens to a message/i });
 		await user.click(within(actions).getByRole("checkbox", { name: "Give a warning" }));
 
 		await waitFor(() => {
-			expect(captured.body).toEqual({ slursActions: ["delete", "alert"] });
+			expect(captured.body).toMatchObject({
+				slursActions: ["delete", "alert"],
+				profanityActions: ["delete", "alert"],
+				customActions: ["delete", "alert"],
+			});
+		});
+	});
+
+	/** A server that chose different rules for a list has to see them, not one set that hides them. */
+	it("shows lists that differ apart, and changes one alone", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+		server.use(
+			http.get("/api/guilds/:guildId/word-filter", () => HttpResponse.json({ ...wordFilterSettings, profanity: true })),
+		);
+		const { container } = renderPage();
+
+		const actions = await screen.findByRole("group", { name: /what happens to swearing/i });
+		await expectNoViolations(container);
+		await user.click(within(actions).getByRole("checkbox", { name: "Give a warning" }));
+		await waitFor(() => {
+			expect(captured.body).toEqual({ profanityActions: ["delete", "warn"] });
+		});
+	});
+
+	it("sets lists that agree apart without saving anything", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+		renderPage();
+
+		await user.click(await screen.findByRole("button", { name: "Set each list apart" }));
+
+		expect(screen.getByRole("group", { name: /what happens to slurs/i })).toBeInTheDocument();
+		expect(captured.body).toBeUndefined();
+	});
+
+	it("handles lists that differ alike when asked", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+		server.use(
+			http.get("/api/guilds/:guildId/word-filter", () => HttpResponse.json({ ...wordFilterSettings, profanity: true })),
+		);
+		renderPage();
+
+		await user.click(await screen.findByRole("button", { name: "Handle them alike" }));
+
+		await waitFor(() => {
+			expect(captured.body).toMatchObject({ profanityActions: ["delete", "warn", "alert"], profanityNames: true });
 		});
 	});
 });

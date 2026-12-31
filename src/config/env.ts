@@ -166,12 +166,12 @@ function decoded(text: string): string {
 }
 
 /** By pattern, since `URL` refuses a connection string that lists several hosts. */
-function credentialsIn(uri: string): string[] {
-	const login = /^[a-z+]+:\/\/([^:@/]+)(?::([^@/]+))?@/i.exec(uri)?.slice(1) ?? [];
-	return login.filter(Boolean).map(decoded);
+function passwordIn(uri: string | undefined): string | undefined {
+	const password = /^[a-z\d+]+:\/\/[^:@/]*:([^@/]+)@/i.exec(uri ?? "")?.[1];
+	return password === undefined ? undefined : decoded(password);
 }
 
-/** Every configured value that must never be shown, the database's login on its own included. */
+/** Every configured value that must never be shown. A user name is not one: it is often the bot's own name. */
 export function secretValues(env: Env): string[] {
 	const values = [
 		env.DISCORD_TOKEN,
@@ -186,8 +186,8 @@ export function secretValues(env: Env): string[] {
 		env.SHARDLENS_AUDIT_KEY,
 		env.SHARDLENS_SETTINGS_KEY,
 		env.MUSIC_YOUTUBE_PROXY,
-		...credentialsIn(env.MONGODB_URI),
-		...(env.MUSIC_YOUTUBE_PROXY === undefined ? [] : credentialsIn(env.MUSIC_YOUTUBE_PROXY)),
+		passwordIn(env.MONGODB_URI),
+		passwordIn(env.MUSIC_YOUTUBE_PROXY),
 	];
 
 	return values.filter((value): value is string => value !== undefined && value.length >= MIN_SECRET_LENGTH);

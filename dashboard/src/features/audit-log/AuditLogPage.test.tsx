@@ -1,10 +1,10 @@
-import { AUDIT_MEDIA_DEFAULTS, type AuditLogPut, type AuditMediaSettings } from "@testify/shared";
+import { AUDIT_MEDIA_DEFAULTS, type AuditIgnoredPut, type AuditLogPut, type AuditMediaSettings } from "@testify/shared";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
 import { expectNoViolations } from "@/test/axe";
-import { auditLogConfig, auditMedia } from "@/test/fixtures/moderation";
+import { auditIgnored, auditLogConfig, auditMedia } from "@/test/fixtures/moderation";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -196,5 +196,40 @@ describe("media copies on the audit log page", () => {
 		await user.click(await screen.findByRole("switch", { name: /keep copies of media/i }));
 
 		expect(await screen.findByText("No audit log here.")).toBeInTheDocument();
+	});
+});
+
+describe("ignored channels on the audit log page", () => {
+	it("saves a tick at once, and shows a channel its category already covers as covered", async () => {
+		const user = userEvent.setup();
+		let stored = auditIgnored;
+		server.use(
+			http.get("/api/guilds/:guildId/audit-log/ignored", () => HttpResponse.json(stored)),
+			http.put("/api/guilds/:guildId/audit-log/ignored", async ({ request }) => {
+				stored = { ...auditIgnored, ...((await request.json()) as AuditIgnoredPut) };
+				return HttpResponse.json(stored);
+			}),
+		);
+
+		renderPage();
+		await user.click(await screen.findByRole("checkbox", { name: /staff \(whole category\)/i }));
+
+		expect(await screen.findByText("Covered by its category")).toBeInTheDocument();
+		expect(stored.channelIds).toEqual(["400000000000000010"]);
+		expect(screen.getByRole("checkbox", { name: /#staff-chat/ })).toBeDisabled();
+	});
+
+	it("says an audit log is needed first, and counts what the reader cannot see", async () => {
+		server.use(
+			http.get("/api/guilds/:guildId/audit-log/ignored", () =>
+				HttpResponse.json({ ...auditIgnored, available: false, hidden: 2 }),
+			),
+		);
+
+		renderPage();
+
+		expect(await screen.findByText(/a log to leave channels out of/i)).toBeInTheDocument();
+		expect(screen.getByText(/can’t see: 2/)).toBeInTheDocument();
+		expect(screen.getByRole("checkbox", { name: "#general" })).toBeDisabled();
 	});
 });

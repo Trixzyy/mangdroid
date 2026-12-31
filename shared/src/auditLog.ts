@@ -185,3 +185,37 @@ export interface AuditMediaResponse {
 	/** False when the host set the bot's media memory to nothing. */
 	hostAllows: boolean;
 }
+
+/** A Discord channel menu holds 25, and a category counts once for everything in it. */
+export const AUDIT_IGNORE_LIMIT = 25;
+
+/** The stored list, with anything that is not a channel id dropped; a record from before the list has none. */
+export function auditIgnoredOf(stored: unknown): string[] {
+	if (!Array.isArray(stored)) return [];
+	const ids = stored.filter((id): id is string => typeof id === "string" && /^\d{17,20}$/.test(id));
+	return [...new Set(ids)].slice(0, AUDIT_IGNORE_LIMIT);
+}
+
+export const auditIgnoredPutSchema = z.strictObject({
+	channelIds: z.array(snowflake).max(AUDIT_IGNORE_LIMIT),
+});
+
+export type AuditIgnoredPut = z.infer<typeof auditIgnoredPutSchema>;
+
+export interface AuditIgnorableChannel {
+	id: string;
+	name: string;
+	category: boolean;
+	parentId: string | null;
+}
+
+export interface AuditIgnoredResponse {
+	/** False while the server has no audit log, when there is nothing to leave out of it. */
+	available: boolean;
+	/** The ignored channels the reader can see; a write sends the whole of this list. */
+	channelIds: string[];
+	/** Ignored channels the reader cannot see, which a write leaves as they are. */
+	hidden: number;
+	/** Every channel the reader could pick, each category followed by what is in it. */
+	channels: AuditIgnorableChannel[];
+}

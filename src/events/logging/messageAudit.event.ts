@@ -13,6 +13,7 @@ export default defineEvent({
 			event: "messageDelete",
 			title: "Message deleted",
 			tone: "deleted",
+			channelIds: [message.channelId],
 			fields: [
 				{ name: "Author", value: message.author ? `${message.author}` : "Unknown", inline: true },
 				{ name: "Channel", value: `<#${message.channelId}>`, inline: true },

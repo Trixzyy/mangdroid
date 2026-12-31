@@ -1,15 +1,22 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
+import { type ApiBindings, guildIdOf, guildOf, readerOf } from "@api/context";
 import { badRequest } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
-import { disableAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
+import {
+	disableAuditLog,
+	getAuditLogConfig,
+	setAuditIgnored,
+	setAuditLogConfig,
+} from "@database/repositories/auditLogRepository";
 import { requireSendable } from "@lib/discord";
-import { applyAuditMedia, readAuditMedia } from "@lib/moderation";
+import { applyAuditMedia, ignoringSummary, readAuditIgnored, readAuditMedia, withHiddenIgnored } from "@lib/moderation";
 import {
 	AUDIT_EVENTS,
+	AUDIT_IGNORE_LIMIT,
+	auditIgnoredPutSchema,
 	type AuditMediaResponse,
 	auditMediaPutSchema,
 	type AuditLogConfigResponse,
@@ -103,6 +110,32 @@ auditLog.put("/media", async (context) => {
 					: "Turned off media copies in the audit log",
 		before: before.media,
 		after: after.media,
+	});
+
+	return context.json(after);
+});
+
+auditLog.get("/ignored", async (context) => context.json(await readAuditIgnored(guildOf(context), readerOf(context))));
+
+auditLog.put("/ignored", async (context) => {
+	const guild = guildOf(context);
+	const reader = readerOf(context);
+	const next = await parseBody(context, auditIgnoredPutSchema);
+	const before = await readAuditIgnored(guild, reader);
+	if (!before.available) throw badRequest("Turn audit logging on before choosing channels for it to ignore.");
+
+	const channelIds = await withHiddenIgnored(guild, reader, next.channelIds);
+	if (channelIds.length > AUDIT_IGNORE_LIMIT) {
+		throw badRequest(`The audit log can ignore ${String(AUDIT_IGNORE_LIMIT)} channels and categories at most.`);
+	}
+
+	await setAuditIgnored(guild.id, channelIds);
+	const after = await readAuditIgnored(guild, reader);
+	await auditChange(context, {
+		action: "audit-log.ignored",
+		summary: ignoringSummary(channelIds.length),
+		before: { ignoredChannelIds: before.channelIds },
+		after: { ignoredChannelIds: after.channelIds },
 	});
 
 	return context.json(after);

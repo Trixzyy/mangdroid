@@ -66,6 +66,8 @@ export interface NavItem {
 	icon: LucideIcon;
 	hintKey?: TranslationKey;
 	exact?: boolean;
+	/** Another address this entry stands for, so it is marked as the current page there too. */
+	also?: string;
 	badge?: { kind: "inbox"; guildId: string } | { kind: "reviews"; count: number };
 }
 
@@ -93,6 +95,8 @@ export interface NavAudience {
 	featuresOff?: ReadonlySet<BotFeature> | undefined;
 	/** The servers whose applications the reader may review; nobody else is offered the page. */
 	reviews?: readonly ReviewableServer[] | undefined;
+	/** The servers the reader can open here. One they only review for is not among them, so it gets a heading of its own. */
+	guilds?: readonly { id: string; botPresent: boolean }[] | undefined;
 }
 
 /** Whether somebody given only `areas` may open this path; their overview always, and a granted screen's pages. */
@@ -106,20 +110,19 @@ export function mayOpen(pathname: string, guildId: string, areas: readonly Acces
 	return isAccessArea(screen) && areas.includes(screen);
 }
 
-/** The page itself where there is one server to review for, so the list of servers is only for choosing between several. */
-function reviewItems(reviews: readonly ReviewableServer[]): NavItem[] {
-	const [first, ...rest] = reviews;
-	if (first === undefined) return [];
-	return [
-		{
-			to: rest.length === 0 ? `/applications/${first.id}` : "/applications",
-			labelKey: "nav.reviewApplications",
-			icon: ClipboardList,
-			hintKey: "nav.reviewApplicationsHint",
-			exact: false,
-			badge: { kind: "reviews", count: reviews.reduce((sum, { waiting }) => sum + waiting, 0) },
-		},
-	];
+/** Past this many, one entry to the list of them, or the bot's owner would scroll past a heading for every server. */
+const MOST_REVIEW_HEADINGS = 5;
+
+/** The way in for a reviewer the server's own Applications screen would refuse. */
+function reviewItem(to: string, waiting: number): NavItem {
+	return {
+		to,
+		labelKey: "nav.applications",
+		icon: ClipboardList,
+		hintKey: "nav.reviewApplicationsHint",
+		exact: false,
+		badge: { kind: "reviews", count: waiting },
+	};
 }
 
 export function navigationFor({
@@ -128,9 +131,10 @@ export function navigationFor({
 	mayGrant = false,
 	featuresOff,
 	reviews = [],
+	guilds = [],
 }: NavAudience): NavGroup[] {
 	const guildCommands = guild !== undefined && mayOpen(`/guilds/${guild.id}/commands`, guild.id, guild.areas);
-	const groups: NavGroup[] = [
+	let groups: NavGroup[] = [
 		{
 			items: [
 				{ to: "/guilds", labelKey: "nav.servers", icon: LayoutGrid, hintKey: "nav.serversHint" },
@@ -142,13 +146,14 @@ export function navigationFor({
 				},
 				{ to: "/status", labelKey: "nav.status", icon: Activity, hintKey: "nav.statusHint" },
 				{ to: "/notifications", labelKey: "nav.notifications", icon: Bell, hintKey: "nav.notificationsHint" },
-				...reviewItems(reviews),
 				{ to: "/help", labelKey: "nav.help", icon: LifeBuoy, hintKey: "nav.helpHint" },
 				{ to: "/docs", labelKey: "nav.docs", icon: BookOpen, hintKey: "nav.docsHint", exact: false },
 				{ to: "/source-code", labelKey: "nav.source", icon: FileCode, hintKey: "nav.sourceHint", exact: false },
 			],
 		},
 	];
+
+	const reviewing = guild === undefined ? undefined : reviews.find(({ id }) => id === guild.id);
 
 	if (guild !== undefined) {
 		const at = (path: string): string => `/guilds/${guild.id}${path}`;
@@ -228,6 +233,8 @@ export function navigationFor({
 							labelKey: "nav.applications",
 							icon: ClipboardList,
 							hintKey: "nav.applicationsHint",
+							also: `/applications/${guild.id}`,
+							...(reviewing === undefined ? {} : { badge: { kind: "reviews", count: reviewing.waiting } }),
 						},
 						{ to: at("/modmail"), labelKey: "nav.modmail", icon: Mails, hintKey: "nav.modmailHint" },
 						{ to: at("/channel-tools"), labelKey: "nav.channelTools", icon: Lock, hintKey: "nav.channelToolsHint" },
@@ -287,10 +294,25 @@ export function navigationFor({
 		const areas = guild.areas;
 		const own = groups.filter((candidate) => candidate.guildId === guild.id);
 		keepOnly(own, (item) => mayOpen(item.to, guild.id, areas));
+		if (reviewing !== undefined && !mayOpen(`/guilds/${guild.id}/applications`, guild.id, areas)) {
+			own[0]?.items.push(reviewItem(`/applications/${guild.id}`, reviewing.waiting));
+		}
+	}
+
+	const reachable = new Set(guilds.filter(({ botPresent }) => botPresent).map(({ id }) => id));
+	const reviewOnly = reviews.filter(({ id }) => id !== guild?.id && !reachable.has(id));
+	if (reviewOnly.length > MOST_REVIEW_HEADINGS) {
+		const waiting = reviewOnly.reduce((sum, server) => sum + server.waiting, 0);
+		groups[0]?.items.push(reviewItem("/applications", waiting));
+	} else {
+		for (const { id, name, waiting } of reviewOnly) {
+			groups.push({ heading: name, guildId: id, items: [reviewItem(`/applications/${id}`, waiting)] });
+		}
 	}
 
 	if (featuresOff !== undefined && featuresOff.size > 0) {
 		keepOnly(groups, (item) => screenIsOff(featuresOff, item.to) === null);
+		groups = groups.filter((group) => group.items.length > 0 || (group.sections ?? []).length > 0);
 	}
 
 	if (isOwner) {
@@ -317,6 +339,11 @@ export function allNavItems(groups: NavGroup[]): NavItem[] {
 	return groups.flatMap((group) => [...group.items, ...(group.sections ?? []).flatMap((section) => section.items)]);
 }
 
+export function itemHolds({ to, exact = true, also }: NavItem, pathname: string): boolean {
+	const within = (base: string): boolean => pathname === base || pathname.startsWith(`${base}/`);
+	return (exact ? pathname.replace(/\/+$/, "") === to : within(to)) || (also !== undefined && within(also));
+}
+
 export function sectionHolds(section: NavSection, pathname: string): boolean {
-	return section.items.some((item) => pathname === item.to || (item.exact === false && pathname.startsWith(item.to)));
+	return section.items.some((item) => itemHolds(item, pathname));
 }

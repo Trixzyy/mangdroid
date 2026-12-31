@@ -115,6 +115,7 @@ Each is a pure state→message function paired with a handler in `src/buttons/`.
 | ---------------------------- | ------------------------------ | ---------------------------------------------------------- |
 | `shopScreen.util.ts`         | `buttons/shop.ts`              | Front page, one menu, a page for each thing, confirm step  |
 | `auditPanel.util.ts`         | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
+| `auditIgnorePanel.util.ts`   | `buttons/auditIgnore.ts`       | A screen opened from a panel, one menu applied at once     |
 | `levelPanel.util.ts`         | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
 | `balancePanel.util.ts`       | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
 | `moneyPanel.util.ts`         | `buttons/money.ts`             | A step that returns to the panel it was opened from        |

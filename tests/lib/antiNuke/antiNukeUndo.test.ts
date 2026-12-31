@@ -35,6 +35,7 @@ const incident = (status = "contained") => ({
 function press(userId: string) {
 	const guild = {
 		id: GUILD,
+		name: "Mango Central",
 		ownerId: OWNER,
 		members: {
 			fetch: jest.fn((id: string) =>
@@ -77,6 +78,7 @@ describe("the undo button", () => {
 		const { interaction, run } = press(OWNER);
 		await run("plan");
 		const sent = JSON.stringify(interaction.reply.mock.calls[0]);
+		expect(sent).toContain("In **Mango Central**");
 		expect(sent).toContain("Unban 2 members");
 		expect(sent).toContain("general");
 		expect(sent).toContain("gone for good");
@@ -91,7 +93,7 @@ describe("the undo button", () => {
 	it("runs after answering the press and posts what it did", async () => {
 		const { interaction, run } = press(OWNER);
 		await run("run");
-		expect(interaction.update).toHaveBeenCalled();
+		expect(JSON.stringify(interaction.update.mock.calls[0])).toContain("**Mango Central**");
 		await new Promise((resolve) => setImmediate(resolve));
 		expect(undoIncident).toHaveBeenCalledWith(expect.anything(), expect.anything(), INCIDENT, {
 			id: OWNER,
@@ -117,7 +119,7 @@ describe("the undo button", () => {
 		const { interaction, run } = press(ADMIN);
 		await run("calm");
 		expect(standDown).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: GUILD }), "kit");
-		expect(JSON.stringify(interaction.reply.mock.calls[0])).toContain("stood down");
+		expect(JSON.stringify(interaction.reply.mock.calls[0])).toContain("The alarm in **Mango Central** is stood down");
 		expect(findIncident).not.toHaveBeenCalled();
 	});
 });

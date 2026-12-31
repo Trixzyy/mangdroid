@@ -1,4 +1,4 @@
-import { WORD_TIERS, type WordFilterAction, type WordFilterSettings, type WordFilterTier } from "@testify/shared";
+import { type WordFilterAction, type WordFilterSettings, type WordFilterTier } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { type TranslationKey } from "@/i18n";
 import { formatUnit } from "@/lib/intl";
@@ -15,11 +15,24 @@ export const TIER_BODIES: Record<WordFilterTier, TranslationKey> = {
 	profanity: "wordFilter.profanityBody",
 };
 
-interface TierLabels {
-	on: TranslationKey;
+/** The order the lists are offered in; what a message is judged by first is `WORD_TIERS`. */
+export const LIST_ORDER: readonly WordFilterTier[] = ["slurs", "profanity", "custom"];
+
+export interface RuleLabels {
 	actions: TranslationKey;
 	timeout: TranslationKey;
 	names: TranslationKey;
+}
+
+/** The rules' labels while one set covers the whole filter. */
+export const SHARED_LABELS: RuleLabels = {
+	actions: "wordFilter.sharedActions",
+	timeout: "wordFilter.sharedTimeout",
+	names: "wordFilter.sharedNames",
+};
+
+interface TierLabels extends RuleLabels {
+	on: TranslationKey;
 	roles: TranslationKey;
 	channels: TranslationKey;
 }
@@ -73,7 +86,7 @@ export function timeoutText(minutes: number): string {
 }
 
 export function wordFilterSummary(settings: WordFilterSettings, t: TFunction): string {
-	const on = WORD_TIERS.filter((tier) => settings[tier]);
+	const on = LIST_ORDER.filter((tier) => settings[tier]);
 	if (on.length === 0) return t("wordFilter.summaryOff");
 	return t("wordFilter.summaryOn", { lists: on.map((tier) => t(TIER_NAMES[tier])).join(t("common.listSeparator")) });
 }
