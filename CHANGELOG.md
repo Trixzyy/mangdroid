@@ -2,7 +2,7 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
-## Unreleased
+## 3.4.0
 
 - **Levelling can ignore a whole category.** Pick one in `/levelling ignored` or on the dashboard, and nothing in it earns XP,
   including tickets and other channels made there later. Voice channels can be picked too.
