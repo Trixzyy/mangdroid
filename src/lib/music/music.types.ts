@@ -9,6 +9,8 @@ export interface MusicBinaries {
 	ffmpeg: string | null;
 	/** What the chosen yt-dlp reports, which is a release date and so also its age. */
 	ytDlpVersion?: string | null;
+	/** The connection yt-dlp takes to YouTube, when the host set one. */
+	youtubeProxy?: string | null;
 }
 
 export interface RemoteFormat {

@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { type MusicBinaries } from "@lib/music/music.types";
 import {
 	argumentsFor,
 	describeTrack,
@@ -29,6 +30,7 @@ import {
 	trackFromInfo,
 	tracksFromInfo,
 	withDetails,
+	ytDlpEnv,
 	ytDlpStreamArgs,
 } from "@lib/music/musicSource.util";
 
@@ -44,6 +46,7 @@ jest.mock("node:child_process", () => {
 });
 
 const USER = "100000000000000001";
+const BINARIES: MusicBinaries = { ytDlp: "yt-dlp", ffmpeg: null, ytDlpVersion: "2026.12.12" };
 
 /** A stand-in downloader or transcoder, so spawning and piping are exercised without a network or the real binary. */
 function fakeBinary(directory: string, name: string, body: string): string {
@@ -407,15 +410,56 @@ describe("ffmpegArgs", () => {
 	});
 });
 
+describe("ytDlpEnv", () => {
+	const proxy = "https://user:pass@relay.example:8443";
+	const machine = { PATH: "/bin", HTTPS_PROXY: "http://office:1", No_Proxy: "*", ALL_PROXY: "http://office:2" };
+
+	it("sends YouTube through the host's proxy, whatever the machine's own settings say", () => {
+		expect(ytDlpEnv("youtube", { ...BINARIES, youtubeProxy: proxy }, machine)).toEqual({
+			PATH: "/bin",
+			http_proxy: proxy,
+			https_proxy: proxy,
+		});
+	});
+
+	/** The relay is somebody's home connection, so SoundCloud and every other site must stay off it. */
+	it("leaves every other service, and a host with no proxy, as they were", () => {
+		const withProxy = { ...BINARIES, youtubeProxy: proxy };
+
+		expect(ytDlpEnv("soundcloud", withProxy, machine)).toBe(machine);
+		expect(ytDlpEnv("other", withProxy, machine)).toBe(machine);
+		expect(ytDlpEnv("youtube", BINARIES, machine)).toBe(machine);
+	});
+
+	/** The address of the audio is tied to the connection that asked for it, so the download has to take it too. */
+	it("reaches yt-dlp for the search, the record and the download alike", async () => {
+		const directory = mkdtempSync(join(tmpdir(), "testify-proxy-"));
+		const record = join(directory, "env.txt");
+		const seen = `require("node:fs").appendFileSync(${JSON.stringify(record)}, process.env.https_proxy + " " + process.argv.join(" ").includes("relay.example") + "\\n");`;
+		const binaries = { ...BINARIES, ytDlp: fakeBinary(directory, "proxied", seen), youtubeProxy: proxy };
+		const url = "https://www.youtube.com/watch?v=proxied";
+
+		await resolveTracks({ kind: "search", terms: "lofi", source: "youtube" }, USER, binaries);
+		await describeTrack(url, binaries);
+		const open = openStream(url, { formatId: "251", shape: "webm-opus" }, binaries);
+		await new Promise((resolve) => open.stream.once("end", resolve).resume());
+		open.close();
+
+		// The address never appears among the arguments, which every process on the machine can read.
+		expect(readFileSync(record, "utf8").trim().split("\n")).toEqual(Array(3).fill(`${proxy} false`));
+		rmSync(directory, { recursive: true, force: true, maxRetries: 5 });
+	});
+});
+
 describe("ytDlpStreamArgs", () => {
 	/** A YouTube link copied from a playlist carries `&list=`, and the whole list would go down one pipe. */
 	it("refuses to follow a playlist", () => {
-		expect(ytDlpStreamArgs("251", "https://youtu.be/abc?list=PL1")).toContain("--no-playlist");
+		expect(ytDlpStreamArgs("251", "https://youtu.be/abc?list=PL1", BINARIES)).toContain("--no-playlist");
 	});
 
 	/** A dropped connection part-way through a track should cost a retry, not the track. */
 	it("retries rather than giving up on the first hiccup", () => {
-		expect(ytDlpStreamArgs("251", "https://youtu.be/abc")).toEqual(
+		expect(ytDlpStreamArgs("251", "https://youtu.be/abc", BINARIES)).toEqual(
 			expect.arrayContaining(["--retries", "--fragment-retries"]),
 		);
 	});
@@ -528,8 +572,27 @@ describe("resolveTracks on a SoundCloud search", () => {
 
 		const args = readFileSync(record, "utf8").split("\n");
 		expect(args[args.indexOf("--use-extractors") + 1]).toBe("default,-generic");
-		const stream = ytDlpStreamArgs("251", "https://example.com/song");
+		const stream = ytDlpStreamArgs("251", "https://example.com/song", BINARIES);
 		expect(stream[stream.indexOf("--use-extractors") + 1]).toBe("default,-generic");
+	});
+
+	/** Left without one, yt-dlp reads YouTube as a single reduced client, and one refusal was the end of the search. */
+	it("gives yt-dlp the bot's own Node wherever it reads a track", async () => {
+		const record = join(directory, "node-args.txt");
+		const body = `${recordArgs(record)} ${print('{"webpage_url":"https://youtu.be/n","title":"N"}\n')}`;
+		const binaries = { ...BINARIES, ytDlp: fakeYtDlp("node", body) };
+		const runtime = (args: string[]): string | undefined => args[args.indexOf("--js-runtimes") + 1];
+		const recorded = (): string[] => readFileSync(record, "utf8").split("\n");
+		const expected = `node:${process.execPath}`;
+
+		await resolveTracks({ ...search, source: "youtube" }, USER, binaries, { results: 1 });
+		expect(runtime(recorded())).toBe(expected);
+
+		await describeTrack("https://youtu.be/n", binaries);
+		expect(recorded()).toContain("--dump-single-json");
+		expect(runtime(recorded())).toBe(expected);
+
+		expect(runtime(ytDlpStreamArgs("251", "https://youtu.be/n", binaries))).toBe(expected);
 	});
 
 	/** yt-dlp prints a document per entry, so only its own limit ever stopped a playlist: 5,000 songs were queued. */

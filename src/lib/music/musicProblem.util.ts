@@ -62,7 +62,7 @@ export function aboutTheTrack(problem: DownloadProblem | null): boolean {
 
 /** The service, or the way to it, never answered; nothing about the track or the bot is wrong. */
 export function neverAnswered(message: string): boolean {
-	return /yt-dlp timed out|name resolution|getaddrinfo failed|connection (?:refused|reset)|network is unreachable|read operation timed out/i.test(
+	return /yt-dlp timed out|name resolution|getaddrinfo failed|connection (?:refused|reset)|network is unreachable|connect to proxy|tunnel connection failed|read operation timed out/i.test(
 		message,
 	);
 }

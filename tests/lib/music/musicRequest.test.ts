@@ -1,5 +1,5 @@
 import { type Guild, type VoiceBasedChannel } from "discord.js";
-import { UserFacingError } from "@core/errors";
+import { ServiceError, UserFacingError } from "@core/errors";
 import { type QueueState, type Track } from "@lib/music/music.types";
 import { hostAdvice, queueRequest, requestedQuery } from "@lib/music/musicActions.util";
 import { finished } from "@lib/music/musicQueue.util";
@@ -236,6 +236,19 @@ describe("queueRequest with the owner's choice of sources", () => {
 		await queueRequest(request());
 
 		expect(askedFor(1).source).toBe("soundcloud");
+	});
+
+	/** The host's own connection to YouTube can go down, and a search has somewhere else to go. */
+	it("tries SoundCloud when YouTube cannot be reached at all, but not for a link", async () => {
+		getBotSettings.mockResolvedValue({ musicSources: "both" });
+		const down = new ServiceError("YouTube", new Error("Unable to connect to proxy"));
+		resolveTracks.mockRejectedValueOnce(down).mockResolvedValueOnce([track("from soundcloud")]);
+
+		await queueRequest(request());
+		expect(askedFor(1).source).toBe("soundcloud");
+
+		resolveTracks.mockRejectedValue(down);
+		await expect(queueRequest({ ...request(), query: requestedQuery("https://youtu.be/abc") })).rejects.toBe(down);
 	});
 
 	/** A link names one video; a different song from another service is not what was asked for. */
