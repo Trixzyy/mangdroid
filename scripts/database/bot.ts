@@ -94,16 +94,23 @@ async function dockerBot(): Promise<RunningBot | null> {
 	};
 }
 
+interface Pm2Process {
+	pid: number;
+	name: string;
+	pm_id: number;
+	pm2_env?: { pm_cwd?: string };
+}
+
+/** pm2 can print a notice first, such as that it is out of date, whose colours and `[PM2]` hold a bracket as well. */
+export function pm2Processes(stdout: string): Pm2Process[] {
+	const start = stdout.indexOf("[{");
+	return start === -1 ? [] : (JSON.parse(stdout.slice(start)) as Pm2Process[]);
+}
+
 async function pm2Bot(pids: readonly number[]): Promise<RunningBot | null> {
 	const { code, stdout } = await run("pm2", ["jlist"]);
 	if (code !== 0) return null;
-	const list = JSON.parse(stdout.slice(Math.max(0, stdout.indexOf("[")))) as {
-		pid: number;
-		name: string;
-		pm_id: number;
-		pm2_env?: { pm_cwd?: string };
-	}[];
-	const mine = list.find((item) => pids.includes(item.pid) || item.pm2_env?.pm_cwd === repoRoot());
+	const mine = pm2Processes(stdout).find((item) => pids.includes(item.pid) || item.pm2_env?.pm_cwd === repoRoot());
 	if (mine === undefined) return null;
 	return {
 		how: "pm2",

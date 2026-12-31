@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { settingIn } from "../../../scripts/database/address";
-import { envFor, type RunningBot, runsTheBot, serviceIn } from "../../../scripts/database/bot";
+import { envFor, pm2Processes, type RunningBot, runsTheBot, serviceIn } from "../../../scripts/database/bot";
 import { rcloneTarget } from "../../../scripts/database/copyAway";
 import { onlyOne } from "../../../scripts/database/lock";
 import { isLocal, localAddress } from "../../../scripts/database/settings";
@@ -32,6 +32,21 @@ describe("finding the bot", () => {
 		expect(serviceIn("0::/system.slice/mangdroid.service\n")).toBe("mangdroid.service");
 		expect(serviceIn("0::/user.slice/user-1000.slice/session-3.scope\n")).toBeNull();
 		expect(serviceIn("0::/user.slice/user-1000.slice/user@1000.service\n")).toBeNull();
+	});
+});
+
+describe("reading pm2's list", () => {
+	const list = '[{"pid":7,"name":"mangdroid","pm_id":0,"pm2_env":{"pm_cwd":"/root/bot/mangdroid"}}]';
+
+	it("finds the bot behind the notices pm2 prints first", () => {
+		const outOfDate = "\n\u001b[31m\u001b[1m>>>> In-memory PM2 is out-of-date, do:\u001b[22m\u001b[39m\n\n";
+		for (const notice of ["", "[PM2] Spawning PM2 daemon\n", outOfDate]) {
+			expect(pm2Processes(notice + list)).toMatchObject([{ pid: 7, name: "mangdroid", pm_id: 0 }]);
+		}
+	});
+
+	it("finds nothing in an empty list", () => {
+		expect(pm2Processes("[PM2] PM2 Successfully daemonized\n[]")).toEqual([]);
 	});
 });
 
