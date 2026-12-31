@@ -88,7 +88,12 @@ export function classify(entry: Entry): Observed | null {
 			kind: "instant",
 			detail: `gave a role ${permissions.join(", ")}`,
 			grant: { roleId: entry.targetId, permissions },
-			item: { type: "grant", targetId: entry.targetId, name: null, data: { permissions } },
+			item: {
+				type: "grant",
+				targetId: entry.targetId,
+				name: targetName(entry, oldValues(entry)),
+				data: { permissions },
+			},
 		};
 	}
 

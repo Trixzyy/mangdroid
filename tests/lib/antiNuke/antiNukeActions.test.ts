@@ -96,6 +96,7 @@ function scene(setup: Setup = {}) {
 	} as never);
 	const guild = {
 		id: GUILD,
+		name: "Mango_Central",
 		ownerId: OWNER,
 		client,
 		roles: { cache: new Collection(roles) },
@@ -194,6 +195,33 @@ describe("respond", () => {
 
 		await respond(client, guild, ban, 5, watch);
 		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	/** One owner can have several servers, and a direct message carries nothing else that says which. */
+	it("names the server to the owner, and not in the server's own channel", async () => {
+		const { client, guild, send, ownerSend } = scene();
+		await respond(client, guild, { ...ban, kind: "instant" }, 0, new Watch());
+		expect(ownerSend).toHaveBeenCalledWith(
+			expect.objectContaining({ content: "Anti-nuke in **Mango\\_Central**", allowedMentions: { parse: [] } }),
+		);
+		expect(send).toHaveBeenCalledWith(expect.not.objectContaining({ content: expect.anything() }));
+	});
+
+	it("logs an owner who could not be messaged", async () => {
+		const { client, guild, ownerSend } = scene();
+		const warn = jest.spyOn(client.logger, "warn");
+		ownerSend.mockRejectedValueOnce(new Error("closed"));
+		await respond(client, guild, { ...ban, kind: "instant" }, 0, new Watch());
+		expect(warn).toHaveBeenCalledWith(
+			expect.objectContaining({ guildId: GUILD }),
+			"[ANTI_NUKE] Could not deliver an alert",
+		);
+	});
+
+	it("names what was hit", async () => {
+		const { client, guild, ownerSend } = scene();
+		await respond(client, guild, { ...ban, kind: "instant" }, 0, new Watch());
+		expect(JSON.stringify(ownerSend.mock.calls[0])).toContain("**Banned:** victim");
 	});
 
 	it("never punishes the owner, the trusted or the bot itself, and still tells", async () => {
@@ -365,6 +393,15 @@ describe("antiNukeAlert", () => {
 		const alert = antiNukeAlert(ban, "[Appeal here](https://phish.example)", 5, "anyone", null);
 
 		expect(JSON.stringify(alert.embeds)).toContain("\\\\[Appeal here]");
+	});
+
+	it("lists each target once, cuts a long list short and falls back to an ID", () => {
+		const channel = (n: number) => ({ type: "channel" as const, targetId: String(n), name: `room-${String(n)}` });
+		const items = [...[1, 1, 2, 3, 4, 5, 6, 7].map(channel), { type: "bot" as const, targetId: "42", name: null }];
+		const shown = JSON.stringify(antiNukeAlert(ban, "rogue", 5, "anyone", null, null, "", false, items).embeds);
+		expect(shown).toContain("room-1, room-2, room-3, room-4, room-5 and 2 more");
+		expect(shown).toContain("**Bot added:** 42");
+		expect(JSON.stringify(antiNukeAlert(ban, "rogue", 5, "anyone", null).embeds)).not.toContain("What was hit");
 	});
 
 	it("pings nobody and says why it left somebody alone", () => {
