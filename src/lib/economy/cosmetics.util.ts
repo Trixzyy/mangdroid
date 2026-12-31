@@ -1,5 +1,5 @@
 import { type HexColorString } from "discord.js";
-import { OPENING } from "@config/constants";
+import { OPENING, PLANTATION } from "@config/constants";
 import { type IconName } from "@config/icons";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { CAREER_TITLES } from "@lib/economy/careers.util";
@@ -39,8 +39,11 @@ export type Cosmetic = Title | Style;
 
 /** Granted with a share of the weekly goal. */
 export const GOAL_TITLE = "team_player";
-/** Granted for digging up Mango's Stash. */
+/** Granted for digging up Mango's Stash, or after enough scouting trips. */
 export const STASH_TITLE = "stash_finder";
+
+/** Titles given for one moment, which nothing else on the account shows; a reset gives them back. */
+export const MOMENT_TITLES: readonly string[] = [GOAL_TITLE, STASH_TITLE];
 
 /** The title each finished set earns, by the set's id. */
 export const SET_TITLES: Readonly<Record<string, string>> = {
@@ -115,14 +118,14 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		name: "Team Player",
 		description: "You helped the server reach a weekly goal.",
 		icon: "flag",
-		how: "claim a share of a weekly goal",
+		how: "claim a share of a weekly goal in `/quests`",
 	},
 	{
 		id: STASH_TITLE,
 		name: "Stash Finder",
 		description: "You dug up what Mango thought was safe.",
 		icon: "search",
-		how: "find something Mango hid",
+		how: `find something Mango hid, or go scouting ${String(PLANTATION.titleTrips)} times`,
 	},
 	{
 		id: "fish_whisperer",

@@ -325,6 +325,23 @@ describe("Mango's Plantation", () => {
 		expect(scoutText(result)).not.toContain("Stash Finder");
 	});
 
+	it("gives the stash's title on the 50th trip, wherever it goes, and only once", async () => {
+		const trip = () => finishScout(GUILD, ALICE, "park", new Date(NOW), () => 0.5);
+		for (const [scout, owned, wins] of [
+			[48, [], false],
+			[49, [], true],
+			[70, [], true],
+			[70, ["stash_finder"], false],
+		] as const) {
+			repo.grantCosmetic.mockClear();
+			repo.getOrCreateAccount.mockResolvedValueOnce(account({ deeds: { scout }, cosmetics: [...owned] }));
+			const result = await trip();
+			expect(repo.grantCosmetic).toHaveBeenCalledTimes(wins ? 1 : 0);
+			expect(result.title).toBe(wins ? "stash_finder" : undefined);
+			expect(scoutText(result).includes("one of Mango's hiding places")).toBe(wins);
+		}
+	});
+
 	it("pays a haul instead when the stash is nearly empty", async () => {
 		stash.payFromStash.mockResolvedValueOnce(null);
 		const result = await visit([KIND.stash, 0]);

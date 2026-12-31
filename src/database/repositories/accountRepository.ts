@@ -99,7 +99,7 @@ export const ERASURE = {
 	DmLogger: { authorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise", "owed.toId": "remove" },
 	economyclosures: { userId: "delete" },
-	economyopenings: { memberIds: "remove" },
+	economyopenings: { memberIds: "remove", "keptTitles.userId": "remove" },
 	heists: { leaderId: "anonymise", "crew.userId": "remove", "gear.userId": "remove", "owed.toId": "remove" },
 	// A bounty on them is ended with every poster and raider paid back; their own share of another pot stays in it.
 	bounties: {
@@ -249,7 +249,10 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		UserLevel.deleteMany({ userId }).exec(),
 
 		Economy.updateMany({ lastRobbedBy: userId }, { $set: { lastRobbedBy: null } }).exec(),
-		EconomyOpeningEntry.updateMany({ memberIds: userId }, { $pull: { memberIds: userId } }).exec(),
+		EconomyOpeningEntry.updateMany(
+			{ $or: [{ memberIds: userId }, { "keptTitles.userId": userId }] },
+			{ $pull: { memberIds: userId, keptTitles: { userId } } },
+		).exec(),
 		Counting.updateMany({ lastUserId: userId }, { $set: { lastUserId: null } }).exec(),
 		Idea.updateMany(
 			{ $or: [{ upVoters: userId }, { downVoters: userId }] },

@@ -1,15 +1,17 @@
 import { OPENING } from "@config/constants";
 import { type EconomyAccount } from "@database/models/economy.schema";
-import { findCosmetic } from "@lib/economy/cosmetics.util";
+import { findCosmetic, MOMENT_TITLES } from "@lib/economy/cosmetics.util";
 
-const OPENING_TITLES: readonly string[] = [OPENING.returningTitle, OPENING.firstWeekTitle];
+const OPENING_TITLES: readonly string[] = [OPENING.returningTitle, OPENING.firstWeekTitle, ...MOMENT_TITLES];
+
+const inWords = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
 function titlesText(ids: readonly string[]): string {
 	const names = ids.map((id) => `**${findCosmetic(id, "title")?.name ?? id}**`);
-	return names.length > 1 ? `the titles ${names.join(" and ")} are yours` : `the title ${names.join("")} is yours`;
+	return names.length > 1 ? `the titles ${inWords.format(names)} are yours` : `the title ${names.join("")} is yours`;
 }
 
-/** The opening week's titles somebody has and may not have noticed: until they wear any title, or for a week. */
+/** The opening week's titles, and those kept from before it, that somebody has and may not have noticed: until they wear any title, or for a week. */
 export function newOpeningTitles(
 	account: Pick<EconomyAccount, "cosmetics" | "title" | "createdAt">,
 	now: number = Date.now(),

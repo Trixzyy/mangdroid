@@ -1390,8 +1390,6 @@
 		"clearCardRoles": "Clear all",
 		"addShown_one": "Add {{count, number}} role found",
 		"addShown_other": "Add {{count, number}} roles found",
-		"addGradients_one": "Add {{count, number}} role with a gradient",
-		"addGradients_other": "Add {{count, number}} roles with a gradient",
 		"levelN": "Level {{level}}",
 		"multiplierFor": "Multiplier for {{role}}",
 		"removeReward": "Remove the reward for level {{level}}",

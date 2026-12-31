@@ -285,7 +285,7 @@ function cosmeticEntries(slot: Cosmetic["slot"], balances: Balances): Entry[] {
 			...(isMine
 				? { priceText: isWorn ? "Wearing it" : "Yours", wear: isWorn ? ("off" as const) : ("wear" as const) }
 				: cosmetic.how !== undefined
-					? { priceText: "Earned", blocked: `Not for sale: ${cosmetic.how}.` }
+					? { priceText: "Not earned yet", blocked: `Not for sale: ${cosmetic.how}.` }
 					: {}),
 		};
 	});

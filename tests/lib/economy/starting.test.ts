@@ -63,6 +63,14 @@ describe("the week after everybody started again", () => {
 		expect(textOf(balancePanel({ ...won, own: false, openingTitles }, OWNER))).not.toContain("Day One");
 	});
 
+	it("offers the titles kept from before too, in one row", () => {
+		const cosmetics = ["old_money", "day_one", "team_player", "stash_finder"];
+		const openingTitles = newOpeningTitles({ ...account, cosmetics }, now);
+		const panel = balancePanel({ ...won, opened: true, openingTitles }, OWNER);
+		expect(textOf(panel)).toContain("**Old Money**, **Day One**, **Team Player** and **Stash Finder** are yours");
+		expect(idsOf(panel)).toEqual(expect.arrayContaining(cosmetics.map((id) => `shop:put-on:${id}:${OWNER}`)));
+	});
+
 	it("stops once they wear any title, or after a week", () => {
 		expect(newOpeningTitles(account, now)).toEqual(["old_money", "day_one"]);
 		expect(newOpeningTitles({ ...account, title: "leaf" }, now)).toEqual([]);

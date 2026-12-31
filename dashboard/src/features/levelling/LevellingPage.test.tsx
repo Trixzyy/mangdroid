@@ -249,19 +249,31 @@ describe("the rank cards tab", () => {
 		});
 	});
 
-	it("chooses every role with a gradient, or every role a search shows, in one press", async () => {
+	it("chooses every role a search shows in one press", async () => {
 		const user = userEvent.setup();
 		const sent = listen([]);
 		renderPage("cards");
 
-		await user.click(await screen.findByRole("button", { name: "Add 1 role with a gradient" }));
-		await user.type(screen.getByRole("searchbox", { name: /find a role/i }), "m");
+		await user.type(await screen.findByRole("searchbox", { name: /find a role/i }), "m");
 		await user.click(await screen.findByRole("button", { name: "Add 2 roles found" }));
 		await user.click(await screen.findByRole("button", { name: "Clear all" }));
 
 		await waitFor(() => {
-			expect(sent).toEqual([[booster!.id], [booster!.id, member!.id, admin!.id], []]);
+			expect(sent).toEqual([[member!.id, admin!.id], []]);
 		});
+	});
+
+	/** Pressed as if it saved the ticks, a button here once chose every role with a gradient. */
+	it("offers nothing that chooses roles nobody ticked", async () => {
+		const user = userEvent.setup();
+		const sent = listen([]);
+		renderPage("cards");
+
+		await user.click(await screen.findByRole("checkbox", { name: /admin/i }));
+		await waitFor(() => {
+			expect(sent).toEqual([[admin!.id]]);
+		});
+		expect(screen.queryByRole("button", { name: /^add/i })).not.toBeInTheDocument();
 	});
 
 	it("has no automatically detectable violations", async () => {
