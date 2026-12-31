@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown, ExternalLink, Languages } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, useParams } from "react-router";
+import { Link, Navigate, NavLink, useLocation, useParams } from "react-router";
 import { Card, CARD_HEADING, SectionHeading, PAGE_TITLE, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { useBot } from "@/features/auth/useBot";
@@ -18,6 +18,7 @@ import {
 	GROUP_LABELS,
 	LOADERS,
 	type MarkdownPage,
+	MOVED_TOPICS,
 	PAGES_BY_FILE,
 	PAGES_BY_SECTION,
 } from "@/features/docs/docs.pages";
@@ -35,11 +36,15 @@ import { keys } from "@/lib/queries";
 export function DocsPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { slug, articleId } = useParams();
+	const { hash } = useLocation();
 	const page = articleId === undefined ? docPage(slug) : docPage("guides");
 	usePageTitle(
 		page === undefined ? t("docs.title") : t(page.titleKey),
 		page === undefined ? undefined : t("docs.title"),
 	);
+
+	const moved = MOVED_TOPICS[`${slug ?? ""}${hash}`];
+	if (moved !== undefined) return <Navigate to={`/docs/${moved}`} replace />;
 
 	return (
 		<div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-6 sm:px-6">

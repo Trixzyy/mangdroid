@@ -104,6 +104,9 @@ export abstract class OptionReader {
 			const choice = option.choices.find((one) =>
 				typeof one.value === "string" ? one.value.toLowerCase() === typed : one.value === typed,
 			);
+			if (choice === undefined && typeof typed === "string" && option.alsoTyped?.includes(typed) === true) {
+				return typed as T;
+			}
 			if (choice === undefined) {
 				const listed = option.choices.map((one) => `\`${String(one.value)}\``).join(", ");
 				throw new UserFacingError(`\`${name}\` has to be one of ${listed}.`);
@@ -173,6 +176,8 @@ export interface CommandOption {
 	type: "string" | "integer" | "number" | "boolean" | "user" | "channel" | "role" | "attachment";
 	required?: boolean;
 	choices?: { name: string; value: string | number }[];
+	/** Words the typed command still takes beside its choices, such as the names they had before. */
+	alsoTyped?: readonly string[];
 	autocomplete?: boolean;
 	min?: number;
 	max?: number;

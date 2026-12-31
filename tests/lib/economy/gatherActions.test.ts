@@ -11,6 +11,7 @@ import {
 	sellBag,
 	sellStack,
 	startScout,
+	titleWonBy,
 	useItem,
 } from "@lib/economy/gatherActions.util";
 
@@ -47,7 +48,7 @@ beforeEach(() => {
 	repo.takeBait.mockResolvedValue(false);
 	repo.addToBag.mockResolvedValue(true);
 	repo.claimScout.mockResolvedValue(true);
-	repo.takeStack.mockResolvedValue(0);
+	repo.sellCatches.mockResolvedValue({ sold: 0, coins: 0 });
 	repo.useLuck.mockResolvedValue(null);
 	repo.logCatch.mockResolvedValue(undefined);
 });
@@ -92,7 +93,7 @@ describe("gather", () => {
 
 		expect(result.baited).toBe(true);
 		expect(result.caught.rarity).not.toBe("junk");
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.soldFor);
+		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.soldFor, "catch-sold");
 		const text = gatherText(result, 100);
 		expect(text).toContain("bait");
 		expect(text).toContain("sold on the spot");
@@ -140,7 +141,7 @@ describe("scouting", () => {
 		const result = await finishScout(GUILD, ALICE, "park", new Date(NOW), () => rolls.shift() ?? 0);
 
 		expect(result).toMatchObject({ find: "padlock" });
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.coins);
+		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, result.coins, "scout-trip");
 		expect(repo.addInventoryItem).toHaveBeenCalledWith(GUILD, ALICE, expect.objectContaining({ itemId: "padlock" }));
 		expect(scoutText(result)).toContain("Padlock");
 
@@ -169,16 +170,19 @@ describe("selling", () => {
 				],
 			}),
 		);
-		repo.takeStack.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
+		const held: Record<string, number> = { sardine: 2, tuna: 1 };
+		repo.sellCatches.mockImplementation((_guild, _user, itemId, worth) =>
+			Promise.resolve({ sold: held[itemId] ?? 0, coins: worth(held[itemId] ?? 0) }),
+		);
 
-		expect(await sellBag(GUILD, ALICE)).toEqual({ sold: 3, coins: 470 });
-		expect(repo.adjustWallet).toHaveBeenCalledTimes(2);
+		expect(await sellBag(GUILD, ALICE)).toEqual({ sold: 3, coins: 470, note: "" });
+		expect(repo.sellCatches).toHaveBeenCalledTimes(2);
 	});
 
 	/** A second press on Sell finds the stack gone and pays nothing. */
 	it("pays nothing for a stack already sold or a kind it does not know", async () => {
-		expect(await sellStack(GUILD, ALICE, "sardine")).toEqual({ sold: 0, coins: 0 });
-		expect(await sellStack(GUILD, ALICE, "unknown")).toEqual({ sold: 0, coins: 0 });
+		expect(await sellStack(GUILD, ALICE, "sardine")).toEqual({ sold: 0, coins: 0, note: "" });
+		expect(await sellStack(GUILD, ALICE, "unknown")).toEqual({ sold: 0, coins: 0, note: "" });
 		expect(repo.adjustWallet).not.toHaveBeenCalled();
 	});
 });
@@ -213,7 +217,9 @@ describe("luck on a cast", () => {
 
 		repo.logCatch.mockResolvedValueOnce({ tin_can: { count: 1, best: 9 }, broken_antler: { count: 1, best: 9 } });
 		const done = await gather(GUILD, ALICE, "fish", () => 0, NOW);
-		expect(gatherText(done, 100)).toContain("finishes the **Junk drawer** set: **+2 luck**");
+		expect(gatherText(done, 100)).toContain("finishes the **Junk collection**: **+2 luck**");
+		expect(gatherText(done, 100)).toContain("The title **Bin Inspector** is yours.");
+		expect([titleWonBy(first), titleWonBy(bigger), titleWonBy(done)]).toEqual([undefined, undefined, "bin_inspector"]);
 	});
 
 	it("drinks from the inventory, and says why when it cannot", async () => {
@@ -252,7 +258,7 @@ describe("Mango's Plantation", () => {
 		const result = await visit([KIND.haul, 0]);
 
 		expect(result).toMatchObject({ coins: 5000, visit: { kind: "haul", amount: 5000 } });
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 5000);
+		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 5000, "plantation");
 		expect(scoutText(result)).toContain("5,000");
 	});
 
@@ -263,7 +269,7 @@ describe("Mango's Plantation", () => {
 		const result = await visit([KIND.robbed]);
 
 		expect(repo.takeWalletShare).toHaveBeenCalledWith(GUILD, ALICE, 0.15, 5000);
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 3000);
+		expect(result.visit?.amount).toBe(3000);
 		expect(repo.takeCatches).not.toHaveBeenCalled();
 		expect(repo.debitBank).not.toHaveBeenCalled();
 		expect(scoutText(result)).toContain("Your bank is safe");
@@ -280,8 +286,12 @@ describe("Mango's Plantation", () => {
 
 		const result = await visit([KIND.robbed]);
 
-		expect(repo.takeCatches).toHaveBeenCalledWith(GUILD, ALICE, "tuna", 14);
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 4900);
+		expect(repo.takeCatches).toHaveBeenCalledWith(
+			GUILD,
+			ALICE,
+			expect.objectContaining({ itemId: "tuna", quantity: 14 }),
+			4900,
+		);
 		expect(repo.takeWalletShare).not.toHaveBeenCalled();
 		expect(scoutText(result)).toContain("**14 Tuna** from your bag");
 	});
@@ -292,29 +302,32 @@ describe("Mango's Plantation", () => {
 	});
 
 	it("pays the stash out of the stash, with a Golden Mango", async () => {
-		stash.takeFromStash.mockResolvedValueOnce(7500);
+		stash.payFromStash.mockResolvedValueOnce(7500);
 		const result = await visit([KIND.stash, 0]);
 
-		expect(stash.takeFromStash).toHaveBeenCalledWith(GUILD, 0.25, 25_000, 10_000);
-		expect(repo.adjustWallet).toHaveBeenCalledWith(GUILD, ALICE, 7500);
+		expect(stash.payFromStash).toHaveBeenCalledWith(GUILD, ALICE, { share: 0.25, cap: 25_000, floor: 10_000 });
+		expect(repo.adjustWallet).not.toHaveBeenCalled();
 		expect(repo.addInventoryItem).toHaveBeenCalledWith(
 			GUILD,
 			ALICE,
 			expect.objectContaining({ itemId: "golden_mango" }),
 		);
 		expect(scoutText(result)).toContain("Golden Mango");
+		expect(result.title).toBe("stash_finder");
+		expect(scoutText(result)).toContain("The title **Stash Finder** is yours.");
+	});
+
+	it("does not offer the stash's title to somebody already wearing it", async () => {
+		stash.payFromStash.mockResolvedValueOnce(7500);
+		repo.getOrCreateAccount.mockResolvedValueOnce(account({ title: "stash_finder" }));
+		const result = await visit([KIND.stash, 0]);
+		expect(result.title).toBeUndefined();
+		expect(scoutText(result)).not.toContain("Stash Finder");
 	});
 
 	it("pays a haul instead when the stash is nearly empty", async () => {
-		stash.takeFromStash.mockResolvedValueOnce(null);
+		stash.payFromStash.mockResolvedValueOnce(null);
 		const result = await visit([KIND.stash, 0]);
 		expect(result.visit).toMatchObject({ kind: "stash", amount: 2500, bareStash: true });
-	});
-
-	it("puts the stash back when the finder could not be paid", async () => {
-		stash.takeFromStash.mockResolvedValueOnce(7500);
-		repo.adjustWallet.mockRejectedValueOnce(new Error("database away"));
-		await expect(visit([KIND.stash, 0])).rejects.toThrow("database away");
-		expect(stash.addToStash).toHaveBeenCalledWith(GUILD, 7500);
 	});
 });

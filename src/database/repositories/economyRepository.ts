@@ -1,111 +1,66 @@
 import { type PipelineStage } from "mongoose";
-import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
+import { CONTRACT, ECONOMY, type EconomyCooldownKey } from "@config/constants";
+import { type Activity, activityOf, type MoneyOut, type PropertySource } from "@config/moneySources";
 import {
+	booked,
+	bookedAs,
+	bookedStage,
+	countedActivity,
+	DURABLE,
+	forStash,
+	heldAs,
+	type MoneyParts,
+	OPEN,
+	type Purse,
+	stagedAs,
+} from "@database/economyBook.util";
+import {
+	type Business,
 	Economy,
 	type EconomyAccount,
+	type Revenge,
+	type House,
 	type InventoryItem,
+	type JobTask,
 	type LuckBoost,
 	type Pet,
+	type PetTrip,
 } from "@database/models/economy.schema";
-import { type EconomyClosure, EconomyClosureEntry } from "@database/models/economyClosure.schema";
+import { EconomyClosureEntry } from "@database/models/economyClosure.schema";
+import { businessWorth, LIQUID, PROPERTY } from "@database/moneyHeld.util";
+import { accountHolder, hasRoom } from "@database/repositories/economyDayRepository";
+import { openingTitlesFor } from "@database/repositories/economyOpeningRepository";
 import { purgeStash } from "@database/repositories/mangoStashRepository";
+import {
+	type DailySend,
+	deleteAccounts,
+	findAccount,
+	findClosure,
+	orRefusal,
+	payOut,
+	refuseNegative,
+	sendMoney,
+} from "@database/repositories/moneyRepository";
 import { purgeGoals } from "@database/repositories/serverGoalRepository";
-import { getTuning } from "@database/repositories/tuningRepository";
+import { purgeContracts } from "@database/repositories/townContractRepository";
+
+export {
+	adjustBank,
+	adjustWallet,
+	closeAccount,
+	type DailySend,
+	debitBank,
+	debitWallet,
+	deleteAccount,
+	ECONOMY_VERSION,
+	findAccount,
+	getOrCreateAccount,
+	placeMoney,
+	payWallet,
+	sendMoney,
+} from "@database/repositories/moneyRepository";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
-
-/** Bumped whenever stored accounts need converting on read, which `convertAccount` does once per record. */
-export const ECONOMY_VERSION = 1;
-
-const owedUpgrades = {
-	$reduce: {
-		input: { $ifNull: ["$inventory", []] },
-		initialValue: 0,
-		in: {
-			$add: [
-				"$$value",
-				{ $cond: [{ $eq: ["$$this.itemId", "bank_upgrade"] }, { $ifNull: ["$$this.quantity", 1] }, 0] },
-			],
-		},
-	},
-};
-
-/**
- * The Stage 7 rebalance, applied to an older record as one update so it runs once whoever reads it first: each Bank
- * Upgrade is refunded into the bank, and the job level catches up with the shifts already worked.
- */
-async function convertAccount(guildId: string, userId: string, now: Date): Promise<void> {
-	await Economy.updateOne(
-		{ guildId, userId, economyVersion: { $exists: false } },
-		[
-			{ $set: { upgradeRefund: { $multiply: [owedUpgrades, ECONOMY.bankUpgradeRefund] } } },
-			{
-				$set: {
-					bank: { $add: [{ $ifNull: ["$bank", 0] }, "$upgradeRefund"] },
-					inventory: {
-						$filter: { input: { $ifNull: ["$inventory", []] }, cond: { $ne: ["$$this.itemId", "bank_upgrade"] } },
-					},
-					jobLevel: {
-						$max: [
-							{ $ifNull: ["$jobLevel", 0] },
-							{
-								$min: [
-									ECONOMY.jobLevelCap,
-									{ $floor: { $divide: [{ $ifNull: ["$worked", 0] }, ECONOMY.jobShiftsPerLevel] } },
-								],
-							},
-						],
-					},
-					economyVersion: ECONOMY_VERSION,
-					convertedAt: now,
-				},
-			},
-		],
-		{ updatePipeline: true },
-	).exec();
-}
-
-/** Converts a record read before the rebalance and reads it again; a current one comes straight back. */
-async function current(account: EconomyAccount | null): Promise<EconomyAccount | null> {
-	if (account === null || account.economyVersion !== undefined) return account;
-	await convertAccount(account.guildId, account.userId, new Date());
-	return Economy.findOne({ guildId: account.guildId, userId: account.userId }).lean<EconomyAccount>().exec();
-}
-
-/** Opens an account on first use; one closed here before gets no second starting wallet, achievement or quest reward. */
-export async function getOrCreateAccount(guildId: string, userId: string): Promise<EconomyAccount> {
-	const existing = await findAccount(guildId, userId);
-	if (existing !== null) return existing;
-
-	const closure = await findClosure(guildId, userId);
-	const account = (await Economy.findOneAndUpdate(
-		{ guildId, userId },
-		{
-			$setOnInsert: {
-				guildId,
-				userId,
-				wallet: closure === null ? (await getTuning(guildId)).startingWallet : 0,
-				bank: ECONOMY.startingBank,
-				economyVersion: ECONOMY_VERSION,
-				convertedAt: new Date(),
-				...(closure === null
-					? {}
-					: {
-							achievements: closure.achievements,
-							quests: closure.quests,
-							goal: closure.goal ?? null,
-							lastGoal: closure.lastGoal ?? null,
-						}),
-			},
-		},
-		{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
-	).exec()) as EconomyAccount;
-	return (await current(account)) ?? account;
-}
-
-export async function findAccount(guildId: string, userId: string): Promise<EconomyAccount | null> {
-	return current(await Economy.findOne({ guildId, userId }).lean<EconomyAccount>().exec());
-}
 
 /** When each member last ran an economy command, held so a burst of commands writes once. */
 const lastMarked = new Map<string, number>();
@@ -125,173 +80,51 @@ export function clearActivityMarks(): void {
 }
 
 /** An account to look at. `opened` is false for somebody with none here, whose every figure is then zero. */
-export type AccountLook = EconomyAccount & { opened: boolean };
+export type AccountLook = EconomyAccount & {
+	opened: boolean;
+	/** The titles opening one now would give, in the week after a reset and to whoever was here before it. */
+	openingTitles?: string[];
+};
 
 /** For a screen that only shows: it writes nothing, so looking never opens an account or pays the starting wallet. */
 export async function lookAtAccount(guildId: string, userId: string): Promise<AccountLook> {
 	const account = await findAccount(guildId, userId);
 	if (account !== null) return { ...account, opened: true };
 
-	const closure = await findClosure(guildId, userId);
+	const [closure, openingTitles] = await Promise.all([findClosure(guildId, userId), openingTitlesFor(guildId, userId)]);
 	return {
 		...new Economy({ guildId, userId, ...(closure ?? {}) }).toObject<EconomyAccount>(),
 		opened: false,
+		openingTitles,
 	};
-}
-
-/** An administrator's wipe, which starts the member off afresh, so what they closed before is forgotten too. */
-export async function deleteAccount(guildId: string, userId: string): Promise<boolean> {
-	const result = await Economy.deleteOne({ guildId, userId }).exec();
-	await EconomyClosureEntry.deleteOne({ guildId, userId }).exec();
-	return result.deletedCount > 0;
-}
-
-type PaidOnce = Pick<EconomyClosure, "achievements" | "quests" | "goal" | "lastGoal">;
-
-async function findClosure(guildId: string, userId: string): Promise<PaidOnce | null> {
-	return EconomyClosureEntry.findOne({ guildId, userId })
-		.select("achievements quests goal lastGoal")
-		.lean<PaidOnce>()
-		.exec();
-}
-
-/**
- * Closes an account its owner asked to close, only while it is as it was read, so a reward claimed meanwhile cannot be
- * forgotten. What was paid once is written down before the account goes, so a restart in between loses nothing.
- */
-export async function closeAccount(account: EconomyAccount): Promise<boolean> {
-	const { guildId, userId } = account;
-	await EconomyClosureEntry.updateOne(
-		{ guildId, userId },
-		{
-			$set: {
-				achievements: account.achievements ?? [],
-				quests: account.quests ?? null,
-				goal: account.goal ?? null,
-				lastGoal: account.lastGoal ?? null,
-			},
-		},
-		{ upsert: true },
-	).exec();
-	const result = await Economy.deleteOne({ guildId, userId, updatedAt: account.updatedAt }).exec();
-	return result.deletedCount > 0;
-}
-
-const ADJUST_ATTEMPTS = 3;
-
-/** Made first when missing, and made again when it was deleted between the two writes, so a payout is never lost. */
-async function adjustBalance(
-	field: "wallet" | "bank",
-	guildId: string,
-	userId: string,
-	delta: number,
-): Promise<EconomyAccount> {
-	for (let attempt = 0; attempt < ADJUST_ATTEMPTS; attempt += 1) {
-		await getOrCreateAccount(guildId, userId);
-		const account = (await Economy.findOneAndUpdate(
-			{ guildId, userId },
-			{ $inc: { [field]: delta } },
-			LEAN,
-		).exec()) as EconomyAccount | null;
-		if (account !== null) return account;
-	}
-
-	throw new Error(`The ${field} of ${userId} in ${guildId} could not be changed: the account kept being deleted.`);
-}
-
-export async function adjustWallet(guildId: string, userId: string, delta: number): Promise<EconomyAccount> {
-	return adjustBalance("wallet", guildId, userId, delta);
-}
-
-export async function adjustBank(guildId: string, userId: string, delta: number): Promise<EconomyAccount> {
-	return adjustBalance("bank", guildId, userId, delta);
-}
-
-/** A negative debit would be a credit, so one is a bug however it arrived, and nothing moves. */
-function refuseNegative(amount: number): void {
-	if (!Number.isFinite(amount) || amount < 0)
-		throw new Error(`Refused to debit ${String(amount)}: a debit is never negative.`);
-}
-
-/** The filter requires sufficient funds, so two concurrent spends cannot both succeed. */
-export async function debitWallet(guildId: string, userId: string, amount: number): Promise<EconomyAccount | null> {
-	refuseNegative(amount);
-	return Economy.findOneAndUpdate({ guildId, userId, wallet: { $gte: amount } }, { $inc: { wallet: -amount } }, LEAN)
-		.lean<EconomyAccount>()
-		.exec();
-}
-
-export async function debitBank(guildId: string, userId: string, amount: number): Promise<EconomyAccount | null> {
-	refuseNegative(amount);
-	return Economy.findOneAndUpdate({ guildId, userId, bank: { $gte: amount } }, { $inc: { bank: -amount } }, LEAN)
-		.lean<EconomyAccount>()
-		.exec();
 }
 
 /** Both halves move in one update, so nothing can fail between taking the money and putting it in the bank. */
 export async function deposit(guildId: string, userId: string, amount: number): Promise<EconomyAccount | null> {
 	refuseNegative(amount);
-	return Economy.findOneAndUpdate(
-		{ guildId, userId, wallet: { $gte: amount } },
+	const moved = await Economy.findOneAndUpdate(
+		{ guildId, userId, ...OPEN, wallet: { $gte: amount } },
 		{ $inc: { wallet: -amount, bank: amount } },
 		LEAN,
 	)
 		.lean<EconomyAccount>()
 		.exec();
+	return orRefusal(guildId, moved);
 }
 
 export async function withdraw(guildId: string, userId: string, amount: number): Promise<EconomyAccount | null> {
 	refuseNegative(amount);
-	return Economy.findOneAndUpdate(
-		{ guildId, userId, bank: { $gte: amount } },
+	const moved = await Economy.findOneAndUpdate(
+		{ guildId, userId, ...OPEN, bank: { $gte: amount } },
 		{ $inc: { bank: -amount, wallet: amount } },
 		LEAN,
 	)
 		.lean<EconomyAccount>()
 		.exec();
+	return orRefusal(guildId, moved);
 }
 
-/** What an account may still send on one UTC day. */
-export interface DailySend {
-	day: string;
-	limit: number;
-}
-
-/** The day's total is checked in the update that takes the money, so two transfers at once cannot both fit under it. */
-async function debitWithin(
-	guildId: string,
-	userId: string,
-	amount: number,
-	{ day, limit }: DailySend,
-): Promise<EconomyAccount | null> {
-	refuseNegative(amount);
-	if (amount > limit) return null;
-
-	return Economy.findOneAndUpdate(
-		{
-			guildId,
-			userId,
-			wallet: { $gte: amount },
-			$or: [{ "sent.day": { $ne: day } }, { "sent.total": { $lte: limit - amount } }],
-		},
-		[
-			{
-				$set: {
-					wallet: { $subtract: ["$wallet", amount] },
-					sent: {
-						day,
-						total: { $add: [{ $cond: [{ $eq: ["$sent.day", day] }, "$sent.total", 0] }, amount] },
-					},
-				},
-			},
-		],
-		{ ...LEAN, updatePipeline: true },
-	)
-		.lean<EconomyAccount>()
-		.exec();
-}
-
-/** The credit only happens once the debit has landed; `daily` holds the sender to a day's limit. */
+/** One member paying another; `daily` holds the sender to a day's limit. */
 export async function transfer(
 	guildId: string,
 	fromId: string,
@@ -299,26 +132,16 @@ export async function transfer(
 	amount: number,
 	daily?: DailySend,
 ): Promise<boolean> {
-	const debited =
-		daily === undefined
-			? await debitWallet(guildId, fromId, amount)
-			: await debitWithin(guildId, fromId, amount, daily);
-	if (!debited) return false;
-
-	try {
-		await adjustWallet(guildId, toId, amount);
-		return true;
-	} catch (error) {
-		// Put the money back rather than letting it vanish mid-transfer.
-		await adjustWallet(guildId, fromId, amount);
-		if (daily) {
-			await Economy.updateOne(
-				{ guildId, userId: fromId, "sent.day": daily.day },
-				{ $inc: { "sent.total": -amount } },
-			).exec();
-		}
-		throw error;
-	}
+	const sent = await sendMoney({
+		guildId,
+		fromId,
+		toId,
+		amount,
+		out: "transfer-sent",
+		into: "transfer-received",
+		...(daily === undefined ? {} : { daily }),
+	});
+	return sent !== null;
 }
 
 export const COOLDOWN_FIELDS = {
@@ -334,7 +157,7 @@ export const COOLDOWN_FIELDS = {
 
 /** Either field can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
 type IncomeEarner = Pick<EconomyAccount, "guildId" | "userId"> &
-	Partial<Pick<EconomyAccount, "house" | "businesses" | "pet" | "incomeHour" | "lastActive">>;
+	Partial<Pick<EconomyAccount, "house" | "businesses" | "pet" | "prestige" | "incomeHour" | "lastActive">>;
 
 /**
  * Every account with a house, a business or a pet that has not been paid for this hour, in every server, and whose
@@ -348,7 +171,7 @@ export function incomeEarners(hour: number, activeSince: Date): AsyncIterable<In
 			{ lastActive: { $gt: activeSince } },
 		],
 	})
-		.select({ guildId: 1, userId: 1, house: 1, businesses: 1, pet: 1, incomeHour: 1, lastActive: 1 })
+		.select({ guildId: 1, userId: 1, house: 1, businesses: 1, pet: 1, prestige: 1, incomeHour: 1, lastActive: 1 })
 		.lean<IncomeEarner[]>()
 		.cursor();
 }
@@ -361,11 +184,13 @@ export async function payHourlyIncome(
 	hour: number,
 	amount: number,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, incomeHour: paidHour ?? { $exists: false } },
-		{ $inc: { bank: amount }, $set: { incomeHour: hour } },
-	).exec();
-	return result.modifiedCount === 1;
+	return movedWith(
+		{ guildId, userId },
+		{ incomeHour: paidHour ?? { $exists: false } },
+		{ "hourly-income": amount },
+		{ $set: { incomeHour: hour } },
+		{ purse: "bank" },
+	);
 }
 
 export async function setCooldown(
@@ -390,23 +215,85 @@ export async function claimCooldown(
 	return result.modifiedCount === 1;
 }
 
+/** Starts a shift before its time, once: the break, the wait and the Coffee Shop all have to be as they were read. */
+export async function claimEarlyShift(
+	guildId: string,
+	userId: string,
+	read: { lastWorked: Date | null; earlyShift: Date | null; facility: number },
+	at: Date,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			lastWorked: read.lastWorked,
+			earlyShift: read.earlyShift,
+			businesses: { $elemMatch: { businessId: "coffee_shop", facility: read.facility } },
+		},
+		{ $set: { lastWorked: at, earlyShift: at } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Opens a try at getting stolen money back. */
+export async function offerRevenge(guildId: string, userId: string, revenge: Revenge): Promise<void> {
+	await Economy.updateOne(
+		{ guildId, userId },
+		{ $push: { revenges: { $each: [revenge], $slice: -ECONOMY.revengesKept } } },
+	).exec();
+}
+
+/** Uses that try up; true only for the call that did it, and never once its time has passed. */
+export async function claimRevenge(guildId: string, userId: string, id: string, now: Date): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, revenges: { $elemMatch: { id, until: { $gt: now } } } },
+		{ $pull: { revenges: { id } } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
 /** Raises the job level to `level`, never lowering it, so two shifts finishing together cannot undo each other. */
 export async function raiseJobLevel(guildId: string, userId: string, level: number): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $max: { jobLevel: level } }).exec();
 }
 
+/** Never a balance: money only moves through the functions that say where it came from. */
+type Counter =
+	"worked" | "hoursWorked" | "begged" | "robberySuccess" | "robberyFailed" | "heistSuccess" | "heistFailed";
+
 export async function incrementCounters(
 	guildId: string,
 	userId: string,
-	counters: Partial<Record<keyof EconomyAccount, number>>,
+	counters: Partial<Record<Counter, number>>,
 ): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $inc: counters }).exec();
 }
 
-/** Matches only an account that can pay, for an update that takes the price as it hands over the goods. */
-function paying(price: number): { wallet?: { $gte: number } } {
+/** Matches only an open account that can pay, for an update that takes the price as it hands over the goods. */
+function paying(price: number): { shut: null; wallet?: { $gte: number } } {
 	refuseNegative(price);
-	return price > 0 ? { wallet: { $gte: price } } : {};
+	return price > 0 ? { ...OPEN, wallet: { $gte: price } } : OPEN;
+}
+
+/** Runs an update that moves money with something else, and answers whether it did. */
+async function movedWith(
+	account: { guildId: string; userId: string },
+	where: object,
+	parts: MoneyParts,
+	change: { $set?: object; $inc?: object; [operator: string]: object | undefined },
+	{ purse = "wallet", property = {} }: { purse?: Purse; property?: Partial<Record<PropertySource, number>> } = {},
+): Promise<boolean> {
+	const book = booked(purse, parts);
+	const worth = bookedAs("property", property);
+	const result = await Economy.updateOne(
+		{ ...account, ...OPEN, ...where },
+		{
+			...change,
+			$inc: { ...book.$inc, ...worth.$inc, ...change.$inc },
+			$set: { ...book.$set, ...worth.$set, ...change.$set },
+		},
+	).exec();
+	return (await orRefusal(account.guildId, result.modifiedCount === 1 ? true : null)) ?? false;
 }
 
 type LeaderboardField = "wallet" | "bank" | "total";
@@ -558,9 +445,13 @@ export async function getGuildTotals(
 	};
 }
 
+/** A prize arrives only on an account that has not had it, and leaves its receipt in the same update. */
+const unreceived = (receipt: string | undefined): object =>
+	receipt === undefined ? {} : { received: { $ne: receipt } };
+
 /**
  * Adds an item, taking `price` for it in the same update. Null when the account does not exist or cannot pay, or when
- * the item is already held as many times as `maxHeld` allows.
+ * the item is already held as many times as `maxHeld` allows. `receipt` is the giveaway it was won in, if it was.
  */
 export async function addInventoryItem(
 	guildId: string,
@@ -568,8 +459,10 @@ export async function addInventoryItem(
 	item: Omit<InventoryItem, "purchasedAt"> & { purchasedAt?: Date },
 	maxHeld?: number,
 	price = 0,
+	receipt?: string,
 ): Promise<EconomyAccount | null> {
-	const buyer = { guildId, userId, ...paying(price) };
+	const buyer = { guildId, userId, ...paying(price), ...unreceived(receipt) };
+	const book = booked("wallet", { item: -price });
 	if (maxHeld !== undefined && item.quantity > maxHeld) return null;
 	// With a cap, the stack only grows while it stays within it, checked in the same update.
 	const row =
@@ -579,7 +472,11 @@ export async function addInventoryItem(
 	const stack = (): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
 			{ ...buyer, inventory: { $elemMatch: row } },
-			{ $inc: { "inventory.$.quantity": item.quantity, wallet: -price } },
+			{
+				$inc: { "inventory.$.quantity": item.quantity, ...book.$inc },
+				$set: book.$set,
+				...(receipt === undefined ? {} : { $push: { received: receipt } }),
+			},
 			LEAN,
 		)
 			.lean<EconomyAccount>()
@@ -589,7 +486,13 @@ export async function addInventoryItem(
 	const push = (): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
 			{ ...buyer, "inventory.itemId": { $ne: item.itemId } },
-			{ $push: { inventory: { ...item, purchasedAt: item.purchasedAt ?? new Date() } }, $inc: { wallet: -price } },
+			{
+				$push: {
+					inventory: { ...item, purchasedAt: item.purchasedAt ?? new Date() },
+					...(receipt === undefined ? {} : { received: receipt }),
+				},
+				...book,
+			},
 			LEAN,
 		)
 			.lean<EconomyAccount>()
@@ -600,7 +503,7 @@ export async function addInventoryItem(
 		const added = (await stack()) ?? (await push());
 		if (added) return added;
 	}
-	return null;
+	return orRefusal(guildId, null);
 }
 
 /** Conditional removal, so an item cannot be consumed twice concurrently. */
@@ -624,21 +527,101 @@ export async function removeInventoryItem(
 	return findAccount(guildId, userId);
 }
 
-export async function setFields(
+/** Takes a job, unless one was taken after `notSince`; the time is claimed in the same update. */
+export async function takeJob(
 	guildId: string,
 	userId: string,
-	fields: Partial<EconomyAccount>,
-): Promise<EconomyAccount> {
-	return Economy.findOneAndUpdate(
+	job: string,
+	{ at, notSince }: { at: Date; notSince: Date },
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, jobChangedAt: { $not: { $gt: notSince } } },
+		{ $set: { job, jobChangedAt: at } },
+	).exec();
+	return result.matchedCount === 1;
+}
+
+export async function leaveJob(guildId: string, userId: string, without: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { job: without } }).exec();
+}
+
+/** Counts a shift, and one more in the profession it was worked in. */
+export async function countShift(guildId: string, userId: string, jobId: string | undefined): Promise<void> {
+	await Economy.updateOne(
 		{ guildId, userId },
-		{ $set: fields },
-		{ ...LEAN, upsert: true },
-	).exec() as Promise<EconomyAccount>;
+		{ $inc: { worked: 1, hoursWorked: 1, ...(jobId === undefined ? {} : { [`careers.${jobId}`]: 1 }) } },
+	).exec();
+}
+
+/** Gives a Mechanic a repair kit, unless they already hold as many as they can. */
+export async function giveKit(guildId: string, userId: string, held: number): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, ...OPEN, kits: { $not: { $gte: held } } },
+		{ $inc: { kits: 1 } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+export async function takeKit(guildId: string, userId: string): Promise<boolean> {
+	const result = await Economy.updateOne({ guildId, userId, ...OPEN, kits: { $gt: 0 } }, { $inc: { kits: -1 } }).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Puts back a kit whose repair was refused; whoever earned another meanwhile keeps both. */
+export async function returnKit(guildId: string, userId: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $inc: { kits: 1 } }).exec();
+}
+
+/** Repairs the tool in somebody's hand: once a day for all their tools, never past full, and only so often in its life. */
+export async function repairTool(
+	guildId: string,
+	userId: string,
+	tool: { itemId: string; full: number; gives: number; most: number },
+	day: string,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			...OPEN,
+			repairedOn: { $ne: day },
+			inventory: {
+				$elemMatch: {
+					itemId: tool.itemId,
+					quantity: { $gte: 1 },
+					uses: { $gt: 0, $lte: tool.full - tool.gives },
+					repairs: { $not: { $gte: tool.most } },
+				},
+			},
+		},
+		{ $inc: { "inventory.$.uses": tool.gives, "inventory.$.repairs": 1 }, $set: { repairedOn: day } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+export async function saveTask(guildId: string, userId: string, task: JobTask): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { task } }).exec();
+}
+
+/** Clears a task and pays what came of it in one update, so only the first press gets anything. */
+export async function settleTask(
+	guildId: string,
+	userId: string,
+	taskId: string,
+	now: Date,
+	{ mesos, bait }: { mesos: number; bait: number },
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ "task.id": taskId, "task.until": { $gt: now } },
+		{ "shift-extra": mesos },
+		{ $set: { task: null }, $inc: { bait } },
+	);
 }
 
 type Slot = "house" | "pet";
 
-const SLOT_ID = { house: "house.houseId", pet: "pet.petId" } as const satisfies Record<Slot, string>;
+const SLOT_SOURCE = { house: "house-bought", pet: "pet-bought" } as const satisfies Record<Slot, MoneyOut>;
 
 /** Fills an empty house or pet slot, taking its price in the same update; false when it was filled or is too dear. */
 export async function fillSlot<S extends Slot>(
@@ -648,20 +631,36 @@ export async function fillSlot<S extends Slot>(
 	value: NonNullable<EconomyAccount[S]>,
 	price = 0,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, ...paying(price), [slot]: null },
-		{ $set: { [slot]: value }, $inc: { wallet: -price } },
-	).exec();
-	return result.modifiedCount === 1;
+	const parts = { [SLOT_SOURCE[slot]]: -price };
+	const property = slot === "house" ? { "house-bought": (value as House).value } : {};
+	return movedWith(
+		{ guildId, userId },
+		{ ...paying(price), [slot]: null },
+		parts,
+		{ $set: { [slot]: value } },
+		{ property },
+	);
 }
 
-/** Empties the slot and pays `refund` in one update, only while it still holds `id`, so a second press pays nothing. */
-export async function emptySlot(guildId: string, userId: string, slot: Slot, id: string, refund = 0): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, [SLOT_ID[slot]]: id },
-		{ $set: { [slot]: null }, $inc: { wallet: refund } },
-	).exec();
-	return result.modifiedCount === 1;
+/** Rehomes a pet and pays `refund` in one update, only while it is still that one, so a second press pays nothing. */
+export async function giveUpPet(guildId: string, userId: string, petId: string, refund = 0): Promise<boolean> {
+	return movedWith({ guildId, userId }, { "pet.petId": petId }, { "pet-rehomed": refund }, { $set: { pet: null } });
+}
+
+/** The same for a house, which leaves the property total by all it counted for, however little is paid back. */
+export async function sellHouse(
+	guildId: string,
+	userId: string,
+	{ houseId, value }: Pick<House, "houseId" | "value">,
+	refund = 0,
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ "house.houseId": houseId, "house.value": value },
+		{ "house-sold": refund },
+		{ $set: { house: null } },
+		{ property: { "house-sold": -value } },
+	);
 }
 
 /** Changes the pet's own fields only while it is still the same pet, so a feed cannot bring back a rehomed one. */
@@ -672,8 +671,50 @@ export async function updatePet(
 	fields: Partial<Omit<Pet, "petId">>,
 ): Promise<boolean> {
 	const changes = Object.fromEntries(Object.entries(fields).map(([field, value]) => [`pet.${field}`, value]));
-	const result = await Economy.updateOne({ guildId, userId, [SLOT_ID.pet]: petId }, { $set: changes }).exec();
+	const result = await Economy.updateOne({ guildId, userId, "pet.petId": petId }, { $set: changes }).exec();
 	return result.matchedCount === 1;
+}
+
+/** Sends the pet out unless it is still out, unseen since it came back, or left after `dayStart`; one press wins. */
+export async function sendPetOut(
+	guildId: string,
+	userId: string,
+	petId: string,
+	trip: Pick<PetTrip, "leftAt" | "place" | "strength">,
+	dayStart: Date,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			"pet.petId": petId,
+			$or: [{ "pet.trip": null }, { "pet.trip.welcomed": true, "pet.trip.leftAt": { $lt: dayStart } }],
+		},
+		{ $set: { "pet.trip": { ...trip, welcomed: false } } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Sees the pet home from that trip, once, with its mesos, its bait and a walk's cheer when it left well kept. */
+export async function welcomePetHome(
+	guildId: string,
+	userId: string,
+	petId: string,
+	leftAt: Date,
+	{ mesos, bait, walkedAt }: { mesos: number; bait: number; walkedAt?: Date },
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ "pet.petId": petId, "pet.trip.leftAt": leftAt, "pet.trip.welcomed": false },
+		{ "pet-trip": mesos },
+		{
+			$set: {
+				"pet.trip.welcomed": true,
+				...(walkedAt === undefined ? {} : { "pet.happiness": 100, "pet.lastWalked": walkedAt }),
+			},
+			$inc: { bait },
+		},
+	);
 }
 
 /** Adds a business unless it is already owned, taking its price in the same update; false when owned or too dear. */
@@ -683,25 +724,52 @@ export async function addBusiness(
 	business: EconomyAccount["businesses"][number],
 	price = 0,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, ...paying(price), "businesses.businessId": { $ne: business.businessId } },
-		{ $push: { businesses: business }, $inc: { wallet: -price } },
-	).exec();
-	return result.modifiedCount === 1;
+	return movedWith(
+		{ guildId, userId },
+		{ ...paying(price), "businesses.businessId": { $ne: business.businessId } },
+		{ "business-bought": -price },
+		{ $push: { businesses: { ...business, value: price } } },
+		{ property: { "business-bought": price } },
+	);
+}
+
+/** Improves a business from `level` to the next and pays for it, so a second press finds the level already moved on. */
+export async function improveBusiness(
+	guildId: string,
+	userId: string,
+	businessId: string,
+	level: number,
+	price: number,
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{
+			...paying(price),
+			businesses: { $elemMatch: { businessId, facility: level === 0 ? { $in: [0, null] } : level } },
+		},
+		{ facility: -price },
+		{ $set: { "businesses.$.facility": level + 1 } },
+	);
 }
 
 /** Takes a business off its owner and pays `refund` in one update, so two Sell presses cannot both be paid. */
 export async function removeBusiness(
 	guildId: string,
 	userId: string,
-	businessId: string,
+	owned: Pick<Business, "businessId" | "value" | "facility">,
 	refund = 0,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, "businesses.businessId": businessId },
-		{ $pull: { businesses: { businessId } }, $inc: { wallet: refund } },
-	).exec();
-	return result.modifiedCount === 1;
+	return movedWith(
+		{ guildId, userId },
+		{
+			businesses: {
+				$elemMatch: { businessId: owned.businessId, value: owned.value ?? null, facility: owned.facility ?? null },
+			},
+		},
+		{ "business-sold": refund },
+		{ $pull: { businesses: { businessId: owned.businessId } } },
+		{ property: { "business-sold": -businessWorth(owned) } },
+	);
 }
 
 /** Moves `lastDaily` on only from the value it was read at, so two claims racing cannot both be paid. */
@@ -720,11 +788,12 @@ export async function claimDailySlot(
 }
 
 export async function resetGuild(guildId: string): Promise<number> {
-	const result = await Economy.deleteMany({ guildId }).exec();
+	const removed = await deleteAccounts(guildId);
 	await EconomyClosureEntry.deleteMany({ guildId }).exec();
 	await purgeStash(guildId);
 	await purgeGoals(guildId);
-	return result.deletedCount;
+	await purgeContracts(guildId);
+	return removed;
 }
 
 export type ToolWear = "used" | "broke" | "none";
@@ -764,7 +833,7 @@ async function wearOnce(guildId: string, userId: string, itemId: string, fullUse
 
 	const last = await Economy.updateOne(
 		{ guildId, userId, inventory: { $elemMatch: { ...held, uses: { $in: fullUses > 1 ? [1] : [1, null, 0] } } } },
-		{ $inc: { "inventory.$.quantity": -1 }, $unset: { "inventory.$.uses": "" } },
+		{ $inc: { "inventory.$.quantity": -1 }, $unset: { "inventory.$.uses": "", "inventory.$.repairs": "" } },
 	).exec();
 	if (last.modifiedCount !== 1) return "none";
 
@@ -795,19 +864,35 @@ export async function addToBag(guildId: string, userId: string, itemId: string, 
 	return stack();
 }
 
-/** Takes a whole stack out of the bag and answers how many there were, so a stack can only be sold once. */
-export async function takeStack(guildId: string, userId: string, itemId: string): Promise<number> {
-	const before = await Economy.findOneAndUpdate(
-		{ guildId, userId, "bag.itemId": itemId },
-		{ $pull: { bag: { itemId } } },
-		{ projection: { bag: 1 } },
-	)
-		.lean<Pick<EconomyAccount, "bag">>()
-		.exec();
+const SALE_TRIES = 20;
 
-	return (before?.bag ?? [])
-		.filter((stack) => stack.itemId === itemId)
-		.reduce((sum, stack) => sum + Math.max(0, stack.quantity), 0);
+/**
+ * Takes a whole stack out of the bag and pays what `worth` makes of it in one update, so a stack is sold once and never
+ * leaves without its price; answers how many there were. Only for as many as were counted, so one caught meanwhile
+ * has it counted again.
+ */
+export async function sellCatches(
+	guildId: string,
+	userId: string,
+	itemId: string,
+	worth: (quantity: number) => number,
+): Promise<{ sold: number; coins: number }> {
+	const inBag = { $cond: [{ $eq: ["$$stack.itemId", itemId] }, "$$stack.quantity", 0] };
+	const counted = { $sum: { $map: { input: { $ifNull: ["$bag", []] }, as: "stack", in: inBag } } };
+	for (let attempt = 0; attempt < SALE_TRIES; attempt += 1) {
+		const bag = (await findAccount(guildId, userId))?.bag ?? [];
+		const sold = bag.reduce((sum, stack) => sum + (stack.itemId === itemId ? stack.quantity : 0), 0);
+		if (sold <= 0) return { sold: 0, coins: 0 };
+		const coins = worth(sold);
+		const done = await movedWith(
+			{ guildId, userId },
+			{ $expr: { $eq: [counted, sold] } },
+			{ "catch-sold": coins },
+			{ $pull: { bag: { itemId } } },
+		);
+		if (done) return { sold, coins };
+	}
+	throw new Error("A bag kept changing while it was being sold. Nothing was taken.");
 }
 
 /** Uses one bait if there is any. */
@@ -818,6 +903,26 @@ export async function takeBait(guildId: string, userId: string): Promise<boolean
 
 export async function addBait(guildId: string, userId: string, amount: number): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $inc: { bait: amount } }).exec();
+}
+
+export async function setFishSpot(guildId: string, userId: string, spotId: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $set: { fishSpot: spotId } }).exec();
+}
+
+/** Sells a boat ticket and takes them aboard in one update; false when they cannot pay or still have one. */
+export async function buyBoatTicket(
+	guildId: string,
+	userId: string,
+	spotId: string,
+	price: number,
+	{ now, until }: { now: Date; until: Date },
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ ...paying(price), boatUntil: { $not: { $gt: now } } },
+		{ "boat-ticket": -price },
+		{ $set: { boatUntil: until, fishSpot: spotId } },
+	);
 }
 
 /** Marks a scouting trip as offered with its places, at the moment its cooldown was claimed. */
@@ -834,26 +939,63 @@ export async function claimScout(guildId: string, userId: string, at: Date, plac
 	return result.modifiedCount === 1;
 }
 
-/** Takes `share` of the wallet, at most `cap`, worked out in the update that takes it; answers how much that was. */
+/**
+ * Mango takes `share` of the wallet for the stash, at most `cap`, worked out in the update that takes it; answers how
+ * much that was. A note of it is left on the account in the same update, so it reaches the stash whatever happens.
+ */
 export async function takeWalletShare(guildId: string, userId: string, share: number, cap: number): Promise<number> {
 	const taken = { $min: [{ $floor: { $multiply: ["$wallet", share] } }, cap] };
+	const note = forStash(userId, 0, "stash-robbed");
+	const withNote = [{ $mergeObjects: [{ $literal: note }, { amount: taken }] }];
 	const before = await Economy.findOneAndUpdate(
-		{ guildId, userId, wallet: { $gt: 0 } },
-		[{ $set: { wallet: { $subtract: ["$wallet", taken] } } }],
-		{ returnDocument: "before", updatePipeline: true, projection: { wallet: 1 } },
+		// Enough that the share is at least one meso, so nothing is booked for a wallet it could take nothing from.
+		{ guildId, userId, ...OPEN, wallet: { $gte: Math.ceil(1 / share) }, ...hasRoom },
+		[
+			{
+				$set: {
+					wallet: { $subtract: ["$wallet", taken] },
+					...bookedStage("stash-robbed", { $multiply: [taken, -1] }),
+					...stagedAs("held", "stash-robbed", taken),
+					owed: { $concatArrays: [{ $ifNull: ["$owed", []] }, withNote] },
+				},
+			},
+		],
+		{ returnDocument: "before", updatePipeline: true, projection: { wallet: 1 }, ...DURABLE },
 	)
 		.lean<Pick<EconomyAccount, "wallet">>()
 		.exec();
-	return before === null ? 0 : Math.min(Math.floor(before.wallet * share), cap);
+	if (before === null) {
+		await orRefusal(guildId, null);
+		return 0;
+	}
+	const amount = Math.min(Math.floor(before.wallet * share), cap);
+	await payOut(accountHolder({ guildId, userId }), { ...note, amount });
+	return amount;
 }
 
-/** Takes some of one kind of catch out of the bag; false when it no longer holds that many. */
-export async function takeCatches(guildId: string, userId: string, itemId: string, quantity: number): Promise<boolean> {
+/** Mango takes some of one kind of catch, worth `amount` to the stash, the same way; false when there are fewer. */
+export async function takeCatches(
+	guildId: string,
+	userId: string,
+	{ itemId, quantity }: { itemId: string; quantity: number },
+	amount: number,
+): Promise<boolean> {
+	const note = amount > 0 ? forStash(userId, amount, "stash-catch") : null;
+	const book = heldAs({ "stash-catch": amount });
 	const result = await Economy.updateOne(
-		{ guildId, userId, bag: { $elemMatch: { itemId, quantity: { $gte: quantity } } } },
-		{ $inc: { "bag.$.quantity": -quantity } },
+		{ guildId, userId, ...OPEN, ...hasRoom, bag: { $elemMatch: { itemId, quantity: { $gte: quantity } } } },
+		{
+			$inc: { "bag.$.quantity": -quantity, ...book.$inc },
+			$set: book.$set,
+			...(note === null ? {} : { $push: { owed: note } }),
+		},
+		DURABLE,
 	).exec();
-	if (result.modifiedCount !== 1) return false;
+	if (result.modifiedCount !== 1) {
+		await orRefusal(guildId, null);
+		return false;
+	}
+	if (note !== null) await payOut(accountHolder({ guildId, userId }), note);
 	await Economy.updateOne({ guildId, userId }, { $pull: { bag: { quantity: { $lte: 0 } } } }).exec();
 	return true;
 }
@@ -930,10 +1072,11 @@ export async function recordDeed(
 	day: string,
 	pick: (account: EconomyAccount) => string[],
 ): Promise<EconomyAccount | null> {
+	const book = countedActivity(activityOf(deed), amount, day);
 	const count = (): Promise<EconomyAccount | null> =>
 		Economy.findOneAndUpdate(
 			{ guildId, userId, "quests.day": day },
-			{ $inc: { [`deeds.${deed}`]: amount, [`quests.progress.${deed}`]: amount } },
+			{ $inc: { [`deeds.${deed}`]: amount, [`quests.progress.${deed}`]: amount, ...book.$inc }, $set: book.$set },
 			LEAN,
 		)
 			.lean<EconomyAccount>()
@@ -955,24 +1098,54 @@ export async function startQuestDay(guildId: string, userId: string, day: string
 	).exec();
 }
 
+/** Puts one quest in another's place, only while the day's quests are as they were read and neither has been started. */
+export async function swapQuest(
+	guildId: string,
+	userId: string,
+	read: { day: string; ids: readonly string[]; swapped: number; facility: number },
+	out: { id: string; deed: string },
+	into: { id: string; deed: string },
+): Promise<boolean> {
+	const untouched = { $in: [0, null] };
+	const result = await Economy.updateOne(
+		{
+			guildId,
+			userId,
+			...OPEN,
+			"quests.day": read.day,
+			"quests.ids": [...read.ids],
+			"quests.claimed": { $ne: out.id },
+			"quests.swapped": read.swapped === 0 ? { $in: [null, []] } : { $size: read.swapped },
+			[`quests.progress.${out.deed}`]: untouched,
+			[`quests.progress.${into.deed}`]: untouched,
+			businesses: { $elemMatch: { businessId: "tech_company", facility: read.facility } },
+		},
+		{
+			$set: { "quests.ids": read.ids.map((id) => (id === out.id ? into.id : id)) },
+			$push: { "quests.swapped": out.id },
+		},
+	).exec();
+	return result.modifiedCount === 1;
+}
+
 /** Pays a finished quest once: it must be today's, unclaimed, and its task count must have reached the target. */
 export async function claimQuestReward(
 	guildId: string,
 	userId: string,
 	quest: { day: string; id: string; deed: string; target: number; reward: number },
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
+	const book = countedActivity("quests", 1, quest.day);
+	return movedWith(
+		{ guildId, userId },
 		{
-			guildId,
-			userId,
 			"quests.day": quest.day,
 			"quests.ids": quest.id,
 			"quests.claimed": { $ne: quest.id },
 			[`quests.progress.${quest.deed}`]: { $gte: quest.target },
 		},
-		{ $push: { "quests.claimed": quest.id }, $inc: { wallet: quest.reward, "deeds.quest": 1 } },
-	).exec();
-	return result.modifiedCount === 1;
+		{ quest: quest.reward },
+		{ $push: { "quests.claimed": quest.id }, $inc: { "deeds.quest": 1, ...book.$inc }, $set: book.$set },
+	);
 }
 
 /** Pays the bonus for claiming all of a day's quests, once. */
@@ -983,11 +1156,12 @@ export async function claimQuestBonus(
 	size: number,
 	bonus: number,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, "quests.day": day, "quests.claimed": { $size: size }, "quests.bonus": { $ne: true } },
-		{ $set: { "quests.bonus": true }, $inc: { wallet: bonus } },
-	).exec();
-	return result.modifiedCount === 1;
+	return movedWith(
+		{ guildId, userId },
+		{ "quests.day": day, "quests.claimed": { $size: size }, "quests.bonus": { $ne: true } },
+		{ "quest-bonus": bonus },
+		{ $set: { "quests.bonus": true } },
+	);
 }
 
 /** Counts one trip towards somebody's part in the week's goal, putting the week before aside when a new one begins. */
@@ -1016,17 +1190,95 @@ export async function claimGoalShare(
 	titleId: string,
 ): Promise<boolean> {
 	for (const field of ["goal", "lastGoal"] as const) {
-		const result = await Economy.updateOne(
+		const paid = await movedWith(
+			{ guildId, userId },
 			{
-				guildId,
-				userId,
 				[`${field}.week`]: week,
 				[`${field}.trips`]: { $gte: minTrips },
 				[`${field}.paid`]: { $ne: true },
 			},
-			{ $set: { [`${field}.paid`]: true }, $inc: { wallet: reward }, $addToSet: { cosmetics: titleId } },
-		).exec();
-		if (result.modifiedCount === 1) return true;
+			{ "weekly-goal": reward },
+			{ $set: { [`${field}.paid`]: true }, $addToSet: { cosmetics: titleId } },
+		);
+		if (paid) return true;
+	}
+	return false;
+}
+
+/** Whether at least `least` people here have used the economy since then. */
+export async function hasActiveAccounts(guildId: string, since: Date, least: number): Promise<boolean> {
+	return (await Economy.countDocuments({ guildId, lastActive: { $gte: since } }, { limit: least }).exec()) >= least;
+}
+
+/** Books one of something the whole server finished, on the account that finished it, with none of its own deeds changed. */
+export async function countActivity(guildId: string, userId: string, activity: Activity, day: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, countedActivity(activity, 1, day)).exec();
+}
+
+/**
+ * Counts one action towards somebody's part of a contract and answers how much of it counted: `weight`, or less where
+ * the limit cuts it, or nothing at the limit. The limit is checked in the update that adds, so no crowd of presses can
+ * pass it. A new contract puts the one before aside.
+ */
+export async function countOwnContract(
+	guildId: string,
+	userId: string,
+	{ turn, part }: { turn: string; part: string },
+	weight: number,
+	limit: number,
+): Promise<{ amount: number; actions: number }> {
+	await Economy.updateOne(
+		{ guildId, userId, ...OPEN, "contract.turn": { $ne: turn } },
+		[
+			{
+				$set: {
+					lastContract: { $ifNull: ["$contract", null] },
+					contract: { $literal: { turn, parts: {}, actions: 0, paidFor: 0 } },
+				},
+			},
+		],
+		{ updatePipeline: true },
+	).exec();
+	for (let amount = Math.min(weight, limit); amount > 0; amount -= 1) {
+		const counted = await Economy.findOneAndUpdate(
+			{
+				guildId,
+				userId,
+				...OPEN,
+				"contract.turn": turn,
+				[`contract.parts.${part}`]: { $not: { $gt: limit - amount } },
+			},
+			{ $inc: { [`contract.parts.${part}`]: amount, "contract.actions": 1 } },
+			{ returnDocument: "after" },
+		)
+			.select("contract")
+			.lean<Pick<EconomyAccount, "contract">>()
+			.exec();
+		if (counted !== null) return { amount, actions: counted.contract?.actions ?? 0 };
+	}
+	return { amount: 0, actions: 0 };
+}
+
+/** Pays a share of a filled contract, from what was claimed before up to `to` people's worth, in one update. */
+export async function claimContractShare(
+	guildId: string,
+	userId: string,
+	turn: string,
+	{ from, to }: { from: number; to: number },
+	{ mesos, bait }: { mesos: number; bait: number },
+): Promise<boolean> {
+	for (const field of ["contract", "lastContract"] as const) {
+		const paid = await movedWith(
+			{ guildId, userId },
+			{
+				[`${field}.turn`]: turn,
+				[`${field}.actions`]: { $gte: CONTRACT.minActions },
+				[`${field}.paidFor`]: from,
+			},
+			{ "town-contract": mesos },
+			{ $set: { [`${field}.paidFor`]: to }, $inc: { bait } },
+		);
+		if (paid) return true;
 	}
 	return false;
 }
@@ -1038,11 +1290,47 @@ export async function buyCosmetic(
 	cosmetic: { id: string; slot: "title" | "style" },
 	price: number,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, ...paying(price), cosmetics: { $ne: cosmetic.id } },
-		{ $push: { cosmetics: cosmetic.id }, $set: { [cosmetic.slot]: cosmetic.id }, $inc: { wallet: -price } },
-	).exec();
-	return result.modifiedCount === 1;
+	return movedWith(
+		{ guildId, userId },
+		{ ...paying(price), cosmetics: { $ne: cosmetic.id } },
+		{ cosmetic: -price },
+		{ $push: { cosmetics: cosmetic.id }, $set: { [cosmetic.slot]: cosmetic.id } },
+	);
+}
+
+/** Gives a title or style without putting it on; false when it is already theirs. */
+export async function giveCosmetic(guildId: string, userId: string, id: string, receipt?: string): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ cosmetics: { $ne: id }, ...unreceived(receipt) },
+		{},
+		{ $push: { cosmetics: id, ...(receipt === undefined ? {} : { received: receipt }) } },
+	);
+}
+
+/** Gives a pet to somebody without one, or in place of `over`, which is rehomed for `refund` in the same update. */
+export async function givePet(
+	guildId: string,
+	userId: string,
+	pet: Pet,
+	{ receipt, over }: { receipt?: string; over?: { petId: string; refund: number } } = {},
+): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		{ ...(over === undefined ? { pet: null } : { "pet.petId": over.petId }), ...unreceived(receipt) },
+		{ "pet-rehomed": over?.refund ?? 0 },
+		{ $set: { pet }, ...(receipt === undefined ? {} : { $push: { received: receipt } }) },
+	);
+}
+
+/** Pays the mesos won in a giveaway, or what a prize costs in the shop to somebody who could not use it. */
+export async function payPrize(guildId: string, userId: string, amount: number, receipt: string): Promise<boolean> {
+	return movedWith(
+		{ guildId, userId },
+		unreceived(receipt),
+		{ "giveaway-prize": amount },
+		{ $push: { received: receipt } },
+	);
 }
 
 /** Puts a title or style on, or takes it off with null; the caller has checked that it is theirs. */
@@ -1055,8 +1343,51 @@ export async function wearCosmetic(
 	await Economy.updateOne({ guildId, userId }, { $set: { [slot]: id } }).exec();
 }
 
+type Dressed = Pick<EconomyAccount, "userId" | "cosmetics" | "catchLog" | "prestige" | "careers" | "title" | "style">;
+
+/** Those of these members who wear a title or a colour, with what shows that it is still theirs. */
+export async function findDressed(guildId: string, userIds: readonly string[]): Promise<Dressed[]> {
+	return Economy.find({
+		guildId,
+		userId: { $in: [...userIds] },
+		$or: [{ title: { $type: "string" } }, { style: { $type: "string" } }],
+	})
+		.select({ userId: 1, cosmetics: 1, catchLog: 1, prestige: 1, careers: 1, title: 1, style: 1 })
+		.lean<Dressed[]>()
+		.exec();
+}
+
 export async function grantCosmetic(guildId: string, userId: string, id: string): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $addToSet: { cosmetics: id } }).exec();
+}
+
+/** Records a first step and gives its reward in one update, so none is ever paid twice. */
+export async function grantFirstStep(
+	guildId: string,
+	userId: string,
+	id: string,
+	reward: { mesos?: number; bait?: number; item?: Pick<InventoryItem, "itemId" | "name" | "emoji"> },
+): Promise<boolean> {
+	const { mesos = 0, bait = 0, item } = reward;
+	const where = { firstSteps: { $ne: id } };
+	const pays = { "first-step": mesos };
+	if (item === undefined) {
+		return movedWith({ guildId, userId }, where, pays, { $push: { firstSteps: id }, $inc: { bait } });
+	}
+
+	// One held already is stacked; a row used up or added in between is found on the second round.
+	for (let round = 0; round < 2; round += 1) {
+		const stacked = await movedWith({ guildId, userId }, { ...where, "inventory.itemId": item.itemId }, pays, {
+			$push: { firstSteps: id },
+			$inc: { "inventory.$.quantity": 1 },
+		});
+		if (stacked) return true;
+		const added = await movedWith({ guildId, userId }, { ...where, "inventory.itemId": { $ne: item.itemId } }, pays, {
+			$push: { firstSteps: id, inventory: { ...item, quantity: 1, purchasedAt: new Date() } },
+		});
+		if (added) return true;
+	}
+	return false;
 }
 
 /** Records an achievement and pays it in one update, so it can never be paid twice. */
@@ -1067,16 +1398,18 @@ export async function grantAchievement(
 	reward: number,
 	at: Date,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, "achievements.id": { $ne: id } },
-		{ $push: { achievements: { id, at } }, $inc: { wallet: reward } },
-	).exec();
-	return result.modifiedCount === 1;
+	return movedWith(
+		{ guildId, userId },
+		{ "achievements.id": { $ne: id } },
+		{ achievement: reward },
+		{ $push: { achievements: { id, at } } },
+	);
 }
 
 /**
  * Trades money and properties for the next prestige, only while the record is still at `level` and worth `cost`, so a
- * second press, or money spent meanwhile, changes nothing.
+ * second press, or money spent meanwhile, changes nothing. The bag and today's quest progress go too, or they could be
+ * saved up and paid at the higher rate.
  */
 export async function prestigeAccount(
 	guildId: string,
@@ -1085,25 +1418,36 @@ export async function prestigeAccount(
 	cost: number,
 	startingWallet: number,
 ): Promise<boolean> {
-	const worth = {
-		$add: [{ $ifNull: ["$wallet", 0] }, { $ifNull: ["$bank", 0] }, { $ifNull: ["$house.value", 0] }],
-	};
 	const result = await Economy.updateOne(
 		{
 			guildId,
 			userId,
+			...OPEN,
 			...(level === 0 ? { prestige: { $in: [0, null] } } : { prestige: level }),
-			$expr: { $gte: [worth, cost] },
+			$expr: { $gte: [{ $add: [LIQUID, PROPERTY] }, cost] },
 		},
-		{
-			$set: {
-				prestige: level + 1,
-				wallet: startingWallet,
-				bank: ECONOMY.startingBank,
-				house: null,
-				businesses: [],
+		[
+			{
+				$set: {
+					...bookedStage("prestige", { $subtract: [startingWallet + ECONOMY.startingBank, LIQUID] }),
+					...stagedAs("property", "prestige", { $multiply: [PROPERTY, -1] }),
+					prestige: level + 1,
+					wallet: startingWallet,
+					bank: ECONOMY.startingBank,
+					house: null,
+					businesses: [],
+					bag: [],
+					quests: {
+						$cond: [
+							{ $eq: [{ $type: "$quests" }, "object"] },
+							{ $mergeObjects: ["$quests", { progress: { $literal: {} } }] },
+							"$quests",
+						],
+					},
+				},
 			},
-		},
+		],
+		{ updatePipeline: true },
 	).exec();
-	return result.modifiedCount === 1;
+	return (await orRefusal(guildId, result.modifiedCount === 1 ? true : null)) ?? false;
 }

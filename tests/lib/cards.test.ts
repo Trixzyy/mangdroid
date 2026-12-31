@@ -2,6 +2,7 @@ import { AttachmentBuilder } from "discord.js";
 import { boardLayout, placeholderColour, renderBoardImage } from "@lib/canvas/boardCard.util";
 import { type BoardCard } from "@lib/canvas/canvas.types";
 import { barFill, type RankCardData, renderRankCard } from "@lib/canvas/rankCard.util";
+import { inkOn } from "@lib/canvas/titlePill.util";
 
 /** The avatar fetch is deliberately pointed at a closed local port. */
 const UNREACHABLE = "http://127.0.0.1:1/avatar.png";
@@ -47,6 +48,32 @@ describe("renderRankCard", () => {
 	it("renders a very long display name", async () => {
 		const attachment = await renderRankCard(card({ displayName: "A".repeat(120) }));
 		expect(attachment.name).toBe("rank.png");
+	});
+});
+
+describe("a worn look", () => {
+	/** A yellow pill with white letters could not be read, nor a purple one with dark letters. */
+	it("writes a title in whichever of light and dark reads on its colour", () => {
+		expect([inkOn("#d9a520"), inkOn("#7a5cd6")]).toEqual(["#16181d", "#ffffff"]);
+	});
+
+	it("is named in the rank card's description, with the card drawn in its colour", async () => {
+		const worn = await renderRankCard(card({ title: "Team Player", colour: "#7a5cd6" }));
+		expect(worn.description).toContain("Someone, Team Player");
+	});
+});
+
+describe("a role's gradient", () => {
+	const pixels = async (overrides: Partial<RankCardData>) =>
+		(await renderRankCard(card(overrides))).attachment as Buffer;
+
+	it("colours the card, whether the role has one colour or three", async () => {
+		const plain = await pixels({});
+		const one = await pixels({ gradient: ["#2ec4b6"] });
+		const three = await pixels({ gradient: ["#a9c9ff", "#ffbbec", "#ffc3a0"], title: "Team Player" });
+
+		expect(one.equals(plain)).toBe(false);
+		expect(three.equals(one)).toBe(false);
 	});
 });
 

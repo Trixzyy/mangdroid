@@ -186,6 +186,8 @@ export interface RoleSummary {
 	id: string;
 	name: string;
 	colour: string | null;
+	/** Its two or three colours in order, for a role with a gradient. */
+	gradient?: string[];
 	position: number;
 	managed: boolean;
 	/** False when the role sits at or above the bot's own highest, which is the check that fails at runtime. */

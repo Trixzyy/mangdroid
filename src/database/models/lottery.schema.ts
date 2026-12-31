@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
 export type LotteryFrequency = "hourly" | "daily" | "weekly";
 
@@ -22,8 +23,10 @@ export interface LotteryDraw {
 	winners: LotteryWinner[];
 }
 
-export interface LotteryRecord {
+export interface LotteryRecord extends Bookkeeping {
 	guildId: string;
+	/** Which lottery this is: a new one set up after a deletion has another, and editing one keeps it. Older records have none. */
+	generation?: string;
 	isActive: boolean;
 	isFrozen: boolean;
 	entryFee: number;
@@ -37,6 +40,10 @@ export interface LotteryRecord {
 	lastModifiedBy: string;
 	entries: LotteryEntry[];
 	history: LotteryDraw[];
+	/** The draw that was claimed and not recorded yet; only the one that claimed it last may record it. */
+	drawing?: string;
+	/** Set once it was deleted, until its last totals are written and the record goes. */
+	closing?: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -73,6 +80,7 @@ const drawSchema = new Schema<LotteryDraw>(
 const lotterySchema = new Schema<LotteryRecord>(
 	{
 		guildId: { type: String, required: true, unique: true },
+		generation: { type: String },
 		isActive: { type: Boolean, required: true, default: true },
 		isFrozen: { type: Boolean, required: true, default: false },
 		entryFee: { type: Number, required: true },
@@ -86,10 +94,15 @@ const lotterySchema = new Schema<LotteryRecord>(
 		lastModifiedBy: { type: String, required: true },
 		entries: { type: [entrySchema], required: true, default: [] },
 		history: { type: [drawSchema], required: true, default: [] },
+		drawing: { type: String },
+		closing: { type: Boolean },
+		...bookFields(),
 	},
 	{ timestamps: true },
 );
 
 lotterySchema.index({ isActive: 1, isFrozen: 1, nextDrawTime: 1 });
+
+indexBook(lotterySchema);
 
 export const Lottery = model<LotteryRecord>("Lottery", lotterySchema);

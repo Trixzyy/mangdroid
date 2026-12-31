@@ -21,7 +21,9 @@ import {
 } from "@lib/economy/boards.util";
 import { LEADERBOARD_ID } from "@lib/economy/economy.constants";
 import { type BoardKind } from "@lib/economy/economy.types";
+import { drawnLook, looksOf } from "@lib/economy/looks.util";
 import { formatNumber, ordinal, truncate } from "@lib/format/format.util";
+import { cardRolesIn } from "@lib/levelling/cardRole.util";
 import { BOARD_SCOPES, type BoardScope, MONEY_SORT_LABELS, MONEY_SORTS, type MoneySort } from "@testify/shared";
 
 /** The leaderboards as one picture: the top ten, the reader's own place, and buttons to change what is ranked. */
@@ -130,7 +132,10 @@ export function boardDescription(
 	total: number,
 ): string {
 	const where = rank === null ? "You are not on it yet." : `You are ${ordinal(rank)} of ${formatNumber(total)}.`;
-	const people = rows.map((row) => `${ordinal(row.rank)}: ${row.displayName}, ${row.primary}, ${row.secondary}.`);
+	const people = rows.map(
+		(row) =>
+			`${ordinal(row.rank)}: ${row.displayName}${row.title === undefined ? "" : `, ${row.title}`}, ${row.primary}, ${row.secondary}.`,
+	);
 	return truncate(
 		[`${boardTitle(state)}, ${boardSubtitle(state, guildName)}. ${where}`, ...people].join(" "),
 		MAX_ALT_TEXT,
@@ -143,6 +148,7 @@ export async function boardMessage(
 	state: BoardState,
 	viewerId: string,
 	guildIds: readonly string[],
+	showLooks = true,
 ): Promise<BoardMessage> {
 	const view: BoardView = state.kind === "economy" ? { sort: state.sort, scope: state.scope, guildIds } : SERVER_TOTALS;
 	const scope = view.scope;
@@ -151,13 +157,19 @@ export async function boardMessage(
 		standingOnBoard(guild.id, state.kind, viewerId, view),
 	]);
 
-	const decorated = await decorateRows(guild, entries, 1, scope);
+	// Looks are this server's own, on the board of every server too: what somebody wears elsewhere stays there.
+	const [decorated, looks] = await Promise.all([
+		decorateRows(guild, entries, 1, scope),
+		looksOf(guild.id, showLooks ? [...entries.map((entry) => entry.userId), viewerId] : []),
+	]);
+	const roles = await cardRolesIn(guild, [...entries.map((entry) => entry.userId), viewerId]);
 	const rows: BoardRow[] = decorated.map((person, index) => ({
 		rank: person.rank,
 		displayName: person.displayName,
 		avatarUrl: person.avatarUrl ?? "",
 		...describe(state.kind, entries[index]!, state.sort),
 		you: person.userId === viewerId,
+		...drawnLook(looks.get(person.userId), roles.get(person.userId)),
 	}));
 
 	const onBoard = rows.some((entry) => entry.you === true);
@@ -171,6 +183,7 @@ export async function boardMessage(
 				avatarUrl: person.avatarUrl ?? "",
 				...describe(state.kind, standing.entry, state.sort),
 				you: true,
+				...drawnLook(looks.get(viewerId), roles.get(viewerId)),
 			};
 		}
 	}

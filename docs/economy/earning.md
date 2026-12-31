@@ -1,8 +1,8 @@
-# Earning and spending
+# Daily and jobs
 
-The everyday part of the economy: how to get mesos, keep them, and what to spend them on. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
+The everyday ways to get mesos. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
 
-**On this page:** [Daily and begging](#daily-and-begging) · [Jobs](#jobs) · [Bank and robbing](#bank-and-robbing) · [Property](#property) · [The shop](#the-shop)
+**On this page:** [Daily and begging](#daily-and-begging) · [Jobs](#jobs) · [Repairing tools](#repairing-tools)
 
 ## Daily and begging
 
@@ -32,141 +32,75 @@ Treasure is set by each server. Out of the box it turns up every 15 to 50 messag
 
 Your job level goes up as you work, every 10 shifts, and each level adds 10% to your pay.
 
+Some jobs bring a small **task** with a shift: choose a road, find a bug or match a remedy. Your pay is yours either way. The task only adds to it, and it waits ten minutes.
+
 ### Jobs: what people ask
 
-**Which job should I take?** Delivery Driver, straight away, since it needs nothing. Then buy a Laptop and become a Doctor. The Laptop costs 5,000, and the better pay earns that back in 5 shifts.
+**Which job should I take?** Delivery Driver, straight away, since it needs nothing. Then buy a Laptop and become a Programmer, and a Doctor once you have worked 10 shifts in any job. The Laptop costs 5,000, and a Doctor's better pay earns that back in 5 shifts.
 
 **Do I lose my level if I change job?** No. Your level is yours, whichever job you do.
+
+**How often can I change jobs?** Once a day. The shifts you have done in a job stay counted when you leave it.
+
+**What if I miss a task, or get it wrong?** You keep your pay and only miss the extra.
 
 **Does the laptop wear out?** No. Buy it once and keep it.
 
 ### Jobs: nerdy details
 
-| Job                | Needs   | A shift at level 0 |  At level 10 |
-| ------------------ | ------- | -----------------: | -----------: |
-| Odd jobs           | Nothing |         150 to 600 | 300 to 1,200 |
-| 💰 Cashier         | Nothing |                250 |          500 |
-| 🚚 Delivery Driver | Nothing |                400 |          800 |
-| 💻 Programmer      | Laptop  |                800 |        1,600 |
-| 👨‍⚕️ Doctor          | Laptop  |              1,500 |        3,000 |
+| Job                | Needs                                          | A shift at level 0 |  At level 10 |
+| ------------------ | ---------------------------------------------- | -----------------: | -----------: |
+| Odd jobs           | Nothing                                        |         150 to 600 | 300 to 1,200 |
+| 🚚 Delivery Driver | Nothing                                        |                400 |          800 |
+| 💻 Programmer      | Laptop                                         |                800 |        1,600 |
+| 🏕️ Ranger          | A fishing rod or a hunting rifle and 10 shifts |              1,250 |        2,500 |
+| 🔧 Mechanic        | 10 shifts                                      |              1,300 |        2,600 |
+| 👨‍⚕️ Doctor          | Laptop and 10 shifts                           |              1,500 |        3,000 |
 
 One level for every 10 shifts, up to level 10. A pet's boost and any prestige are added together, then put on top.
 
+| Job             | Its task                       | What it adds to the shift                     |
+| --------------- | ------------------------------ | --------------------------------------------- |
+| Delivery Driver | Choose a road                  | 15% for sure, 40% half of the time, or 2 bait |
+| Programmer      | Find the wrong line            | 75% if you are right                          |
+| Ranger          | Choose the river or the forest | 2 fish, or 1 animal                           |
+| Mechanic        | Nothing to answer at first     | A [repair kit](#repairing-tools)              |
+| Doctor          | Match a remedy                 | 10% if you are right                          |
+
+After 25 shifts in a job, half of its tasks are of a second kind, worth about the same. A Mechanic is then asked what is wrong, for 2 bait.
+
+| Job             | Title at 10 shifts    | Title at 25 shifts   | Title at 50 shifts     |
+| --------------- | --------------------- | -------------------- | ---------------------- |
+| Delivery Driver | Learner Driver        | Road Regular         | Shortcut Expert        |
+| Programmer      | Bug Spotter           | Keeper of Semicolons | Works on My Machine    |
+| Ranger          | Trail Finder          | River Warden         | Friend of the Forest   |
+| Mechanic        | Spare Parts Collector | Duct Tape Artist     | It Just Needed a Kick  |
+| Doctor          | Good Bedside Manner   | Second Opinion       | Head of Mango Medicine |
+
 **Worked example.** A level 5 Doctor earns 1,500 and 750 for the level, which is 2,250. A well-kept Husky adds 16% and one prestige adds 5%, so the shift pays **2,722**.
 
-## Bank and robbing
+## Repairing tools
 
-Your mesos are in two places. The **wallet** is what you spend from, and what robbers go for. The **bank** is where you keep the rest.
+Rods and rifles wear out, and a **repair kit** gives them more life. A kit comes with every shift as a **Mechanic**, and there is no other way to get one.
 
-`/bank deposit all` puts everything away. `/bank withdraw` takes it out again. Both are free, and you can do them as often as you like.
+`/gather repair` uses a kit on your own tool. Add somebody's name and it uses it on theirs.
 
-`/rob` tries to take some of another member's wallet, once every hour. It fails more often than it works, and failing can cost you.
+### Repairing tools: what people ask
 
-### Bank and robbing: what people ask
+**I am not a Mechanic. Can I get my rod repaired?** Yes. Ask somebody who is. They do not need to be a Mechanic any more to use the kits they hold.
 
-**Can I lose money in the bank?** Not to `/rob`, ever. The one thing that can reach a bank is a [bounty raid](together.md#bounties), and only if you are rich enough for somebody to put a bounty on you.
+**How many kits can I hold?** Three. Use one before your next shift, or that shift brings none.
 
-**How do I stop people robbing me?** Bank your mesos. If you like to carry them, buy a Padlock for 1,000: it stops one robbery, then breaks. A Guard pet stops part of every robbery.
+**Can I sell a kit?** No. A kit cannot be sold or given away, only used.
 
-**Is robbing worth it?** With an almost empty wallet, yes, since a fine is a share of what you carry. Bank first, then rob.
+### Repairing tools: nerdy details
 
-**Why can't I rob somebody?** They need at least 100 in their wallet. Some servers turn robbing off altogether.
+| Tool          | Lasts | A kit gives back | Kits it can take |
+| ------------- | ----: | ---------------: | ---------------: |
+| Carbon Rod    |   200 |               10 |               20 |
+| Fishing Rod   |    60 |               10 |                6 |
+| Hunting Rifle |    40 |                3 |               13 |
 
-### Bank and robbing: nerdy details
+Everybody's tools can be repaired once a day, whoever does it. A tool has to be worn enough to take the whole kit, and a Starter Rod is too simple to repair.
 
-A robbery works **40%** of the time. This is everything that can happen:
-
-| What happens       | Chance | Result                                       |
-| ------------------ | -----: | -------------------------------------------- |
-| A quick pickpocket |    18% | You take 5% to 15% of their wallet           |
-| A clean getaway    |    16% | You take 15% to 30% of their wallet          |
-| Jackpot            |     4% | You take 30% to 45% of their wallet          |
-| Loose change       |     2% | You take 1% to 5% of their wallet            |
-| Caught and fined   |    20% | You lose 15% of your wallet                  |
-| They fight back    |    12% | You lose 10% of your wallet, and they get it |
-| Chased by a dog    |     8% | You lose 8% of your wallet                   |
-| You slip up        |    12% | Nothing happens                              |
-| You drop it        |     8% | Nothing happens                              |
-
-**Worked example.** You rob somebody carrying 5,000. When it works you take 17.4% on average, about 870. Over many tries that is 348 a try. The fines average 4.8% of your own wallet a try, so carrying more than about 7,190 yourself makes it a losing game.
-
-A Guard pet at full care stops 25% of what would have been taken.
-
-## Property
-
-Houses and businesses pay you every hour, on the hour, straight into your bank. You can own one house, and one of each business. Buy them in `/shop`.
-
-They pay while you are around. After 1 day without an economy command they stop and wait for you, and start again when you come back.
-
-### Property: what people ask
-
-**Why has my income stopped?** You have not used an economy command for 1 day. Use any of them, such as `/daily`, and it carries on from the next hour.
-
-**Should I buy a small one now or save for a big one?** Buy the small one. The cheaper ones earn their price back sooner, and what they pay helps you save.
-
-**Can I sell one?** Yes, for 60% of its price. You have to sell your house before you can move to a bigger one.
-
-### Property: nerdy details
-
-| Property           |     Price | An hour |  A day | Pays for itself in | Sells for |
-| ------------------ | --------: | ------: | -----: | -----------------: | --------: |
-| 🏢 Small Apartment |    25,000 |      60 |  1,440 |          17.4 days |    15,000 |
-| 🏡 Suburban House  |    75,000 |     160 |  3,840 |          19.5 days |    45,000 |
-| 🏖️ Beach House     |   150,000 |     300 |  7,200 |          20.8 days |    90,000 |
-| 🏰 Mansion         |   500,000 |     900 | 21,600 |          23.1 days |   300,000 |
-| ☕ Coffee Shop     |    50,000 |     110 |  2,640 |          18.9 days |    30,000 |
-| 🍽️ Restaurant      |   150,000 |     300 |  7,200 |          20.8 days |    90,000 |
-| 🛒 Supermarket     |   300,000 |     550 | 13,200 |          22.7 days |   180,000 |
-| 📱 Tech Company    | 1,000,000 |   1,700 | 40,800 |          24.5 days |   600,000 |
-
-**Worked example.** A Coffee Shop costs 50,000 and pays 110 an hour. Play once a day and it never stops, so it makes 2,640 a day. Sell it after 10 days and you have had 26,400 from it and get 30,000 back, 6,400 more than you paid.
-
-## The shop
-
-`/shop` sells everything, and takes it from your wallet. If the money is in your bank, take it out first.
-
-- **Items**: tools for fishing and hunting, locks, a laptop and a smoothie.
-- **Houses** and **Businesses**: they pay you every hour. See [Property](#property).
-- **Jobs**: free. See [Jobs](#jobs).
-- **Pets**: see [Pets](gathering.md#pets).
-- **Titles** and **Styles**: a line and a colour for your profile, just for show.
-- **Roles**: any roles your server sells.
-
-What you own is in `/inventory`, with a **Use** button beside anything you can use.
-
-### The shop: what people ask
-
-**What should I buy first?** A Laptop, for the better job. Then a Fishing Rod, for something to do between shifts. Then a cheap pet or a Small Apartment.
-
-**Do titles and styles do anything?** No. They never change what you earn. Some titles cannot be bought at all.
-
-**Can I sell things back?** Houses, businesses and pets, for part of what they cost. Not items, titles or styles.
-
-### The shop: nerdy details
-
-| Item              |  Price | What it does                                                                 |
-| ----------------- | -----: | ---------------------------------------------------------------------------- |
-| 🎣 Fishing Rod    |  2,500 | Lasts 60 casts with `/gather fish`                                           |
-| 🎏 Carbon Rod     | 12,000 | Lasts 200 casts and catches rarer fish                                       |
-| 💻 Laptop         |  5,000 | Needed to work as a Programmer or a Doctor                                   |
-| 🏹 Hunting Rifle  |  7,500 | Lasts 40 hunts with `/gather hunt`                                           |
-| 🔒 Padlock        |  1,000 | Protects your wallet from robberies (one-time use)                           |
-| 🛡️ Vault Lock     | 15,000 | Blocks one bounty raid on your bank when you press it in time (hold up to 2) |
-| 🥤 Mango Smoothie |    250 | +20 luck for your next 10 casts or hunts                                     |
-
-| For show            | Kind  |   Price |
-| ------------------- | ----- | ------: |
-| Fruit Picker        | Title |   2,500 |
-| Snack Expert        | Title |   7,500 |
-| Professional Napper | Title |  15,000 |
-| Certified Fluffball | Title |  40,000 |
-| Big Spender         | Title | 150,000 |
-| Mango Royalty       | Title | 750,000 |
-| Leaf                | Style |   5,000 |
-| Lagoon              | Style |  10,000 |
-| Berry               | Style |  20,000 |
-| Dusk                | Style |  35,000 |
-| Ember               | Style |  75,000 |
-| Gilded              | Style | 500,000 |
-
-You can carry 50 items. A pet that is rehomed gives back half its price.
+**Worked example.** A Fishing Rod lasts 60 casts. With every kit it can take, it lasts 120, which is a second rod you did not have to buy.

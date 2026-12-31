@@ -1,8 +1,9 @@
-import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { MessageFlags, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import reset from "@buttons/reset";
 import shop from "@buttons/shop";
 import { UserFacingError } from "@core/errors";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
+import { textOf } from "@tests/helpers/containers";
 import { createMockClient, createMockGuild, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@core/checks", () => ({
@@ -15,11 +16,13 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	debitWallet: jest.fn(),
 	adjustWallet: jest.fn(),
 	fillSlot: jest.fn(() => Promise.resolve(false)),
-	emptySlot: jest.fn(() => Promise.resolve(false)),
+	sellHouse: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
 	removeBusiness: jest.fn(() => Promise.resolve(true)),
 	addInventoryItem: jest.fn(),
 	setFields: jest.fn(),
+	takeJob: jest.fn(() => Promise.resolve(true)),
+	leaveJob: jest.fn(() => Promise.resolve()),
 	getOrCreateAccount: jest.fn(() => Promise.resolve({})),
 	buyCosmetic: jest.fn(() => Promise.resolve(true)),
 	wearCosmetic: jest.fn(() => Promise.resolve()),
@@ -27,12 +30,16 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	incrementCounters: jest.fn(() => Promise.resolve()),
 	resetGuild: jest.fn(() => Promise.resolve(3)),
 }));
-jest.mock("@database/repositories/levelRepository", () => ({ resetGuildLevels: jest.fn(() => Promise.resolve(3)) }));
-jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
-jest.mock("@lib/economy/shopRoles.util", () => ({
-	...jest.requireActual<object>("@lib/economy/shopRoles.util"),
-	rolesForSale: jest.fn(() => Promise.resolve([])),
+jest.mock("@database/repositories/levelRepository", () => ({
+	getLevelSettings: jest.fn(() => Promise.resolve(null)),
+	resetGuildLevels: jest.fn(() => Promise.resolve(3)),
 }));
+jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
+jest.mock("@database/repositories/tuningRepository", () => ({
+	...jest.requireActual<object>("@database/repositories/tuningRepository"),
+	getTuning: jest.fn(() => Promise.resolve({ ...jest.requireActual("@testify/shared").DEFAULT_TUNING })),
+}));
+jest.mock("@database/repositories/shopRoleRepository", () => ({ listShopRoles: jest.fn(() => Promise.resolve([])) }));
 
 const repository = jest.requireMock("@database/repositories/economyRepository");
 
@@ -58,6 +65,8 @@ function pressed(overrides: object = {}) {
 		isStringSelectMenu: () => false,
 		isButton: () => true,
 		update: jest.fn(() => Promise.resolve()),
+		deferUpdate: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn(() => Promise.resolve()),
 		followUp: jest.fn(() => Promise.resolve()),
 		...overrides,
 	};
@@ -102,6 +111,24 @@ describe("the shop", () => {
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
 	});
 
+	it("takes five times the price for five, in the one write that hands them over", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		repository.addInventoryItem.mockResolvedValue(ACCOUNT);
+		const interaction = pressed();
+
+		await shopPress("buy-5", "items", "padlock", [1_000], interaction);
+
+		expect(repository.addInventoryItem).toHaveBeenCalledTimes(1);
+		expect(repository.addInventoryItem).toHaveBeenCalledWith(
+			GUILD,
+			USER_ID,
+			expect.objectContaining({ itemId: "padlock", quantity: 5 }),
+			undefined,
+			5_000,
+		);
+		expect(JSON.stringify(interaction.update.mock.calls)).toContain("Bought **5**");
+	});
+
 	/** A bot update or an admin can move a price while the shop is open, and the press charged the new one unseen. */
 	it("shows a price that changed since the button was drawn instead of charging it", async () => {
 		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
@@ -128,7 +155,7 @@ describe("the shop", () => {
 
 		await expect(shopPress("sell-yes", "houses", "mansion", [600])).rejects.toThrow("no longer own");
 		await expect(shopPress("sell-yes", "houses", "small_apartment", [1_000])).rejects.toThrow("now sells for");
-		expect(repository.emptySlot).not.toHaveBeenCalled();
+		expect(repository.sellHouse).not.toHaveBeenCalled();
 	});
 
 	it("sells a title once it is for sale, and never one that has to be earned", async () => {
@@ -156,6 +183,61 @@ describe("the shop", () => {
 		await expect(shopPress("wear", "titles", "mango_royalty")).rejects.toThrow(/do not have that one/);
 	});
 
+	it("gives the Doctor's job to somebody with a Laptop and ten shifts, and never sells a retired one", async () => {
+		const laptop = { itemId: "laptop", name: "Laptop", emoji: "💻", quantity: 1 };
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, inventory: [laptop], worked: 9 });
+		await expect(shopPress("buy", "jobs", "doctor")).rejects.toThrow(/10 shifts/);
+		await expect(shopPress("buy", "jobs", "cashier")).rejects.toThrow(/no longer going/);
+		expect(repository.takeJob).not.toHaveBeenCalled();
+
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, inventory: [laptop], worked: 10 });
+		await shopPress("buy", "jobs", "doctor");
+		expect(repository.takeJob).toHaveBeenCalledWith(GUILD, USER_ID, "Doctor", expect.anything());
+	});
+
+	/** The button sits on whatever message the title was won on, which has to stay as it is. */
+	it("puts a title on from where it was won, answering privately", async () => {
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, cosmetics: ["team_player"] });
+		const won = { ...pressed(), reply: jest.fn((_answer: object) => Promise.resolve()) };
+		const putOn = (id: string) =>
+			shop.run(won as never, { client: createMockClient(), action: "put-on", args: [id, USER_ID] });
+
+		await putOn("team_player");
+		expect(repository.wearCosmetic).toHaveBeenCalledWith(GUILD, USER_ID, "title", "team_player");
+		expect(won.update).not.toHaveBeenCalled();
+		expect(won.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
+
+		await expect(putOn("stash_finder")).rejects.toThrow(/do not have that one/);
+		await expect(putOn("leaf")).rejects.toThrow(/do not have that one/);
+		expect(repository.wearCosmetic).toHaveBeenCalledTimes(1);
+	});
+
+	it("opens the part picked in the menu, and the pets of the rarity picked", async () => {
+		repository.lookAtAccount.mockResolvedValue(ACCOUNT);
+		const picks = async (action: string, value: string) => {
+			const update = jest.fn((_screen: object) => Promise.resolve());
+			const menu = pressed({ isButton: () => false, isStringSelectMenu: () => true, values: [value], update });
+			await shopPress(action, "items", "-", [], menu);
+			return textOf(update.mock.calls[0]![0] as never);
+		};
+		expect(await picks("go", "property")).toContain("Small Apartment");
+		expect(await picks("go", "looks")).toContain("Fruit Picker");
+		expect(await picks("go", "home")).toContain("Houses and businesses");
+		expect(await picks("rarity", "rare")).toContain("Lynx");
+		expect(await picks("rarity", "all")).toContain("Fennec");
+	});
+
+	it("leaves a job only after asking, and only when there is one", async () => {
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, job: "Doctor" });
+		await shopPress("quit", "jobs", "-");
+		expect(repository.leaveJob).not.toHaveBeenCalled();
+		await shopPress("quit-yes", "jobs", "-");
+		expect(repository.leaveJob).toHaveBeenCalledWith(GUILD, USER_ID, "Unemployed");
+
+		repository.lookAtAccount.mockResolvedValue({ ...ACCOUNT, job: "Unemployed" });
+		await expect(shopPress("quit-yes", "jobs", "-")).rejects.toThrow(/no job to leave/);
+	});
+
 	/** Pressing Sell twice paid the half price back twice for one house. */
 	it("refunds a house only for the press that sold it", async () => {
 		repository.lookAtAccount.mockResolvedValue({
@@ -171,7 +253,12 @@ describe("the shop", () => {
 
 		await expect(shopPress("sell-yes", "houses", "small_apartment")).rejects.toBeInstanceOf(UserFacingError);
 
-		expect(repository.emptySlot).toHaveBeenCalledWith(GUILD, USER_ID, "house", "small_apartment", 600);
+		expect(repository.sellHouse).toHaveBeenCalledWith(
+			GUILD,
+			USER_ID,
+			expect.objectContaining({ houseId: "small_apartment", value: 1_000 }),
+			600,
+		);
 		expect(repository.adjustWallet).not.toHaveBeenCalled();
 	});
 

@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
 /** One crew member, whose stake already left their wallet when they joined. */
 export interface HeistMember {
@@ -13,7 +14,7 @@ export interface HeistGear {
 }
 
 /** The heist a server is forming or playing; at most one per server, and gone once it is settled. */
-export interface HeistRecord {
+export interface HeistRecord extends Bookkeeping {
 	guildId: string;
 	channelId: string;
 	messageId: string | null;
@@ -22,7 +23,8 @@ export interface HeistRecord {
 	/** Whoever is still listed holds a stake in escrow: settling takes each one off before paying or refunding them. */
 	crew: HeistMember[];
 	gear?: HeistGear | null;
-	status: "forming" | "playing";
+	/** `done` holds nothing but payouts still on their way, and the next heist may take its place. */
+	status: "forming" | "playing" | "done";
 	startsAt: Date;
 	createdAt: Date;
 	updatedAt: Date;
@@ -46,10 +48,13 @@ const heistSchema = new Schema<HeistRecord>(
 			),
 			default: null,
 		},
-		status: { type: String, enum: ["forming", "playing"], default: "forming" },
+		status: { type: String, enum: ["forming", "playing", "done"], default: "forming" },
 		startsAt: { type: Date, required: true },
+		...bookFields(),
 	},
 	{ timestamps: true },
 );
+
+indexBook(heistSchema);
 
 export const Heist = model<HeistRecord>("heists", heistSchema);

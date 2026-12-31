@@ -315,7 +315,8 @@ export function buildEmoji({ write = true }: { write?: boolean } = {}): {
 	for (const name of ICON_NAMES) {
 		const look: IconDefinition = ICONS[name];
 		const glyph = glyphOf(readFileSync(join(EMOJI_SOURCE, `${emojiName(name)}.svg`), "utf8"));
-		const box = inkBox(glyph);
+		// Measured only for a version that needs it: a colour swatch is a tile with no symbol on it.
+		const box = (): Box => inkBox(glyph);
 		const tile = palette.tile[look.colour];
 		const shade = palette.glyph[look.colour];
 		add(name, "tile", false, render(onTile(glyph, tile)).render().asPng());
@@ -325,11 +326,11 @@ export function buildEmoji({ write = true }: { write?: boolean } = {}): {
 				name,
 				version,
 				false,
-				render(offTile(glyph, version === "white" ? "#FFFFFF" : shade, box))
+				render(offTile(glyph, version === "white" ? "#FFFFFF" : shade, box()))
 					.render()
 					.asPng(),
 			);
-		if (look.animatedGlyph === true) add(name, "glyph", true, gifOf(name, glyph, shade, box));
+		if (look.animatedGlyph === true) add(name, "glyph", true, gifOf(name, glyph, shade, box()));
 	}
 	const missing = expectedEmojiNames().filter((name) => !entries.some((entry) => entry.name === name));
 	if (missing.length > 0) throw new Error(`The build made no file for ${missing.join(", ")}.`);

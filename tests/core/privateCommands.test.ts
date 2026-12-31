@@ -51,7 +51,6 @@ describe("which commands answer privately", () => {
 				"blacklist",
 				"bot",
 				"bounty place",
-				"calculate",
 				"case list",
 				"case log",
 				"case outside",
@@ -86,11 +85,11 @@ describe("which commands answer privately", () => {
 				"music status",
 				"music system",
 				"nickname",
-				"permissions",
 				"pet feed",
 				"pet rehome",
 				"pet rename",
 				"pet shop",
+				"pet trip",
 				"pet walk",
 				"prefix",
 				"privacy",
@@ -100,6 +99,7 @@ describe("which commands answer privately", () => {
 				"remind list",
 				"remind me",
 				"reset",
+				"rob",
 				"role",
 				"role-menu",
 				"role-info",
@@ -126,4 +126,16 @@ describe("which commands answer privately", () => {
 			].sort(),
 		);
 	});
+});
+
+/** Each of these waits for a direct message or a webhook as well, and took nearly all of Discord's three seconds. */
+it("answers at once for every command that is always slow", () => {
+	const atOnce: string[] = [];
+	for (const command of client.commands.values()) {
+		if (command.defer === true) atOnce.push(command.name);
+		for (const sub of subcommandsOf(command)) if (sub.defer === true) atOnce.push(`${command.name} ${sub.name}`);
+	}
+	expect(atOnce.sort()).toEqual(
+		["ban", "dm", "impersonate", "kick", "mute", "softban", "unban", "unmute", "warn create"].sort(),
+	);
 });

@@ -16,6 +16,7 @@ export default defineCommand({
 	name: "unmute",
 	description: "Removes a member's timeout.",
 	category: "moderation",
+	defer: true,
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.ModerateMembers],
 	botPermissions: [PermissionFlagsBits.ModerateMembers],

@@ -2,6 +2,86 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## 3.2.0
+
+### Giveaways
+
+- **Prizes the bot hands over itself.** Give away a title, a profile colour, a pet, an item or mesos, and the winners have it as soon
+  as they are drawn. A winner who already has a pet chooses whether to swap it. Starting one asks Administrator, as `/give` does.
+- **Give somebody a prize by hand** with `/give prize`, or on their page on the dashboard.
+- **Enter with a button.** Press **Enter** on the post and only you see that you are in, with a button to leave again. The
+  post shows how many people have entered and catches up every few seconds, so a rush of hundreds costs it one edit.
+- **Change a giveaway while it runs.** `/giveaway edit` and the dashboard change the prize, the details, how many win and
+  when it ends. Add 10 minutes or an hour with one press.
+- **Schedule one for later.** `/giveaway start` takes `starts-in`, up to 90 days ahead, and the dashboard takes a date and time.
+- **A fairer draw.** Everybody who entered and is still in the server has exactly the same chance, and nobody is passed over
+  because Discord was slow to answer. A restart in the middle of a draw keeps the winners it picked.
+- **Replace one winner.** `/giveaway reroll` can draw somebody new for one winner and leave the others, for 30 days after
+  the draw, and never picks somebody it already drew.
+- **Giveaways that were running keep going.** Everybody who reacted to one is still in, and it gains the button.
+- `/giveaway end`, `reroll` and `delete` now call their option `giveaway` rather than `message-id`.
+
+### Commands
+
+- **`/permissions` is now part of `/user-info`**, as a fourth button. Typing `t?permissions` still opens it.
+- **`/calculate` is gone.** Hardly anybody used it.
+
+### Rank cards
+
+- **A custom role's colours on the rank card.** Staff choose the roles on the dashboard, under Levelling, **Rank cards**, and
+  whoever holds one gets its gradient on `/rank` and on both leaderboards. The card follows the role when its colours change.
+- **A shop colour still wins while you wear one.** Take it off to show your role's colours again.
+
+### Economy
+
+- **An opening week after a reset.** Everybody who had an account before gets the title Old Money when they come back, and whoever
+  plays in the first week gets Day One. `/balance` tells you and puts one on.
+- **The economy guide is a section of its own** in the docs, with a page to a subject. It now covers repair kits, town
+  contracts, first steps, pet trips and the titles you can earn. Old links still land on the right topic.
+- **A new shop.** `/shop` opens on a front page with six parts: items, property, jobs, pets, looks and roles. Everything has a page of
+  its own that says what it does, what it costs and what your wallet has left, before you buy.
+- **Jobs are more than a button.** A Delivery Driver picks a road, a Programmer finds a bug, a Doctor matches the remedy, a new **Ranger**
+  brings back catches and a new **Mechanic** makes repair kits, for their own tools or a friend's. It all happens on the shift's own
+  card. 10, 25 and 50 shifts in a job each earn a title. You can change jobs once a day.
+- **First steps.** `/quests` shows new members eight things to try, and each one pays by itself. Members who have done some already are
+  paid for those too.
+- **Four places to fish.** `/gather spots` has the pier, the pond, the river and the deep sea, with fish that come and go through the
+  day and a collection to finish. `/gather repair` mends a rod or a rifle with a repair kit.
+- **Improve your businesses.** A Coffee Shop, Supermarket, Restaurant or Tech Company can be improved twice, for a shift that starts
+  early, cheaper items, cheaper pet food or daily quests you can swap.
+- **Prestige counts your businesses** and its bonus now reaches property and daily quests too.
+- **Your title and colour show on the leaderboards and the rank card**, not only on your profile.
+- **The two dearest properties pay less.** A Mansion pays 700 mesos an hour, down from 900, and a Tech Company 1,300, down from 1,700.
+- **Send your pet to fetch something.** `/pet trip` offers three places a day: padlocks one day in three, mesos on the others, and bait,
+  fish, hunting catches or Mango Smoothies. You see what it would bring before you choose, and a rarer, well-kept pet brings more.
+- **Town contracts** are jobs for the whole server, filled by playing as usual. The more people help, the more everybody gets: 500
+  mesos for each of them, up to 7,500 mesos each.
+- **Choose how you rob.** `/rob` now offers a quick grab that costs nothing if it fails, a normal try, or going big for about half
+  their wallet with 1,000 of yours at risk. Only you see the choice.
+- **Get it back.** Whoever is robbed is pinged with one try at taking the money back, for a day, even out of the robber's bank.
+- **Bounties pay more and are easier to find.** A raid takes 10 to 15% of what the target has in their bank and wallet together, instead
+  of 5 to 10% of the bank. Placing one posts a Wanted message with a button to open a raid, and never says who paid.
+- **A raid's result says where the money came from**, also when the target had nothing to take.
+- **One message each.** Getting your money back changes the robbery's own message, and a raid takes the Wanted post's place
+  and ends in the same message.
+- **A Money screen on the dashboard** shows what a server's economy holds, where its mesos come from and go, how that changes
+  day by day, and whether the books match. It only shows totals, for days that are over.
+- **Every meso is counted by where it came from or went**, added up for the whole server each day with no names and no list
+  of who did what. The totals are kept from now on, and the Money screen shows them.
+- **Money the bot is holding is counted too**: stakes, pots, the lottery and Mango's Stash, and what houses and businesses
+  cost. Once a day all of it is counted for real, and anything that does not match is written down with its amount.
+- **A raid cut short by a restart pays the same share to everybody**, instead of only the stake to whoever was still waiting.
+- **Winnings and refunds always arrive.** If the bot stops while it pays out a heist, a raid, a bounty, the lottery or a find
+  in Mango's Stash, whoever was not paid yet is paid when it is back, once.
+- **What you put into a game is in there or back in your wallet.** If the bot stops while you join a heist or a raid, buy gear
+  or a ticket, or place a bounty, you get the money back about a minute after it returns, unless you were already in.
+  A ticket never ends up in a lottery that replaced the one you bought it for, nor at another price.
+- **Selling catches cannot lose any.** The catch leaves your bag and the money arrives in one step.
+- **Deleting your data holds while a game is finishing.** A lottery draw or a raid under way at that moment no longer brings
+  your ID or your account back.
+- **A transfer always arrives.** If the bot stops halfway through `/transfer`, `/give` or a robbery, the money is paid in when
+  it is back, once.
+
 ## 3.1.0
 
 ### Economy

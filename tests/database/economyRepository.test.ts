@@ -11,9 +11,11 @@ import {
 	claimCooldown,
 	debitWallet,
 	deposit,
-	emptySlot,
+	giveUpPet,
+	sellHouse,
 	fillSlot,
 	findAccount,
+	findDressed,
 	countGlobalAccounts,
 	getEconomyRank,
 	getEconomyStanding,
@@ -36,14 +38,24 @@ const BOB = "333333333333333333";
 /** `t?lottery enter -1000` once reached a debit of minus a thousand fees, which the `$inc` paid out as a credit. */
 describe("a negative debit", () => {
 	it("is refused before the database is asked, on every way money leaves a balance", async () => {
-		await expect(debitWallet(GUILD, ALICE, -5)).rejects.toThrow(/never negative/);
+		await expect(debitWallet(GUILD, ALICE, -5, "item")).rejects.toThrow(/never negative/);
 		await expect(deposit(GUILD, ALICE, -5)).rejects.toThrow(/never negative/);
 		await expect(withdraw(GUILD, ALICE, -5)).rejects.toThrow(/never negative/);
-		await expect(debitWallet(GUILD, ALICE, Number.NaN)).rejects.toThrow(/never negative/);
+		await expect(debitWallet(GUILD, ALICE, Number.NaN, "item")).rejects.toThrow(/never negative/);
 	});
 });
 
 describeWithMongo("economyRepository", () => {
+	it("finds who wears something in one server, and leaves out everybody else", async () => {
+		await Economy.create([
+			{ guildId: GUILD, userId: ALICE, title: "team_player" },
+			{ guildId: GUILD, userId: BOB },
+			{ guildId: "111111111111111112", userId: BOB, style: "leaf" },
+		]);
+		const found = await findDressed(GUILD, [ALICE, BOB]);
+		expect(found.map((account) => account.userId)).toEqual([ALICE]);
+	});
+
 	it("creates an account on first use and reuses it after", async () => {
 		const first = await getOrCreateAccount(GUILD, ALICE);
 		const second = await getOrCreateAccount(GUILD, ALICE);
@@ -59,7 +71,7 @@ describeWithMongo("economyRepository", () => {
 
 	it("does not lose concurrent balance changes", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
-		await Promise.all(Array.from({ length: 20 }, () => adjustWallet(GUILD, ALICE, 10)));
+		await Promise.all(Array.from({ length: 20 }, () => adjustWallet(GUILD, ALICE, 10, "daily")));
 
 		const account = await findAccount(GUILD, ALICE);
 		expect(account?.wallet).toBe(500 + 200);
@@ -67,7 +79,7 @@ describeWithMongo("economyRepository", () => {
 
 	it("refuses to overdraw a wallet", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
-		expect(await debitWallet(GUILD, ALICE, 10_000)).toBeNull();
+		expect(await debitWallet(GUILD, ALICE, 10_000, "item")).toBeNull();
 		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(500);
 	});
 
@@ -94,7 +106,7 @@ describeWithMongo("economyRepository", () => {
 
 	/** Two at once would both fit if the day's total were read first and written after. */
 	it("holds a new account to its limit for the day, however many transfers arrive together", async () => {
-		await adjustWallet(GUILD, ALICE, 10_000);
+		await adjustWallet(GUILD, ALICE, 10_000, "daily");
 		const today = { day: "2026-12-24", limit: 1_000 };
 
 		const sent = await Promise.all([1, 2, 3].map(async () => transfer(GUILD, ALICE, BOB, 400, today)));
@@ -109,7 +121,7 @@ describeWithMongo("economyRepository", () => {
 	it("ranks the leaderboard by the requested field", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		await getOrCreateAccount(GUILD, BOB);
-		await adjustWallet(GUILD, BOB, 1_000);
+		await adjustWallet(GUILD, BOB, 1_000, "daily");
 
 		const [top] = await getLeaderboard(GUILD, 10, "wallet");
 		expect(top?.userId).toBe(BOB);
@@ -148,11 +160,8 @@ describeWithMongo("economyRepository", () => {
 		]);
 		expect(fills.filter(Boolean)).toHaveLength(1);
 
-		const owned = (await findAccount(GUILD, ALICE))?.house?.houseId ?? "";
-		const empties = await Promise.all([
-			emptySlot(GUILD, ALICE, "house", owned),
-			emptySlot(GUILD, ALICE, "house", owned),
-		]);
+		const owned = (await findAccount(GUILD, ALICE))?.house ?? house;
+		const empties = await Promise.all([sellHouse(GUILD, ALICE, owned), sellHouse(GUILD, ALICE, owned)]);
 		expect(empties.filter(Boolean)).toHaveLength(1);
 		expect((await findAccount(GUILD, ALICE))?.house).toBeNull();
 	});
@@ -176,7 +185,7 @@ describeWithMongo("economyRepository", () => {
 		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 })).toBe(true);
 		expect((await findAccount(GUILD, ALICE))?.pet).toMatchObject({ hunger: 100, happiness: 50 });
 
-		await emptySlot(GUILD, ALICE, "pet", "cat");
+		await giveUpPet(GUILD, ALICE, "cat");
 		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 })).toBe(false);
 		expect((await findAccount(GUILD, ALICE))?.pet).toBeNull();
 	});
@@ -214,11 +223,11 @@ describeWithMongo("economyRepository", () => {
 
 		beforeEach(async () => {
 			// Alice is middling in each server but first once they are added up; Bob is richest in one.
-			await adjustWallet(GUILD, ALICE, 400);
-			await adjustWallet(OTHER, ALICE, 400);
-			await adjustWallet(GUILD, BOB, 1_000);
-			await adjustBank(GUILD, BOB, 0);
-			await adjustWallet(LEFT, CAROL, 100_000);
+			await adjustWallet(GUILD, ALICE, 400, "daily");
+			await adjustWallet(OTHER, ALICE, 400, "daily");
+			await adjustWallet(GUILD, BOB, 1_000, "daily");
+			await adjustBank(GUILD, BOB, 0, "daily");
+			await adjustWallet(LEFT, CAROL, 100_000, "daily");
 		});
 
 		it("adds each person's servers together and ranks the people", async () => {
@@ -237,7 +246,7 @@ describeWithMongo("economyRepository", () => {
 		});
 
 		it("ranks by the purse asked for", async () => {
-			await adjustBank(OTHER, ALICE, 5_000);
+			await adjustBank(OTHER, ALICE, 5_000, "daily");
 
 			expect((await getGlobalLeaderboard([GUILD, OTHER], 10, "bank"))[0]?.userId).toBe(ALICE);
 			expect(await getGlobalRank([GUILD, OTHER], ALICE, "bank")).toBe(1);

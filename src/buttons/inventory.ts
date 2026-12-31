@@ -2,13 +2,14 @@ import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
 import { lookAtAccount } from "@database/repositories/economyRepository";
 import {
+	announceContract,
 	announceGoal,
 	BALANCE_PANEL_ID,
 	balancePanel,
-	balancesOf,
 	dailyReadyIn,
 	INVENTORY_PANEL_ID,
 	inventoryScreen,
+	shopBalances,
 	shopScreen,
 	useItem,
 } from "@lib/economy";
@@ -28,11 +29,14 @@ export default defineButton({
 		switch (context.action) {
 			case "use": {
 				const [itemId = "", rawPage = "0"] = context.args;
-				const { note, news } = await useItem(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
+				const { note, news, title } = await useItem(guildId, userId, itemId, () => randomInt(1_000_000) / 1_000_000);
 				const updated = await lookAtAccount(guildId, userId);
 
-				await interaction.update(inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note));
+				await interaction.update(
+					inventoryScreen(updated, username, userId, Number.parseInt(rawPage, 10) || 0, note, true, title),
+				);
 				await announceGoal(context.client, interaction.channel, news?.goalReached);
+				await announceContract(context.client, interaction.channel, news?.contract);
 				return;
 			}
 
@@ -46,7 +50,9 @@ export default defineButton({
 
 			case "shop": {
 				const account = await lookAtAccount(guildId, userId);
-				await interaction.update(shopScreen({ section: "items" }, balancesOf(account), userId));
+				await interaction.update(
+					shopScreen({ section: "items" }, await shopBalances(interaction.guild, userId, account), userId),
+				);
 				return;
 			}
 

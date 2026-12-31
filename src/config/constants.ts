@@ -38,6 +38,13 @@ export const ECONOMY = {
 	robMinTargetWallet: 100,
 	robSuccessChance: 0.4,
 	robFinePercent: 0.15,
+	/** What going big puts at risk, whatever the wallet holds. */
+	robBigStake: 1000,
+	/** How likely somebody who was robbed is to get their money back, and how long they have to try. */
+	revengeChance: 0.6,
+	revengeMs: DAY_MS,
+	/** Robberies one member can still answer at once; the oldest makes room. */
+	revengesKept: 5,
 	heistMinPlayers: 2,
 	heistMaxPlayers: 5,
 	heistJoinWindowMs: 60 * SECOND_MS,
@@ -104,9 +111,9 @@ export const BOUNTIES = {
 	chanceCap: 0.75,
 	/** A guard pet takes this much of its robbery share off the crew's chance: 10 points at the usual strength. */
 	guardOddsPerShare: 0.4,
-	/** A win takes between these shares of the target's bank, never more than `takeCap` times the pot. */
-	takeMin: 0.05,
-	takeMax: 0.1,
+	/** A win takes between these shares of the target's bank and wallet together, at most `takeCap` times the pot. */
+	takeMin: 0.1,
+	takeMax: 0.15,
 	takeCap: 3,
 	/** Each raider puts this share of their wallet at risk, held from joining, and paid to the target on a loss. */
 	stakeShare: 0.1,
@@ -149,6 +156,22 @@ export const PLANTATION = {
 	stashFloor: 10_000,
 } as const;
 
+/** A pet's trips: one a day, to one of three places. Nothing is lost by leaving one, or by never sending it. */
+export const PET_TRIPS = {
+	awayMs: 4 * HOUR_MS,
+	/** The lock shop is open one day in this many, and the town square on all the others. */
+	padlockEvery: 3,
+	/** What a well-kept pet brings on average; a part of one is the chance of one more. */
+	hauls: {
+		padlocks: { Common: 1, Uncommon: 1.2, Rare: 1.4, Epic: 1.7, Legendary: 2 },
+		mesos: { Common: 300, Uncommon: 450, Rare: 650, Epic: 900, Legendary: 1_300 },
+		bait: { Common: 6, Uncommon: 8, Rare: 11, Epic: 14, Legendary: 18 },
+		hunt: { Common: 1, Uncommon: 1.3, Rare: 1.7, Epic: 2.3, Legendary: 3.2 },
+		fish: { Common: 1.5, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5.5 },
+		smoothies: { Common: 1.4, Uncommon: 1.8, Rare: 2.5, Epic: 3.5, Legendary: 5 },
+	},
+} as const;
+
 /** Luck makes uncommon and better catches likelier: their weight is multiplied by `1 + luck / 100`. */
 export const LUCK = {
 	/** However many things add luck, it never counts for more than this. */
@@ -163,13 +186,84 @@ export const QUESTS = {
 	perDay: 3,
 	/** Paid once all of the day's quests are claimed. */
 	allDoneBonus: 500,
-	/** Every prestige adds this share to work, the daily and gathering, up to `prestigeMax` times. */
+	/** Every prestige adds this share to work, the daily, gathering, property and daily quests, up to `prestigeMax` times. */
 	prestigeShare: 0.05,
 	prestigeMax: 10,
 	/** Net worth needed for the first prestige; each one after needs this much more. */
 	prestigeStep: 500_000,
 	/** Feeding or walking counts towards quests only when the meter had dropped below this, so it cannot be spammed. */
 	careBelow: 90,
+} as const;
+
+/** What a shift's task can add to its pay, how long it waits, and what working in one profession leads to. */
+export const CAREERS = {
+	taskMs: 10 * MINUTE_MS,
+	/** Taking another job is once in this long. */
+	changeMs: 24 * HOUR_MS,
+	/** Shifts in a profession before its second kind of task joins in. */
+	secondKindAt: 25,
+	/** As shares of the shift: a sure tip, or a bigger one on the toss of a coin, or bait. */
+	road: { sure: 0.15, risky: 0.4, chance: 0.5, bait: 2 },
+	/** What a right answer adds, as a share of the shift. */
+	right: { van: 0.2, bug: 0.75, output: 0.75, remedy: 0.1, course: 0.1 },
+	/** What a Ranger brings back: catches rolled on a tool's table, sold like any other. */
+	patrol: { river: 2, forest: 1 },
+	/** Bait a Mechanic is thanked with for finding the fault. */
+	faultBait: 2,
+} as const;
+
+/** A Mechanic's repair kits. A tool gets back at most as many uses over its life as it had when new. */
+export const KITS = {
+	held: 3,
+	/** Uses one kit gives back, by what the tool is for. */
+	gives: { fish: 10, hunt: 3 },
+} as const;
+
+/** What improving a business twice costs and does. Two pay for themselves in time; the Restaurant's and Tech Company's do not. */
+export const FACILITIES = {
+	/** How early one shift in any 24 hours may start. */
+	coffee_shop: { prices: [15_000, 30_000], minutes: [30, 60] },
+	/** Off the shop's Items and nothing else. */
+	supermarket: { prices: [15_000, 30_000], off: [0.1, 0.2] },
+	/** The share of a pet's food still paid. */
+	restaurant: { prices: [10_000, 20_000], pays: [0.5, 0] },
+	/** Daily quests that can be swapped. */
+	tech_company: { prices: [50_000, 100_000], swaps: [1, 2] },
+} as const;
+
+/** The boat to the deep sea: what a ticket costs and how long it lasts. */
+export const FISHING_SPOTS = { boatTicket: 1_500, boatMs: 24 * HOUR_MS } as const;
+
+/** Casts in the rod a newcomer is given for taking their first job; no shop sells or mends one. */
+export const STARTER_ROD_USES = 15;
+
+/** Town contracts: a job for the whole server that ordinary play fills. */
+export const CONTRACT = {
+	days: 3,
+	/** Each part is this share of what the server did in an average stretch as long, over `historyDays`. */
+	share: 0.6,
+	historyDays: 14,
+	/** The smallest each part can be. Multiples of four, like every size. */
+	least: { work: 12, fish: 12, hunt: 8, scout: 12, quest: 4 },
+	/** One account fills at most this share of a part, so four people have to take part. */
+	limit: 0.25,
+	/** Fewer people than this in `historyDays` and no contract opens. */
+	leastPeople: 4,
+	/** Shifts in one of a contract's two jobs before somebody's help counts double. */
+	expertAt: 25,
+	/** What counts as having helped. */
+	minActions: 3,
+	/** Everybody who helped is paid this for each person who did, up to `mostPeople` of them. */
+	perPerson: 500,
+	mostPeople: 15,
+	bait: 5,
+} as const;
+
+/** The week after a server's economy starts again, and the titles for being there; none is ever given at another time. */
+export const OPENING = {
+	lastsMs: 7 * DAY_MS,
+	returningTitle: "old_money",
+	firstWeekTitle: "day_one",
 } as const;
 
 /** The server's shared goal for a week: everybody's fishing, hunting and scouting counted together. */
@@ -208,6 +302,10 @@ export const INTERVALS = {
 	fixedStatsRefreshMs: 5 * MINUTE_MS,
 	/** Payouts are made on the clock's hour; this is how soon after it the job notices. */
 	passiveIncomeMs: MINUTE_MS,
+	/** How long what an account did waits on it before it is added to the server's daily totals. */
+	economyTotalsMs: 10 * SECOND_MS,
+	/** How often the bot looks for a server whose day is over and not yet counted. */
+	economySnapshotMs: 10 * MINUTE_MS,
 } as const;
 
 export const CACHE = {

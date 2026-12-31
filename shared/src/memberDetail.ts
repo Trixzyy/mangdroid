@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type GiftChoice } from "./gifts";
 import { type InviteJoin } from "./invites";
 import { type Problem, problem } from "./problems";
 import { plainLine } from "./text";
@@ -48,6 +49,8 @@ export interface MemberDetail {
 		prestige: number;
 		achievements: { earned: number; total: number };
 	} | null;
+	/** What staff can give them; null for a reader who may not, or without the economy. */
+	gifts: GiftChoice[] | null;
 	levels: { level: number; xp: number; rank: number | null } | null;
 	/** Null when the reader lacks Moderate Members, which `/warn list` asks. */
 	warnings: MemberWarning[] | null;

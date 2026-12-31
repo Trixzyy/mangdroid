@@ -41,7 +41,7 @@ export default defineMessageHandler({
 		});
 
 		const amount = randomInt(config.minAmount, config.maxAmount + 1);
-		await adjustWallet(message.guild.id, message.author.id, amount);
+		await adjustWallet(message.guild.id, message.author.id, amount, "treasure");
 
 		if (!message.channel.isSendable() || !canPostNow(message.channel, [PermissionFlagsBits.EmbedLinks])) return;
 

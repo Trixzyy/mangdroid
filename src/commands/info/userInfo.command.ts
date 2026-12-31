@@ -1,33 +1,40 @@
 import { defineCommand } from "@core/command";
+import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { avatarEmbed, userInfoControls, userInfoEmbed } from "@lib/info";
+import { avatarEmbed, userInfoControls, userInfoEmbed, userPermissionsEmbed, type UserView } from "@lib/info";
 
-/** What `/avatar` could be typed as, which still opens on the picture. */
-const AVATAR_NAMES = ["avatar", "av", "pfp"];
+/** What `/avatar` and `/permissions` could be typed as, which still open on that view. */
+const OPENS_ON: Record<string, UserView> = {
+	avatar: "avatar",
+	av: "avatar",
+	pfp: "avatar",
+	permissions: "permissions",
+	perms: "permissions",
+};
 
 export default defineCommand({
 	name: "user-info",
-	description: "Shows information about a user, with their avatar and banner.",
+	description: "Shows information about a user, with their avatar, banner and permissions.",
 	category: "info",
 	private: true,
-	aliases: ["whois", "ui", ...AVATAR_NAMES],
+	aliases: ["whois", "ui", ...Object.keys(OPENS_ON)],
 	options: [{ name: "user", description: "The user to look up. Defaults to you.", type: "user" }],
 
 	async run(interaction) {
 		const target = interaction.options.getUser("user") ?? interaction.user;
-
-		if (interaction.typedAs !== undefined && AVATAR_NAMES.includes(interaction.typedAs)) {
-			await reply(interaction, {
-				embeds: [avatarEmbed(target)],
-				components: [userInfoControls("avatar", target.id, interaction.user.id)],
-			});
-			return;
-		}
-
+		const view = OPENS_ON[interaction.typedAs ?? ""] ?? "info";
 		const member = interaction.guild ? await interaction.guild.members.fetch(target.id).catch(() => null) : null;
+		if (view === "permissions" && member === null) throw new UserFacingError("That member is not in this server.");
+
 		await reply(interaction, {
-			embeds: [userInfoEmbed(target, member)],
-			components: [userInfoControls("info", target.id, interaction.user.id)],
+			embeds: [
+				view === "avatar"
+					? avatarEmbed(target)
+					: view === "permissions" && member !== null
+						? userPermissionsEmbed(member)
+						: userInfoEmbed(target, member),
+			],
+			components: [userInfoControls(view, target.id, interaction.user.id, member !== null)],
 		});
 	},
 });

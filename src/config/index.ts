@@ -4,6 +4,7 @@ export * from "./env";
 export * from "./icons";
 export * from "./instance";
 export * from "./languages";
+export * from "./moneySources";
 export * from "./permissionNames";
 export * from "./replies";
 export * from "./settingProblem";

@@ -4,7 +4,7 @@ import inventory from "@buttons/inventory";
 import { lookAtAccount } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { finishScout, sellBag, sellStack, useItem } from "@lib/economy/gatherActions.util";
-import { textOf } from "@tests/helpers/containers";
+import { componentCount, idsOf, textOf } from "@tests/helpers/containers";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ paceRate: 100, gatherRate: 100 })),
@@ -43,7 +43,7 @@ beforeEach(() => {
 
 describe("the bag's buttons", () => {
 	it("sells a stack, then redraws the bag with what it paid", async () => {
-		jest.mocked(sellStack).mockResolvedValue({ sold: 3, coins: 180 });
+		jest.mocked(sellStack).mockResolvedValue({ sold: 3, coins: 180, note: "" });
 		const interaction = pressed();
 
 		await gather.run(interaction as never, { client, action: "sell", args: ["sardine", "0", OWNER] });
@@ -54,7 +54,7 @@ describe("the bag's buttons", () => {
 	});
 
 	it("sells everything with Sell all, and says when there was nothing", async () => {
-		jest.mocked(sellBag).mockResolvedValue({ sold: 0, coins: 0 });
+		jest.mocked(sellBag).mockResolvedValue({ sold: 0, coins: 0, note: "" });
 		const interaction = pressed();
 
 		await gather.run(interaction as never, { client, action: "sellall", args: [OWNER] });
@@ -87,6 +87,18 @@ describe("a scouting choice", () => {
 			expect.any(Function),
 		);
 		expect(textOf(sent(interaction))).toContain("found **50** mesos");
+	});
+
+	it("offers the title a trip won, and nothing after an ordinary one", async () => {
+		const place = { id: "plantation", name: "Mango's Plantation", emoji: "🥭", risk: "secret" as const };
+		const go = async (title?: string) => {
+			jest.mocked(finishScout).mockResolvedValue({ place, coins: 5, ...(title === undefined ? {} : { title }) });
+			const interaction = pressed();
+			await gather.run(interaction as never, { client, action: "go", args: ["x", "1800000000000", OWNER] });
+			return idsOf(sent(interaction));
+		};
+		expect(await go("stash_finder")).toEqual([`shop:put-on:stash_finder:${OWNER}`]);
+		expect(await go()).toEqual([]);
 	});
 
 	/** The answer is private, so finding the plantation also says one line in the channel, which pings nobody. */
@@ -145,5 +157,24 @@ describe("the inventory's tool button", () => {
 
 		expect(useItem).toHaveBeenCalledWith("900000000000000001", OWNER, "fishing_rod", expect.any(Function));
 		expect(textOf(sent(interaction))).toContain("Sardine");
+	});
+
+	it("offers the title a cast won, and still fits in one message with a full page", async () => {
+		jest.mocked(lookAtAccount).mockResolvedValue({
+			...ACCOUNT,
+			inventory: Array.from({ length: 12 }, (_, index) => ({
+				itemId: `thing_${String(index)}`,
+				name: "Thing",
+				emoji: "📦",
+				quantity: 1,
+			})),
+		} as never);
+		jest.mocked(useItem).mockResolvedValue({ note: "Done", title: "fish_whisperer" });
+		const interaction = pressed();
+
+		await inventory.run(interaction as never, { client, action: "use", args: ["fishing_rod", "0", OWNER] });
+
+		expect(idsOf(sent(interaction))).toContain(`shop:put-on:fish_whisperer:${OWNER}`);
+		expect(componentCount(sent(interaction))).toBeLessThanOrEqual(40);
 	});
 });

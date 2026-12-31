@@ -11,14 +11,16 @@ export async function getLevelSettings(guildId: string): Promise<LevelSettings |
 	return settingsCache.read(guildId, async () => LevelConfig.findOne({ guildId }).lean<LevelSettings>().exec());
 }
 
+/** A server with nothing stored has levelling off, so saving any other setting first must not switch it on. */
 export async function saveLevelSettings(
 	guildId: string,
 	settings: Partial<Omit<LevelSettings, "guildId" | "createdAt" | "updatedAt">>,
 ): Promise<LevelSettings> {
+	const onInsert = settings.isDisabled === undefined ? { guildId, isDisabled: true } : { guildId };
 	try {
 		return (await LevelConfig.findOneAndUpdate(
 			{ guildId },
-			{ $set: settings, $setOnInsert: { guildId } },
+			{ $set: settings, $setOnInsert: onInsert },
 			{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
 		).exec()) as LevelSettings;
 	} finally {

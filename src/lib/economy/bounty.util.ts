@@ -1,8 +1,14 @@
 // The pure rules behind bounties and raids; no database, no Discord.
 import { BOUNTIES } from "@config/constants";
+import { type EconomyAccount } from "@database/models/economy.schema";
 import { type ServerTuning } from "@testify/shared";
 
 /** Why bounties cannot be used in a server right now, or null when they can. */
+/** What decides whether somebody is rich enough to have a bounty on them. Businesses are left out, unlike for prestige. */
+export function targetWorthOf(account: Pick<EconomyAccount, "wallet" | "bank" | "house">): number {
+	return account.wallet + account.bank + (account.house?.value ?? 0);
+}
+
 export function bountiesRefusal(tuning: Pick<ServerTuning, "robbing" | "bounties">): string | null {
 	if (!tuning.bounties) return "Bounties are turned off in this server.";
 	if (!tuning.robbing) return "Robbing is turned off in this server, so bounties are too.";
@@ -16,11 +22,16 @@ export function raidChance(crewSize: number, petBonuses: readonly number[], guar
 	return Math.max(0, Math.min(BOUNTIES.chanceCap, chance));
 }
 
-/** What a winning crew takes from the bank: a rolled share, never more than a few times the pot. */
-export function raidTake(bank: number, pot: number, roll: number): number {
-	if (bank <= 0) return 0;
+/** What a winning crew takes of a target's bank and wallet: a rolled share, never more than a few times the pot. */
+export function raidTake(money: number, pot: number, roll: number): number {
+	if (money <= 0) return 0;
 	const share = BOUNTIES.takeMin + Math.min(1, Math.max(0, roll)) * (BOUNTIES.takeMax - BOUNTIES.takeMin);
-	return Math.max(0, Math.min(Math.floor(bank * share), pot * BOUNTIES.takeCap));
+	return Math.max(0, Math.min(Math.floor(money * share), pot * BOUNTIES.takeCap));
+}
+
+/** The most a raid can bring in on top of the pot, which says nothing about what the target has. */
+export function mostLoot(pot: number): number {
+	return pot * BOUNTIES.takeCap;
 }
 
 /** What a raider puts at risk: a share of their wallet, never less than the minimum. */

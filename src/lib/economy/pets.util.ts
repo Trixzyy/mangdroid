@@ -259,6 +259,11 @@ export const PETS_BY_RARITY: Record<Lowercase<PetRarity>, readonly PetSpecies[]>
 	],
 };
 
+/** What rehoming pays back: half the price, and nothing for a pet that was given or won. */
+export function petRefund(pet: Pick<Pet, "petId" | "gift">): number {
+	return pet.gift === true || pet.petId === null ? 0 : Math.floor((findPet(pet.petId)?.price ?? 0) / 2);
+}
+
 /** What each species was called before, so a pet nobody renamed takes its new name. */
 const FORMER_NAMES: Readonly<Record<string, string | readonly string[]>> = {
 	hamster: "Hamster",

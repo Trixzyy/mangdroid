@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createCanvas, GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
 import { assetPath } from "@core/paths";
+import { gradientFill } from "@lib/canvas/gradient.util";
 import { type CardFontSource } from "@testify/shared";
 
 /** Text on a card, in bundled fonts, falling back character by character to whatever the host has installed. */
@@ -25,6 +26,8 @@ interface DrawOptions extends TextStyle {
 	minSize?: number;
 	/** Drawn under the fill, so the text keeps its shape on a busy background. */
 	outline?: { colour: string; width: number };
+	/** Colours running across the text as wide as it came out, in place of `colour`. */
+	gradient?: readonly string[];
 }
 
 /** Each bundled file covers one script, so a family is a chain of them. */
@@ -417,7 +420,8 @@ export function drawText(ctx: SKRSContext2D, text: string, x: number, y: number,
 
 	ctx.textAlign = "left";
 	ctx.textBaseline = "middle";
-	ctx.fillStyle = options.colour;
+	ctx.fillStyle =
+		options.gradient === undefined ? options.colour : gradientFill(ctx, options.gradient, cursor, cursor + width);
 	for (const run of runs) {
 		ctx.font = fontString(run.family, size, weight);
 		if (options.outline !== undefined) {

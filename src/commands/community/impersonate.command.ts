@@ -9,6 +9,7 @@ export default defineCommand({
 	name: "impersonate",
 	description: "Sends a message through a webhook that looks like another member.",
 	category: "community",
+	defer: true,
 	private: true,
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.ManageWebhooks],

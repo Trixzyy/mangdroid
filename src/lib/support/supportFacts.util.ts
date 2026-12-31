@@ -2,25 +2,31 @@ import { PermissionsBitField } from "discord.js";
 import {
 	AFK,
 	BOUNTIES,
+	CONTRACT,
 	DAY_MS,
 	ECONOMY,
 	ECONOMY_COOLDOWNS,
 	HOUR_MS,
 	LEVELLING,
+	FISHING_SPOTS,
 	GOAL,
 	HEIST_GEAR,
 	LUCK,
 	MINUTE_MS,
+	PET_TRIPS,
 	PETS,
 	QUESTS,
+	STARTER_ROD_USES,
 	TICKET,
 } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { ANSWER_EVERY_MS } from "@lib/autoResponders/autoResponders.util";
 import { CATCH_SETS } from "@lib/economy/collection.util";
+import { contractReward } from "@lib/economy/contracts.util";
 import { BAG_STACKS, BAIT_PER_FIND, CATCHES, findTool } from "@lib/economy/gathering.util";
 import { ALL_PETS } from "@lib/economy/pets.util";
 import { ACHIEVEMENTS } from "@lib/economy/quests.util";
+import { styleOdds } from "@lib/economy/robbery.util";
 import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
@@ -94,6 +100,8 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"pets.decay": String(PETS.decayPerHour),
 	"pets.careFull": `${String(PETS.careFull)}%`,
 	"pets.careNone": `${String(PETS.careNone)}%`,
+	"pets.tripAway": formatDurationLong(PET_TRIPS.awayMs),
+	"quests.starterCasts": String(STARTER_ROD_USES),
 	"quests.perDay": String(QUESTS.perDay),
 	"quests.bonus": formatNumber(QUESTS.allDoneBonus),
 	"quests.prestigeShare": `${String(Math.round(QUESTS.prestigeShare * 100))}%`,
@@ -117,12 +125,21 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"bounty.fee": `${String(Math.round(BOUNTIES.refundFee * 100))}%`,
 	"bounty.lockPrice": formatNumber(BOUNTIES.vaultLockPrice),
 	"bounty.maxLocks": String(BOUNTIES.maxVaultLocks),
+	"spots.ticket": formatNumber(FISHING_SPOTS.boatTicket),
 	"gather.rodUses": formatNumber(findTool("fishing_rod")?.uses ?? 0),
 	"gather.carbonUses": formatNumber(findTool("carbon_rod")?.uses ?? 0),
 	"gather.rifleUses": formatNumber(findTool("hunting_rifle")?.uses ?? 0),
 	"gather.bagStacks": formatNumber(BAG_STACKS),
 	"goal.minTrips": formatNumber(GOAL.minTrips),
 	"goal.reward": formatNumber(GOAL.reward),
+	"contract.days": String(CONTRACT.days),
+	"contract.limit": `${String(CONTRACT.limit * 100)}%`,
+	"contract.expertAt": String(CONTRACT.expertAt),
+	"contract.minActions": String(CONTRACT.minActions),
+	"contract.perPerson": formatNumber(CONTRACT.perPerson),
+	"contract.most": formatNumber(contractReward(CONTRACT.mostPeople)),
+	"contract.bait": String(CONTRACT.bait),
+	"contract.leastPeople": String(CONTRACT.leastPeople),
 	"luck.cap": formatNumber(LUCK.cap),
 	"luck.smoothie": formatNumber(LUCK.smoothie.luck),
 	"luck.smoothieUses": formatNumber(LUCK.smoothie.uses),
@@ -132,6 +149,11 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"gather.baitPerFind": formatNumber(BAIT_PER_FIND),
 	"economy.robChance": `${String(Math.round(ECONOMY.robSuccessChance * 100))}%`,
 	"economy.robFine": `${String(Math.round(ECONOMY.robFinePercent * 100))}%`,
+	"economy.robQuickChance": `${String(Math.round(styleOdds("quick").chance * 100))}%`,
+	"economy.robBigChance": `${String(Math.round(styleOdds("big").chance * 100))}%`,
+	"economy.robBigStake": formatNumber(ECONOMY.robBigStake),
+	"economy.revengeChance": `${String(Math.round(ECONOMY.revengeChance * 100))}%`,
+	"economy.revengeTime": formatDurationLong(ECONOMY.revengeMs),
 	"economy.robMinWallet": formatNumber(ECONOMY.robMinTargetWallet),
 	"economy.heistMin": formatNumber(ECONOMY.heistMinPlayers),
 	"economy.heistMax": formatNumber(ECONOMY.heistMaxPlayers),
@@ -172,6 +194,9 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"giveaway.maxWinners": formatNumber(GIVEAWAY_LIMITS.maxWinners),
 	"giveaway.minDuration": formatDurationLong(GIVEAWAY_LIMITS.minDurationMs),
 	"giveaway.maxDuration": formatDurationLong(GIVEAWAY_LIMITS.maxDurationMs),
+	"giveaway.maxAhead": formatDurationLong(GIVEAWAY_LIMITS.maxAheadDays * DAY_MS),
+	"giveaway.maxOpen": formatNumber(GIVEAWAY_LIMITS.maxOpen),
+	"giveaway.keepEntries": formatDurationLong(GIVEAWAY_LIMITS.keepEntriesDays * DAY_MS),
 
 	"lottery.maxWinners": formatNumber(LOTTERY_LIMITS.maxWinners),
 	"lottery.openPot": formatNumber(LOTTERY_LIMITS.openBasePool),

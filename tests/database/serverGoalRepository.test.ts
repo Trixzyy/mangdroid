@@ -1,3 +1,4 @@
+import { setAccount } from "../helpers/economyAccount";
 import { describeWithMongo } from "../helpers/mongo";
 import {
 	buyCosmetic,
@@ -6,7 +7,6 @@ import {
 	countOwnTrip,
 	findAccount,
 	getOrCreateAccount,
-	setFields,
 	wearCosmetic,
 } from "@database/repositories/economyRepository";
 import { purgeGuild } from "@database/repositories/guildRepository";
@@ -84,7 +84,7 @@ describeWithMongo("the weekly server goal", () => {
 describeWithMongo("titles and styles", () => {
 	it("are paid for once however often Buy is pressed, and put on at once", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
-		await setFields(GUILD, ALICE, { wallet: 10_000 });
+		await setAccount(GUILD, ALICE, { wallet: 10_000 });
 		const buy = (): Promise<boolean> => buyCosmetic(GUILD, ALICE, { id: "fruit_picker", slot: "title" }, 2_500);
 
 		expect((await Promise.all([buy(), buy(), buy()])).filter(Boolean)).toHaveLength(1);
@@ -95,7 +95,7 @@ describeWithMongo("titles and styles", () => {
 
 	it("are refused to somebody who cannot pay, and come off again", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
-		await setFields(GUILD, ALICE, { wallet: 100 });
+		await setAccount(GUILD, ALICE, { wallet: 100 });
 		expect(await buyCosmetic(GUILD, ALICE, { id: "leaf", slot: "style" }, 5_000)).toBe(false);
 		expect(await wallet()).toBe(100);
 

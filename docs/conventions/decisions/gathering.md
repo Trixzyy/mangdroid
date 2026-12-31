@@ -7,6 +7,12 @@ and `simulation.test.ts` plays them. These things about it are load-bearing:
 - **Luck is one score from one pure function**, `luckOf`, capped at `LUCK.cap`. It multiplies the weight of uncommon and
   better catches in `rowsOf`. Work, the daily, robbing, bounties, the lottery and the chance of the plantation never read it.
   The legendary pet's bigger daily is called Generous for that reason: "luck" means one thing.
+- **No spot pays more than another.** `SPOTS` in `fishingSpots.util.ts` holds each one's odds, and `fishingSpots.test.ts` holds
+  their averages to the pier's within 1%, with either rod and at any hour. A fish that comes at one time of day takes the turn of
+  another of the same price, never a turn of its own. The pier is what everybody had before, and where they stay until they pick.
+- **The other spots' fish are a set of their own, worth a title and no luck.** In the Fishing collection they would have undone
+  one that somebody had finished, and luck would have paid for it.
+- **A boat ticket runs out on the clock, not by a job**: `spotOf` reads it, and answers the pier once it is over.
 - **One drink works at a time.** More of the same adds casts, and a different one is refused while any are left, so nobody
   pours away a Golden Mango. The item goes and the luck starts in one update (`drinkLuck`).
 - **A finished set's luck is worked out from the catch log, never stored or paid**, so there is nothing to pay twice.

@@ -2,57 +2,121 @@ import { ButtonStyle } from "discord.js";
 import { ECONOMY } from "@config/constants";
 import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
-import { icon, inlineIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { type EconomyAccount } from "@database/models/economy.schema";
-import { button, row } from "@lib/discord/components.util";
+import { type FactBlock, factPart } from "@lib/discord/card.util";
+import { button, option, row, select, selectRow } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { COSMETICS, ownsCosmetic } from "@lib/economy/cosmetics.util";
-import { BALANCE_PANEL_ID, SHOP_SECTIONS, PET_RARITIES, SHOP_ID } from "@lib/economy/economy.constants";
+import { jobFreeAt } from "@lib/economy/careers.util";
+import { COSMETICS, findCosmetic, ownsCosmetic } from "@lib/economy/cosmetics.util";
 import {
-	type ShopSection,
-	type PetRarityKey,
-	type ShopState,
+	BALANCE_PANEL_ID,
+	PET_RARITIES,
+	SHOP_BULK,
+	SHOP_ID,
+	SHOP_PARTS,
+	SHOP_SECTIONS,
+} from "@lib/economy/economy.constants";
+import {
 	type Balances,
-	type PetRarity,
-	type PetSpecies,
+	type PetRarityKey,
 	type RoleForSale,
+	type ShopPart,
+	type ShopSection,
+	type ShopState,
 } from "@lib/economy/economy.types";
+import { facilitiesPaid } from "@lib/economy/facilities.util";
 import { type GuideTopic, smallLink } from "@lib/economy/guide.util";
-import { PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
-import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
+import { propertyIncome } from "@lib/economy/passiveIncome.util";
+import { ALL_PETS, findPet, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { DAYS_OF_FULL_SELL_BACK, type SellBack, sellBack } from "@lib/economy/rewards.util";
-import { BUSINESSES, findBusiness, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { BUSINESSES, findBusiness, findHouse, findItem, JOBS } from "@lib/economy/shop.util";
+import { entriesFor, type Entry, findEntry } from "@lib/economy/shopEntries.util";
 import { startHint } from "@lib/economy/starting.util";
-import { capitalise, escapeMarkdown, formatMesos, mesosText } from "@lib/format/format.util";
+import { capitalise, escapeMarkdown, formatMesos, formatNumber, mesosText } from "@lib/format/format.util";
 
-/** The shop, as a drill-down rather than a list of IDs to copy. */
+/** The shop: a front page, six parts with one menu between them, and a page for each thing where it is bought. */
 
-/** How many entries get their own row with a buy button before it pages. */
+/** How many entries get their own row before it pages. */
 export const SHOP_PAGE_SIZE = 5;
 
-const SECTION_LABELS: Record<ShopSection, string> = {
-	items: "Items",
-	houses: "Houses",
-	businesses: "Businesses",
-	jobs: "Jobs",
-	pets: "Pets",
-	titles: "Titles",
-	styles: "Styles",
-	roles: "Roles",
+/** The six colours are one short list, so they share a page. */
+const COLOURS_PAGE_SIZE = 6;
+
+const PARTS: Readonly<Record<ShopPart, { label: string; icon: IconName; opens: ShopSection; what: string }>> = {
+	items: { label: "Items", icon: "box", opens: "items", what: "Rods, a rifle, locks and a laptop" },
+	property: {
+		label: "Property",
+		icon: "home",
+		opens: "houses",
+		what: "Houses and businesses that pay you every hour",
+	},
+	jobs: { label: "Jobs", icon: "briefcase", opens: "jobs", what: "What `/work` pays you for" },
+	pets: {
+		label: "Pets",
+		icon: "star",
+		opens: "pets",
+		what: `${String(ALL_PETS.length)} companions that help you earn`,
+	},
+	looks: { label: "Looks", icon: "pencil", opens: "titles", what: "Titles and colours for your profile" },
+	roles: { label: "Roles", icon: "tag", opens: "roles", what: "Roles for this server, yours to keep" },
+};
+
+const PART_OF: Readonly<Record<Exclude<ShopSection, "home">, ShopPart>> = {
+	items: "items",
+	houses: "property",
+	businesses: "property",
+	jobs: "jobs",
+	pets: "pets",
+	titles: "looks",
+	styles: "looks",
+	roles: "roles",
+};
+
+/** The parts that are two lists, with the button that opens each. */
+const HALVES: Readonly<Partial<Record<ShopPart, readonly { section: ShopSection; label: string }[]>>> = {
+	property: [
+		{ section: "houses", label: "Houses" },
+		{ section: "businesses", label: "Businesses" },
+	],
+	looks: [
+		{ section: "titles", label: "Titles" },
+		{ section: "styles", label: "Colours" },
+	],
 };
 
 /** `-` stands in for an absent part, because a custom ID cannot hold an empty one. */
 const NONE = "-";
 const FROM_BALANCE = "bal";
+const BUY_SEVERAL = "buy-";
+const ANY_RARITY = "all";
 
 /** The part of the state every screen passes on, so the way back to the balance panel survives each press. */
 function origin(state: ShopState): Pick<ShopState, "from"> {
 	return state.from === "balance" ? { from: "balance" } : {};
 }
 
-export function isShopSection(value: string): value is ShopSection {
+/** The list somebody was looking at, without what they had open in it. */
+export function listState(state: ShopState): ShopState {
+	const { selectedId: _selected, price: _price, ...list } = state;
+	return list;
+}
+
+function isShopSection(value: string): value is ShopSection {
 	return (SHOP_SECTIONS as readonly string[]).includes(value);
+}
+
+/** The list a word opens: a part's name, one of the names from before there were parts, or nothing it knows. */
+export function sectionFor(word: string): ShopSection {
+	if ((SHOP_PARTS as readonly string[]).includes(word)) return PARTS[word as ShopPart].opens;
+	return isShopSection(word) ? word : "home";
+}
+
+/** How many a buy button asks for; null for any other button, or an amount the shop does not sell at once. */
+export function amountBought(action: string): number | null {
+	if (action === "buy") return 1;
+	return SHOP_BULK.find((amount) => action === `${BUY_SEVERAL}${String(amount)}`) ?? null;
 }
 
 export function isPetRarity(value: string): value is PetRarityKey {
@@ -74,13 +138,13 @@ export function encodeShopState(action: string, state: ShopState, ownerId: strin
 }
 
 export function decodeShopState(args: string[]): ShopState {
-	const [section = "items", rarity = NONE, selectedId = NONE, page = "0", from = NONE] = args;
+	const [section = "home", rarity = NONE, selectedId = NONE, page = "0", from = NONE] = args;
 	const parsed = Number.parseInt(page, 10);
 	// The owner is always last, so a price is there only when something stands between it and `from`.
 	const price = args.length > 6 ? Number(args[5]) : Number.NaN;
 
 	return {
-		section: isShopSection(section) ? section : "items",
+		section: sectionFor(section),
 		...(rarity !== NONE && isPetRarity(rarity) ? { rarity } : {}),
 		...(selectedId !== NONE ? { selectedId } : {}),
 		...(Number.isInteger(parsed) && parsed > 0 ? { page: parsed } : {}),
@@ -89,218 +153,122 @@ export function decodeShopState(args: string[]): ShopState {
 	};
 }
 
-const MAX_BUTTONS_PER_ROW = 5;
+function backToBalance(state: ShopState, ownerId: string): ContainerPart[] {
+	if (state.from !== "balance") return [];
+	return [
+		row(button({ id: customId(BALANCE_PANEL_ID, "refresh", ownerId), label: "Back to balance", icon: "previous" })),
+	];
+}
 
-/** Split section tabs into balanced rows and disable the active section. */
-function sectionTabs(state: ShopState, ownerId: string): ReturnType<typeof row>[] {
-	const tabs = SHOP_SECTIONS.map((section) =>
-		button({
-			id: encodeShopState("nav", { section, ...origin(state) }, ownerId),
-			label: SECTION_LABELS[section],
-			disabled: section === state.section,
+/** The one way between parts, the same on every screen, showing which part this is. */
+function partMenu(state: ShopState, ownerId: string): ContainerPart {
+	const here = state.section === "home" ? null : PART_OF[state.section];
+	return selectRow(
+		select({
+			id: encodeShopState("go", { section: state.section, ...origin(state) }, ownerId),
+			placeholder: "Choose a part of the shop",
+			options: [
+				...(here === null ? [] : [option({ value: "home", label: "Shop front", icon: "cart" })]),
+				...SHOP_PARTS.map((part) =>
+					option({ value: part, label: PARTS[part].label, icon: PARTS[part].icon, selected: part === here }),
+				),
+			],
 		}),
 	);
-
-	const rows = Math.ceil(tabs.length / MAX_BUTTONS_PER_ROW);
-	const perRow = Math.ceil(tabs.length / rows);
-
-	return Array.from({ length: rows }, (_, index) => row(...tabs.slice(index * perRow, (index + 1) * perRow)));
 }
 
-// Discord buttons come in four colours, so the two rarest share red and Legendary's filter adds a star.
-const RARITY_LOOK: Readonly<Record<PetRarity, { style: ButtonStyle; sparkle?: true }>> = {
-	Common: { style: ButtonStyle.Secondary },
-	Uncommon: { style: ButtonStyle.Success },
-	Rare: { style: ButtonStyle.Primary },
-	Epic: { style: ButtonStyle.Danger },
-	Legendary: { style: ButtonStyle.Danger, sparkle: true },
-};
-
-const RARITY_NAMES: Readonly<Record<PetRarityKey, PetRarity>> = {
-	common: "Common",
-	uncommon: "Uncommon",
-	rare: "Rare",
-	epic: "Epic",
-	legendary: "Legendary",
-};
-
-/** The colour, and any icon, of the tab that filters the pets by this rarity; Buy is always green, since buying is not a danger. */
-export function rarityLook(rarity: PetRarity): { style: ButtonStyle; icon?: IconName } {
-	const look = RARITY_LOOK[rarity];
-	return look.sparkle === true ? { style: look.style, icon: "star" } : { style: look.style };
-}
-
-export interface Entry {
-	id: string;
-	name: string;
-	emoji: string;
-	price: number;
-	description: string;
-	detail?: string;
-	/** Why this entry cannot be bought right now. */
-	blocked?: string;
-	/** Already yours, and sellable — the button becomes Sell rather than Buy. */
-	owned?: boolean;
-	refund?: number;
-	/** Sells back for its whole price, in the month after the rebalance. */
-	fullRefund?: boolean;
-	rarity?: PetRarity;
-	/** Shown in place of the price, for something that is not for sale. */
-	priceText?: string;
-	/** A title or style already theirs, to put on or take off. */
-	wear?: "wear" | "off";
-}
-
-/** What a pet does at full care, in one line beside its price. */
-function petDetail(pet: PetSpecies): string {
-	const perks = perksOf(pet.rarity).map((perk) => PERK_TEXT[perk].name);
-	return [
-		`**+${String(pet.boost)}%** pay`,
-		...(perks.length > 0 ? [perks.join(", ")] : []),
-		...(pet.allowance > 0 ? [`${formatMesos(pet.allowance)}/hour`] : []),
-		`feeding ${formatMesos(pet.feedCost)}`,
-	].join(" · ");
-}
-
-function petEntry(pet: PetSpecies, balances: Balances): Entry {
+/** What a member's houses and businesses pay an hour, and how many they are. */
+function propertyOf(balances: Balances): { count: number; perHour: number } {
+	const house = balances.ownsHouse ? findHouse(balances.houseId ?? "") : undefined;
+	const incomes = [
+		...(balances.ownsHouse ? [house?.income ?? 0] : []),
+		...BUSINESSES.filter(({ id }) => balances.ownedBusinessIds.includes(id)).map(({ income }) => income),
+	];
+	const rate = balances.passiveRate ?? 100;
 	return {
-		id: pet.id,
-		name: pet.name,
-		emoji: pet.emoji,
-		price: pet.price,
-		description: pet.description,
-		detail: `**${pet.rarity}** · ${petDetail(pet)}`,
-		rarity: pet.rarity,
-		...(balances.hasPet ? { blocked: "You already have a pet. Rehome it first." } : {}),
+		count: incomes.length,
+		perHour: incomes.reduce((sum, income) => sum + propertyIncome(income, rate, balances.prestige), 0),
 	};
 }
 
-/** A property already theirs: offered for sale at what it sells back for, which is 60% unless the full month applies. */
-function ownedEntry(balances: Balances, id: string, fallback: number): Pick<Entry, "owned" | "refund" | "fullRefund"> {
-	const back = balances.sellBack?.[id];
-	return { owned: true, refund: back?.refund ?? fallback, ...(back?.full === true ? { fullRefund: true } : {}) };
+/** Whether they work somewhere: an account with no job stores a word for it. */
+function employed(balances: Balances): boolean {
+	return JOBS.some((job) => job.name === balances.job);
 }
 
-/** Job requirements as the shop names them, since `laptop` is an id and "Laptop" is what is on sale. */
-export function itemNames(ids: readonly string[]): string {
-	return ids.map((id) => findShopItem(id)?.name ?? id).join(", ");
+function shiftsText(shifts: number, bold = false): string {
+	const count = bold ? `**${formatNumber(shifts)}**` : formatNumber(shifts);
+	return `${count} shift${shifts === 1 ? "" : "s"}`;
 }
 
-function cosmeticEntries(slot: "title" | "style", balances: Balances): Entry[] {
-	const { owned = [], worn = [] } = balances.cosmetics ?? {};
-	return COSMETICS.filter((cosmetic) => cosmetic.slot === slot).map((cosmetic) => {
-		const isMine = owned.includes(cosmetic.id);
-		const isWorn = worn.includes(cosmetic.id);
-		return {
-			id: cosmetic.id,
-			name: cosmetic.name,
-			emoji: inlineIcon(cosmetic.icon),
-			price: cosmetic.price ?? 0,
-			description: cosmetic.description,
-			...(isMine ? { priceText: "Yours" } : cosmetic.price === undefined ? { priceText: "Earned" } : {}),
-			...(isMine
-				? { wear: isWorn ? ("off" as const) : ("wear" as const), ...(isWorn ? { detail: "You are wearing it." } : {}) }
-				: cosmetic.how !== undefined
-					? { blocked: `Not for sale: ${cosmetic.how}.` }
-					: {}),
-		};
-	});
-}
-
-/** Everything on sale in one section, already annotated with what you cannot buy. */
-export function entriesFor(state: ShopState, balances: Balances): Entry[] {
-	switch (state.section) {
-		case "houses":
-			return HOUSES.map((house) => {
-				const isMine = balances.ownsHouse && balances.houseId === house.id;
-
-				return {
-					id: house.id,
-					name: house.name,
-					emoji: house.emoji,
-					price: house.price,
-					description: house.description,
-					detail: `Passive income ${formatMesos(house.income)}/hour`,
-					...(isMine ? ownedEntry(balances, house.id, house.price) : {}),
-					...(balances.ownsHouse && !isMine ? { blocked: "You already own a house. Sell it first." } : {}),
-				};
-			});
-
-		case "businesses":
-			return BUSINESSES.map((business) => ({
-				id: business.id,
-				name: business.name,
-				emoji: business.emoji,
-				price: business.price,
-				description: business.description,
-				detail: `Passive income ${formatMesos(business.income)}/hour`,
-				...(balances.ownedBusinessIds.includes(business.id)
-					? ownedEntry(balances, business.id, Math.floor(business.price * ECONOMY.sellBackShare))
-					: {}),
-			}));
-
-		case "jobs": {
-			return JOBS.map((job) => {
-				const missing = job.requirements.filter((id) => !balances.ownedItemIds.includes(id));
-
-				return {
-					id: job.id,
-					name: job.name,
-					emoji: job.emoji,
-					price: 0,
-					description: job.description,
-					detail: `Pays ${formatMesos(job.basePay)} per shift`,
-					...(balances.job === job.name
-						? { blocked: "This is already your job." }
-						: missing.length > 0
-							? { blocked: `You need to own: ${itemNames(missing)}` }
-							: {}),
-				};
-			});
+/** What somebody already has from one part, for its line on the front page. */
+function yoursIn(part: ShopPart, balances: Balances): string {
+	switch (part) {
+		case "items": {
+			const names = Object.entries(balances.held ?? {})
+				.filter(([, quantity]) => quantity > 0)
+				.map(([id]) => findItem(id)?.name ?? id);
+			if (names.length === 0) return "You hold nothing yet";
+			const more = names.length - 2;
+			if (more <= 0) return `You hold: ${names.join(", ")}`;
+			return `You hold: ${names.slice(0, 2).join(", ")} and ${formatNumber(more)} more`;
 		}
 
+		case "property": {
+			const { count, perHour } = propertyOf(balances);
+			return count === 0 ? "You own none yet" : `You own ${String(count)} · ${formatMesos(perHour)} an hour`;
+		}
+
+		case "jobs":
+			return employed(balances)
+				? `You are a ${balances.job} · ${shiftsText(balances.shifts ?? 0)}`
+				: "You have no job yet. They are free to take";
+
 		case "pets":
-			return (state.rarity === undefined ? ALL_PETS : PETS_BY_RARITY[state.rarity]).map((pet) =>
-				petEntry(pet, balances),
-			);
+			return balances.hasPet
+				? `You have: ${findPet(balances.petId ?? "")?.name ?? "a pet"}`
+				: "You do not have one yet";
 
-		case "titles":
-			return cosmeticEntries("title", balances);
-
-		case "styles":
-			return cosmeticEntries("style", balances);
+		case "looks": {
+			const worn = (balances.cosmetics?.worn ?? []).flatMap((id) => findCosmetic(id)?.name ?? []);
+			return worn.length === 0 ? "You are wearing none" : `Wearing ${worn.join(" and ")}`;
+		}
 
 		case "roles":
-			return balances.rolesForSale.map((role) => ({
-				id: role.roleId,
-				name: escapeMarkdown(role.name),
-				emoji: inlineIcon("tag"),
-				price: role.price,
-				description: "A role in this server, yours to keep.",
-				...(role.held
-					? { blocked: "You already have this role." }
-					: role.problem !== null
-						? { blocked: escapeMarkdown(role.problem) }
-						: {}),
-			}));
-
-		case "items":
-			return SHOP_ITEMS.map((item) => ({
-				id: item.id,
-				name: item.name,
-				emoji: item.emoji,
-				price: item.price,
-				description: item.description,
-				...(item.usable ? { detail: "Usable from `/inventory`" } : {}),
-				...(item.maxHeld !== undefined && (balances.held?.[item.id] ?? 0) >= item.maxHeld
-					? { blocked: `You already hold ${String(item.maxHeld)}, the most you can.` }
-					: {}),
-			}));
+			return balances.rolesForSale.length === 0
+				? "None for sale right now"
+				: `${String(balances.rolesForSale.length)} for sale`;
 	}
 }
 
-export function findEntry(state: ShopState, balances: Balances, id: string): Entry | undefined {
-	return entriesFor(state, balances).find((entry) => entry.id === id);
+function walletText(balances: Balances): string {
+	return `Wallet ${formatMesos(balances.wallet, { bold: true, icon: true })}`;
+}
+
+function hint(balances: Balances): string {
+	return balances.opened === false ? `\n-# ${startHint()}` : "";
+}
+
+function frontPage(state: ShopState, balances: Balances, ownerId: string, note?: string): ContainerMessage {
+	const bank = balances.bank === undefined ? "" : ` · Bank ${formatMesos(balances.bank, { bold: true })}`;
+	return containerMessage(
+		container({
+			category: "economy",
+			parts: [
+				text(`## ${icon("cart")} Shop\n${walletText(balances)}${bank}${hint(balances)}${smallLink("shop")}`),
+				divider(),
+				...(note !== undefined ? [text(`${icon("check")} ${note}`)] : []),
+				...SHOP_PARTS.map((part) =>
+					text(
+						`${icon(PARTS[part].icon)} **${PARTS[part].label}**\n${PARTS[part].what}\n-# ${yoursIn(part, balances)}`,
+					),
+				),
+				divider(),
+				partMenu(state, ownerId),
+				...backToBalance(state, ownerId),
+			],
+		}),
+	);
 }
 
 function priceLabel(entry: Entry): string {
@@ -308,167 +276,289 @@ function priceLabel(entry: Entry): string {
 	return entry.price > 0 ? formatMesos(entry.price) : "Free";
 }
 
-const SECTION_TOPIC: Readonly<Record<ShopState["section"], GuideTopic>> = {
+const PART_TOPIC: Readonly<Record<ShopPart, GuideTopic>> = {
 	items: "shop",
-	houses: "property",
-	businesses: "property",
+	property: "property",
 	jobs: "jobs",
 	pets: "pets",
-	titles: "shop",
-	styles: "shop",
+	looks: "shop",
 	roles: "shop",
 };
 
+/** The lines under a part's name: the wallet, and the one thing worth knowing there. */
+/** Tells somebody with a custom role why their cards show its colours, or how to get them back. */
+function cardRoleHint({ cardRole, cosmetics }: Balances): string {
+	if (cardRole === undefined) return "";
+	const role = `your **${escapeMarkdown(cardRole)}** role`;
+	const worn = (cosmetics?.worn ?? []).some((id) => findCosmetic(id, "style") !== undefined);
+	return worn
+		? `\n-# Take off your colour to show the ones from ${role} on your rank card and the leaderboard.`
+		: `\n-# Your rank card and the leaderboard show the colours of ${role}. A colour you wear from here takes their place.`;
+}
+
+function headerLines(section: Exclude<ShopSection, "home">, balances: Balances, paged: string): string {
+	const wallet = `${walletText(balances)}${paged}`;
+	switch (section) {
+		case "houses":
+		case "businesses": {
+			const { perHour } = propertyOf(balances);
+			const yours = perHour > 0 ? ` · Yours pay **${formatNumber(perHour)}** an hour` : "";
+			const one =
+				section === "houses"
+					? `\n-# You live in one house at a time${balances.ownsHouse ? ", so sell yours before you move" : ""}.`
+					: "";
+			return `${wallet}${yours}${one}`;
+		}
+		case "jobs":
+			return employed(balances)
+				? `You are a **${balances.job}** · job level **${String(balances.jobLevel ?? 0)}** · ${shiftsText(balances.shifts ?? 0, true)}`
+				: "You have no job, so `/work` finds you odd jobs. These are free to take.";
+		case "pets":
+			return (
+				`${wallet}\n-# Each adds to your pay from work, catches and scouting. ` +
+				(balances.hasPet
+					? "You can look after one at a time, so rehome yours first."
+					: "You can look after one at a time.")
+			);
+		case "titles":
+		case "styles":
+			return (
+				`${wallet}\n-# They show on your profile, stats, rank card and the leaderboard, and change nothing you earn.` +
+				(section === "styles" ? cardRoleHint(balances) : "")
+			);
+		case "items":
+		case "roles":
+			return wallet;
+	}
+}
+
+/** Looks change with one press; everything else opens its own page, green when it can be bought now. */
+function entryButton(entry: Entry, state: ShopState, balances: Balances, ownerId: string): ReturnType<typeof button> {
+	const chosen = { ...state, selectedId: entry.id };
+	if (entry.wear !== undefined) {
+		return button({
+			id: encodeShopState(entry.wear, chosen, ownerId),
+			label: entry.wear === "wear" ? "Wear" : "Take off",
+			style: entry.wear === "wear" ? ButtonStyle.Primary : ButtonStyle.Secondary,
+		});
+	}
+	const ready = entry.blocked === undefined && entry.owned !== true && balances.wallet >= entry.price;
+	return button({
+		id: encodeShopState("open", { ...chosen, price: entry.price }, ownerId),
+		label: entry.current === true ? "Your job" : entry.owned === true ? "Manage" : "View",
+		style: ready ? ButtonStyle.Success : ButtonStyle.Secondary,
+		disabled: entry.current === true,
+	});
+}
+
+function rarityMenu(state: ShopState, ownerId: string): ContainerPart {
+	return selectRow(
+		select({
+			id: encodeShopState("rarity", { section: "pets", ...origin(state) }, ownerId),
+			options: [
+				option({
+					value: ANY_RARITY,
+					label: `All ${String(ALL_PETS.length)} pets`,
+					selected: state.rarity === undefined,
+				}),
+				...PET_RARITIES.map((rarity) => {
+					const pets = PETS_BY_RARITY[rarity];
+					return option({
+						value: rarity,
+						label: capitalise(rarity),
+						description: `${String(pets.length)} pets, from ${mesosText(Math.min(...pets.map((pet) => pet.price)))}`,
+						selected: rarity === state.rarity,
+					});
+				}),
+			],
+		}),
+	);
+}
+
+function halvesRow(part: ShopPart, state: ShopState, ownerId: string): ContainerPart[] {
+	const halves = HALVES[part];
+	if (halves === undefined) return [];
+	return [
+		row(
+			...halves.map(({ section, label }) =>
+				button({
+					id: encodeShopState("nav", { section, ...origin(state) }, ownerId),
+					label,
+					style: section === state.section ? ButtonStyle.Primary : ButtonStyle.Secondary,
+					disabled: section === state.section,
+				}),
+			),
+		),
+	];
+}
+
 function catalogue(state: ShopState, balances: Balances, ownerId: string, note?: string): ContainerMessage {
+	if (state.section === "home") return frontPage(state, balances, ownerId, note);
+
+	const part = PART_OF[state.section];
 	const entries = entriesFor(state, balances);
-	const pages = Math.max(1, Math.ceil(entries.length / SHOP_PAGE_SIZE));
+	const size = state.section === "styles" ? COLOURS_PAGE_SIZE : SHOP_PAGE_SIZE;
+	const pages = Math.max(1, Math.ceil(entries.length / size));
 	const page = Math.min(Math.max(0, state.page ?? 0), pages - 1);
-	const shown = entries.slice(page * SHOP_PAGE_SIZE, page * SHOP_PAGE_SIZE + SHOP_PAGE_SIZE);
+	const here: ShopState = { ...listState(state), page };
+	const shown = entries.slice(page * size, page * size + size);
+
+	const paged = pages > 1 ? ` · Page ${String(page + 1)} of ${String(pages)}` : "";
 
 	const parts: ContainerPart[] = [
 		text(
-			`## ${icon("cart")} Shop — ${SECTION_LABELS[state.section]}\n` +
-				`Wallet ${formatMesos(balances.wallet, { bold: true, icon: true })} · ${String(entries.filter((entry) => entry.priceText === undefined).length)} for sale` +
-				(pages > 1 ? ` · Page ${page + 1} of ${pages}` : "") +
-				(balances.opened === false ? `\n-# ${startHint()}` : "") +
-				smallLink(SECTION_TOPIC[state.section]),
+			`## ${icon(PARTS[part].icon)} ${PARTS[part].label}\n${headerLines(state.section, balances, paged)}${hint(balances)}${smallLink(PART_TOPIC[part])}`,
 		),
+		...halvesRow(part, state, ownerId),
+		...(part === "pets" ? [rarityMenu(state, ownerId)] : []),
+		divider(),
+		...(note !== undefined ? [text(`${icon("check")} ${note}`)] : []),
+		...shown.map((entry) => {
+			const small = entry.small ?? entry.blocked;
+			return sectionWithButton(
+				`**${entry.emoji} ${entry.name}** · ${priceLabel(entry)}\n${entry.line ?? entry.description}` +
+					(small !== undefined && entry.current !== true ? `\n-# ${small}` : ""),
+				entryButton(entry, here, balances, ownerId),
+			);
+		}),
+		...(shown.length === 0 ? [text("_Nothing for sale here yet._")] : []),
 		divider(),
 	];
 
-	if (note !== undefined) parts.push(text(`${icon("check")} ${note}`));
-
-	for (const entry of shown) {
-		const owned = entry.owned === true;
-		const hint = owned ? `You own this · sells for ${formatMesos(entry.refund ?? 0)}` : (entry.blocked ?? entry.detail);
-
-		parts.push(
-			sectionWithButton(
-				`**${entry.emoji} ${entry.name}** — ${priceLabel(entry)}\n` +
-					`${entry.description}${hint !== undefined ? `\n-# ${hint}` : ""}`,
-				entry.wear !== undefined
-					? button({
-							id: encodeShopState(entry.wear, { ...state, selectedId: entry.id, page }, ownerId),
-							label: entry.wear === "wear" ? "Wear" : "Take off",
-							style: entry.wear === "wear" ? ButtonStyle.Primary : ButtonStyle.Secondary,
-						})
-					: owned
-						? button({
-								id: encodeShopState("sell", { ...state, selectedId: entry.id, page }, ownerId),
-								label: "Sell",
-								style: ButtonStyle.Danger,
-							})
-						: button({
-								id: encodeShopState("buy", { ...state, selectedId: entry.id, page, price: entry.price }, ownerId),
-								label:
-									entry.priceText !== undefined
-										? "Locked"
-										: entry.blocked !== undefined
-											? "Unavailable"
-											: entry.price > 0
-												? "Buy"
-												: "Take",
-								style: ButtonStyle.Success,
-								disabled: entry.blocked !== undefined || balances.wallet < entry.price,
-							}),
-			),
-		);
-	}
-
-	if (shown.length === 0) parts.push(text("_Nothing for sale here yet._"));
-
-	parts.push(divider());
-
-	const back =
-		state.from === "balance"
-			? [
-					button({
-						id: customId(BALANCE_PANEL_ID, "refresh", ownerId),
-						label: "Back to balance",
-						icon: "previous",
-						style: ButtonStyle.Secondary,
-					}),
-				]
-			: [];
-
 	if (pages > 1) {
 		parts.push(
-			// `page` rather than `nav`, so Previous on page 1 cannot share a custom ID with the section's own tab.
 			row(
 				button({
-					id: encodeShopState("page", { ...state, page: page - 1 }, ownerId),
+					id: encodeShopState("page", { ...here, page: page - 1 }, ownerId),
 					label: "Previous",
+					icon: "previous",
 					disabled: page <= 0,
 				}),
 				button({
-					id: encodeShopState("page", { ...state, page: page + 1 }, ownerId),
+					id: encodeShopState("page", { ...here, page: page + 1 }, ownerId),
 					label: "Next",
+					icon: "next",
 					disabled: page >= pages - 1,
 				}),
-				...back,
 			),
 		);
 	}
 
-	parts.push(...sectionTabs(state, ownerId));
-
-	if (state.section === "titles" || state.section === "styles") {
-		parts.push(text("-# They show on `/profile view` and `/economy stats`, and change nothing you earn."));
+	if (part === "jobs" && employed(balances)) {
+		parts.push(row(button({ id: encodeShopState("quit", here, ownerId), label: "Leave my job" })));
 	}
 
-	if (state.section === "pets") {
-		parts.push(
-			row(
-				...PET_RARITIES.map((rarity) =>
-					button({
-						id: encodeShopState("nav", { section: "pets", rarity, ...origin(state) }, ownerId),
-						label: capitalise(rarity),
-						...rarityLook(RARITY_NAMES[rarity]),
-						disabled: rarity === state.rarity,
-					}),
-				),
-			),
-		);
-	}
-
-	if (pages <= 1 && back.length > 0) parts.push(row(...back));
-
+	parts.push(partMenu(state, ownerId), ...backToBalance(state, ownerId));
 	return containerMessage(container({ category: "economy", parts }));
 }
 
+/** Why it cannot be bought now, and where the rest of the money is when they have it. */
+function reasonFor(entry: Entry, balances: Balances): FactBlock | undefined {
+	if (entry.blocked !== undefined) {
+		return { icon: "warning", title: "You cannot get this now", lines: [entry.blocked] };
+	}
+	const short = entry.price - balances.wallet;
+	if (short <= 0) return undefined;
+	return {
+		icon: "warning",
+		title: "You cannot afford this yet",
+		lines: [
+			`You need ${formatMesos(short, { bold: true })} more`,
+			...((balances.bank ?? 0) >= short ? ["Your bank has enough, so withdraw it first"] : []),
+		],
+	};
+}
+
+function priceFact(entry: Entry, balances: Balances): FactBlock {
+	const left = balances.wallet - entry.price;
+	return {
+		icon: "mesos",
+		title: "Price",
+		lines: [formatMesos(entry.price, { bold: true })],
+		small: left >= 0 ? `Leaves ${formatMesos(left)} in your wallet` : `Your wallet has ${formatMesos(balances.wallet)}`,
+	};
+}
+
 function detail(state: ShopState, balances: Balances, entry: Entry, ownerId: string): ContainerMessage {
-	const affordable = balances.wallet >= entry.price;
 	const moved = state.price !== undefined && state.price !== entry.price;
-	const reason = entry.blocked ?? (affordable ? undefined : "You cannot afford this yet.");
+	const mine = entry.owned === true;
+	const reason = mine ? undefined : reasonFor(entry, balances);
+	const chosen = { ...state, selectedId: entry.id };
+	const facts = [...(!mine && entry.price > 0 ? [priceFact(entry, balances)] : []), ...(entry.facts ?? [])];
+	const tag = mine ? "This is yours" : entry.tag;
+	const act = mine
+		? button({
+				id: encodeShopState("sell", chosen, ownerId),
+				label: `Sell for ${mesosText(entry.refund ?? 0)}`,
+				style: ButtonStyle.Danger,
+			})
+		: button({
+				id: encodeShopState("buy", { ...chosen, price: entry.price }, ownerId),
+				label:
+					entry.price > 0 ? `Buy for ${mesosText(entry.price)}` : state.section === "jobs" ? "Take this job" : "Buy",
+				style: ButtonStyle.Success,
+				disabled: reason !== undefined,
+			});
+	const several = (mine ? [] : (entry.bulk ?? [])).map((amount) =>
+		button({
+			id: encodeShopState(`${BUY_SEVERAL}${String(amount)}`, { ...chosen, price: entry.price }, ownerId),
+			label: `Buy ${String(amount)} for ${mesosText(entry.price * amount)}`,
+			style: ButtonStyle.Secondary,
+			disabled: entry.blocked !== undefined || balances.wallet < entry.price * amount,
+		}),
+	);
+	const improve =
+		entry.improve === undefined
+			? []
+			: [
+					button({
+						id: encodeShopState("improve", { ...chosen, price: entry.improve }, ownerId),
+						label: `Improve for ${mesosText(entry.improve)}`,
+						style: ButtonStyle.Success,
+						disabled: balances.wallet < entry.improve,
+					}),
+				];
 
 	return containerMessage(
 		container({
 			category: "economy",
 			parts: [
+				text(`## ${entry.emoji} ${entry.name}\n${entry.description}${tag === undefined ? "" : `\n-# ${tag}`}`),
+				divider(),
+				...facts.map(factPart),
+				...(moved ? [text(`The price was ${formatMesos(state.price ?? 0)} when you opened the shop.`)] : []),
+				...(facts.length > 0 ? [divider()] : []),
+				...(reason !== undefined ? [factPart(reason)] : []),
+				row(
+					...improve,
+					act,
+					...several,
+					button({ id: encodeShopState("nav", listState(state), ownerId), label: "Back", icon: "previous" }),
+				),
+			],
+		}),
+	);
+}
+
+/** Leaving asks first, because a job the shop no longer offers cannot be taken again. */
+export function quitConfirmScreen(balances: Balances, ownerId: string, state: ShopState): ContainerMessage {
+	const retired = JOBS.some((job) => job.name === balances.job && job.retired === true);
+	const list = listState(state);
+	return containerMessage(
+		container({
+			category: "economy",
+			parts: [
 				text(
-					`## ${entry.emoji} ${entry.name}\n${entry.description}\n\n` +
-						`**Price** ${priceLabel(entry)}  ·  **Wallet** ${formatMesos(balances.wallet, { icon: true })}` +
-						(entry.detail !== undefined ? `\n${entry.detail}` : "") +
-						(moved ? `\n\nThe price was ${formatMesos(state.price ?? 0)} when you opened the shop.` : "") +
-						(reason !== undefined ? `\n\n${icon("warning")} ${reason}` : ""),
+					`## ${icon("briefcase")} Leave your job as a ${balances.job}?\n` +
+						`Until you take another, \`/work\` finds you odd jobs. You keep your job level.` +
+						(retired
+							? `\n${icon("warning")} Nobody can become a ${balances.job} any more, so you could not come back to it.`
+							: ""),
 				),
 				divider(),
 				row(
-					button({
-						id: encodeShopState("buy", { ...state, selectedId: entry.id, price: entry.price }, ownerId),
-						label: entry.price > 0 ? `Buy — ${mesosText(entry.price)}` : "Take this job",
-						style: ButtonStyle.Success,
-						disabled: reason !== undefined,
-					}),
-					button({
-						id: encodeShopState(
-							"nav",
-							{ section: state.section, ...(state.rarity ? { rarity: state.rarity } : {}), ...origin(state) },
-							ownerId,
-						),
-						label: "Back",
-						style: ButtonStyle.Secondary,
-					}),
+					button({ id: encodeShopState("quit-yes", list, ownerId), label: "Leave my job", style: ButtonStyle.Danger }),
+					button({ id: encodeShopState("nav", list, ownerId), label: "Keep it" }),
 				),
 			],
 		}),
@@ -482,35 +572,56 @@ export function sellConfirmScreen(
 	ownerId: string,
 	state: ShopState = { section: "houses" },
 ): ContainerMessage {
-	const houses: ShopState = {
+	const chosen: ShopState = {
 		section: state.section === "businesses" ? "businesses" : "houses",
 		selectedId: entry.id,
 		...origin(state),
 	};
 	const refund = entry.refund ?? 0;
+	const lost = facilitiesPaid([{ businessId: entry.id, facility: balances.facilities?.[entry.id] ?? 0 }]);
 	const share =
 		entry.fullRefund === true
-			? `the whole price, for ${String(DAYS_OF_FULL_SELL_BACK)} days after the economy update`
-			: `${String(Math.round(ECONOMY.sellBackShare * 100))}%`;
+			? `The whole price, for ${String(DAYS_OF_FULL_SELL_BACK)} days after the economy update`
+			: `${String(Math.round(ECONOMY.sellBackShare * 100))}% of its price`;
 
 	return containerMessage(
 		container({
 			category: "economy",
 			parts: [
 				text(
-					`## ${entry.emoji} Sell ${entry.name}?\n` +
-						`It costs ${formatMesos(entry.price)} and you get ${formatMesos(refund, { bold: true, icon: true })} back: ${share}.\n` +
-						`-# Wallet after selling: ${formatMesos(balances.wallet + refund)}`,
+					`## ${entry.emoji} Sell ${entry.name}?\nIt stops paying you, and buying it again costs ${formatMesos(entry.price)}.`,
 				),
+				divider(),
+				factPart({
+					icon: "moneybag",
+					title: "You get",
+					lines: [formatMesos(refund, { bold: true })],
+					small: share,
+				}),
+				...(lost > 0
+					? [
+							factPart({
+								icon: "warning",
+								title: "This is lost",
+								lines: [`What you improved here, which cost ${formatMesos(lost, { bold: true })}`],
+								small: "Buying it again starts without it",
+							}),
+						]
+					: []),
+				factPart({
+					icon: "wallet",
+					title: "Your wallet after",
+					lines: [formatMesos(balances.wallet + refund, { bold: true })],
+				}),
 				divider(),
 				row(
 					button({
-						id: encodeShopState("sell-yes", { ...houses, price: refund }, ownerId),
+						id: encodeShopState("sell-yes", { ...chosen, price: refund }, ownerId),
 						label: `Sell for ${mesosText(refund)}`,
 						style: ButtonStyle.Danger,
 					}),
 					button({
-						id: encodeShopState("sell-no", houses, ownerId),
+						id: encodeShopState("sell-no", chosen, ownerId),
 						label: "Keep it",
 						style: ButtonStyle.Secondary,
 					}),
@@ -533,8 +644,10 @@ export function shopScreen(state: ShopState, balances: Balances, ownerId: string
 export function balancesOf(
 	account: EconomyAccount & { opened?: boolean },
 	rolesForSale: RoleForSale[] = [],
+	passiveRate = 100,
 	now: number = Date.now(),
 ): Balances {
+	const free = jobFreeAt(account.jobChangedAt, now);
 	const sellBacks: Record<string, SellBack> = {};
 	if (account.house !== null) {
 		sellBacks[account.house.houseId] = sellBack(
@@ -550,13 +663,22 @@ export function balancesOf(
 	}
 	return {
 		wallet: account.wallet,
+		bank: account.bank,
+		passiveRate,
+		prestige: account.prestige ?? 0,
 		...(account.opened === false ? { opened: false } : {}),
 		ownsHouse: account.house !== null,
 		...(account.house !== null ? { houseId: account.house.houseId } : {}),
 		ownedBusinessIds: account.businesses.map((business) => business.businessId),
+		facilities: Object.fromEntries(account.businesses.map((owned) => [owned.businessId, owned.facility ?? 0])),
 		ownedItemIds: account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId),
 		job: account.job,
+		shifts: account.worked,
+		jobLevel: account.jobLevel,
+		careers: account.careers ?? {},
+		...(free === null ? {} : { jobFreeAt: free }),
 		hasPet: account.pet !== null,
+		...(typeof account.pet?.petId === "string" ? { petId: account.pet.petId } : {}),
 		rolesForSale,
 		sellBack: sellBacks,
 		cosmetics: {

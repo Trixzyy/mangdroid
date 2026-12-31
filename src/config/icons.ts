@@ -12,7 +12,24 @@ export type IconVersion = "tile" | "glyph" | "white";
 export const VERSION_SUFFIX: Record<IconVersion, string> = { tile: "", glyph: "_g", white: "_w" };
 
 /** The tile colours, by token; `assets/emoji/palette.json` holds what each one is. */
-export const ICON_COLOURS = ["green", "red", "amber", "mango", "blue", "grey", "purple", "pink", "cyan"] as const;
+export const ICON_COLOURS = [
+	"green",
+	"red",
+	"amber",
+	"mango",
+	"blue",
+	"grey",
+	"purple",
+	"pink",
+	"cyan",
+	// The profile colours the shop sells, each the same as its `colour` in cosmetics.util.ts.
+	"leaf",
+	"lagoon",
+	"berry",
+	"dusk",
+	"ember",
+	"gilded",
+] as const;
 
 export type IconColour = (typeof ICON_COLOURS)[number];
 
@@ -37,7 +54,7 @@ export const ICONS = {
 	sort: { colour: "grey", fallback: "↕️", meaning: "Sorting and ordering" },
 	first: { colour: "grey", fallback: "⏮️", meaning: "First page, previous track", glyph: true },
 	previous: { colour: "grey", fallback: "⬅️", meaning: "Previous page, back", glyph: true },
-	next: { colour: "grey", fallback: "➡️", meaning: "Next page" },
+	next: { colour: "grey", fallback: "➡️", meaning: "Next page", glyph: true },
 	last: { colour: "grey", fallback: "⏭️", meaning: "Last page, skip track", glyph: true },
 	plus: { colour: "green", fallback: "➕", meaning: "Add, joined", glyph: true, white: true },
 	minus: { colour: "red", fallback: "➖", meaning: "Remove, left" },
@@ -113,6 +130,12 @@ export const ICONS = {
 	flag: { colour: "red", fallback: "🚩", meaning: "Reports and bugs, and the weekly goal", glyph: true },
 	globe: { colour: "blue", fallback: "🌍", meaning: "Every server", glyph: true, white: true },
 	home: { colour: "grey", fallback: "🏠", meaning: "This server", glyph: true, white: true },
+	swatch_leaf: { colour: "leaf", fallback: "🟩", meaning: "The profile colour Leaf" },
+	swatch_lagoon: { colour: "lagoon", fallback: "🟦", meaning: "The profile colour Lagoon" },
+	swatch_berry: { colour: "berry", fallback: "🟥", meaning: "The profile colour Berry" },
+	swatch_dusk: { colour: "dusk", fallback: "🟪", meaning: "The profile colour Dusk" },
+	swatch_ember: { colour: "ember", fallback: "🟧", meaning: "The profile colour Ember" },
+	swatch_gilded: { colour: "gilded", fallback: "🟨", meaning: "The profile colour Gilded" },
 } as const satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof ICONS;

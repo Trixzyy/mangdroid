@@ -2,13 +2,12 @@ import beg from "@commands/economy/beg.command";
 import heist from "@commands/economy/heist.command";
 import lottery from "@commands/economy/lottery.command";
 import pet from "@commands/economy/pet.command";
-import rob from "@commands/economy/rob.command";
 import work from "@commands/economy/work.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { Lottery } from "@database/models/lottery.schema";
 import { beginHeist } from "@lib/economy/heistActions.util";
-import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
+import { createMockClient, createMockInteraction, type MockOptions } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ robbing: true, payRate: 100 })),
@@ -50,8 +49,14 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	removeInventoryItem: jest.fn(() => Promise.resolve(null)),
 	debitWallet: jest.fn(() => Promise.resolve({ wallet: 700 })),
 	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 1_000 })),
+	placeMoney: jest.fn(async (_placement: object, accept: () => Promise<unknown>) => {
+		const record = await accept();
+		return record === null ? { outcome: "refused" } : { outcome: "placed", record };
+	}),
 	incrementCounters: jest.fn(() => Promise.resolve()),
-	emptySlot: jest.fn(() => Promise.resolve(false)),
+	countShift: jest.fn(() => Promise.resolve()),
+	saveTask: jest.fn(() => Promise.resolve()),
+	giveUpPet: jest.fn(() => Promise.resolve(false)),
 	updatePet: jest.fn(() => Promise.resolve(false)),
 }));
 
@@ -70,7 +75,6 @@ it("pays nothing to a run that loses the race for its cooldown", async () => {
 	const runs: [name: string, command: Command, options: MockOptions][] = [
 		["beg", beg, {}],
 		["work", work, {}],
-		["rob", rob, { user: createMockUser({ id: "300000000000000003", username: "bob" }) }],
 	];
 
 	const paid: string[] = [];
@@ -104,11 +108,13 @@ it("pays out and keeps money only for a pet that is still there", async () => {
 /** The reply said "You have been refunded" when the lottery froze mid-entry, but the fee was never given back. */
 it("gives the lottery fee back when the lottery closes before the entry lands", async () => {
 	await expect(run(lottery, "enter", { tickets: 3 })).rejects.toThrow(
-		new UserFacingError("The lottery closed before your entry landed. You have been refunded."),
+		new UserFacingError("The lottery closed or changed before your entry landed. You have been refunded."),
 	);
 
-	expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
-	expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
+	expect(repository.placeMoney).toHaveBeenCalledWith(
+		expect.objectContaining({ amount: 300, into: "lottery", out: "lottery-ticket", back: "lottery-ticket-back" }),
+		expect.any(Function),
+	);
 });
 
 /** Setting a running lottery up again put its pot back to the base, so every fee its entrants had paid vanished. */

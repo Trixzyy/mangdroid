@@ -2,11 +2,11 @@
 
 How to earn mesos, keep them and spend them. Every number in this guide is read from the bot itself, so it is what the bot does today.
 
-**On this page:** [Start here](#start-here) · [Every topic](#every-topic) · [Questions and answers](#questions-and-answers) · [Nerdy details](#nerdy-details) · [For server owners](#for-server-owners)
+**On this page:** [Start here](#start-here) · [Every topic](#every-topic) · [Questions and answers](#questions-and-answers) · [Nerdy details](#nerdy-details)
 
 ## Start here
 
-Everything runs on **mesos**, and every server has its own economy. This is all you need for your first day:
+Everything runs on **mesos**, and every server has its own economy. This is all you need for your first day, and `/quests first-steps` gives you a small reward for each part of it:
 
 1. **Type `/daily`.** It opens your account with 500 mesos and pays your first daily on top. Come back every day and it pays more.
 2. **Get a job.** Open `/shop`, choose **Jobs** and take Delivery Driver. It is free. Then `/work` every 3 hours.
@@ -16,7 +16,7 @@ Everything runs on **mesos**, and every server has its own economy. This is all 
 
 **What to save for**, in order:
 
-1. A Laptop (5,000), which lets you become a Doctor and earn 1,500 a shift.
+1. A Laptop (5,000), which lets you become a Programmer and earn 800 a shift, then a Doctor on 1,500 once you have worked 10 shifts.
 2. A Fishing Rod (2,500), for something to do between shifts.
 3. Any pet. It adds to nearly everything you earn.
 4. A Small Apartment (25,000), which pays you every hour.
@@ -25,9 +25,13 @@ Not sure what you can do right now? `/economy cooldowns` lists it, and `/economy
 
 ## Every topic
 
-- **[Earning and spending](economy/earning.md)**: [daily and begging](economy/earning.md#daily-and-begging), [jobs](economy/earning.md#jobs), [bank and robbing](economy/earning.md#bank-and-robbing), [property](economy/earning.md#property), [the shop](economy/earning.md#the-shop)
-- **[Gathering and pets](economy/gathering.md)**: [fishing](economy/gathering.md#fishing), [hunting](economy/gathering.md#hunting), [scouting](economy/gathering.md#scouting), [luck](economy/gathering.md#luck), [pets](economy/gathering.md#pets)
-- **[Together and long-term](economy/together.md)**: [heists](economy/together.md#heists), [bounties](economy/together.md#bounties), [quests and the weekly goal](economy/together.md#quests-and-the-weekly-goal), [prestige](economy/together.md#prestige), [the lottery](economy/together.md#the-lottery)
+- **[Daily and jobs](economy/earning.md)**: [daily and begging](economy/earning.md#daily-and-begging), [jobs](economy/earning.md#jobs), [repairing tools](economy/earning.md#repairing-tools)
+- **[Bank, property and shop](economy/spending.md)**: [bank and robbing](economy/spending.md#bank-and-robbing), [property](economy/spending.md#property), [the shop](economy/spending.md#the-shop), [titles and colours](economy/spending.md#titles-and-colours)
+- **[Fishing, hunting and scouting](economy/gathering.md)**: [fishing](economy/gathering.md#fishing), [hunting](economy/gathering.md#hunting), [scouting](economy/gathering.md#scouting), [luck](economy/gathering.md#luck)
+- **[Pets](economy/pets.md)**: [what a pet does](economy/pets.md#what-a-pet-does), [looking after your pet](economy/pets.md#looking-after-your-pet), [pet trips](economy/pets.md#pet-trips)
+- **[Playing together](economy/together.md)**: [heists](economy/together.md#heists), [bounties](economy/together.md#bounties), [the weekly goal](economy/together.md#the-weekly-goal), [town contracts](economy/together.md#town-contracts), [the lottery](economy/together.md#the-lottery)
+- **[Quests and prestige](economy/goals.md)**: [first steps](economy/goals.md#first-steps), [daily quests](economy/goals.md#daily-quests), [achievements](economy/goals.md#achievements), [prestige](economy/goals.md#prestige)
+- **[For server owners](economy/owners.md)**: [rates](economy/owners.md#rates), [switches and limits](economy/owners.md#switches-and-limits), [everything else you can run](economy/owners.md#everything-else-you-can-run)
 
 Each topic starts in plain words, then answers what people ask, and ends with **nerdy details**: the exact odds, the sums and a worked example. Skip those if numbers are not your thing.
 
@@ -35,13 +39,17 @@ Each topic starts in plain words, then answers what people ask, and ends with **
 
 **What should I buy first?** A Laptop, because it more than doubles what a shift pays. The [jobs](economy/earning.md#jobs) topic has the sums.
 
-**Can I lose money in the bank?** Not to a robber. Only a [bounty raid](economy/together.md#bounties) reaches a bank, and only a rich member's.
+**Can I lose money in the bank?** Not your own, to a robber. A [bounty raid](economy/together.md#bounties) reaches a rich member's bank, and somebody you robbed can take their money back from yours.
 
-**Why did my pet stop helping?** It is hungry or bored. Feed it and walk it and it helps again straight away. See [pets](economy/gathering.md#pets).
+**Why did my pet stop helping?** It is hungry or bored. Feed it and walk it and it helps again straight away. See [pets](economy/pets.md#looking-after-your-pet).
 
 **Is a bigger crew always better?** Yes. Two people win a heist 44% of the time and five win 65%. See [heists](economy/together.md#heists).
 
-**Why has my hourly income stopped?** You have been away for 1 day. Use any economy command and it starts again. See [property](economy/earning.md#property).
+**Why has my hourly income stopped?** You have been away for 1 day. Use any economy command and it starts again. See [property](economy/spending.md#property).
+
+**Somebody robbed me. Can I get it back?** You have one try. Press **Get it back** on the message that told you. See [bank and robbing](economy/spending.md#bank-and-robbing).
+
+**My rod is nearly broken. Do I have to buy a new one?** Not if somebody repairs it. A Mechanic's repair kit gives it more casts. See [repairing tools](economy/earning.md#repairing-tools).
 
 **Do my mesos work in other servers?** No. Each server has its own economy, and you start fresh in each.
 
@@ -49,7 +57,7 @@ Each topic starts in plain words, then answers what people ask, and ends with **
 
 **Is there gambling?** No. There are no casino games. The lottery is the nearest thing, and it only runs if your server sets it up.
 
-**Can I start again from nothing?** `/economy delete` closes your account, after showing you what you would lose. If you want something for it, [prestige](economy/together.md#prestige) instead.
+**Can I start again from nothing?** `/economy delete` closes your account, after showing you what you would lose. If you want something for it, [prestige](economy/goals.md#prestige) instead.
 
 ## Nerdy details
 
@@ -81,41 +89,3 @@ On average, with no pet, no prestige and the cost of wearing out a tool taken of
 | Work as a Doctor, level 10 |     3,000 | 3 hours    |   1,000 |
 
 A pet can add up to 30% to all of these but begging, and prestige up to 50%.
-
-## For server owners
-
-You do not have to set anything up. The economy works from the moment the bot joins, on the numbers in this guide. If you want it faster, slower, kinder or meaner, open `/economy settings` or the **Economy settings** page on the dashboard. Both need **Manage Server**.
-
-### Rates
-
-Each one goes from 25% to 300% of the bot's own numbers.
-
-| Rate           | What it changes                                                       |
-| -------------- | --------------------------------------------------------------------- |
-| Pay            | `/daily`, `/work` and `/beg`                                          |
-| Cooldowns      | Every wait. Lower is faster                                           |
-| Passive income | What houses, businesses and the rarest pets pay each hour             |
-| Gathering      | What fishing, hunting and scouting pay                                |
-| Pet strength   | Everything a pet does, including in a heist                           |
-| Quests         | What quests, achievements and the weekly goal pay                     |
-| XP             | What a message earns towards a level. It has nothing to do with mesos |
-
-**Worked example.** Set **Pay** to 150% and a Doctor's shift goes from 1,500 to 2,250. Set **Cooldowns** to 50% as well and they can work every 1 hour, 30 minutes instead of every 3 hours, so together that is three times the money. Prices never change, so go gently and change one thing at a time.
-
-### Switches
-
-- **Robbing** off stops `/rob`, and bounties with it.
-- **Bounties** off stops only bounties.
-- **New accounts start with** sets what a newcomer gets.
-
-### Everything else you can run
-
-| Command               | What it is for                                            | Who can                                                            |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
-| `/economy server`     | How much money there is, and how the weekly goal is going | Everybody                                                          |
-| `/economy shop-role`  | Sell a role in the shop                                   | Manage Roles                                                       |
-| `/lottery setup`      | Start a lottery                                           | Manage Server. Administrator for a starting pot above 50,000 mesos |
-| `/treasure configure` | Hide mesos in chat                                        | Manage Server. Administrator for drops above 5,000 mesos           |
-| `/give currency`      | Give a member mesos                                       | Administrator                                                      |
-| `/reset user`         | Wipe one member's economy                                 | Administrator                                                      |
-| `/reset server`       | Wipe everybody's. There is no way back                    | Administrator                                                      |

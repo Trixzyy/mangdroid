@@ -1,18 +1,24 @@
-# Gathering and pets
+# Fishing, hunting and scouting
 
-Fishing, hunting and scouting, how luck helps, and the pets that make all of it pay more. There are 15 catches to find. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
+What to do between shifts, and how luck helps. There are 35 catches to find. The numbers are the bot's own. A server can change its rates, so yours may pay a little more or less. Back to [the economy guide](../economy.md).
 
-**On this page:** [Fishing](#fishing) · [Hunting](#hunting) · [Scouting](#scouting) · [Luck](#luck) · [Pets](#pets)
+**On this page:** [Fishing](#fishing) · [Hunting](#hunting) · [Scouting](#scouting) · [Luck](#luck)
 
 ## Fishing
 
 Buy a Fishing Rod in `/shop`, then `/gather fish` every 15 minutes. What you catch goes in your bag. `/gather bag` shows it and `/gather sell` sells the lot.
 
-A rod wears out and then you need another. A Fishing Rod lasts 60 casts. A Carbon Rod costs more, lasts 200 and finds rarer fish.
+A rod wears out and then you need another, unless a Mechanic [repairs it](earning.md#repairing-tools). A Fishing Rod lasts 60 casts. A Carbon Rod costs more, lasts 200 and finds rarer fish.
+
+`/gather spots` lets you choose **where**: the pier, the pond, the river, the deep sea. They pay about the same, but each has fish of its own, and some only bite at one time of day. The deep sea needs a boat ticket, 1,500 for a day.
 
 **Bait** keeps the old boots away. You find it by scouting, and your next casts use it by themselves.
 
 ### Fishing: what people ask
+
+**Which spot is best?** None of them, for mesos. Go where the fish you are missing are: the ones outside the pier make up the Angler's collection, which earns a title.
+
+**What happens when my boat ticket runs out?** You are back at the pier, and nothing is lost. The ticket counts hours, not casts, so buy one when you have time to fish.
 
 **Does a rod pay for itself?** Yes. A Fishing Rod has earned its price back after about 20 casts, and a Carbon Rod after about 57.
 
@@ -37,6 +43,37 @@ A rod wears out and then you need another. A Fishing Rod lasts 60 casts. A Carbo
 | 🐡 Tuna       | rare      |       350 |          8% |        14% | 80 to 300 cm  |
 | 🗡️ Swordfish  | epic      |       700 |          4% |         8% | 150 to 430 cm |
 | ✨ Golden Koi | legendary |     1,500 |          1% |         3% | 30 to 110 cm  |
+
+**The pond**, where a catch is worth 127 with a Fishing Rod and 211 with a Carbon Rod:
+
+| Fish                                       | Rarity   | Sells for | Fishing Rod | Carbon Rod | Size         |
+| ------------------------------------------ | -------- | --------: | ----------: | ---------: | ------------ |
+| 🐟 Perch                                   | common   |       100 |         35% |        20% | 15 to 40 cm  |
+| 🐟 Roach                                   | common   |       150 |         22% |        21% | 15 to 35 cm  |
+| 🐠 Tench, or Rudd (morning) or Eel (night) | uncommon |       220 |         12% |        32% | 25 to 60 cm  |
+| 🪞 Mirror Carp                             | epic     |       520 |          6% |        17% | 40 to 100 cm |
+
+**The river**, where a catch is worth 127 with a Fishing Rod and 213 with a Carbon Rod:
+
+| Fish                                           | Rarity    | Sells for | Fishing Rod | Carbon Rod | Size          |
+| ---------------------------------------------- | --------- | --------: | ----------: | ---------: | ------------- |
+| 🐟 Grayling                                    | common    |        90 |         37% |        25% | 20 to 50 cm   |
+| 🐟 Trout                                       | common    |       130 |         20% |        27% | 25 to 70 cm   |
+| 🐠 Chub, or Dace (morning) or Barbel (evening) | uncommon  |       260 |         11% |        22% | 25 to 60 cm   |
+| 🐊 Pike                                        | rare      |       450 |          6% |        12% | 50 to 130 cm  |
+| 👑 Sturgeon                                    | legendary |     1,100 |          1% |         4% | 120 to 350 cm |
+
+**The deep sea**, where a catch is worth 127 with a Fishing Rod and 212 with a Carbon Rod:
+
+| Fish                                                        | Rarity    | Sells for | Fishing Rod | Carbon Rod | Size          |
+| ----------------------------------------------------------- | --------- | --------: | ----------: | ---------: | ------------- |
+| 🐟 Herring                                                  | common    |        50 |         40% |        33% | 15 to 40 cm   |
+| 🦑 Squid                                                    | common    |        80 |         23% |        33% | 20 to 90 cm   |
+| 🐡 Sea Bass, or Red Snapper (evening) or Anglerfish (night) | rare      |       300 |          7% |        15% | 35 to 100 cm  |
+| 🗡️ Marlin                                                   | epic      |       900 |          4% |         7% | 200 to 480 cm |
+| 🐉 Oarfish                                                  | legendary |     3,000 |          1% |         2% | 300 to 900 cm |
+
+Fish that take turns have the same price and the same chance. Morning starts at 05:00 UTC, the day at 11:00, the evening at 17:00 and the night at 22:00.
 
 **Worked example.** One cast with a Fishing Rod is worth 127 on average, and the cast itself costs 42 in wear. With bait there is no junk, so the average goes up by 40 to 167.
 
@@ -112,11 +149,12 @@ Luck makes the better catches turn up more often when you fish or hunt. It does 
 
 Luck is added up and never counts for more than 50. Each point makes every uncommon, rare, epic and legendary catch 1% heavier in the draw. Common catches and junk stay as they are.
 
-| Set         | Catches in it | Luck for finishing it |
-| ----------- | ------------: | --------------------: |
-| Fish        |             6 |                    +4 |
-| Game        |             6 |                    +4 |
-| Junk drawer |             3 |                    +2 |
+| Set                 | Catches in it | Luck for finishing it |
+| ------------------- | ------------: | --------------------: |
+| Fishing collection  |             6 |                    +4 |
+| Hunting collection  |             6 |                    +4 |
+| Junk collection     |             3 |                    +2 |
+| Angler's collection |            20 |               A title |
 
 | Luck | White Stag chance | Fishing Rod, average catch | Carbon Rod, average catch | Hunting Rifle, average catch |
 | ---: | ----------------: | -------------------------: | ------------------------: | ---------------------------: |
@@ -127,73 +165,3 @@ Luck is added up and never counts for more than 50. Each point makes every uncom
 |   50 |             2.55% |                        152 |                       248 |                          425 |
 
 **Worked example.** Ten hunts with a Mango Smoothie earn about 248 more than ten without. The smoothie costs 250.
-
-## Pets
-
-A pet adds to what you earn from working, catches and scouting, and helps your crew in a heist. Rarer pets do more. You can have one at a time, from the **Pets** section of `/shop`.
-
-Look after it and it gives its best. `/pet feed` costs a few mesos, `/pet walk` is free, and once a day is about right. `/pet view` shows exactly what it is doing for you.
-
-### Pets: what people ask
-
-**Why did my pet stop helping?** It is hungry or bored. A pet's help fades as it is neglected and comes back the moment you feed it and walk it. Left completely alone it stops helping after about 1 day, 16 hours.
-
-**Can my pet die or run away?** Never. The worst it does is sulk.
-
-**Which pet should I get?** Any. Even a 1,000 Fennec adds 3%, and food always costs less than a pet earns you if you play most days. An Epic or Legendary one also pays you by the hour.
-
-**Do I get my money back if I rehome it?** Half of its price.
-
-### Pets: nerdy details
-
-A pet starts to fade when its happiness or its fullness is under 80%, whichever is lower. Both fall by 2 points an hour, so a pet you have just fed and walked is at its best for 10 hours.
-
-| The lower bar | How much of its help it gives |
-| ------------: | ----------------------------: |
-|          100% |                          100% |
-|           80% |                          100% |
-|           65% |                           75% |
-|           50% |                           50% |
-|           35% |                           25% |
-|           20% |                            0% |
-
-**Worked example.** A Husky adds 16% to your pay. Let its lower bar drop to 50% and it gives half of that, 8%. Feeding it costs 48.
-
-| Perk     | From      | What it does                                    | How much                    |
-| -------- | --------- | ----------------------------------------------- | --------------------------- |
-| Finder   | Uncommon  | an extra catch now and then                     | 15% of the time             |
-| Guard    | Rare      | stops part of every robbery                     | 25% of what they would take |
-| Swift    | Epic      | shorter fishing, hunting and scouting cooldowns | 10% shorter                 |
-| Generous | Legendary | a bigger daily                                  | 25% more                    |
-
-A pet has every perk of its own rarity and of the ones below it.
-
-| Pet             | Rarity    |     Price | Adds to pay | Food | Pays an hour | In a heist |
-| --------------- | --------- | --------: | ----------: | ---: | -----------: | ---------- |
-| 🦊 Fennec       | Common    |     1,000 |          3% |   25 |      Nothing | 0.5 points |
-| 🐰 Bunny        | Common    |     1,500 |          5% |   25 |      Nothing | 0.5 points |
-| 🦝 Raccoon      | Common    |     2,000 |          6% |   25 |      Nothing | 0.5 points |
-| 🦦 Otter        | Common    |     3,000 |          7% |   25 |      Nothing | 0.5 points |
-| 🐼 Red Panda    | Common    |     5,000 |          9% |   27 |      Nothing | 0.5 points |
-| 🦊 Fox          | Uncommon  |     7,500 |         11% |   33 |      Nothing | 1 point    |
-| 🦨 Skunk        | Uncommon  |     9,000 |         12% |   36 |      Nothing | 1 point    |
-| 🦌 Deer         | Uncommon  |    10,000 |         12% |   36 |      Nothing | 1 point    |
-| 👽 Bob          | Uncommon  |    12,000 |         13% |   39 |      Nothing | 1 point    |
-| 🦎 Kobold       | Uncommon  |    15,000 |         14% |   42 |      Nothing | 1 point    |
-| 🐈 Lynx         | Rare      |    20,000 |         15% |   45 |      Nothing | 1.5 points |
-| 🐕 Husky        | Rare      |    25,000 |         16% |   48 |      Nothing | 1.5 points |
-| 🦅 Gryphon      | Rare      |    30,000 |         16% |   48 |      Nothing | 1.5 points |
-| 🐍 Naga         | Rare      |    40,000 |         17% |   51 |      Nothing | 1.5 points |
-| 🦊 Kitsune      | Rare      |    50,000 |         18% |   54 |      Nothing | 1.5 points |
-| 🦈 Sergal       | Epic      |    75,000 |         20% |   60 |          100 | 2 points   |
-| 🐦 Avali        | Epic      |    90,000 |         21% |   63 |          125 | 2 points   |
-| 🐆 Snow Leopard | Epic      |   100,000 |         21% |   63 |          150 | 2 points   |
-| 🐲 Wyvern       | Epic      |   120,000 |         22% |   66 |          175 | 2 points   |
-| 🐺 Dire Wolf    | Epic      |   150,000 |         23% |   69 |          200 | 2 points   |
-| 🦁 Lion         | Legendary |   200,000 |         24% |   72 |          200 | 3 points   |
-| 🤖 Protogen     | Legendary |   300,000 |         25% |   75 |          225 | 3 points   |
-| 🐉 Dragon       | Legendary |   500,000 |         27% |   81 |          250 | 3 points   |
-| 🦄 Kirin        | Legendary |   750,000 |         29% |   87 |          275 | 3 points   |
-| 🔥 Phoenix      | Legendary | 1,000,000 |         30% |   90 |          300 | 3 points   |
-
-The dearest pet, the Phoenix, costs 1,000,000. It is a treat for somebody who has everything, not a way to get rich.

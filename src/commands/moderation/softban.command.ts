@@ -26,6 +26,7 @@ export default defineCommand({
 	name: "softban",
 	description: "Temporarily bans a user, lifting the ban automatically.",
 	category: "moderation",
+	defer: true,
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.BanMembers],
 	botPermissions: [PermissionFlagsBits.BanMembers],

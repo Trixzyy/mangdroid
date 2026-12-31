@@ -15,7 +15,13 @@ async function show(interaction: CommandInput, client: TestifyClient, kind: Boar
 	await interaction.deferReply();
 	await reply(
 		interaction,
-		await boardMessage(guild, { kind, sort, scope }, interaction.user.id, [...client.guilds.cache.keys()]),
+		await boardMessage(
+			guild,
+			{ kind, sort, scope },
+			interaction.user.id,
+			[...client.guilds.cache.keys()],
+			!client.featuresOff.has("economy"),
+		),
 	);
 }
 

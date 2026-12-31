@@ -4,10 +4,9 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { withGuildTheme } from "@core/theme";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
-import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { canPostNow, embed, groupsOf, iconFact, linesOf } from "@lib/discord";
-import { discordTime, formatMesos, formatNumber } from "@lib/format";
+import { discordTime, formatMesos, formatNumber, mentionOf } from "@lib/format";
 
 const DRAWS_PER_RUN = 10;
 
@@ -48,14 +47,18 @@ function drawEmbed(lottery: LotteryRecord, winners: readonly LotteryWinner[], ti
 	const [first] = winners;
 	const headline =
 		winners.length === 1 && first !== undefined
-			? `<@${first.userId}> won ${formatMesos(first.prizeAmount, { bold: true, icon: "animated" })}.`
+			? `${mentionOf(first.userId)} won ${formatMesos(first.prizeAmount, { bold: true, icon: "animated" })}.`
 			: `${String(winners.length)} winners shared ${formatMesos(lottery.prizePool, { bold: true, icon: "animated" })}.`;
 	return embed({
 		...look,
 		description: groupsOf(
 			headline,
 			winners.length > 1 &&
-				linesOf(...winners.map((winner) => `<@${winner.userId}> · ${formatMesos(winner.prizeAmount, { bold: true })}`)),
+				linesOf(
+					...winners.map(
+						(winner) => `${mentionOf(winner.userId)} · ${formatMesos(winner.prizeAmount, { bold: true })}`,
+					),
+				),
 			linesOf(iconFact("ticket", "Tickets sold", formatNumber(tickets)), next),
 		),
 	});
@@ -67,23 +70,17 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		if (!lottery) return;
 
 		const sold = lottery.entries.reduce((total, entry) => total + entry.tickets, 0);
-		const winners = pickWinners(lottery);
+		const picked = pickWinners(lottery);
 
-		// The pot and the drawn tickets go first, so a payout that fails part-way cannot leave them to be paid again.
-		await recordDraw(lottery, {
+		// The prizes are paid from what this writes, so nobody hands one over by hand when it is late.
+		// Only whoever it names is announced: somebody drawn may have had their data deleted since the lottery was read.
+		const winners = await recordDraw(lottery, {
 			drawTime: new Date(),
 			totalPrizePool: lottery.prizePool,
 			totalTickets: sold,
-			winners,
+			winners: picked,
 		});
-		for (const winner of winners) {
-			await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount).catch((error: unknown) => {
-				client.logger.error(
-					{ err: toError(error), guildId: lottery.guildId, ...winner },
-					"[LOTTERY] Could not pay a winner. Hand the prize over with /give currency.",
-				);
-			});
-		}
+		if (winners === null) continue;
 
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
 		if (channel?.isSendable() && canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) {

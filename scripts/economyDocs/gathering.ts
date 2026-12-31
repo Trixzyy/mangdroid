@@ -1,26 +1,11 @@
-import {
-	type EconomyPage,
-	list,
-	each,
-	word,
-	capital,
-	n,
-	pageTop,
-	pct,
-	petAt,
-	points,
-	RATES_NOTE,
-	table,
-	topic,
-	wait,
-} from "./text";
-import { ECONOMY_COOLDOWNS, HOUR_MS, LUCK, PETS } from "@config/constants";
+import { capital, economyPage, type EconomyPage, list, each, word, n, pct, table, topic } from "./text";
+import { ECONOMY_COOLDOWNS, FISHING_SPOTS, LUCK } from "@config/constants";
 import { CATCH_SETS } from "@lib/economy/collection.util";
+import { type FishingSpot, SPOTS } from "@lib/economy/fishingSpots.util";
 import {
 	BAG_STACKS,
 	BAIT_PER_FIND,
 	type Catch,
-	CATCHES,
 	expectedValue,
 	findCatch,
 	type LootTable,
@@ -32,11 +17,9 @@ import {
 	type Tool,
 	TOOLS,
 } from "@lib/economy/gathering.util";
-import { careFactor, PERK_TEXT, perksOf } from "@lib/economy/petEffects.util";
-import { ALL_PETS } from "@lib/economy/pets.util";
 import { findShopItem } from "@lib/economy/shop.util";
 
-/** Page three of the guide: fishing, hunting, scouting, luck, and the pets that help with all of them. */
+/** Fishing, hunting and scouting, and the luck that helps with two of them. */
 
 const tool = (itemId: string): Tool => TOOLS.find((entry) => entry.itemId === itemId)!;
 const ROD = tool("fishing_rod");
@@ -84,16 +67,51 @@ function catchTable(tools: readonly Tool[]): string {
 	);
 }
 
+function spotTable(spot: FishingSpot): string[] {
+	const turns = Object.entries(spot.visitors?.at ?? {}).map(([part, id]) => `${findCatch(id)!.name} (${part})`);
+	return [
+		`**${spot.name}**, where a catch is worth ${n(expectedValue(spot.rows.rod))} with a ${nameOf(ROD)} and ${n(expectedValue(spot.rows.carbon))} with a ${nameOf(CARBON)}:`,
+		table(
+			["Fish", "Rarity", "Sells for", nameOf(ROD), nameOf(CARBON), "Size"],
+			spot.rows.rod
+				.filter((row) => findCatch(row.id)!.rarity !== "junk")
+				.map(({ id, weight }) => {
+					const found = findCatch(id)!;
+					const carbon = spot.rows.carbon.find((row) => row.id === id)?.weight ?? 0;
+					const name = `${found.emoji} ${found.name}`;
+					return [
+						id === spot.visitors?.usual ? `${name}, or ${turns.join(" or ")}` : name,
+						found.rarity,
+						n(found.price),
+						pct(weight / 100),
+						pct(carbon / 100),
+						sizeRange(found),
+					];
+				}),
+			[2, 3, 4],
+		),
+	];
+}
+
 function fishing(): string {
 	const saved = expectedValue(ROD.table, true) - expectedValue(ROD.table);
 	return topic({
 		title: "Fishing",
 		plain: [
 			`Buy a ${nameOf(ROD)} in \`/shop\`, then \`/gather fish\` ${each(ECONOMY_COOLDOWNS.fish)}. What you catch goes in your bag. \`/gather bag\` shows it and \`/gather sell\` sells the lot.`,
-			`A rod wears out and then you need another. A ${nameOf(ROD)} lasts ${n(ROD.uses)} casts. A ${nameOf(CARBON)} costs more, lasts ${n(CARBON.uses)} and finds rarer fish.`,
+			`A rod wears out and then you need another, unless a Mechanic [repairs it](earning.md#repairing-tools). A ${nameOf(ROD)} lasts ${n(ROD.uses)} casts. A ${nameOf(CARBON)} costs more, lasts ${n(CARBON.uses)} and finds rarer fish.`,
+			`\`/gather spots\` lets you choose **where**: ${SPOTS.map((spot) => spot.name.toLowerCase()).join(", ")}. They pay about the same, but each has fish of its own, and some only bite at one time of day. The deep sea needs a boat ticket, ${n(FISHING_SPOTS.boatTicket)} for a day.`,
 			"**Bait** keeps the old boots away. You find it by scouting, and your next casts use it by themselves.",
 		],
 		questions: [
+			[
+				"Which spot is best?",
+				"None of them, for mesos. Go where the fish you are missing are: the ones outside the pier make up the Angler's collection, which earns a title.",
+			],
+			[
+				"What happens when my boat ticket runs out?",
+				"You are back at the pier, and nothing is lost. The ticket counts hours, not casts, so buy one when you have time to fish.",
+			],
 			[
 				"Does a rod pay for itself?",
 				`Yes. A ${nameOf(ROD)} has earned its price back after about ${n(Math.ceil(priceOf(ROD) / expectedValue(ROD.table)))} casts, and a ${nameOf(CARBON)} after about ${n(Math.ceil(priceOf(CARBON) / expectedValue(CARBON.table)))}.`,
@@ -107,6 +125,8 @@ function fishing(): string {
 		nerdy: [
 			toolTable([ROD, CARBON]),
 			catchTable([ROD, CARBON]),
+			...SPOTS.slice(1).flatMap(spotTable),
+			`Fish that take turns have the same price and the same chance. Morning starts at 05:00 UTC, the day at 11:00, the evening at 17:00 and the night at 22:00.`,
 			`**Worked example.** One cast with a ${nameOf(ROD)} is worth ${n(expectedValue(ROD.table))} on average, and the cast itself costs ${n(priceOf(ROD) / ROD.uses)} in wear. With bait there is no junk, so the average goes up by ${n(saved)} to ${n(expectedValue(ROD.table, true))}.`,
 		],
 	});
@@ -211,7 +231,7 @@ function luck(): string {
 			`Luck is added up and never counts for more than ${n(LUCK.cap)}. Each point makes every uncommon, rare, epic and legendary catch 1% heavier in the draw. Common catches and junk stay as they are.`,
 			table(
 				["Set", "Catches in it", "Luck for finishing it"],
-				CATCH_SETS.map((set) => [set.name, n(set.ids.length), `+${n(set.luck)}`]),
+				CATCH_SETS.map((set) => [set.name, n(set.ids.length), set.luck > 0 ? `+${n(set.luck)}` : "A title"]),
 				[1, 2],
 			),
 			table(
@@ -228,85 +248,6 @@ function luck(): string {
 	});
 }
 
-function pets(): string {
-	const [cheapest] = ALL_PETS;
-	const dearest = ALL_PETS[ALL_PETS.length - 1]!;
-	const husky = petAt("dog", 100);
-	const hungry = petAt("dog", 50);
-	const fades = (100 - PETS.careFull) / PETS.decayPerHour;
-	const gone = (100 - PETS.careNone) / PETS.decayPerHour;
-	const perk = (key: keyof typeof PERK_TEXT, size: string): string[] => [
-		PERK_TEXT[key].name,
-		ALL_PETS.find((pet) => perksOf(pet.rarity).includes(key))?.rarity ?? "",
-		PERK_TEXT[key].does,
-		size,
-	];
-	return topic({
-		title: "Pets",
-		plain: [
-			"A pet adds to what you earn from working, catches and scouting, and helps your crew in a heist. Rarer pets do more. You can have one at a time, from the **Pets** section of `/shop`.",
-			"Look after it and it gives its best. `/pet feed` costs a few mesos, `/pet walk` is free, and once a day is about right. `/pet view` shows exactly what it is doing for you.",
-		],
-		questions: [
-			[
-				"Why did my pet stop helping?",
-				`It is hungry or bored. A pet's help fades as it is neglected and comes back the moment you feed it and walk it. Left completely alone it stops helping after about ${wait(gone * HOUR_MS)}.`,
-			],
-			["Can my pet die or run away?", "Never. The worst it does is sulk."],
-			[
-				"Which pet should I get?",
-				`Any. Even a ${n(cheapest?.price ?? 0)} ${cheapest?.name ?? ""} adds ${pct((cheapest?.boost ?? 0) / 100)}, and food always costs less than a pet earns you if you play most days. An Epic or Legendary one also pays you by the hour.`,
-			],
-			["Do I get my money back if I rehome it?", "Half of its price."],
-		],
-		nerdy: [
-			`A pet starts to fade when its happiness or its fullness is under ${pct(PETS.careFull / 100)}, whichever is lower. Both fall by ${n(PETS.decayPerHour)} points an hour, so a pet you have just fed and walked is at its best for ${wait(fades * HOUR_MS)}.`,
-			table(
-				["The lower bar", "How much of its help it gives"],
-				[100, 80, 65, 50, 35, 20].map((care) => [pct(care / 100), pct(careFactor(care))]),
-				[0, 1],
-			),
-			`**Worked example.** A ${husky.species.name} adds ${pct(husky.boost / 100)} to your pay. Let its lower bar drop to 50% and it gives half of that, ${pct(hungry.boost / 100)}. Feeding it costs ${n(husky.species.feedCost)}.`,
-			table(
-				["Perk", "From", "What it does", "How much"],
-				[
-					perk("finder", `${pct(PETS.finderChance)} of the time`),
-					perk("guard", `${pct(PETS.guardShare)} of what they would take`),
-					perk("swift", `${pct(PETS.swiftShare)} shorter`),
-					perk("generous", `${pct(PETS.generousShare)} more`),
-				],
-			),
-			"A pet has every perk of its own rarity and of the ones below it.",
-			table(
-				["Pet", "Rarity", "Price", "Adds to pay", "Food", "Pays an hour", "In a heist"],
-				ALL_PETS.map((pet) => [
-					`${pet.emoji} ${pet.name}`,
-					pet.rarity,
-					n(pet.price),
-					pct(pet.boost / 100),
-					n(pet.feedCost),
-					pet.allowance > 0 ? n(pet.allowance) : "Nothing",
-					points(PETS.heistBonus[pet.rarity]),
-				]),
-				[2, 3, 4, 5],
-			),
-			`The dearest pet, the ${dearest.name}, costs ${n(dearest.price)}. It is a treat for somebody who has everything, not a way to get rich.`,
-		],
-	});
-}
-
 export function gatheringPage(): EconomyPage {
-	const intro = `Fishing, hunting and scouting, how luck helps, and the pets that make all of it pay more. There are ${n(CATCHES.length)} catches to find. ${RATES_NOTE} Back to [the economy guide](../economy.md).`;
-	return {
-		slug: "economy-gathering",
-		file: "docs/economy/gathering.md",
-		markdown: [
-			pageTop("Gathering and pets", intro, ["Fishing", "Hunting", "Scouting", "Luck", "Pets"]),
-			fishing(),
-			hunting(),
-			scouting(),
-			luck(),
-			pets(),
-		].join("\n\n"),
-	};
+	return economyPage("economy-gathering", [fishing(), hunting(), scouting(), luck()]);
 }

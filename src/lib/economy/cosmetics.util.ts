@@ -1,12 +1,15 @@
-import { type ColorResolvable } from "discord.js";
+import { type HexColorString } from "discord.js";
+import { OPENING } from "@config/constants";
 import { type IconName } from "@config/icons";
 import { type EconomyAccount } from "@database/models/economy.schema";
+import { CAREER_TITLES } from "@lib/economy/careers.util";
 import { CATCH_SETS, setDone } from "@lib/economy/collection.util";
+import { JOBS } from "@lib/economy/shop.util";
 
 /** Titles and profile styles: something to spend on, or to earn, that never changes what anything pays. */
 
 type CosmeticSlot = "title" | "style";
-type Owner = Pick<EconomyAccount, "cosmetics" | "catchLog" | "prestige">;
+type Owner = Pick<EconomyAccount, "cosmetics" | "catchLog" | "prestige" | "careers">;
 
 interface CosmeticBase {
 	id: string;
@@ -17,6 +20,8 @@ interface CosmeticBase {
 	price?: number;
 	/** How it is earned, for one that is not for sale. */
 	how?: string;
+	/** Left out of the shop until it is theirs, for one of many that belong to somewhere else. */
+	hidden?: true;
 	/** Whether the account shows it was earned; one granted at the time is in `cosmetics` instead. */
 	earned?: (account: Owner) => boolean;
 }
@@ -27,7 +32,7 @@ interface Title extends CosmeticBase {
 
 interface Style extends CosmeticBase {
 	slot: "style";
-	colour: ColorResolvable;
+	colour: HexColorString;
 }
 
 export type Cosmetic = Title | Style;
@@ -36,6 +41,19 @@ export type Cosmetic = Title | Style;
 export const GOAL_TITLE = "team_player";
 /** Granted for digging up Mango's Stash. */
 export const STASH_TITLE = "stash_finder";
+
+/** The title each finished set earns, by the set's id. */
+export const SET_TITLES: Readonly<Record<string, string>> = {
+	fish: "fish_whisperer",
+	game: "trail_legend",
+	junk: "bin_inspector",
+	spots: "master_angler",
+};
+/** The title a prestige earns, by the level reached. */
+export const PRESTIGE_TITLES: Readonly<Record<number, string>> = {
+	1: "started_over",
+	10: "ten_times_round",
+};
 
 const finished =
 	(setId: string) =>
@@ -111,7 +129,7 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		name: "Fish Whisperer",
 		description: "Every fish there is has met you.",
 		icon: "star",
-		how: "finish the Fish collection",
+		how: "finish the Fishing collection",
 		earned: finished("fish"),
 	},
 	{
@@ -119,15 +137,23 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		name: "Trail Legend",
 		description: "Nothing in the woods is new to you.",
 		icon: "target",
-		how: "finish the Game collection",
+		how: "finish the Hunting collection",
 		earned: finished("game"),
+	},
+	{
+		id: "master_angler",
+		name: "Master Angler",
+		description: "Pond, river or open sea, at any hour. They all know your boat.",
+		icon: "globe",
+		how: "finish the Angler's collection",
+		earned: finished("spots"),
 	},
 	{
 		id: "bin_inspector",
 		name: "Bin Inspector",
 		description: "Somebody had to, and you did it thoroughly.",
 		icon: "trash",
-		how: "finish the Junk drawer collection",
+		how: "finish the Junk collection",
 		earned: finished("junk"),
 	},
 	{
@@ -146,14 +172,44 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		how: "reach prestige 10",
 		earned: prestiged(10),
 	},
+	{
+		id: OPENING.returningTitle,
+		name: "Old Money",
+		description: "You were rich before everybody started again. Ask anybody.",
+		icon: "bank",
+		how: "have had an account before everybody started again",
+		hidden: true,
+	},
+	{
+		id: OPENING.firstWeekTitle,
+		name: "Day One",
+		description: "You were here when it all began.",
+		icon: "flag",
+		how: "play in the first week",
+		hidden: true,
+	},
 ];
+
+/** A profession's titles, shown on its own page in the shop until they are earned. */
+const careerTitles = (): Omit<Title, "slot">[] =>
+	JOBS.flatMap((job) =>
+		(CAREER_TITLES[job.id] ?? []).map(({ id, name, at }) => ({
+			id,
+			name,
+			description: `For ${String(at)} shifts as a ${job.name}.`,
+			icon: "briefcase" as const,
+			how: `work ${String(at)} shifts as a ${job.name}`,
+			hidden: true as const,
+			earned: (account: Owner) => (account.careers?.[job.id] ?? 0) >= at,
+		})),
+	);
 
 const STYLES: readonly Omit<Style, "slot">[] = [
 	{
 		id: "leaf",
 		name: "Leaf",
 		description: "Fresh green, like the top of the tree.",
-		icon: "image",
+		icon: "swatch_leaf",
 		price: 5_000,
 		colour: "#4caf50",
 	},
@@ -161,7 +217,7 @@ const STYLES: readonly Omit<Style, "slot">[] = [
 		id: "lagoon",
 		name: "Lagoon",
 		description: "The blue of somewhere warm.",
-		icon: "image",
+		icon: "swatch_lagoon",
 		price: 10_000,
 		colour: "#18a7c9",
 	},
@@ -169,7 +225,7 @@ const STYLES: readonly Omit<Style, "slot">[] = [
 		id: "berry",
 		name: "Berry",
 		description: "Pink, and proud of it.",
-		icon: "image",
+		icon: "swatch_berry",
 		price: 20_000,
 		colour: "#e0508c",
 	},
@@ -177,7 +233,7 @@ const STYLES: readonly Omit<Style, "slot">[] = [
 		id: "dusk",
 		name: "Dusk",
 		description: "Purple, for people who are up late.",
-		icon: "image",
+		icon: "swatch_dusk",
 		price: 35_000,
 		colour: "#7a5cd6",
 	},
@@ -185,7 +241,7 @@ const STYLES: readonly Omit<Style, "slot">[] = [
 		id: "ember",
 		name: "Ember",
 		description: "The red of a fire that is nearly out.",
-		icon: "image",
+		icon: "swatch_ember",
 		price: 75_000,
 		colour: "#d1432b",
 	},
@@ -193,14 +249,14 @@ const STYLES: readonly Omit<Style, "slot">[] = [
 		id: "gilded",
 		name: "Gilded",
 		description: "Gold. You can tell what it cost.",
-		icon: "image",
+		icon: "swatch_gilded",
 		price: 500_000,
 		colour: "#d9a520",
 	},
 ];
 
 export const COSMETICS: readonly Cosmetic[] = [
-	...TITLES.map((entry) => ({ ...entry, slot: "title" as const })),
+	...[...TITLES, ...careerTitles()].map((entry) => ({ ...entry, slot: "title" as const })),
 	...STYLES.map((entry) => ({ ...entry, slot: "style" as const })),
 ];
 
@@ -215,7 +271,7 @@ export function ownsCosmetic(account: Owner, cosmetic: Cosmetic): boolean {
 export interface WornLook {
 	title?: string;
 	icon?: IconName;
-	colour?: ColorResolvable;
+	colour?: HexColorString;
 }
 
 /** What somebody chose to wear, as it shows on their profile and stats; nothing for what they no longer have. */

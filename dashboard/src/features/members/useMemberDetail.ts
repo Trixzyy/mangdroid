@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
 	type BanBody,
+	type Gift,
 	type KickBody,
 	type LevelBody,
 	type MemberDetail,
@@ -50,6 +51,12 @@ export function useSetLevel(guildId: string, userId: string): UseMutationResult<
 export function useChangeMoney(guildId: string, userId: string): UseMutationResult<MemberDetail, Error, MoneyBody> {
 	return useMemberMutation(guildId, userId, (body: MoneyBody) =>
 		api.patch<MemberDetail>(`/guilds/${guildId}/members/${userId}/money`, body),
+	);
+}
+
+export function useGiveGift(guildId: string, userId: string): UseMutationResult<MemberDetail, Error, Gift> {
+	return useMemberMutation(guildId, userId, (body: Gift) =>
+		api.post<MemberDetail>(`/guilds/${guildId}/members/${userId}/gift`, body),
 	);
 }
 

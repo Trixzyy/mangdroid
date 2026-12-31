@@ -1,5 +1,10 @@
 import { model, Schema } from "mongoose";
-import { type EarnedAchievement, type GoalShare, type QuestDay } from "@database/models/economy.schema";
+import {
+	type ContractShare,
+	type EarnedAchievement,
+	type GoalShare,
+	type QuestDay,
+} from "@database/models/economy.schema";
 
 /** That somebody closed their economy account in a server, and what must not be paid to them a second time. */
 export interface EconomyClosure {
@@ -10,6 +15,9 @@ export interface EconomyClosure {
 	/** Added later, so absent on older records. */
 	goal?: GoalShare | null;
 	lastGoal?: GoalShare | null;
+	firstSteps?: string[];
+	contract?: ContractShare | null;
+	lastContract?: ContractShare | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -22,6 +30,9 @@ const economyClosureSchema = new Schema<EconomyClosure>(
 		quests: { type: Schema.Types.Mixed, default: null },
 		goal: { type: Schema.Types.Mixed, default: null },
 		lastGoal: { type: Schema.Types.Mixed, default: null },
+		firstSteps: { type: [String], default: undefined },
+		contract: { type: Schema.Types.Mixed, default: null },
+		lastContract: { type: Schema.Types.Mixed, default: null },
 	},
 	{ timestamps: true, minimize: false },
 );

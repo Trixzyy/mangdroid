@@ -1,17 +1,18 @@
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { adjustWallet, emptySlot, lookAtAccount, updatePet } from "@database/repositories/economyRepository";
+import { giveUpPet, lookAtAccount, updatePet } from "@database/repositories/economyRepository";
 import { reply, successEmbed } from "@lib/discord";
 import {
-	balancesOf,
 	feedPet,
-	findPet,
 	isPetRarity,
 	NO_PET,
+	openTrips,
 	PET_GONE,
 	PET_RARITIES,
 	petLook,
+	petRefund,
 	readPetCard,
+	shopBalances,
 	shopScreen,
 	walkPet,
 } from "@lib/economy";
@@ -45,7 +46,7 @@ export default defineCommand({
 					interaction,
 					shopScreen(
 						{ section: "pets", ...(isPetRarity(rarity) ? { rarity } : {}) },
-						balancesOf(account),
+						await shopBalances(guild, interaction.user.id, account),
 						interaction.user.id,
 					),
 				);
@@ -80,16 +81,16 @@ export default defineCommand({
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError("You do not have a pet to rehome.");
 
-				const species = findPet(pet.petId);
-				const refund = Math.floor((species?.price ?? 0) / 2);
+				const refund = petRefund(pet);
 
-				if (!(await emptySlot(guild.id, interaction.user.id, "pet", pet.petId))) throw new UserFacingError(PET_GONE);
-				if (refund > 0) await adjustWallet(guild.id, interaction.user.id, refund);
+				if (!(await giveUpPet(guild.id, interaction.user.id, pet.petId, refund))) {
+					throw new UserFacingError(PET_GONE);
+				}
 
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home. You received ${formatMesos(refund, { bold: true })}.`,
+							`${petLook(pet).emoji} **${petLook(pet).name}** has found a new home.${refund === 0 ? "" : ` You received ${formatMesos(refund, { bold: true })}.`}`,
 						),
 					],
 				});
@@ -119,6 +120,15 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				await reply(interaction, { embeds: [successEmbed(await walkPet(guild.id, interaction.user.id))] });
+			},
+		},
+		{
+			name: "trip",
+			private: true,
+			description: "Send your pet to fetch something, or see what it brought.",
+			async run(interaction) {
+				const guild = inGuild(interaction);
+				await reply(interaction, await openTrips(guild.id, interaction.user.id));
 			},
 		},
 	],

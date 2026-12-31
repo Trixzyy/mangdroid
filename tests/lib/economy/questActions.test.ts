@@ -1,7 +1,8 @@
+import { setAccount } from "../../helpers/economyAccount";
 import { describeWithMongo } from "../../helpers/mongo";
 import { QUESTS } from "@config/constants";
 import { UserFacingError } from "@core/errors";
-import { findAccount, getOrCreateAccount, setFields } from "@database/repositories/economyRepository";
+import { findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { claimQuest, openQuests, progressNote, recordProgress, takePrestige } from "@lib/economy/questActions.util";
 
 const GUILD = "900000000000000002";
@@ -12,7 +13,7 @@ const TOMORROW = Date.UTC(2026, 11, 9, 12);
 /** Pins today's quests, so a test does not depend on what the seed happens to pick. */
 async function questsAre(ids: string[]): Promise<void> {
 	await getOrCreateAccount(GUILD, ALICE);
-	await setFields(GUILD, ALICE, {
+	await setAccount(GUILD, ALICE, {
 		quests: { day: "2026-12-08", ids, progress: {}, claimed: [], bonus: false },
 	});
 }
@@ -87,9 +88,19 @@ describeWithMongo("quests", () => {
 		await expect(claimQuest(GUILD, ALICE, "work_2", TOMORROW)).rejects.toThrow(UserFacingError);
 	});
 
+	it("adds a prestige to each quest and to the bonus, and says so when a quest is done", async () => {
+		await questsAre(["work_2"]);
+		await setAccount(GUILD, ALICE, { prestige: 3 });
+
+		const news = await recordProgress(GUILD, ALICE, "work", 2, NOW);
+
+		expect(progressNote(news)).toContain("Claim **460** mesos");
+		expect(await claimQuest(GUILD, ALICE, "work_2", NOW)).toMatchObject({ reward: 460, bonus: 575 });
+	});
+
 	it("pays an achievement once, as soon as it is reached", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
-		await setFields(GUILD, ALICE, { worked: 1 });
+		await setAccount(GUILD, ALICE, { worked: 1 });
 		const before = (await findAccount(GUILD, ALICE))?.wallet ?? 0;
 
 		const news = await recordProgress(GUILD, ALICE, "work", 1, NOW);
@@ -97,13 +108,14 @@ describeWithMongo("quests", () => {
 
 		expect(news.achievements.map((entry) => entry.id)).toEqual(["first_shift"]);
 		expect(opened.granted).toEqual([]);
-		expect(opened.account.wallet).toBe(before + 250);
+		// The first shift is also the second of the first steps, which pays 100.
+		expect(opened.account.wallet).toBe(before + 250 + 100);
 	});
 
 	it("trades money and properties for prestige, once, and keeps the pet", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		const pet = { petId: "dragon", name: "Dragon", type: "Dragon", emoji: "🐉", happiness: 100, hunger: 100 };
-		await setFields(GUILD, ALICE, { wallet: 300_000, bank: 250_000, pet } as never);
+		await setAccount(GUILD, ALICE, { wallet: 300_000, bank: 250_000, pet } as never);
 
 		expect(await takePrestige(GUILD, ALICE, 0, NOW)).toBe(1);
 		const after = await findAccount(GUILD, ALICE);

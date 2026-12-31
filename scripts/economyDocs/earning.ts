@@ -1,17 +1,20 @@
-import { type EconomyPage, list, each, n, pageTop, pct, petAt, RATES_NOTE, table, topic, wait } from "./text";
-import { ECONOMY, ECONOMY_COOLDOWNS, PETS, QUESTS } from "@config/constants";
-import { COSMETICS } from "@lib/economy/cosmetics.util";
+import { capital, economyPage, type EconomyPage, each, n, pct, petAt, table, topic, wait, word } from "./text";
+import { CAREERS, ECONOMY, ECONOMY_COOLDOWNS, KITS, QUESTS } from "@config/constants";
+import { CAREER_TITLES } from "@lib/economy/careers.util";
+import { TOOLS } from "@lib/economy/gathering.util";
 import { boosted } from "@lib/economy/petEffects.util";
-import { dailyPay, sellBack, shiftPay } from "@lib/economy/rewards.util";
-import { ROBBERY_SCENES, type SceneRule } from "@lib/economy/robbery.util";
-import { BUSINESSES, findJob, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
+import { repairOf } from "@lib/economy/repairs.util";
+import { dailyPay, shiftPay } from "@lib/economy/rewards.util";
+import { findJob, findShopItem, JOBS } from "@lib/economy/shop.util";
 import { TREASURE_DEFAULTS } from "@testify/shared";
 
-/** Page two of the guide: the everyday ways to earn, keep and spend mesos. */
+/** The everyday ways to earn mesos: the daily, begging, jobs and what a Mechanic's shift brings. */
 
 const DOCTOR = findJob("doctor")!;
 const DRIVER = findJob("delivery_driver")!;
+const RANGER = findJob("ranger")!;
 const LAPTOP = findShopItem("laptop")!;
+const CAREER_STEPS = (CAREER_TITLES[DRIVER.id] ?? []).map((title) => title.at);
 
 function daily(): string {
 	const cap = ECONOMY.dailyStreakCap;
@@ -50,13 +53,16 @@ function jobs(): string {
 		plain: [
 			`\`/work\` pays for one shift, and you can work again after ${wait(ECONOMY_COOLDOWNS.work)}. Without a job you do odd jobs, so take a real one from the **Jobs** section of \`/shop\`. Jobs are free to take.`,
 			`Your job level goes up as you work, every ${String(ECONOMY.jobShiftsPerLevel)} shifts, and each level adds 10% to your pay.`,
+			`Some jobs bring a small **task** with a shift: choose a road, find a bug or match a remedy. Your pay is yours either way. The task only adds to it, and it waits ten minutes.`,
 		],
 		questions: [
 			[
 				"Which job should I take?",
-				`${DRIVER.name}, straight away, since it needs nothing. Then buy a ${LAPTOP.name} and become a ${DOCTOR.name}. The ${LAPTOP.name} costs ${n(LAPTOP.price)}, and the better pay earns that back in ${String(shifts)} shifts.`,
+				`${DRIVER.name}, straight away, since it needs nothing. Then buy a ${LAPTOP.name} and become a Programmer, and a ${DOCTOR.name} once you have worked ${n(DOCTOR.shifts ?? 0)} shifts in any job. The ${LAPTOP.name} costs ${n(LAPTOP.price)}, and a ${DOCTOR.name}'s better pay earns that back in ${String(shifts)} shifts.`,
 			],
 			["Do I lose my level if I change job?", "No. Your level is yours, whichever job you do."],
+			["How often can I change jobs?", "Once a day. The shifts you have done in a job stay counted when you leave it."],
+			["What if I miss a task, or get it wrong?", "You keep your pay and only miss the extra."],
 			["Does the laptop wear out?", "No. Buy it once and keep it."],
 		],
 		nerdy: [
@@ -69,11 +75,13 @@ function jobs(): string {
 						`${n(ECONOMY.workMinPay)} to ${n(ECONOMY.workMaxPay)}`,
 						`${n(shiftPay(ECONOMY.workMinPay, ECONOMY.jobLevelCap, 100).pay)} to ${n(shiftPay(ECONOMY.workMaxPay, ECONOMY.jobLevelCap, 100).pay)}`,
 					],
-					...JOBS.map((job) => [
+					...JOBS.filter((job) => job.retired !== true).map((job) => [
 						`${job.emoji} ${job.name}`,
-						job.requirements.length > 0
-							? job.requirements.map((id) => findShopItem(id)?.name ?? id).join(", ")
-							: "Nothing",
+						[
+							...job.requirements.map((id) => findShopItem(id)?.name ?? id),
+							...(job.anyOf === undefined ? [] : [capital(job.anyOf.words)]),
+							...(job.shifts === undefined ? [] : [`${n(job.shifts)} shifts`]),
+						].join(" and ") || "Nothing",
 						n(job.basePay),
 						n(shiftPay(job.basePay, ECONOMY.jobLevelCap, 100).pay),
 					]),
@@ -81,172 +89,73 @@ function jobs(): string {
 				[2, 3],
 			),
 			`One level for every ${String(ECONOMY.jobShiftsPerLevel)} shifts, up to level ${String(ECONOMY.jobLevelCap)}. A pet's boost and any prestige are added together, then put on top.`,
+			table(
+				["Job", "Its task", "What it adds to the shift"],
+				[
+					[
+						DRIVER.name,
+						"Choose a road",
+						`${pct(CAREERS.road.sure)} for sure, ${pct(CAREERS.road.risky)} half of the time, or ${n(CAREERS.road.bait)} bait`,
+					],
+					["Programmer", "Find the wrong line", `${pct(CAREERS.right.bug)} if you are right`],
+					[
+						RANGER.name,
+						"Choose the river or the forest",
+						`${n(CAREERS.patrol.river)} fish, or ${n(CAREERS.patrol.forest)} animal`,
+					],
+					["Mechanic", "Nothing to answer at first", "A [repair kit](#repairing-tools)"],
+					[DOCTOR.name, "Match a remedy", `${pct(CAREERS.right.remedy)} if you are right`],
+				],
+			),
+			`After ${n(CAREERS.secondKindAt)} shifts in a job, half of its tasks are of a second kind, worth about the same. A Mechanic is then asked what is wrong, for ${n(CAREERS.faultBait)} bait.`,
+			table(
+				["Job", ...CAREER_STEPS.map((at) => `Title at ${n(at)} shifts`)],
+				JOBS.filter((job) => job.retired !== true).map((job) => [
+					job.name,
+					...CAREER_STEPS.map((at) => CAREER_TITLES[job.id]?.find((title) => title.at === at)?.name ?? "None"),
+				]),
+			),
 			`**Worked example.** A level 5 ${DOCTOR.name} earns ${n(example.base)} and ${n(example.bonus)} for the level, which is ${n(example.pay)}. A well-kept ${pet.species.name} adds ${pct(pet.boost / 100)} and one prestige adds ${pct(QUESTS.prestigeShare)}, so the shift pays **${n(boosted(example.pay, pet, 1))}**.`,
 		],
 	});
 }
 
-const SCENE_NAMES: Record<SceneRule["scene"], string> = {
-	pickpocket: "A quick pickpocket",
-	clean: "A clean getaway",
-	jackpot: "Jackpot",
-	scraps: "Loose change",
-	caught: "Caught and fined",
-	fought: "They fight back",
-	dog: "Chased by a dog",
-	slipped: "You slip up",
-	dropped: "You drop it",
-};
-
-function sceneResult({ take, fine, toTarget }: SceneRule): string {
-	if (take !== undefined) return `You take ${pct(take[0])} to ${pct(take[1])} of their wallet`;
-	if (fine === undefined) return "Nothing happens";
-	return `You lose ${pct(fine)} of your wallet${toTarget === true ? ", and they get it" : ""}`;
-}
-
-function bank(): string {
-	const wins = ROBBERY_SCENES.filter((rule) => rule.success);
-	const weight = wins.reduce((sum, rule) => sum + rule.weight, 0);
-	const share = wins.reduce((sum, { take = [0, 0], ...rule }) => sum + (rule.weight * (take[0] + take[1])) / 2, 0);
-	const lost = ROBBERY_SCENES.reduce((sum, rule) => sum + (rule.weight * (rule.fine ?? 0)) / 100, 0);
-	const average = share / weight;
-	const target = 5000;
-	const padlock = findShopItem("padlock")!;
+/** What a Mechanic's kit does, and who may use one. */
+function repairs(): string {
+	const rod = repairOf("fishing_rod")!;
+	const row = (itemId: string): string[] => {
+		const { full, gives, most } = repairOf(itemId)!;
+		return [findShopItem(itemId)?.name ?? itemId, n(full), n(gives), n(most)];
+	};
 	return topic({
-		title: "Bank and robbing",
+		title: "Repairing tools",
 		plain: [
-			"Your mesos are in two places. The **wallet** is what you spend from, and what robbers go for. The **bank** is where you keep the rest.",
-			"`/bank deposit all` puts everything away. `/bank withdraw` takes it out again. Both are free, and you can do them as often as you like.",
-			`\`/rob\` tries to take some of another member's wallet, once ${each(ECONOMY_COOLDOWNS.rob)}. It fails more often than it works, and failing can cost you.`,
+			"Rods and rifles wear out, and a **repair kit** gives them more life. A kit comes with every shift as a **Mechanic**, and there is no other way to get one.",
+			"`/gather repair` uses a kit on your own tool. Add somebody's name and it uses it on theirs.",
 		],
 		questions: [
 			[
-				"Can I lose money in the bank?",
-				"Not to `/rob`, ever. The one thing that can reach a bank is a [bounty raid](together.md#bounties), and only if you are rich enough for somebody to put a bounty on you.",
+				"I am not a Mechanic. Can I get my rod repaired?",
+				"Yes. Ask somebody who is. They do not need to be a Mechanic any more to use the kits they hold.",
 			],
 			[
-				"How do I stop people robbing me?",
-				`Bank your mesos. If you like to carry them, buy a ${padlock.name} for ${n(padlock.price)}: it stops one robbery, then breaks. A Guard pet stops part of every robbery.`,
+				"How many kits can I hold?",
+				`${capital(word(KITS.held))}. Use one before your next shift, or that shift brings none.`,
 			],
-			[
-				"Is robbing worth it?",
-				"With an almost empty wallet, yes, since a fine is a share of what you carry. Bank first, then rob.",
-			],
-			[
-				"Why can't I rob somebody?",
-				`They need at least ${n(ECONOMY.robMinTargetWallet)} in their wallet. Some servers turn robbing off altogether.`,
-			],
-		],
-		nerdy: [
-			`A robbery works **${pct(ECONOMY.robSuccessChance)}** of the time. This is everything that can happen:`,
-			table(
-				["What happens", "Chance", "Result"],
-				ROBBERY_SCENES.map((rule) => [SCENE_NAMES[rule.scene], pct(rule.weight / 100), sceneResult(rule)]),
-				[1],
-			),
-			`**Worked example.** You rob somebody carrying ${n(target)}. When it works you take ${pct(average)} on average, about ${n(target * average)}. Over many tries that is ${n(target * average * ECONOMY.robSuccessChance)} a try. The fines average ${pct(lost)} of your own wallet a try, so carrying more than about ${n((target * average * ECONOMY.robSuccessChance) / lost)} yourself makes it a losing game.`,
-			`A Guard pet at full care stops ${pct(PETS.guardShare)} of what would have been taken.`,
-		],
-	});
-}
-
-function property(): string {
-	const places = [...HOUSES, ...BUSINESSES];
-	const cafe = BUSINESSES[0]!;
-	const day = (cafe.income * ECONOMY.passiveWindowMs) / 3_600_000;
-	const back = sellBack(cafe.price, null, null, 0).refund;
-	return topic({
-		title: "Property",
-		plain: [
-			"Houses and businesses pay you every hour, on the hour, straight into your bank. You can own one house, and one of each business. Buy them in `/shop`.",
-			`They pay while you are around. After ${wait(ECONOMY.passiveWindowMs)} without an economy command they stop and wait for you, and start again when you come back.`,
-		],
-		questions: [
-			[
-				"Why has my income stopped?",
-				`You have not used an economy command for ${wait(ECONOMY.passiveWindowMs)}. Use any of them, such as \`/daily\`, and it carries on from the next hour.`,
-			],
-			[
-				"Should I buy a small one now or save for a big one?",
-				"Buy the small one. The cheaper ones earn their price back sooner, and what they pay helps you save.",
-			],
-			[
-				"Can I sell one?",
-				`Yes, for ${pct(ECONOMY.sellBackShare)} of its price. You have to sell your house before you can move to a bigger one.`,
-			],
+			["Can I sell a kit?", "No. A kit cannot be sold or given away, only used."],
 		],
 		nerdy: [
 			table(
-				["Property", "Price", "An hour", "A day", "Pays for itself in", "Sells for"],
-				places.map((place) => [
-					`${place.emoji} ${place.name}`,
-					n(place.price),
-					n(place.income),
-					n(place.income * 24),
-					`${String(Math.round((place.price / place.income / 24) * 10) / 10)} days`,
-					n(sellBack(place.price, null, null, 0).refund),
-				]),
-				[1, 2, 3, 4, 5],
+				["Tool", "Lasts", "A kit gives back", "Kits it can take"],
+				TOOLS.filter((tool) => repairOf(tool.itemId) !== undefined).map((tool) => row(tool.itemId)),
+				[1, 2, 3],
 			),
-			`**Worked example.** A ${cafe.name} costs ${n(cafe.price)} and pays ${n(cafe.income)} an hour. Play once a day and it never stops, so it makes ${n(day)} a day. Sell it after 10 days and you have had ${n(day * 10)} from it and get ${n(back)} back, ${n(Math.abs(day * 10 + back - cafe.price))} ${day * 10 + back >= cafe.price ? "more" : "less"} than you paid.`,
-		],
-	});
-}
-
-function shop(): string {
-	const looks = COSMETICS.filter((entry) => entry.price !== undefined);
-	return topic({
-		title: "The shop",
-		plain: [
-			"`/shop` sells everything, and takes it from your wallet. If the money is in your bank, take it out first.",
-			list(
-				"**Items**: tools for fishing and hunting, locks, a laptop and a smoothie.",
-				"**Houses** and **Businesses**: they pay you every hour. See [Property](#property).",
-				"**Jobs**: free. See [Jobs](#jobs).",
-				"**Pets**: see [Pets](gathering.md#pets).",
-				"**Titles** and **Styles**: a line and a colour for your profile, just for show.",
-				"**Roles**: any roles your server sells.",
-			),
-			"What you own is in `/inventory`, with a **Use** button beside anything you can use.",
-		],
-		questions: [
-			[
-				"What should I buy first?",
-				`A ${LAPTOP.name}, for the better job. Then a Fishing Rod, for something to do between shifts. Then a cheap pet or a Small Apartment.`,
-			],
-			[
-				"Do titles and styles do anything?",
-				"No. They never change what you earn. Some titles cannot be bought at all.",
-			],
-			[
-				"Can I sell things back?",
-				"Houses, businesses and pets, for part of what they cost. Not items, titles or styles.",
-			],
-		],
-		nerdy: [
-			table(
-				["Item", "Price", "What it does"],
-				SHOP_ITEMS.map((item) => [`${item.emoji} ${item.name}`, n(item.price), item.description]),
-				[1],
-			),
-			table(
-				["For show", "Kind", "Price"],
-				looks.map((entry) => [entry.name, entry.slot === "title" ? "Title" : "Style", n(entry.price ?? 0)]),
-				[2],
-			),
-			`You can carry ${n(ECONOMY.maxInventorySize)} items. A pet that is rehomed gives back half its price.`,
+			"Everybody's tools can be repaired once a day, whoever does it. A tool has to be worn enough to take the whole kit, and a Starter Rod is too simple to repair.",
+			`**Worked example.** A Fishing Rod lasts ${n(rod.full)} casts. With every kit it can take, it lasts ${n(rod.full + rod.gives * rod.most)}, which is a second rod you did not have to buy.`,
 		],
 	});
 }
 
 export function earningPage(): EconomyPage {
-	const intro = `The everyday part of the economy: how to get mesos, keep them, and what to spend them on. ${RATES_NOTE} Back to [the economy guide](../economy.md).`;
-	const topics = ["Daily and begging", "Jobs", "Bank and robbing", "Property", "The shop"];
-	return {
-		slug: "economy-earning",
-		file: "docs/economy/earning.md",
-		markdown: [pageTop("Earning and spending", intro, topics), daily(), jobs(), bank(), property(), shop()].join(
-			"\n\n",
-		),
-	};
+	return economyPage("economy-earning", [daily(), jobs(), repairs()]);
 }

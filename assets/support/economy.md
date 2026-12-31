@@ -1,7 +1,7 @@
 ---
 id: economy
-title: Getting started with the economy
-topic: community
+title: How the economy works
+topic: economy
 keywords: economy, money, mesos, meso, coins, cash, balance, wallet, bank, account, start, begin, create account, stats, net worth, explainer
 questions: How does the economy work? | How do I start the economy? | How do I get money?
 commands: economy, balance, shop, inventory, gather
@@ -10,7 +10,7 @@ featured: true
 ---
 Each server has its own economy, counted in **mesos**, so mesos earned in one server stay there.
 
-### Getting started
+### Your first day
 1. Claim `/daily` or try `/work`. The first thing that pays you opens your account, with {fact:economy.startingWallet} already in your wallet.
 2. Check it with `/balance`.
 3. Take a free job from the **Jobs** section of `/shop`, then use `/work` to earn from it.

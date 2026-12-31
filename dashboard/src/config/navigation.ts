@@ -50,6 +50,7 @@ import {
 	History,
 	Inbox,
 	KeyRound,
+	Landmark,
 	Gift,
 	Gem,
 	Sparkles,
@@ -255,6 +256,7 @@ export function navigationFor({
 					icon: Coins,
 					items: [
 						{ to: at("/economy"), labelKey: "nav.economyRates", icon: Wallet, hintKey: "nav.economyRatesHint" },
+						{ to: at("/money"), labelKey: "nav.money", icon: Landmark, hintKey: "nav.moneyHint" },
 						{ to: at("/treasure"), labelKey: "nav.treasure", icon: Gem, hintKey: "nav.treasureHint" },
 						{ to: at("/lottery"), labelKey: "nav.lottery", icon: Ticket, hintKey: "nav.lotteryHint" },
 					],

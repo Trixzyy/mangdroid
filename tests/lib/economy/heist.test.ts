@@ -5,8 +5,8 @@ import { UserFacingError } from "@core/errors";
 import { type HeistRecord } from "@database/models/heist.schema";
 import { setCooldown } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord";
+import { redrawOnce } from "@lib/discord/redrawOnce.util";
 import { beginHeist, callOffHeist, playHeist, recoverHeists, sweepHeists } from "@lib/economy/heistActions.util";
-import { redrawOnce } from "@lib/economy/heistRedraw.util";
 import { gearFor, gearHold } from "@lib/economy/petEffects.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
@@ -34,16 +34,24 @@ jest.mock("@database/repositories/economyRepository", () => ({
 			pet: pets.get(userId) ?? null,
 		};
 	}),
-	debitWallet: jest.fn(async (_guild: string, userId: string, amount: number) => {
+	placeMoney: jest.fn(
+		async ({ userId, amount }: { userId: string; amount: number }, accept: () => Promise<unknown>) => {
+			await tick();
+			const wallet = wallets.get(userId) ?? 0;
+			if (wallet < amount) return { outcome: "short" };
+			wallets.set(userId, wallet - amount);
+			const record = await accept();
+			if (record !== null) return { outcome: "placed", record };
+			wallets.set(userId, (wallets.get(userId) ?? 0) + amount);
+			return { outcome: "refused" };
+		},
+	),
+	payWallet: jest.fn(async (_guild: string, userId: string, parts: Record<string, number>) => {
 		await tick();
-		const wallet = wallets.get(userId) ?? 0;
-		if (wallet < amount) return null;
-		wallets.set(userId, wallet - amount);
-		return { wallet: wallet - amount };
-	}),
-	adjustWallet: jest.fn(async (_guild: string, userId: string, delta: number) => {
-		await tick();
-		wallets.set(userId, (wallets.get(userId) ?? 0) + delta);
+		wallets.set(
+			userId,
+			Object.values(parts).reduce((sum, part) => sum + part, wallets.get(userId) ?? 0),
+		);
 		return {};
 	}),
 	setCooldown: jest.fn(() => Promise.resolve()),
@@ -60,6 +68,7 @@ jest.mock("@database/repositories/heistRepository", () => {
 		return (record?.crew.length ?? 0) < before;
 	};
 	return {
+		makeHeistPlace: jest.fn(() => Promise.resolve()),
 		openHeist: jest.fn(async (start: Omit<HeistRecord, "crew">) => {
 			await tick();
 			if (heists.has(start.guildId)) return null;
@@ -77,7 +86,7 @@ jest.mock("@database/repositories/heistRepository", () => {
 			return copy(heists.get(guildId));
 		}),
 		listHeists: jest.fn(() => Promise.resolve([...heists.values()].map((record) => copy(record)))),
-		joinCrew: jest.fn(async (guildId: string, userId: string, max: number) => {
+		joinCrew: jest.fn(async (guildId: string, userId: string, _stake: number, max: number) => {
 			await tick();
 			const record = heists.get(guildId);
 			if (record?.status !== "forming" || record.crew.length >= max) return null;
@@ -92,12 +101,13 @@ jest.mock("@database/repositories/heistRepository", () => {
 			record.gear = gear;
 			return copy(record);
 		}),
-		takeGear: jest.fn(async (guildId: string) => {
+		settleGear: jest.fn(async (guildId: string, _gear: object, price: number) => {
 			await tick();
 			const record = heists.get(guildId);
 			const gear = record?.gear ?? null;
 			if (record !== undefined) record.gear = null;
-			return gear;
+			if (gear !== null) wallets.set(gear.userId, (wallets.get(gear.userId) ?? 0) + gear.held - price);
+			return gear !== null;
 		}),
 		claimHeist: jest.fn(async (guildId: string) => {
 			await tick();
@@ -106,7 +116,12 @@ jest.mock("@database/repositories/heistRepository", () => {
 			record.status = "playing";
 			return copy(record);
 		}),
-		takeFromCrew: jest.fn(take),
+		loseStake: jest.fn(take),
+		payCrew: jest.fn(async (guildId: string, userId: string, stake: number, won: number) => {
+			if (!(await take(guildId, userId))) return false;
+			wallets.set(userId, (wallets.get(userId) ?? 0) + stake + won);
+			return true;
+		}),
 		deleteHeist: jest.fn(async (guildId: string) => {
 			await tick();
 			heists.delete(guildId);

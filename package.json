@@ -1,6 +1,6 @@
 {
 	"name": "testify",
-	"version": "3.1.0",
+	"version": "3.2.0",
 	"private": true,
 	"description": "Self-hosted, all-in-one Discord bot in TypeScript: every command works as slash and prefix, with a web dashboard",
 	"main": "dist/index.js",
@@ -50,6 +50,7 @@
 		"db:local": "tsx scripts/localDatabase.ts",
 		"db:move": "tsx scripts/moveDatabase.ts",
 		"db:restore": "tsx scripts/restoreDatabase.ts",
+		"economy:reset": "tsx scripts/resetEconomy.ts",
 		"db:wipe": "tsx scripts/wipeDatabase.ts",
 		"db:wipe:dev": "tsx scripts/wipeDatabase.ts --dev",
 		"dev": "cross-env NODE_ENV=development tsx watch --clear-screen=false --conditions=development src/index.ts",
@@ -93,18 +94,14 @@
 	},
 	"overrides": {
 		"glob": "$glob",
-		"serialize-javascript": "^7.1.3",
 		"brace-expansion": "^5.0.12",
-		"js-yaml": "^4.3.2",
+		"js-yaml": "^4.3.3",
 		"ajv": {
 			"fast-uri": "^3.1.9"
 		},
 		"undici@^5": "^6.29.2",
-		"discord-giveaways": {
-			"deepmerge-ts": "^8.0.1"
-		},
 		"@istanbuljs/load-nyc-config": {
-			"js-yaml": "^3.15.1"
+			"js-yaml": "^3.15.3"
 		},
 		"jsdom": "^29.1.1",
 		"@types/jsdom": {
@@ -128,7 +125,6 @@
 		"@shardlens/collector": "1.4.0",
 		"@shardlens/discordjs": "1.3.0",
 		"@testify/shared": "*",
-		"discord-giveaways": "6.0.1",
 		"discord-html-transcripts": "3.2.0",
 		"discord.js": "14.28.1",
 		"dotenv": "18.0.10",
@@ -136,7 +132,6 @@
 		"glob": "14.0.6",
 		"hono": "4.13.28",
 		"image-size": "2.1.0",
-		"mathjs": "15.3.0",
 		"mongoose": "9.13.6",
 		"obscenity": "0.4.6",
 		"pino": "10.4.0",

@@ -3,7 +3,7 @@ import bounty from "@buttons/bounty";
 import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { callOffRaid, joinRaidAs, lockRaid, playRaid, redrawRaid } from "@lib/economy/bountyActions.util";
+import { callOffRaid, joinRaidAs, lockRaid, playRaid, redrawRaid, startRaid } from "@lib/economy/bountyActions.util";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ robbing: true, bounties: true })),
@@ -19,6 +19,7 @@ jest.mock("@lib/economy/bountyActions.util", () => ({
 	lockRaid: jest.fn(() => Promise.resolve(true)),
 	playRaid: jest.fn(() => Promise.resolve()),
 	redrawRaid: jest.fn(() => Promise.resolve()),
+	startRaid: jest.fn(() => Promise.resolve()),
 }));
 
 const GUILD = "900000000000000001";
@@ -30,9 +31,11 @@ const client = {} as never;
 function press(userId: string, action: string, args: string[]) {
 	const interaction = {
 		user: { id: userId },
+		channelId: "400000000000000001",
 		isButton: () => true,
 		deferUpdate: jest.fn(() => Promise.resolve()),
 		followUp: jest.fn(() => Promise.resolve()),
+		deleteReply: jest.fn(() => Promise.resolve()),
 	};
 	return { interaction, run: bounty.run(interaction as never, { client, action, args }) };
 }
@@ -57,6 +60,21 @@ describe("the raid's buttons", () => {
 
 		expect(playRaid).toHaveBeenCalledWith(client, GUILD, TARGET);
 		expect(callOffRaid).toHaveBeenCalledWith(client, GUILD, TARGET, "Whoever led it called it off.");
+	});
+
+	it("opens a raid led by whoever presses the Wanted post, unless bounties were switched off", async () => {
+		const { interaction, run } = press(OTHER, "open", [GUILD, TARGET]);
+		await run;
+		expect(interaction.deleteReply).toHaveBeenCalled();
+		expect(startRaid).toHaveBeenCalledWith(
+			client,
+			{ guildId: GUILD, channelId: "400000000000000001", leaderId: OTHER, targetId: TARGET },
+			expect.any(Function),
+		);
+
+		jest.mocked(getTuning).mockResolvedValueOnce({ robbing: true, bounties: false } as never);
+		await expect(press(OTHER, "open", [GUILD, TARGET]).run).rejects.toThrow("Bounties are turned off");
+		expect(startRaid).toHaveBeenCalledTimes(1);
 	});
 
 	it("tells a raider privately they are in, and redraws the crew", async () => {

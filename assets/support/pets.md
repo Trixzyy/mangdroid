@@ -1,9 +1,9 @@
 ---
 id: pets
 title: Pets
-topic: community
-keywords: pet, pets, adopt, feed pet, walk pet, rename pet, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
-questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist?
+topic: economy
+keywords: pet, pets, adopt, feed pet, walk pet, rename pet, trip, expedition, padlock, rehome, pet shop, happiness, hunger, boost, perk, finder, guard, swift, generous, allowance, protogen, dragon, fennec, kitsune
+questions: How do I get a pet? | How do I look after my pet? | What does my pet do? | How do I get rid of my pet? | Do pets help a heist? | How do pet trips work? | How can my pet get me a padlock?
 commands: pet
 related: shop, gathering, earning-money
 ---
@@ -26,10 +26,16 @@ Happiness and fullness each fall {fact:pets.decay} points an hour. A pet gives i
 - `/pet feed` fills it up. Food costs about a tenth of what the pet's boost earns a casual player in a day.
 - `/pet walk` takes it out, which is free and fills its happiness.
 
+### Trips
+**Send on a trip** on its card, or `/pet trip`, shows three places and what your pet would bring from each. Choose one and it is away for {fact:pets.tripAway}.
+- The places change every day at midnight UTC. Your pet can fetch padlocks one day in three and mesos on the other days, beside two of bait, fish, hunting catches and Mango Smoothies.
+- A rarer pet brings more, and so does one that is well looked after when it leaves.
+- It goes once a day, keeps helping you while it is out, and cannot get lost or hurt. What it brought waits until you take it.
+
 ### Other commands
 - `/pet rename` gives it a name of your own.
 - `/pet rehome` gives it up for half of what you paid.
 
 Server staff can make every pet stronger or weaker with **Pet strength** in `/economy settings`.
 
-Every pet side by side, and how much a neglected one still helps, is in the [economy guide](/docs/economy-gathering#pets).
+Every pet side by side, and how much a neglected one still helps, is in the [economy guide](/docs/economy-pets#what-a-pet-does).

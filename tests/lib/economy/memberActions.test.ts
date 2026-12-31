@@ -26,7 +26,7 @@ beforeEach(() => {
 describe("changeMoney", () => {
 	it("adds with a plain increment", async () => {
 		await expect(changeMoney(GUILD, MEMBER, "wallet", 200)).resolves.toEqual({ wallet: 300, bank: 100 });
-		expect(adjustWallet).toHaveBeenCalledWith(GUILD, MEMBER, 200);
+		expect(adjustWallet).toHaveBeenCalledWith(GUILD, MEMBER, 200, "staff-added");
 	});
 
 	/** The page checked the balance, then took the money with a plain `$inc`, so a spend in between overdrew it. */
@@ -42,8 +42,8 @@ describe("changeMoney", () => {
 			"They only have 60 in their bank.",
 		]);
 		expect([debitWallet, debitBank].map((debit) => jest.mocked(debit).mock.calls[0])).toEqual([
-			[GUILD, MEMBER, 100],
-			[GUILD, MEMBER, 100],
+			[GUILD, MEMBER, 100, "staff-removed"],
+			[GUILD, MEMBER, 100, "staff-removed"],
 		]);
 		expect(adjustWallet).not.toHaveBeenCalled();
 		expect(adjustBank).not.toHaveBeenCalled();

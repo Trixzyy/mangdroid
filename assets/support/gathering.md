@@ -1,11 +1,11 @@
 ---
 id: gathering
 title: Fishing, hunting and scouting
-topic: community
+topic: economy
 keywords: gather, fish, fishing, hunt, hunting, scout, scouting, rod, rifle, carbon rod, bag, sell, catch, bait, loot, rarity, luck, lucky, smoothie, golden mango, collection, catch log, record fish
 questions: How do I fish? | How do I hunt? | How do I sell what I caught? | What does scouting do? | Why did my rod break? | What does luck do? | How do I see my collection?
 commands: gather, shop, inventory
-related: earning-money, shop
+related: fishing-spots, earning-money, shop
 ---
 `/gather` is a way to earn between shifts. What you catch goes into your bag, and you sell it when you like.
 
@@ -13,6 +13,8 @@ related: earning-money, shop
 - `/gather fish` casts a line, then you wait {fact:cooldown.fish}. It needs a rod from `/shop`.
 - `/gather hunt` goes hunting, then you wait {fact:cooldown.hunt}. It needs a Hunting Rifle.
 - Your inventory has a **Cast** or **Hunt** button beside each tool, which does the same.
+
+`/gather spots` lets you choose where to fish. See **Where to fish** for what each place has.
 
 ### Tools wear out
 A Fishing Rod lasts {fact:gather.rodUses} casts, a Carbon Rod {fact:gather.carbonUses} and a Hunting Rifle {fact:gather.rifleUses} hunts. Your inventory shows how many uses the one in hand has left. With both rods, the Carbon Rod is used first, and it catches rarer fish.

@@ -1,6 +1,7 @@
 import { type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import {
 	type BanBody,
+	type Gift,
 	type GuildWarning,
 	type KickBody,
 	type LevelBody,
@@ -13,6 +14,7 @@ import {
 import {
 	useBan,
 	useChangeMoney,
+	useGiveGift,
 	useKick,
 	useLiftSoftban,
 	useLiftTimeout,
@@ -30,6 +32,7 @@ interface MemberActions {
 	remove: UseMutationResult<void, Error, { userId: string; warnId: string }>;
 	clear: UseMutationResult<void, Error, { userId: string }>;
 	money: UseMutationResult<MemberDetail, Error, MoneyBody>;
+	gift: UseMutationResult<MemberDetail, Error, Gift>;
 	level: UseMutationResult<MemberDetail, Error, LevelBody>;
 	lift: UseMutationResult<MemberDetail, Error, void>;
 	kick: UseMutationResult<MemberDetail, Error, KickBody>;
@@ -49,6 +52,7 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 	const remove = useRemoveWarning(guildId);
 	const clear = useClearWarnings(guildId);
 	const money = useChangeMoney(guildId, userId);
+	const gift = useGiveGift(guildId, userId);
 	const level = useSetLevel(guildId, userId);
 	const lift = useLiftSoftban(guildId, userId);
 	const kick = useKick(guildId, userId);
@@ -57,7 +61,7 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 	const liftTimeout = useLiftTimeout(guildId, userId);
 	const rename = useRename(guildId, userId);
 
-	const writes = [warn, edit, remove, clear, money, level, lift, kick, ban, timeout, liftTimeout, rename];
+	const writes = [warn, edit, remove, clear, money, gift, level, lift, kick, ban, timeout, liftTimeout, rename];
 
 	return {
 		member,
@@ -66,6 +70,7 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 		remove,
 		clear,
 		money,
+		gift,
 		level,
 		lift,
 		kick,

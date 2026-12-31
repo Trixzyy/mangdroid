@@ -10,6 +10,7 @@ import {
 	getUserLevel,
 	levelFromXp,
 	resetGuildLevels,
+	saveLevelSettings,
 	setLevel,
 } from "@database/repositories/levelRepository";
 
@@ -92,5 +93,16 @@ describeWithMongo("levelRepository", () => {
 		await awardVoiceXp(GUILD, ALICE, 3);
 		const after = await getUserLevel(GUILD, ALICE);
 		expect(after?.lastMessageAt?.getTime()).toBe(before?.lastMessageAt?.getTime());
+	});
+});
+
+describeWithMongo("saving levelling settings", () => {
+	it("leaves levelling off when something else is the first thing a server saves", async () => {
+		expect((await saveLevelSettings(GUILD, { cardRoleIds: [ALICE] })).isDisabled).toBe(true);
+	});
+
+	it("turns levelling on when that is what was asked, and keeps it on after", async () => {
+		expect((await saveLevelSettings(GUILD, { isDisabled: false })).isDisabled).toBe(false);
+		expect((await saveLevelSettings(GUILD, { cardRoleIds: [ALICE] })).isDisabled).toBe(false);
 	});
 });

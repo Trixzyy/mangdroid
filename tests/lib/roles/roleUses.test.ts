@@ -24,6 +24,7 @@ describe("readRoleUses", () => {
 			rewards: [{ level: 10, roleId: "r1" }],
 			boosts: [{ roleId: "r2", multiplier: 1.5 }],
 			ignoredRoleIds: ["r3"],
+			cardRoleIds: ["r9"],
 		} as never);
 		jest.mocked(getAutoRoles).mockResolvedValue({ roleIds: ["r4"] } as never);
 		jest.mocked(listRoleMenus).mockResolvedValue([{ id: "m1", title: "Pronouns", roleIds: ["r1", "r5"] }] as never);
@@ -38,7 +39,7 @@ describe("readRoleUses", () => {
 			{ kind: "levelReward", level: 10 },
 			{ kind: "roleMenu", menuId: "m1", title: "Pronouns" },
 		]);
-		expect(Object.keys(uses).sort()).toEqual(["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"]);
+		expect(Object.keys(uses).sort()).toEqual(["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9"]);
 
 		// A switched-off feature stops nothing when the role goes, so its uses are not listed as if it would.
 		const trimmed = (await readRoleUses("900000000000000001", new Set(["levelling", "music", "tickets"]))).uses;

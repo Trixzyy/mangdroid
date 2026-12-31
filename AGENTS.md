@@ -37,7 +37,7 @@ there**, and when a rule changes, change its file in the same commit. `CLAUDE.md
 | `npm run i18n:commands` | Regenerate `assets/locales/commands/en.json`, then translate the new strings |
 
 Never start the bot, connect to a database, upload emojis (`emoji:sync`) or run a destructive script (`db:wipe`,
-`db:move`, `db:restore`, `commands:clear`) unless asked.
+`economy:reset`, `db:move`, `db:restore`, `commands:clear`) unless asked.
 Generated files are regenerated, never edited: `docs/commands.md`, `docs/economy.md`, `docs/economy/`, `assets/locales/commands/en.json`,
 `testify.config.schema.json` (`npm run config:schema`) and `docs/images/bot/` (`npm run docs:images`).
 
@@ -101,6 +101,8 @@ Generated files are regenerated, never edited: `docs/commands.md`, `docs/economy
 - **Every per-server record carries `guildId`, and every query filters on it.** Five things are global on purpose: the
   blacklist, the user profile, reminders, notification read state and analytics opt-outs. In-memory state and cooldowns
   are keyed by server. [multi-guild.md](docs/conventions/multi-guild.md)
+- **Every change to a balance, to money the bot holds or to property names its source**, booked in the same update, and no record may show one member's
+  payments. [money-record.md](docs/conventions/decisions/money-record.md)
 - **Commands and handlers use repositories, never models.** Money moves atomically (`$inc`, `debitWallet` with its
   result checked), the price is taken before the goods are given, and a cooldown or one-of slot is claimed in the update
   that checks it. [data.md](docs/conventions/data.md)

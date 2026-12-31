@@ -55,6 +55,20 @@ describe("file naming", () => {
 	});
 });
 
+describe("forms opened from somebody's own panel", () => {
+	/** `/deposit`'s Custom… form had no `args`, so sending it was refused as somebody else's. */
+	it("carry args, whose last one is the owner the sender is checked against", () => {
+		const forms = filesIn("buttons", /\.ts$/).flatMap((file) => {
+			const source = readFileSync(join(SRC, file), "utf8");
+			if (!source.includes("ownerOnly: true")) return [];
+			return [...source.matchAll(/modalForm\(\{[\s\S]*?\bfields:/g)].map(([form]) => ({ file, form }));
+		});
+
+		expect(forms.length).toBeGreaterThan(10);
+		expect(forms.filter(({ form }) => !/^\s*args\b/m.test(form)).map(({ file }) => file)).toEqual([]);
+	});
+});
+
 describe("event grouping", () => {
 	it("puts every gateway event in a named group", () => {
 		const groups = readdirSync(join(SRC, "events")).filter((entry) =>

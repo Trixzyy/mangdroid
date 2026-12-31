@@ -1,27 +1,14 @@
-import {
-	type EconomyPage,
-	each,
-	word,
-	capital,
-	n,
-	pageTop,
-	pct,
-	petAt,
-	points,
-	RATES_NOTE,
-	table,
-	topic,
-	wait,
-} from "./text";
-import { BOUNTIES, ECONOMY, ECONOMY_COOLDOWNS, GOAL, HEIST_GEAR, PETS, QUESTS } from "@config/constants";
+import { capital, economyPage, type EconomyPage, each, word, n, pct, petAt, points, table, topic, wait } from "./text";
+import { BOUNTIES, ECONOMY, ECONOMY_COOLDOWNS, CONTRACT, GOAL, HEIST_GEAR, PETS } from "@config/constants";
 import { afterFee, raidChance, raidStake, raidTake, shareEach } from "@lib/economy/bounty.util";
+import { contractReward, CONTRACTS, limitOf, PART_WORDS, partSize } from "@lib/economy/contracts.util";
 import { targetAfter } from "@lib/economy/goal.util";
 import { gearFor, heistChanceWithPets } from "@lib/economy/petEffects.util";
-import { ACHIEVEMENTS, prestigeCost, QUEST_POOL } from "@lib/economy/quests.util";
 import { heistChance } from "@lib/economy/rewards.util";
+import { findJob } from "@lib/economy/shop.util";
 import { LOTTERY_LIMITS } from "@testify/shared";
 
-/** Page four of the guide: what members do together, and what there is to work towards. */
+/** What members do together: heists, bounties, the server's two shared goals and the lottery. */
 
 const CREWS = Array.from(
 	{ length: ECONOMY.heistMaxPlayers - ECONOMY.heistMinPlayers + 1 },
@@ -91,21 +78,29 @@ function bounties(): string {
 	return topic({
 		title: "Bounties",
 		plain: [
-			"A bounty is a prize for raiding somebody rich. `/bounty place` puts your mesos on them, `/bounty list` shows who is wanted, and `/bounty raid` gets a crew together to go after their **bank**.",
+			"A bounty is a prize for raiding somebody rich. `/bounty place` puts your mesos on them, `/bounty list` shows who is wanted, and `/bounty raid` gets a crew together to go after what they have in their **bank and wallet**.",
 			"If the raid works, the crew shares what it takes and the bounty. If it fails, everything the crew put in goes to the person they tried to raid.",
 			`Nobody worth less than ${n(BOUNTIES.minTargetWorth)} can have a bounty on them, so new players are safe.`,
+			"Placing one posts a **Wanted** message in the channel, and its **Open a raid** button does the same as `/bounty raid`.",
 		],
 		questions: [
 			[
 				"There is a bounty on me. What do I do?",
 				`Buy a **Vault Lock** for ${n(BOUNTIES.vaultLockPrice)}. If a raid starts you are pinged, and pressing **Use a Vault Lock** in time stops it dead. A Guard pet makes a raid less likely to work.`,
 			],
-			["Who put it there?", "The bot never says."],
+			[
+				"Who put it there?",
+				"The bot never says. It posts that you are wanted in the channel the bounty was placed in, and leaves the name out.",
+			],
 			[
 				"How much can I lose?",
-				`At most ${pct(BOUNTIES.takeMax)} of your bank, and never more than ${n(BOUNTIES.takeCap)} times the bounty. It can happen once ${each(BOUNTIES.raidEveryMs)}, win or lose.`,
+				`At most ${pct(BOUNTIES.takeMax)} of your bank and wallet together, and never more than ${n(BOUNTIES.takeCap)} times the bounty. It can happen once ${each(BOUNTIES.raidEveryMs)}, win or lose. A raid that is called off does not count.`,
 			],
 			["Can I raid somebody I put a bounty on?", "No. Somebody else has to."],
+			[
+				"Why did a raid take nothing?",
+				"They had nothing in their bank or their wallet by then. The crew still shares the bounty.",
+			],
 		],
 		nerdy: [
 			table(
@@ -127,7 +122,7 @@ function bounties(): string {
 					["A Guard pet at its best", `takes ${points(guard * BOUNTIES.guardOddsPerShare)} off the odds`],
 					[
 						"A win takes",
-						`${pct(BOUNTIES.takeMin)} to ${pct(BOUNTIES.takeMax)} of the bank, at most ${n(BOUNTIES.takeCap)} times the bounty`,
+						`${pct(BOUNTIES.takeMin)} to ${pct(BOUNTIES.takeMax)} of the bank and wallet together, at most ${n(BOUNTIES.takeCap)} times the bounty`,
 					],
 					[
 						"Taken from the bounty when a raid fails",
@@ -148,74 +143,64 @@ function bounties(): string {
 	});
 }
 
-function quests(): string {
+function goal(): string {
 	const last = 320;
 	return topic({
-		title: "Quests and the weekly goal",
+		title: "The weekly goal",
 		plain: [
-			`\`/quests\` gives you ${word(QUESTS.perDay)} small jobs a day, picked from things you can do. Finish one and press **Claim**. Claim all ${word(QUESTS.perDay)} for a bonus.`,
-			`The **weekly goal** is for the whole server. Everybody's fishing, hunting and scouting counts towards one number, and when you get there, everybody who made at least ${n(GOAL.minTrips)} trips can claim a share.`,
-			`There are ${n(ACHIEVEMENTS.length)} **achievements** too. They pay by themselves, once each.`,
+			`The whole server works on one number. Everybody's fishing, hunting and scouting counts towards it, one for each trip, and when you get there, everybody who made at least ${n(GOAL.minTrips)} trips can claim a share.`,
+			"`/quests goal` shows how far along you are, with the **Claim** button. The bot says so in chat when the goal is reached.",
 		],
 		questions: [
-			["When do new quests come?", "At midnight UTC. A quest you finished but did not claim by then is gone."],
 			[
-				"Why did feeding my pet not count?",
-				`It was not hungry. Feeding and walking count once the bar is below ${pct(QUESTS.careBelow / 100)}.`,
-			],
-			[
-				"When does the weekly goal start again?",
+				"When does it start again?",
 				"Every Monday at midnight UTC. You can claim last week's share until the end of the week after.",
 			],
+			["Do shifts count?", "Not here. They count towards a [town contract](#town-contracts)."],
 		],
 		nerdy: [
-			table(
-				["Quest", "Pays"],
-				[
-					...QUEST_POOL.map((quest) => [quest.text, n(quest.reward)]),
-					["**All of the day's quests**", n(QUESTS.allDoneBonus)],
-				],
-				[1],
-			),
-			`The weekly goal pays ${n(GOAL.reward)} and the title Team Player. Each goal asks for ${pct(GOAL.growth - 1)} more than the server managed the week before, rounded up to the next ten, and never less than ${n(GOAL.minTarget)} trips.`,
+			`A share is ${n(GOAL.reward)} and the title Team Player. Each goal asks for ${pct(GOAL.growth - 1)} more than the server managed the week before, rounded up to the next ten, and never less than ${n(GOAL.minTarget)} trips.`,
 			`**Worked example.** The server made ${n(last)} trips last week, so this week's goal is ${n(targetAfter(last))}. A quiet week makes the next one easier.`,
-			table(
-				["Achievement", "For", "Pays"],
-				ACHIEVEMENTS.map((entry) => [entry.name, entry.text, entry.reward > 0 ? n(entry.reward) : "Bragging rights"]),
-				[2],
-			),
 		],
 	});
 }
 
-function prestige(): string {
+function contracts(): string {
+	const did = 280;
+	const size = partSize("fish", did);
 	return topic({
-		title: "Prestige",
+		title: "Town contracts",
 		plain: [
-			"Prestige is starting again on purpose. You give up your wallet, your bank, your house and your businesses. In return you earn more from work, the daily and gathering, for good, and get a star beside your name.",
-			"You keep your pet, your items, your bag, your collection, your job level and your achievements. Find it on the **Prestige** tab of `/quests`.",
+			`A town contract is a job for the whole server that lasts ${n(CONTRACT.days)} days, such as catching fish and working shifts for a festival. You fill it by playing as you always do. There is nothing to sign up for.`,
+			`Everybody who helped at least ${n(CONTRACT.minActions)} times can claim a reward when it is done, and it is bigger the more of you there are. \`/quests goal\` shows it, under the weekly goal.`,
 		],
 		questions: [
 			[
-				"When should I do it?",
-				"When you have run out of things to buy. It cannot be undone, and the bot asks you twice.",
+				"Can I fill it by myself?",
+				`No. One person can add ${pct(CONTRACT.limit)} of each part, so it takes at least ${word(1 / CONTRACT.limit)} of you.`,
 			],
 			[
-				"Should I spend first?",
-				"Yes. A pet, tools, titles and styles all stay with you, so spend whatever you have over what it costs.",
+				"What if we do not finish it?",
+				"Nobody loses anything, and the next one starts. If you did finish, you can claim until the end of the next contract.",
 			],
+			[
+				"Why is there no contract here?",
+				`One opens once at least ${word(CONTRACT.leastPeople)} people have played in the last two weeks.`,
+			],
+			["Can others see what I added?", "No. The server sees totals, and your own part is shown only to you."],
 		],
 		nerdy: [
-			`What counts is your wallet, your bank and what your house cost. Businesses do not count, and you lose them, so if you are a little short, sell them first. You start again with ${n(ECONOMY.startingWallet)} in your wallet. Each prestige adds ${pct(QUESTS.prestigeShare)}, up to ${n(QUESTS.prestigeMax)} times.`,
 			table(
-				["Prestige", "You need", "You then earn"],
-				Array.from({ length: QUESTS.prestigeMax }, (_, level) => [
-					n(level + 1),
-					n(prestigeCost(level)),
-					`${pct(QUESTS.prestigeShare * (level + 1))} more`,
+				["Town contract", "Asks for", "These two jobs count double"],
+				CONTRACTS.map((entry) => [
+					entry.name,
+					entry.parts.map((part) => PART_WORDS[part]).join(", "),
+					entry.jobs.map((id) => findJob(id)?.name ?? id).join(", "),
 				]),
-				[0, 1, 2],
 			),
+			`They take turns in that order. Everybody who helped gets ${n(CONTRACT.perPerson)} for each person who did, counting at least ${n(CONTRACT.leastPeople)} and at most ${n(CONTRACT.mostPeople)} of them, so ${n(contractReward(0))} to ${n(contractReward(CONTRACT.mostPeople))}, and ${n(CONTRACT.bait)} bait. If more people help after you claimed, you can claim the difference. Counting double takes ${n(CONTRACT.expertAt)} shifts in that job, and the limit stays the same.`,
+			`Each part is ${pct(CONTRACT.share)} of what the server did in a usual ${n(CONTRACT.days)} days over the last two weeks, rounded up to a multiple of four.`,
+			`**Worked example.** The server cast ${n(did)} times in two weeks, which is ${n((did / CONTRACT.historyDays) * CONTRACT.days)} in ${n(CONTRACT.days)} days. The contract asks for ${n(size)} casts, and one person can add ${n(limitOf(size))} of them.`,
 		],
 	});
 }
@@ -244,23 +229,5 @@ function lottery(): string {
 }
 
 export function togetherPage(): EconomyPage {
-	const intro = `What to do with other people, and what to work towards. ${RATES_NOTE} Back to [the economy guide](../economy.md).`;
-	return {
-		slug: "economy-together",
-		file: "docs/economy/together.md",
-		markdown: [
-			pageTop("Together and long-term", intro, [
-				"Heists",
-				"Bounties",
-				"Quests and the weekly goal",
-				"Prestige",
-				"The lottery",
-			]),
-			heists(),
-			bounties(),
-			quests(),
-			prestige(),
-			lottery(),
-		].join("\n\n"),
-	};
+	return economyPage("economy-together", [heists(), bounties(), goal(), contracts(), lottery()]);
 }

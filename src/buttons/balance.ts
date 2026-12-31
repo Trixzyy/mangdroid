@@ -5,10 +5,11 @@ import {
 	amountPanel,
 	BALANCE_PANEL_ID,
 	balancePanel,
-	balancesOf,
 	claimDaily,
 	dailyReadyIn,
 	inventoryScreen,
+	newOpeningTitles,
+	shopBalances,
 	shopScreen,
 } from "@lib/economy";
 
@@ -32,6 +33,7 @@ export default defineButton({
 			avatarUrl: interaction.user.displayAvatarURL(),
 			own: true,
 			opened: account.opened,
+			openingTitles: account.openingTitles ?? newOpeningTitles(account),
 			dailyReady: ready,
 			...(note !== undefined ? { note } : {}),
 		});
@@ -50,6 +52,7 @@ export default defineButton({
 							username: interaction.user.username,
 							avatarUrl: interaction.user.displayAvatarURL(),
 							own: true,
+							openingTitles: newOpeningTitles(updated),
 							dailyReady: await dailyReadyIn(guildId, updated.lastDaily),
 							note: result.message,
 						},
@@ -60,7 +63,13 @@ export default defineButton({
 			}
 
 			case "shop":
-				await interaction.update(shopScreen({ section: "items", from: "balance" }, balancesOf(account), userId));
+				await interaction.update(
+					shopScreen(
+						{ section: "home", from: "balance" },
+						await shopBalances(interaction.guild, userId, account),
+						userId,
+					),
+				);
 				return;
 
 			case "inv":

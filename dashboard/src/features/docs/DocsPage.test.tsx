@@ -50,6 +50,21 @@ describe("the docs", () => {
 		await waitFor(() => expect(heading).toHaveFocus());
 	});
 
+	/** Discord messages already posted link to where a topic used to be. */
+	it("takes an old link to a topic that moved to its new page", async () => {
+		open("/docs/economy-earning#bank-and-robbing");
+
+		const heading = await screen.findByRole("heading", { level: 2, name: "Bank and robbing" });
+		await waitFor(() => expect(heading).toHaveFocus());
+	});
+
+	it("lists the economy as a section of its own", async () => {
+		open("/docs");
+
+		const section = await screen.findByRole("region", { name: "The economy" });
+		expect(within(section).getAllByRole("link")).toHaveLength(8);
+	});
+
 	it("offers a folded list of what is on the page for a phone", async () => {
 		open("/docs/economy-earning");
 

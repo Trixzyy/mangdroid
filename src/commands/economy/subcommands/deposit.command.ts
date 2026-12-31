@@ -2,8 +2,8 @@ import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { deposit, lookAtAccount } from "@database/repositories/economyRepository";
-import { reply, successEmbed } from "@lib/discord";
-import { amountPanel } from "@lib/economy";
+import { groupsOf, reply, successEmbed } from "@lib/discord";
+import { amountPanel, firstStepsNote } from "@lib/economy";
 import { formatMesos, resolveAmount } from "@lib/format";
 
 export default defineCommand({
@@ -33,7 +33,10 @@ export default defineCommand({
 		await reply(interaction, {
 			embeds: [
 				successEmbed(
-					`Deposited ${formatMesos(amount, { bold: true })}.\nWallet: ${formatMesos(updated.wallet, { bold: true })} • Bank: ${formatMesos(updated.bank, { bold: true })}`,
+					groupsOf(
+						`Deposited ${formatMesos(amount, { bold: true })}.\nWallet: ${formatMesos(updated.wallet, { bold: true })} • Bank: ${formatMesos(updated.bank, { bold: true })}`,
+						await firstStepsNote(guild.id, interaction.user.id),
+					),
 				),
 			],
 		});

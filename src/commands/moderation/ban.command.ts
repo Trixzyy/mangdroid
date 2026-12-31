@@ -9,6 +9,7 @@ export default defineCommand({
 	name: "ban",
 	description: "Bans a user from the server.",
 	category: "moderation",
+	defer: true,
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.BanMembers],
 	botPermissions: [PermissionFlagsBits.BanMembers],

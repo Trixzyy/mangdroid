@@ -1,5 +1,7 @@
-import { ButtonStyle, type Guild } from "discord.js";
+import { ButtonStyle, Collection, type Guild } from "discord.js";
 import { parseCustomId } from "@core/button";
+import { findDressed } from "@database/repositories/economyRepository";
+import { getLevelSettings } from "@database/repositories/levelRepository";
 import { renderBoardImage } from "@lib/canvas/boardCard.util";
 import { type BoardCard } from "@lib/canvas/canvas.types";
 import { boardEntries, decorateRows, standingOnBoard } from "@lib/economy/boards.util";
@@ -19,6 +21,8 @@ jest.mock("@lib/economy/boards.util", () => ({
 	standingOnBoard: jest.fn(),
 	decorateRows: jest.fn(),
 }));
+jest.mock("@database/repositories/economyRepository", () => ({ findDressed: jest.fn(() => Promise.resolve([])) }));
+jest.mock("@database/repositories/levelRepository", () => ({ getLevelSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@lib/canvas/boardCard.util", () => ({
 	renderBoardImage: jest.fn(() => Promise.resolve({ setDescription: jest.fn() })),
 }));
@@ -102,6 +106,7 @@ describe("boardMessage", () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
+		jest.mocked(getLevelSettings).mockResolvedValue(null);
 		jest.mocked(boardEntries).mockResolvedValue({ entries, total: 40 });
 		jest.mocked(decorateRows).mockImplementation((_guild, rows, firstRank) =>
 			Promise.resolve(
@@ -124,6 +129,64 @@ describe("boardMessage", () => {
 
 		expect(drawn().viewer).toMatchObject({ rank: 27, primary: "50", secondary: "5 banked", you: true });
 		expect(drawn().unranked).toBeNull();
+	});
+
+	it("gives each row its owner's worn title and colour, the reader's included, from this server alone", async () => {
+		jest.mocked(standingOnBoard).mockResolvedValue({ rank: 27, entry: { userId: OWNER, primary: 50, secondary: 5 } });
+		jest.mocked(findDressed).mockResolvedValue([
+			{ userId: "201", cosmetics: ["leaf"], style: "leaf", title: null },
+			{ userId: "202", cosmetics: [], title: "team_player" },
+			{ userId: OWNER, cosmetics: ["team_player"], title: "team_player" },
+		]);
+		await boardMessage(GUILD, board({ scope: "global" }), OWNER, [GUILD.id, "1"]);
+
+		expect(findDressed).toHaveBeenCalledWith(GUILD.id, expect.arrayContaining(["200", OWNER]));
+		expect(drawn().rows[1]).toMatchObject({ colour: "#4caf50" });
+		expect(drawn().rows[2]).not.toHaveProperty("title");
+		expect(drawn().viewer).toMatchObject({ title: "Team Player" });
+
+		jest.mocked(findDressed).mockClear();
+		await boardMessage(GUILD, board({ kind: "levels" }), OWNER, [GUILD.id], false);
+		expect(findDressed).not.toHaveBeenCalled();
+	});
+
+	/** What somebody put on is their own choice, so it has to win over the role staff chose. */
+	it("gives a row its owner's role colours on both boards, unless they wear a colour of their own", async () => {
+		const roles = new Collection([
+			[
+				"9",
+				{
+					id: "9",
+					name: "Sunset",
+					position: 1,
+					colors: { primaryColor: 0xff5fa2, secondaryColor: 0xffb347, tertiaryColor: null },
+				},
+			],
+		]);
+		const member = { roles: { cache: roles } };
+		const guild = {
+			...GUILD,
+			members: {
+				cache: new Collection([
+					["200", member],
+					["201", member],
+					[OWNER, member],
+				]),
+			},
+		} as unknown as Guild;
+		jest.mocked(getLevelSettings).mockResolvedValue({ cardRoleIds: ["9"] } as never);
+		jest.mocked(standingOnBoard).mockResolvedValue({ rank: 27, entry: { userId: OWNER, primary: 50, secondary: 5 } });
+		jest.mocked(findDressed).mockResolvedValue([{ userId: "201", cosmetics: ["leaf"], style: "leaf", title: null }]);
+
+		for (const kind of ["economy", "levels"] as const) {
+			await boardMessage(guild, board({ kind }), OWNER, [GUILD.id]);
+
+			expect(drawn().rows[0]).toMatchObject({ gradient: ["#ff5fa2", "#ffb347"] });
+			expect(drawn().rows[1]).toMatchObject({ colour: "#4caf50" });
+			expect(drawn().rows[1]).not.toHaveProperty("gradient");
+			expect(drawn().rows[2]).not.toHaveProperty("gradient");
+			expect(drawn().viewer).toMatchObject({ gradient: ["#ff5fa2", "#ffb347"] });
+		}
 	});
 
 	/** Somebody already in the top ten would otherwise appear twice. */

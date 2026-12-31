@@ -9,7 +9,14 @@ import { deleteLevelSettings, saveLevelSettings } from "@database/repositories/l
 import { requireSendable } from "@lib/discord";
 import { sortRewards } from "@lib/levelling";
 import { readLevelConfig } from "@lib/settings";
-import { boostsSchema, ignoresSchema, type LevellingPatch, levellingPatchSchema, rewardsSchema } from "@testify/shared";
+import {
+	boostsSchema,
+	cardRolesSchema,
+	ignoresSchema,
+	type LevellingPatch,
+	levellingPatchSchema,
+	rewardsSchema,
+} from "@testify/shared";
 
 export const levelling = new Hono<ApiBindings>();
 
@@ -94,6 +101,24 @@ levelling.put("/ignores", async (context) => {
 		summary: `Ignoring ${count(ignores.channelIds.length, "channel")} and ${count(ignores.roleIds.length, "role")}`,
 		before: { ignoredChannelIds: before.ignoredChannelIds, ignoredRoleIds: before.ignoredRoleIds },
 		after: { ignoredChannelIds: ignores.channelIds, ignoredRoleIds: ignores.roleIds },
+	});
+
+	return context.json(await readLevelConfig(guildId));
+});
+
+/** Only colours are read from these roles and nobody is given one, so any role in the server may be chosen. */
+levelling.put("/card-roles", async (context) => {
+	const guildId = guildIdOf(context);
+	const cardRoleIds = await parseBody(context, cardRolesSchema);
+	const before = await readLevelConfig(guildId);
+
+	await saveLevelSettings(guildId, { cardRoleIds });
+
+	await auditChange(context, {
+		action: "levelling.cards.update",
+		summary: `Showing the colours of ${count(cardRoleIds.length, "role")} on cards`,
+		before: { cardRoleIds: before.cardRoleIds },
+		after: { cardRoleIds },
 	});
 
 	return context.json(await readLevelConfig(guildId));

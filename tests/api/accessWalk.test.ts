@@ -93,6 +93,7 @@ const ASKS_MORE = new Set([
 	"POST /members/bulk/ban",
 	"PATCH /members/:userId/level",
 	"PATCH /members/:userId/money",
+	"POST /members/:userId/gift",
 	"POST /members/:userId/kick",
 	"POST /members/:userId/ban",
 	"DELETE /members/:userId/softban",

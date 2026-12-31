@@ -16,6 +16,7 @@ import { purgeCaseSettings } from "@database/repositories/caseRepository";
 import { purgeCommandToggles } from "@database/repositories/commandToggleRepository";
 import { purgeCounting } from "@database/repositories/countingRepository";
 import { purgeDashboardAccess } from "@database/repositories/dashboardAccessRepository";
+import { purgeOpening } from "@database/repositories/economyOpeningRepository";
 import { purgeGoodbye } from "@database/repositories/goodbyeRepository";
 import { purgeHeists } from "@database/repositories/heistRepository";
 import { purgeIdeas } from "@database/repositories/ideaRepository";
@@ -37,6 +38,7 @@ import { purgeStarboard } from "@database/repositories/starboardRepository";
 import { purgeSticky } from "@database/repositories/stickyRepository";
 import { purgeTempVoice } from "@database/repositories/tempVoiceRepository";
 import { purgeTheme } from "@database/repositories/themeRepository";
+import { purgeContracts } from "@database/repositories/townContractRepository";
 import { purgeTreasure } from "@database/repositories/treasureRepository";
 import { purgeTuning } from "@database/repositories/tuningRepository";
 import { purgeVoiceCounter } from "@database/repositories/voiceCounterRepository";
@@ -51,6 +53,8 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeBounties(guildId),
 		purgeStash(guildId),
 		purgeGoals(guildId),
+		purgeContracts(guildId),
+		purgeOpening(guildId),
 		purgeAppeals(guildId),
 		purgeApplications(guildId),
 		purgeModmail(guildId),

@@ -7,6 +7,7 @@ import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermissionPanel, NotGivenPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks, useMayOpen } from "@/features/guild-overview/useLacks";
+import { GiftCard } from "@/features/members/components/GiftCard";
 import { LevelCard } from "@/features/members/components/LevelCard";
 import { MemberIdentity, MemberStanding } from "@/features/members/components/MemberIdentity";
 import { MoneyCard } from "@/features/members/components/MoneyCard";
@@ -84,6 +85,15 @@ export function MemberDetailPage(): React.JSX.Element {
 						}}
 					/>
 				))}
+			{canModerate && detail.gifts !== null && !lacks("Administrator") && (
+				<GiftCard
+					choices={detail.gifts}
+					busy={busy}
+					onGive={(gift, done) => {
+						actions.gift.mutate(gift, { onSuccess: done });
+					}}
+				/>
+			)}
 			{canModerate &&
 				!featuresOff.has("levelling") &&
 				(lacks("Administrator") ? (

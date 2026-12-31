@@ -226,10 +226,6 @@ server, and each should be before it is relied on.
 | `typescript`               | 6.0.3   | 7.0.2  | The native compiler. It waits for typescript-eslint, whose 8.74 asks for TypeScript below 6.1, and it ships no compiler API, which `tests/core/untranslated.test.ts` parses the dashboard with                             |
 | `mongoose`                 | 8.24.11 | 9.13.0 | A major. It changes `new: true` (66 call sites in 41 files), the `FilterQuery` types, pre-middleware and update pipelines. Read its migration guide against every repository, then run the suite with `REQUIRE_DB_TESTS=1` |
 
-`discord-giveaways` is at its latest, 6.0.1, but that was published in **August 2022** and nothing since. Replacing it
-with a giveaway system of the bot's own — records in MongoDB, a job that ends them, entries counted from a button —
-would follow the shape the starboard and idea board already have, and drop a dependency nobody maintains.
-
 ### The dashboard's first load
 
 The first load was held to 200 kB gzipped and is past it: `vendor` and `react` are about 209 kB after the react-router 8 and
@@ -239,7 +235,7 @@ before anything more is added to it. `npm run build` prints each chunk's gzipped
 
 ### Start-up
 
-`mathjs` and the transcript renderer now load on first use, which took start-up's module loading from about 2.1 s
+The transcript renderer now loads on first use, which took start-up's module loading from about 2.1 s
 to about 1.2 s. The Anthropic SDK (about 0.1 s, used only with `SUPPORT_AI_API_KEY` set) is the next candidate; its
 `instanceof` check in `blamesAnthropic` is what keeps it loaded at start-up.
 
@@ -250,5 +246,4 @@ is explained in [`security.md`](security.md); remove a pin once its parent asks 
 5 November 2026 none did: minimatch 10 still asks `brace-expansion` `^5.0.5` (only minimatch 11 asks `^5.0.12`),
 cosmiconfig 9 asks `js-yaml` `^4.1.0`, ajv asks `fast-uri` `^3.0.1`, `@istanbuljs/load-nyc-config` asks `js-yaml`
 `^3.13.1`, and `discord-html-transcripts` 3.2.0 still pins undici v5. On 19 November 2026 jest-environment-jsdom 30.5.2 still
-asked jsdom `^26.1.0`. On 10 November 2026 `discord-giveaways` 6.0.1
-still asked `deepmerge-ts` `^4.2.1`.
+asked jsdom `^26.1.0`.

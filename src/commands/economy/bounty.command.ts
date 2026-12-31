@@ -3,19 +3,9 @@ import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
-import { listBounties, setRaidMessage } from "@database/repositories/bountyRepository";
-import { reply, successEmbed } from "@lib/discord";
-import {
-	beginRaid,
-	bountyBoard,
-	bountyNotice,
-	placeBounty,
-	raidForming,
-	raidTimer,
-	raidView,
-	playRaid,
-	requireBounties,
-} from "@lib/economy";
+import { listBounties } from "@database/repositories/bountyRepository";
+import { reply, successEmbed, withoutPings } from "@lib/discord";
+import { bountyBoard, bountyNotice, placeBounty, bountyPoster, requireBounties, startRaid } from "@lib/economy";
 import { formatNumber } from "@lib/format";
 
 const BOARD_SIZE = 10;
@@ -59,11 +49,18 @@ export default defineCommand({
 				await client.users
 					.send(target.id, { content: bountyNotice(guild.name, amount, record.pot), allowedMentions: { parse: [] } })
 					.catch(() => undefined);
+				const posted =
+					interaction.channel?.isSendable() === true &&
+					(await interaction.channel
+						.send(withoutPings(bountyPoster(guild.id, target.id, amount, record.pot)))
+						.then(() => true)
+						.catch(() => false));
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
 							`${icon("target")} You added **${formatNumber(amount)}** to the bounty on <@${target.id}>. The pot is now **${formatNumber(record.pot)}**.\n` +
-								"They have been told there is a bounty on them, but not by whom. You cannot join a raid on them yourself.",
+								"They have been told there is a bounty on them, but not by whom. You cannot join a raid on them yourself." +
+								(posted ? "\nI posted it in this channel too, without your name." : ""),
 						),
 					],
 					allowedMentions: { parse: [] },
@@ -92,20 +89,11 @@ export default defineCommand({
 				if (channelId === undefined) throw new UserFacingError("Start a raid in a channel of this server.");
 
 				const target = interaction.options.getUser("user", true);
-				const record = await beginRaid({
-					guildId: guild.id,
-					channelId,
-					leaderId: interaction.user.id,
-					targetId: target.id,
+				const raid = { guildId: guild.id, channelId, leaderId: interaction.user.id, targetId: target.id };
+				await startRaid(client, raid, async (message) => {
+					await reply(interaction, message);
+					return interaction.fetchReply();
 				});
-
-				// The target alone is pinged, so they have the window to answer.
-				await reply(interaction, { ...raidForming(raidView(record)), allowedMentions: { users: [target.id] } });
-				await setRaidMessage(guild.id, target.id, (await interaction.fetchReply()).id);
-
-				client.timers.after(raidTimer(guild.id, target.id), BOUNTIES.joinWindowMs, () =>
-					playRaid(client, guild.id, target.id),
-				);
 			},
 		},
 	],

@@ -36,6 +36,7 @@ export const ACCESS_AREAS = [
 	"member-count",
 	"bot-stats",
 	"economy",
+	"money",
 	"treasure",
 	"lottery",
 	"music",

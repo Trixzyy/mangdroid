@@ -1,4 +1,4 @@
-import { LUCK } from "@config/constants";
+import { LUCK, STARTER_ROD_USES } from "@config/constants";
 
 interface ShopItem {
 	id: string;
@@ -10,6 +10,8 @@ interface ShopItem {
 	usable: boolean;
 	/** The most one member can hold at once. */
 	maxHeld?: number;
+	/** Holding more than one does nothing, so the shop does not offer several. */
+	oneIsEnough?: true;
 }
 
 interface HouseItem {
@@ -35,7 +37,16 @@ interface JobItem {
 	name: string;
 	description: string;
 	basePay: number;
+	/** What a shift asks beside turning up. */
+	task?: string;
+	/** Items that have to be held when the job is taken. */
 	requirements: string[];
+	/** Items of which one has to be held, with the words for them. */
+	anyOf?: { itemIds: readonly string[]; words: string };
+	/** Shifts worked in any job before this one can be taken. */
+	shifts?: number;
+	/** No longer offered; whoever has it keeps it and its pay until they take another. */
+	retired?: true;
 	emoji: string;
 }
 
@@ -66,6 +77,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		category: "tools",
 		emoji: "💻",
 		usable: false,
+		oneIsEnough: true,
 	},
 	{
 		id: "hunting_rifle",
@@ -106,13 +118,20 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	},
 ];
 
-/** Things the shop never sells: they are only found. */
+/** Things the shop never sells: they are found, or given to somebody new. */
 export const FOUND_ITEMS: readonly Omit<ShopItem, "price" | "category">[] = [
 	{
 		id: "golden_mango",
 		name: "Golden Mango",
 		description: `+${String(LUCK.goldenMango.luck)} luck for your next ${String(LUCK.goldenMango.uses)} casts or hunts. No shop sells it.`,
 		emoji: "🥭",
+		usable: true,
+	},
+	{
+		id: "starter_rod",
+		name: "Starter Rod",
+		description: `Lasts ${String(STARTER_ROD_USES)} casts with \`/gather fish\`. A gift for your first job. No shop sells it.`,
+		emoji: "🎣",
 		usable: true,
 	},
 ];
@@ -147,7 +166,7 @@ export const HOUSES: readonly HouseItem[] = [
 		name: "Mansion",
 		description: "A luxury home with all amenities",
 		price: 500_000,
-		income: 900,
+		income: 700,
 		emoji: "🏰",
 	},
 ];
@@ -156,7 +175,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "coffee_shop",
 		name: "Coffee Shop",
-		description: "A small café that generates passive income",
+		description: "A small café with regulars who never leave",
 		price: 50_000,
 		income: 110,
 		emoji: "☕",
@@ -164,7 +183,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "restaurant",
 		name: "Restaurant",
-		description: "A popular eatery that generates good passive income",
+		description: "A kitchen that earns while you are away",
 		price: 150_000,
 		income: 300,
 		emoji: "🍽️",
@@ -172,7 +191,7 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "supermarket",
 		name: "Supermarket",
-		description: "A large store with steady passive income",
+		description: "Always open, always busy",
 		price: 300_000,
 		income: 550,
 		emoji: "🛒",
@@ -180,9 +199,9 @@ export const BUSINESSES: readonly BusinessItem[] = [
 	{
 		id: "tech_company",
 		name: "Tech Company",
-		description: "A high-value business with significant passive income",
+		description: "Nobody is sure what it makes, but it sells",
 		price: 1_000_000,
-		income: 1_700,
+		income: 1_300,
 		emoji: "📱",
 	},
 ];
@@ -193,6 +212,7 @@ export const JOBS: readonly JobItem[] = [
 		name: "Cashier",
 		description: "Entry level job with minimal requirements",
 		basePay: 250,
+		retired: true,
 		requirements: [],
 		emoji: "💰",
 	},
@@ -200,6 +220,7 @@ export const JOBS: readonly JobItem[] = [
 		id: "delivery_driver",
 		name: "Delivery Driver",
 		description: "Deliver goods around the city",
+		task: "Choose your road: a sure tip, a bigger gamble, or bait",
 		basePay: 400,
 		requirements: [],
 		emoji: "🚚",
@@ -208,15 +229,42 @@ export const JOBS: readonly JobItem[] = [
 		id: "programmer",
 		name: "Programmer",
 		description: "Write code for companies",
+		task: "Find the bug. Get it right for 75% more",
 		basePay: 800,
 		requirements: ["laptop"],
 		emoji: "💻",
 	},
 	{
+		id: "ranger",
+		name: "Ranger",
+		description: "Look after the river and the forest",
+		task: "Choose the river or the forest, and bring back a catch",
+		basePay: 1250,
+		shifts: 10,
+		requirements: [],
+		anyOf: {
+			itemIds: ["starter_rod", "fishing_rod", "carbon_rod", "hunting_rifle"],
+			words: "a fishing rod or a hunting rifle",
+		},
+		emoji: "🏕️",
+	},
+	{
+		id: "mechanic",
+		name: "Mechanic",
+		description: "Keep everybody's tools going",
+		task: "Get a repair kit, for your own rod or rifle or a friend's",
+		basePay: 1300,
+		shifts: 10,
+		requirements: [],
+		emoji: "🔧",
+	},
+	{
 		id: "doctor",
 		name: "Doctor",
 		description: "Save lives, earn big",
+		task: "Match the remedy. Get it right for 10% more",
 		basePay: 1500,
+		shifts: 10,
 		requirements: ["laptop"],
 		emoji: "👨‍⚕️",
 	},

@@ -119,7 +119,8 @@ export function scoutScreen(places: readonly ScoutPlace[], offeredAt: Date, owne
 }
 
 /** A scouting result in place of the choice, so nothing is left to press; the plantation puts its own name on it. */
-export function scoutDoneScreen(message: string, place?: ScoutPlace): ContainerMessage {
+export function scoutDoneScreen(message: string, place?: ScoutPlace, controls?: ContainerPart): ContainerMessage {
 	const title = place?.risk === "secret" ? `${place.emoji} ${place.name}` : `${icon("search")} Scouting`;
-	return containerMessage(container({ category: "economy", parts: [text(`## ${title}`), divider(), text(message)] }));
+	const parts = [text(`## ${title}`), divider(), text(message), ...(controls === undefined ? [] : [controls])];
+	return containerMessage(container({ category: "economy", parts }));
 }

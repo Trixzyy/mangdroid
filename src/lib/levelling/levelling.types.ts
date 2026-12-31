@@ -12,6 +12,8 @@ export interface LevelConfig {
 	voiceXp: boolean;
 	ignoredChannelIds: string[];
 	ignoredRoleIds: string[];
+	/** Roles whose holders get the role's own colours on their cards. */
+	cardRoleIds: string[];
 }
 
 export interface RewardOutcome {

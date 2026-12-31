@@ -1,4 +1,4 @@
-import { PLANTATION } from "@config/constants";
+import { PLANTATION, STARTER_ROD_USES } from "@config/constants";
 import { type BagStack, type InventoryItem } from "@database/models/economy.schema";
 import { luckFactor } from "@lib/economy/luck.util";
 import { atRate } from "@testify/shared";
@@ -21,7 +21,7 @@ export interface Catch {
 	unit: "cm" | "kg";
 }
 
-interface TableRow {
+export interface TableRow {
 	id: string;
 	weight: number;
 }
@@ -42,6 +42,26 @@ export const CATCHES: readonly Catch[] = [
 	{ id: "deer", name: "Deer", emoji: "🦌", rarity: "rare", price: 700, size: [40, 160], unit: "kg" },
 	{ id: "elk", name: "Elk", emoji: "🫎", rarity: "epic", price: 1_000, size: [200, 600], unit: "kg" },
 	{ id: "white_stag", name: "White Stag", emoji: "🤍", rarity: "legendary", price: 2_500, size: [90, 300], unit: "kg" },
+	{ id: "perch", name: "Perch", emoji: "🐟", rarity: "common", price: 100, size: [15, 40], unit: "cm" },
+	{ id: "roach", name: "Roach", emoji: "🐟", rarity: "common", price: 150, size: [15, 35], unit: "cm" },
+	{ id: "tench", name: "Tench", emoji: "🐠", rarity: "uncommon", price: 220, size: [25, 60], unit: "cm" },
+	{ id: "rudd", name: "Rudd", emoji: "🐠", rarity: "uncommon", price: 220, size: [20, 45], unit: "cm" },
+	{ id: "eel", name: "Eel", emoji: "🐍", rarity: "uncommon", price: 220, size: [40, 120], unit: "cm" },
+	{ id: "mirror_carp", name: "Mirror Carp", emoji: "🪞", rarity: "epic", price: 520, size: [40, 100], unit: "cm" },
+	{ id: "grayling", name: "Grayling", emoji: "🐟", rarity: "common", price: 90, size: [20, 50], unit: "cm" },
+	{ id: "trout", name: "Trout", emoji: "🐟", rarity: "common", price: 130, size: [25, 70], unit: "cm" },
+	{ id: "chub", name: "Chub", emoji: "🐠", rarity: "uncommon", price: 260, size: [25, 60], unit: "cm" },
+	{ id: "dace", name: "Dace", emoji: "🐠", rarity: "uncommon", price: 260, size: [15, 30], unit: "cm" },
+	{ id: "barbel", name: "Barbel", emoji: "🐠", rarity: "uncommon", price: 260, size: [40, 90], unit: "cm" },
+	{ id: "pike", name: "Pike", emoji: "🐊", rarity: "rare", price: 450, size: [50, 130], unit: "cm" },
+	{ id: "sturgeon", name: "Sturgeon", emoji: "👑", rarity: "legendary", price: 1_100, size: [120, 350], unit: "cm" },
+	{ id: "herring", name: "Herring", emoji: "🐟", rarity: "common", price: 50, size: [15, 40], unit: "cm" },
+	{ id: "squid", name: "Squid", emoji: "🦑", rarity: "common", price: 80, size: [20, 90], unit: "cm" },
+	{ id: "sea_bass", name: "Sea Bass", emoji: "🐡", rarity: "rare", price: 300, size: [35, 100], unit: "cm" },
+	{ id: "red_snapper", name: "Red Snapper", emoji: "🐡", rarity: "rare", price: 300, size: [30, 90], unit: "cm" },
+	{ id: "anglerfish", name: "Anglerfish", emoji: "🔦", rarity: "rare", price: 300, size: [20, 110], unit: "cm" },
+	{ id: "marlin", name: "Marlin", emoji: "🗡️", rarity: "epic", price: 900, size: [200, 480], unit: "cm" },
+	{ id: "oarfish", name: "Oarfish", emoji: "🐉", rarity: "legendary", price: 3_000, size: [300, 900], unit: "cm" },
 ];
 
 const BY_ID = new Map(CATCHES.map((entry) => [entry.id, entry]));
@@ -96,6 +116,7 @@ export interface Tool {
 export const TOOLS: readonly Tool[] = [
 	{ itemId: "carbon_rod", activity: "fish", uses: 200, table: "carbon" },
 	{ itemId: "fishing_rod", activity: "fish", uses: 60, table: "rod" },
+	{ itemId: "starter_rod", activity: "fish", uses: STARTER_ROD_USES, table: "rod" },
 	{ itemId: "hunting_rifle", activity: "hunt", uses: 40, table: "rifle" },
 ];
 
@@ -121,8 +142,8 @@ export function usesLeft(item: Pick<InventoryItem, "itemId" | "uses">): number |
 const LUCKY_RARITIES: ReadonlySet<Rarity> = new Set(["uncommon", "rare", "epic", "legendary"]);
 
 /** The rows a cast rolls on; bait leaves the junk out, and luck weighs the better catches up. */
-export function rowsOf(table: LootTable, baited = false, luck = 0): readonly TableRow[] {
-	const rows: readonly TableRow[] = LOOT_TABLES[table];
+export function rowsOf(table: LootTable | readonly TableRow[], baited = false, luck = 0): readonly TableRow[] {
+	const rows: readonly TableRow[] = typeof table === "string" ? LOOT_TABLES[table] : table;
 	const left = baited ? rows.filter((row) => findCatch(row.id)?.rarity !== "junk") : rows;
 	if (luck <= 0) return left;
 	return left.map((row) =>
@@ -133,7 +154,7 @@ export function rowsOf(table: LootTable, baited = false, luck = 0): readonly Tab
 }
 
 /** Picks a row by weight from `roll` in [0, 1). */
-export function rollCatch(table: LootTable, roll: number, baited = false, luck = 0): Catch {
+export function rollCatch(table: LootTable | readonly TableRow[], roll: number, baited = false, luck = 0): Catch {
 	const rows = rowsOf(table, baited, luck);
 	const total = rows.reduce((sum, row) => sum + row.weight, 0);
 	let left = Math.min(Math.max(roll, 0), 0.999_999) * total;
@@ -146,7 +167,7 @@ export function rollCatch(table: LootTable, roll: number, baited = false, luck =
 }
 
 /** What one use of a table is worth on average, before the gather rate. */
-export function expectedValue(table: LootTable, baited = false, luck = 0): number {
+export function expectedValue(table: LootTable | readonly TableRow[], baited = false, luck = 0): number {
 	const rows = rowsOf(table, baited, luck);
 	const total = rows.reduce((sum, row) => sum + row.weight, 0);
 	return rows.reduce((sum, row) => sum + ((findCatch(row.id)?.price ?? 0) * row.weight) / total, 0);

@@ -178,6 +178,30 @@ describe("the member detail page", () => {
 		});
 	});
 
+	describe("giving something", () => {
+		it("sends what was picked, and offers nothing they cannot take", async () => {
+			const sent: unknown[] = [];
+			server.use(
+				http.post("/api/guilds/:guildId/members/:userId/gift", async ({ request }) => {
+					sent.push(await request.json());
+					return HttpResponse.json(memberDetail);
+				}),
+			);
+			renderPage();
+			const picker = await screen.findByLabelText("What to give");
+			expect(screen.getByRole("button", { name: "Give it" })).toBeDisabled();
+			expect(screen.getByRole("option", { name: "Phoenix (they have a pet)" })).toBeDisabled();
+
+			await userEvent.selectOptions(picker, "Mango Smoothie");
+			await userEvent.clear(screen.getByLabelText(/How many/));
+			await userEvent.type(screen.getByLabelText(/How many/), "3");
+			await userEvent.click(screen.getByRole("button", { name: "Give it" }));
+
+			expect(await screen.findByText("3 × Mango Smoothie is theirs now.")).toBeInTheDocument();
+			expect(sent).toEqual([{ kind: "item", id: "mango_smoothie", amount: 3 }]);
+		});
+	});
+
 	describe("the level controls", () => {
 		/** Setting a level rewrites the XP, so sending both would silently discard one of them. */
 		it("refuses both at once rather than picking one", async () => {

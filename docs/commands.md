@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 87](https://img.shields.io/badge/commands-87-8b5cf6?style=for-the-badge) ![subcommands: 161](https://img.shields.io/badge/subcommands-161-0ea5e9?style=for-the-badge) ![prefix aliases: 126](https://img.shields.io/badge/prefix%20aliases-126-16a34a?style=for-the-badge)
+![commands: 85](https://img.shields.io/badge/commands-85-8b5cf6?style=for-the-badge) ![subcommands: 167](https://img.shields.io/badge/subcommands-167-0ea5e9?style=for-the-badge) ![prefix aliases: 132](https://img.shields.io/badge/prefix%20aliases-132-16a34a?style=for-the-badge)
 
 </div>
 
@@ -14,17 +14,17 @@
 
 | Category                      | Commands | Subcommands |
 | ----------------------------- | :------: | :---------: |
-| [👥 Community](#-community)   |    11    |     17      |
-| [💰 Economy](#-economy)       |    20    |     41      |
+| [👥 Community](#-community)   |    10    |     17      |
+| [💰 Economy](#-economy)       |    20    |     46      |
 | [🎮 Fun](#-fun)               |    2     |     13      |
 | [🎲 Games](#-games)           |    1     |      6      |
-| [📚 Info](#-info)             |    10    |     12      |
+| [📚 Info](#-info)             |    9     |     12      |
 | [📈 Levelling](#-levelling)   |    2     |      6      |
 | [🛡️ Moderation](#️-moderation) |    22    |     23      |
 | [🎵 Music](#-music)           |    2     |     14      |
 | [⚙️ Settings](#️-settings)     |    14    |     17      |
 | [🎫 Tickets](#-tickets)       |    1     |      6      |
-| [🎁 Giveaways](#-giveaways)   |    1     |      4      |
+| [🎁 Giveaways](#-giveaways)   |    1     |      5      |
 | [💬 Feedback](#-feedback)     |    1     |      2      |
 
 ## 👥 Community
@@ -33,7 +33,6 @@
 | -------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------- |
 | `/afk`         | Tells anybody who mentions you that you are away, until you next speak. | —                                                                 | —                                                                                             | —                            |
 | `/birthday`    | Shares your birthday with this server, or sets up birthday posts.       | `set`, `remove`, `list`, `settings`                               | `t?birthdays`                                                                                 | Manage server for `settings` |
-| `/calculate`   | Evaluates a mathematical expression.                                    | —                                                                 | —                                                                                             | —                            |
 | `/idea`        | Posts an idea for this server, for members to vote on.                  | `submit`, `settings`                                              | —                                                                                             | Manage server for `settings` |
 | `/impersonate` | Sends a message through a webhook that looks like another member.       | —                                                                 | —                                                                                             | Manage webhooks              |
 | `/invites`     | Shows whose invites brought members in, and turns invite tracking on.   | `view`, `top`, `settings`                                         | —                                                                                             | Manage server for `settings` |
@@ -45,28 +44,28 @@
 
 ## 💰 Economy
 
-| Command        | Description                                                               | Subcommands                                                       | Prefix aliases                                                                | Needs                                                      |
-| -------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `/balance`     | Shows a wallet and bank balance.                                          | —                                                                 | `t?bal`, `t?money`                                                            | —                                                          |
-| `/bank`        | Moves money between your wallet and the bank.                             | `deposit`, `withdraw`                                             | `t?deposit`, `t?dep`, `t?withdraw`, `t?with`                                  | —                                                          |
-| `/beg`         | Asks strangers for spare change.                                          | —                                                                 | —                                                                             | —                                                          |
-| `/bounty`      | Puts money on a rich member, and raids their bank with a crew.            | `place`, `list`, `raid`                                           | —                                                                             | —                                                          |
-| `/daily`       | Claims your daily reward.                                                 | —                                                                 | —                                                                             | —                                                          |
-| `/economy`     | Your economy stats and cooldowns, this server's totals, and the settings. | `stats`, `cooldowns`, `server`, `delete`, `settings`, `shop-role` | `t?eco`, `t?economy-info`, `t?cooldowns`, `t?cd`                              | Manage server for `settings`; Manage roles for `shop-role` |
-| `/gather`      | Fish, hunt and scout for things to sell.                                  | `fish`, `hunt`, `scout`, `bag`, `collection`, `sell`              | `t?fish`, `t?cast`, `t?hunt`, `t?scout`, `t?explore`, `t?bag`, `t?collection` | —                                                          |
-| `/give`        | Grants currency or XP to a member.                                        | `currency`, `xp`                                                  | —                                                                             | Administrator                                              |
-| `/heist`       | Starts a group heist that other members can join.                         | —                                                                 | —                                                                             | —                                                          |
-| `/inventory`   | Shows what you own, and uses it.                                          | —                                                                 | `t?inv`, `t?use`, `t?items`                                                   | —                                                          |
-| `/leaderboard` | Shows the top ten, by money or by level.                                  | `economy`, `levels`                                               | `t?lb`, `t?top`                                                               | —                                                          |
-| `/lottery`     | Runs and enters the server lottery.                                       | `info`, `enter`, `setup`, `freeze`, `delete`                      | —                                                                             | Manage server for `setup`, `freeze`, `delete`              |
-| `/pet`         | Looks after your pet. Adopt one from the shop.                            | `shop`, `rename`, `rehome`, `view`, `feed`, `walk`                | `t?rehome`                                                                    | —                                                          |
-| `/quests`      | Today's quests, the server's weekly goal, your achievements and prestige. | `today`, `goal`, `achievements`, `prestige`                       | `t?quest`, `t?goal`, `t?achievements`, `t?badges`, `t?prestige`               | —                                                          |
-| `/reset`       | Resets economy or level data.                                             | `user`, `server`, `levels`                                        | —                                                                             | Administrator                                              |
-| `/rob`         | Tries to rob another member's wallet.                                     | —                                                                 | —                                                                             | —                                                          |
-| `/shop`        | Browses and buys from the shop.                                           | —                                                                 | `t?store`, `t?buy`                                                            | —                                                          |
-| `/transfer`    | Sends money from your wallet to someone else.                             | —                                                                 | —                                                                             | —                                                          |
-| `/treasure`    | Configures random money drops in chat.                                    | `configure`, `status`                                             | —                                                                             | Manage server                                              |
-| `/work`        | Works a shift for money.                                                  | —                                                                 | —                                                                             | —                                                          |
+| Command        | Description                                                               | Subcommands                                                             | Prefix aliases                                                                                       | Needs                                                      |
+| -------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `/balance`     | Shows a wallet and bank balance.                                          | —                                                                       | `t?bal`, `t?money`                                                                                   | —                                                          |
+| `/bank`        | Moves money between your wallet and the bank.                             | `deposit`, `withdraw`                                                   | `t?deposit`, `t?dep`, `t?withdraw`, `t?with`                                                         | —                                                          |
+| `/beg`         | Asks strangers for spare change.                                          | —                                                                       | —                                                                                                    | —                                                          |
+| `/bounty`      | Puts money on a rich member, and raids their bank with a crew.            | `place`, `list`, `raid`                                                 | —                                                                                                    | —                                                          |
+| `/daily`       | Claims your daily reward.                                                 | —                                                                       | —                                                                                                    | —                                                          |
+| `/economy`     | Your economy stats and cooldowns, this server's totals, and the settings. | `stats`, `cooldowns`, `server`, `delete`, `settings`, `shop-role`       | `t?eco`, `t?economy-info`, `t?cooldowns`, `t?cd`                                                     | Manage server for `settings`; Manage roles for `shop-role` |
+| `/gather`      | Fish, hunt and scout for things to sell.                                  | `fish`, `spots`, `hunt`, `scout`, `bag`, `collection`, `repair`, `sell` | `t?fish`, `t?cast`, `t?spots`, `t?hunt`, `t?scout`, `t?explore`, `t?bag`, `t?collection`, `t?repair` | —                                                          |
+| `/give`        | Gives a member money, XP, or a title, colour, pet or item.                | `currency`, `prize`, `xp`                                               | —                                                                                                    | Administrator                                              |
+| `/heist`       | Starts a group heist that other members can join.                         | —                                                                       | —                                                                                                    | —                                                          |
+| `/inventory`   | Shows what you own, and uses it.                                          | —                                                                       | `t?inv`, `t?use`, `t?items`                                                                          | —                                                          |
+| `/leaderboard` | Shows the top ten, by money or by level.                                  | `economy`, `levels`                                                     | `t?lb`, `t?top`                                                                                      | —                                                          |
+| `/lottery`     | Runs and enters the server lottery.                                       | `info`, `enter`, `setup`, `freeze`, `delete`                            | —                                                                                                    | Manage server for `setup`, `freeze`, `delete`              |
+| `/pet`         | Looks after your pet. Adopt one from the shop.                            | `shop`, `rename`, `rehome`, `view`, `feed`, `walk`, `trip`              | `t?rehome`                                                                                           | —                                                          |
+| `/quests`      | Today's quests, the server's weekly goal, your achievements and prestige. | `first-steps`, `today`, `goal`, `achievements`, `prestige`              | `t?firststeps`, `t?quest`, `t?goal`, `t?contract`, `t?achievements`, `t?badges`, `t?prestige`        | —                                                          |
+| `/reset`       | Resets economy or level data.                                             | `user`, `server`, `levels`                                              | —                                                                                                    | Administrator                                              |
+| `/rob`         | Tries to rob another member's wallet.                                     | —                                                                       | —                                                                                                    | —                                                          |
+| `/shop`        | Browses and buys from the shop.                                           | —                                                                       | `t?store`, `t?buy`                                                                                   | —                                                          |
+| `/transfer`    | Sends money from your wallet to someone else.                             | —                                                                       | —                                                                                                    | —                                                          |
+| `/treasure`    | Configures random money drops in chat.                                    | `configure`, `status`                                                   | —                                                                                                    | Manage server                                              |
+| `/work`        | Works a shift for money.                                                  | —                                                                       | —                                                                                                    | —                                                          |
 
 ## 🎮 Fun
 
@@ -89,12 +88,11 @@
 | `/bot`            | Information about the bot itself.                                                | `info`, `status`, `specs`, `notices`, `stats-channel` | `t?ping`, `t?latency`, `t?uptime`, `t?notices`, `t?bot-notifications`, `t?notifications`, `t?bot-stats-channel` | Manage server for `stats-channel` |
 | `/delete-my-data` | Deletes everything the bot keeps about you, in every server. It can't be undone. | —                                                     | `t?deletemydata`                                                                                                | —                                 |
 | `/help`           | Everything the bot can do, category by category.                                 | —                                                     | `t?commands`, `t?h`                                                                                             | —                                 |
-| `/permissions`    | Lists the permissions a member has in this server.                               | —                                                     | —                                                                                                               | —                                 |
 | `/privacy`        | Shows what the bot's usage analytics record about you, and lets you opt out.     | `info`, `opt-out`, `opt-in`, `erase`                  | —                                                                                                               | —                                 |
 | `/profile`        | Views and edits your public profile.                                             | `view`, `set`, `delete`                               | —                                                                                                               | —                                 |
 | `/role-info`      | Shows information about a role.                                                  | —                                                     | —                                                                                                               | —                                 |
 | `/server-info`    | Displays information about this server.                                          | —                                                     | `t?server`, `t?guildinfo`, `t?member-count`                                                                     | —                                 |
-| `/user-info`      | Shows information about a user, with their avatar and banner.                    | —                                                     | `t?whois`, `t?ui`, `t?avatar`, `t?av`, `t?pfp`                                                                  | —                                 |
+| `/user-info`      | Shows information about a user, with their avatar, banner and permissions.       | —                                                     | `t?whois`, `t?ui`, `t?avatar`, `t?av`, `t?pfp`, `t?permissions`, `t?perms`                                      | —                                 |
 
 ## 📈 Levelling
 
@@ -164,9 +162,9 @@
 
 ## 🎁 Giveaways
 
-| Command     | Description     | Subcommands                        | Prefix aliases | Needs         |
-| ----------- | --------------- | ---------------------------------- | -------------- | ------------- |
-| `/giveaway` | Runs giveaways. | `start`, `end`, `reroll`, `delete` | —              | Manage server |
+| Command     | Description     | Subcommands                                | Prefix aliases | Needs         |
+| ----------- | --------------- | ------------------------------------------ | -------------- | ------------- |
+| `/giveaway` | Runs giveaways. | `start`, `edit`, `end`, `reroll`, `delete` | —              | Manage server |
 
 ## 💬 Feedback
 

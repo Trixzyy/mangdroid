@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { bookFields, type Bookkeeping, indexBook } from "@database/models/moneyBook.schema";
 
 export interface InventoryItem {
 	itemId: string;
@@ -8,6 +9,8 @@ export interface InventoryItem {
 	purchasedAt: Date;
 	/** Uses left on the tool in hand; absent means a fresh one. Only tools carry it. */
 	uses?: number;
+	/** Kits used on the tool in hand, which starts again with the next one. */
+	repairs?: number;
 }
 
 /** A stack of one kind of catch, waiting to be sold. */
@@ -24,14 +27,27 @@ export interface House {
 	purchasedAt: Date;
 }
 
-interface Business {
+export interface Business {
 	businessId: string;
 	name: string;
 	emoji: string;
 	level: number;
 	income: number;
+	/** The price paid; absent on one bought before it was stored, which counts at its shop price. */
+	value?: number;
+	/** How far it has been improved, up to 2; absent on one that never was. `level` is older and means nothing. */
+	facility?: number;
 	purchasedAt: Date;
 	lastCollected: Date | null;
+}
+
+export interface PetTrip {
+	leftAt: Date;
+	welcomed: boolean;
+	/** The id of the place it was sent to. */
+	place: string;
+	/** How much of its effect it was giving when it left, which is how much of a full haul it brings. */
+	strength: number;
 }
 
 export interface Pet {
@@ -44,6 +60,10 @@ export interface Pet {
 	purchasedAt: Date | null;
 	lastFed: Date | null;
 	lastWalked: Date | null;
+	/** The last trip it was sent on, and whether its owner has seen it home; added later. */
+	trip?: PetTrip | null;
+	/** Given or won rather than bought, so rehoming it pays nothing. */
+	gift?: boolean;
 }
 
 /** Today's quests: which were picked, how far each kind of task has got, and which were paid. */
@@ -55,6 +75,8 @@ export interface QuestDay {
 	claimed: string[];
 	/** Whether the bonus for claiming every quest was paid. */
 	bonus: boolean;
+	/** The quests swapped away that day. */
+	swapped?: string[];
 }
 
 export interface EarnedAchievement {
@@ -83,13 +105,48 @@ export interface GoalShare {
 	paid: boolean;
 }
 
+/** What one member put into a town contract: how much into each part, how many actions counted, and what they were paid. */
+export interface ContractShare {
+	/** The day the contract opened, as `YYYY-MM-DD`. */
+	turn: string;
+	parts: Record<string, number>;
+	actions: number;
+	/** How many people's worth of the reward they have claimed; more may help after that. */
+	paidFor: number;
+}
+
+/** One try at getting back what a robbery took. It names nobody; the button on the robbery's message does. */
+export interface Revenge {
+	id: string;
+	until: Date;
+}
+
 /** What an account sent with `/transfer` on one UTC day; kept only while the account is new. */
 export interface SentDay {
 	day: string;
 	total: number;
 }
 
-export interface EconomyAccount {
+/**
+ * Why an account's balance may not change: it was only just made and the server's lock is still to be checked, it is
+ * being deleted once its last totals are written, or the server's economy is shut.
+ */
+export type AccountShut = "opening" | "closing" | "locked";
+
+/** The task a shift left behind, with its answer, which no button ever carries. */
+export interface JobTask {
+	id: string;
+	kind: "road" | "van" | "bug" | "output" | "remedy" | "course" | "patrol" | "tracks" | "fault";
+	/** Which option is right, or -1 where every option goes somewhere. */
+	answer: number;
+	/** The right option in words, for telling somebody who missed it. */
+	right: string;
+	/** What the shift paid, which the extra is a share of. */
+	pay: number;
+	until: Date;
+}
+
+export interface EconomyAccount extends Bookkeeping {
 	guildId: string;
 	userId: string;
 	wallet: number;
@@ -112,6 +169,8 @@ export interface EconomyAccount {
 	robberyFailed: number;
 	lastRobbed: Date | null;
 	lastRobbedBy: string | null;
+	/** Tries at taking stolen money back that are still open; added later, so absent on older records. */
+	revenges?: Revenge[];
 	heistSuccess: number;
 	heistFailed: number;
 	lastHeist: Date | null;
@@ -132,6 +191,20 @@ export interface EconomyAccount {
 	/** Bait from scouting; each cast uses one and catches no junk. */
 	bait?: number;
 	lastFished?: Date | null;
+	/** Shifts worked in each profession, by the job's id. */
+	careers?: Record<string, number>;
+	/** When they last took a job. */
+	jobChangedAt?: Date | null;
+	/** Repair kits held, and the UTC day one was last used on this account's tools, whoever used it. */
+	kits?: number;
+	repairedOn?: string | null;
+	/** When a Coffee break last let a shift start early. */
+	earlyShift?: Date | null;
+	task?: JobTask | null;
+	/** Where they cast, by the spot's id; the pier until they pick another. */
+	fishSpot?: string;
+	/** When their boat ticket runs out. */
+	boatUntil?: Date | null;
 	lastHunted?: Date | null;
 	lastScouted?: Date | null;
 	/** When a scouting trip was offered and not yet chosen, so one trip pays once. */
@@ -152,12 +225,23 @@ export interface EconomyAccount {
 	goal?: GoalShare | null;
 	/** The week before that one, so a share can still be claimed once a new week has begun. */
 	lastGoal?: GoalShare | null;
+	/** The first steps already paid, by id. */
+	firstSteps?: string[];
+	/** Their part in the town contract, and in the one before it. */
+	contract?: ContractShare | null;
+	lastContract?: ContractShare | null;
 	/** Titles and styles bought, or earned in a way the rest of the account does not show. */
 	cosmetics?: string[];
+	/** The giveaways whose prize has reached this account, so none arrives twice. */
+	received?: string[];
 	/** The title and style they chose to wear. */
 	title?: string | null;
 	style?: string | null;
 	sent?: SentDay | null;
+	/** Everything below is the money record's own bookkeeping, absent whenever nothing is on its way. */
+	shut?: AccountShut;
+	/** The payout it was opened for, until it is known that the payout had not ended by then. */
+	openedFor?: string;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -170,6 +254,7 @@ const inventoryItemSchema = new Schema<InventoryItem>(
 		quantity: { type: Number, required: true, default: 1 },
 		purchasedAt: { type: Date, required: true, default: Date.now },
 		uses: { type: Number },
+		repairs: { type: Number },
 	},
 	{ _id: false },
 );
@@ -200,6 +285,8 @@ const businessSchema = new Schema<Business>(
 		emoji: { type: String, required: true, default: "🏢" },
 		level: { type: Number, required: true, default: 1 },
 		income: { type: Number, required: true, default: 0 },
+		value: { type: Number },
+		facility: { type: Number },
 		purchasedAt: { type: Date, required: true, default: Date.now },
 		lastCollected: { type: Date, default: null },
 	},
@@ -217,6 +304,8 @@ const petSchema = new Schema<Pet>(
 		purchasedAt: { type: Date, default: null },
 		lastFed: { type: Date, default: null },
 		lastWalked: { type: Date, default: null },
+		trip: { type: Schema.Types.Mixed, default: null },
+		gift: { type: Boolean },
 	},
 	{ _id: false },
 );
@@ -228,6 +317,7 @@ const questDaySchema = new Schema<QuestDay>(
 		progress: { type: Schema.Types.Mixed, default: {} },
 		claimed: { type: [String], default: [] },
 		bonus: { type: Boolean, default: false },
+		swapped: { type: [String], default: undefined },
 	},
 	{ _id: false, minimize: false },
 );
@@ -253,6 +343,14 @@ const sentDaySchema = new Schema<SentDay>(
 	{
 		day: { type: String, required: true },
 		total: { type: Number, required: true, default: 0 },
+	},
+	{ _id: false },
+);
+
+const revengeSchema = new Schema<Revenge>(
+	{
+		id: { type: String, required: true },
+		until: { type: Date, required: true },
 	},
 	{ _id: false },
 );
@@ -290,6 +388,7 @@ const economySchema = new Schema<EconomyAccount>(
 		robberyFailed: { type: Number, required: true, default: 0 },
 		lastRobbed: { type: Date, default: null },
 		lastRobbedBy: { type: String, default: null },
+		revenges: { type: [revengeSchema], default: [] },
 		heistSuccess: { type: Number, required: true, default: 0 },
 		heistFailed: { type: Number, required: true, default: 0 },
 		lastHeist: { type: Date, default: null },
@@ -303,6 +402,14 @@ const economySchema = new Schema<EconomyAccount>(
 		bag: { type: [bagStackSchema], default: [] },
 		bait: { type: Number, default: 0 },
 		lastFished: { type: Date, default: null },
+		careers: { type: Schema.Types.Mixed },
+		jobChangedAt: { type: Date, default: null },
+		kits: { type: Number, default: 0 },
+		repairedOn: { type: String, default: null },
+		earlyShift: { type: Date, default: null },
+		task: { type: Schema.Types.Mixed, default: null },
+		fishSpot: { type: String, default: undefined },
+		boatUntil: { type: Date, default: null },
 		lastHunted: { type: Date, default: null },
 		lastScouted: { type: Date, default: null },
 		scoutOffered: { type: Date, default: null },
@@ -315,10 +422,17 @@ const economySchema = new Schema<EconomyAccount>(
 		prestige: { type: Number, default: 0 },
 		goal: { type: goalShareSchema, default: null },
 		lastGoal: { type: goalShareSchema, default: null },
+		firstSteps: { type: [String], default: undefined },
+		contract: { type: Schema.Types.Mixed, default: null },
+		lastContract: { type: Schema.Types.Mixed, default: null },
 		cosmetics: { type: [String], default: [] },
+		received: { type: [String], default: undefined },
 		title: { type: String, default: null },
 		style: { type: String, default: null },
 		sent: { type: sentDaySchema, default: null },
+		shut: { type: String },
+		openedFor: { type: String },
+		...bookFields(),
 	},
 	{ timestamps: true },
 );
@@ -326,5 +440,6 @@ const economySchema = new Schema<EconomyAccount>(
 economySchema.index({ guildId: 1, userId: 1 }, { unique: true });
 economySchema.index({ guildId: 1, wallet: -1 });
 economySchema.index({ guildId: 1, bank: -1 });
+indexBook(economySchema);
 
 export const Economy = model<EconomyAccount>("Economy", economySchema);

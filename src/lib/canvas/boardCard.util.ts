@@ -3,7 +3,9 @@ import { type AttachmentBuilder } from "discord.js";
 import { resolvedTheme } from "@core/theme";
 import { type BoardCard, type BoardRow } from "@lib/canvas/canvas.types";
 import { createCanvas, drawAvatarImage, loadAvatar, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
+import { gradientFill, readableAsText, visibleAsShape } from "@lib/canvas/gradient.util";
 import { DISPLAY, drawText, measureText } from "@lib/canvas/text.util";
+import { titlePill } from "@lib/canvas/titlePill.util";
 import { colourAlpha, darkerColour } from "@testify/shared";
 
 /** A leaderboard, drawn rather than listed: the top ten, and the reader's own row under them when they are further down. */
@@ -201,15 +203,17 @@ function row(draw: SKRSContext2D, entry: BoardRow, top: number, avatar: Image | 
 	const medal = MEDALS[entry.rank - 1];
 	const middle = top + ROW / 2;
 	const width = WIDTH - PADDING * 2;
+	const role = entry.gradient === undefined ? null : visibleAsShape(entry.gradient, palette.backdropBottom);
 
 	draw.fillStyle = INK.row;
 	roundedRect(draw, PADDING, top, width, ROW, 18);
 	draw.fill();
 
-	if (medal !== undefined) {
+	const tint = medal?.[1] ?? entry.colour ?? role?.[0];
+	if (tint !== undefined) {
 		const sheen = draw.createLinearGradient(PADDING, 0, PADDING + width * 0.6, 0);
-		sheen.addColorStop(0, `${medal[1]}33`);
-		sheen.addColorStop(1, `${medal[1]}00`);
+		sheen.addColorStop(0, `${tint}33`);
+		sheen.addColorStop(1, `${tint}00`);
 		draw.fillStyle = sheen;
 		roundedRect(draw, PADDING, top, width, ROW, 18);
 		draw.fill();
@@ -233,8 +237,11 @@ function row(draw: SKRSContext2D, entry: BoardRow, top: number, avatar: Image | 
 		entry.displayName,
 		placeholderColour(entry.displayName),
 	);
-	draw.lineWidth = 2.5;
-	draw.strokeStyle = medal?.[1] ?? "rgba(255, 255, 255, 0.14)";
+	draw.lineWidth = entry.colour === undefined && role === null ? 2.5 : 4;
+	draw.strokeStyle =
+		role !== null
+			? gradientFill(draw, role, avatarX, avatarX + size)
+			: (entry.colour ?? medal?.[1] ?? "rgba(255, 255, 255, 0.14)");
 	draw.beginPath();
 	draw.arc(avatarX + size / 2, middle, size / 2 + 1.5, 0, Math.PI * 2);
 	draw.stroke();
@@ -248,9 +255,24 @@ function row(draw: SKRSContext2D, entry: BoardRow, top: number, avatar: Image | 
 		colour: boardPalette().text,
 		maxWidth: nameRoom,
 		minSize: 19,
+		...(entry.gradient === undefined ? {} : { gradient: readableAsText(entry.gradient, palette.backdropBottom) }),
 	});
 	if (entry.you === true) youPill(draw, nameX + nameWidth + 12, middle - 11, accent);
-	drawText(draw, entry.secondary, nameX, middle + 16, { size: 17, colour: boardPalette().muted, maxWidth: nameRoom });
+	const pill =
+		entry.title === undefined
+			? 0
+			: titlePill(draw, entry.title, {
+					x: nameX,
+					middle: middle + 17,
+					size: 14,
+					colour: entry.colour,
+					gradient: entry.gradient,
+				}) + 12;
+	drawText(draw, entry.secondary, nameX + pill, middle + 16, {
+		size: 17,
+		colour: boardPalette().muted,
+		maxWidth: nameRoom - pill,
+	});
 
 	drawText(draw, entry.primary, WIDTH - PADDING - 26, middle + 1, {
 		size: 29,

@@ -55,6 +55,15 @@ describe("HelpPage", () => {
 		);
 	});
 
+	/** The economy guide lives in the docs, like a wiki, and has no section on this page. */
+	it("leaves the economy guide to the docs", async () => {
+		renderPage();
+		await screen.findByRole("link", { name: /Support server/ });
+
+		expect(screen.queryByRole("heading", { name: "The economy" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: "The economy guide" })).not.toBeInTheDocument();
+	});
+
 	it("has no accessibility violations", async () => {
 		const { container } = renderPage();
 		await screen.findByRole("heading", { level: 1 });

@@ -28,6 +28,7 @@ function view(overrides: Partial<QuestView> = {}, account: Partial<EconomyAccoun
 			wallet: 400_000,
 			bank: 50_000,
 			house: null,
+			businesses: [],
 			...account,
 		},
 		...overrides,
@@ -95,6 +96,25 @@ describe("questScreen", () => {
 		});
 	});
 
+	it("counts businesses, and warns about a bag or a finished quest that would be lost", () => {
+		const businesses = [{ businessId: "coffee_shop", value: 90_000 }] as never;
+		const bag = [{ itemId: "carp", quantity: 4 }];
+		const shown = questScreen(view({ tab: "prestige" }, { businesses }), OWNER);
+		expect(textOf(shown)).toContain("You are worth **540,000** of **500,000** mesos");
+
+		const asking = textOf(questScreen(view({ tab: "prestige", confirming: true }, { businesses, bag }), OWNER));
+		expect(asking).toContain("Businesses: 90,000 mesos");
+		expect(asking).toContain("**4 catches**");
+		expect(asking).toContain("**1 finished quest** not claimed");
+
+		const tidy = questScreen(view({ tab: "prestige", confirming: true }, { quests: null }), OWNER);
+		expect(textOf(tidy)).not.toContain("This is lost too");
+	});
+
+	it("shows what a quest pays with the prestige added", () => {
+		expect(textOf(questScreen(view({}, { prestige: 3 }), OWNER))).toContain("pays 460 mesos");
+	});
+
 	it("says when the top prestige is reached and offers no button", () => {
 		const rendered = questScreen(view({ tab: "prestige" }, { prestige: 10 }), OWNER);
 		expect(textOf(rendered)).toContain("reached the top");
@@ -136,5 +156,16 @@ describe("the server goal's tab", () => {
 		expect(shown).toContain("14, enough for a share");
 		const early = { current: { ...WEEK, mine: 4 }, last: null };
 		expect(textOf(questScreen(view({ tab: "goal", goal: early }), OWNER))).toContain("4 of the 10 you need");
+	});
+
+	it("shows the first steps with the next one marked, and leaves their tab out once all are paid", () => {
+		const some = questScreen(view({ tab: "first" }, { firstSteps: ["daily"] }), OWNER);
+		expect(textOf(some)).toContain("**1 of 8** done");
+		expect(textOf(some)).toContain("**Work a shift**");
+		expect(button(some, "First steps")).toHaveLength(1);
+
+		const all = { firstSteps: ["daily", "shift", "job", "fish", "sell", "quest", "bank", "career"] };
+		expect(button(questScreen(view({}, all), OWNER), "First steps")).toHaveLength(0);
+		expect(textOf(questScreen(view({ tab: "first" }, all), OWNER))).toContain("All done.");
 	});
 });

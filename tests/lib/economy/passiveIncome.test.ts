@@ -57,6 +57,20 @@ describe("incomeOf", () => {
 		expect(starving.sources[0]?.pausedBecause).toBe("starving");
 	});
 
+	it("adds a prestige to a house and a business but not to a pet's allowance, after the server's rate", () => {
+		const owned = {
+			house: { houseId: "mansion", name: "Mansion", emoji: "🏰", value: 0, purchasedAt: null },
+			businesses: [{ businessId: "tech_company", name: "Tech Company", emoji: "📱" }],
+			pet: pet(fresh, fresh),
+		} as never;
+		const perHour = (level: number, rate = 100): number[] =>
+			incomeOf({ ...(owned as object), prestige: level }, NOW, rate).sources.map((source) => source.perHour);
+
+		expect(perHour(0)).toEqual([700, 1300, 250]);
+		expect(perHour(3)).toEqual([805, 1495, 250]);
+		expect(perHour(10, 200)).toEqual([2100, 3900, 500]);
+	});
+
 	it("earns nothing from an account with nothing, or a record missing every field", () => {
 		expect(incomeOf({}, NOW)).toEqual({ sources: [], perHour: 0, perDay: 0 });
 		expect(incomeOf({ house: null, businesses: [], pet: null }, NOW).perHour).toBe(0);
