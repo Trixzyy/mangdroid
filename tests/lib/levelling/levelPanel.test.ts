@@ -1,8 +1,9 @@
-import { MessageFlags } from "discord.js";
+import { ChannelType, MessageFlags } from "discord.js";
 import { parseCustomId } from "@core/button";
 import { LEVEL_PANEL_ID, LEVEL_TABS } from "@lib/levelling/levelling.constants";
 import { type LevelConfig, type LevelPanelState, type LevelTab } from "@lib/levelling/levelling.types";
 import { DEFAULT_LEVEL_CONFIG, LEVEL_LIMITS } from "@lib/levelling/levelling.util";
+import { levelPanelState } from "@lib/levelling/levellingActions.util";
 import { levelPanel } from "@lib/levelling/levelPanel.util";
 import { buttonsOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
@@ -119,6 +120,25 @@ describe("the levelling panel", () => {
 		it("greys out Announce in chat when that is already what happens", () => {
 			const rendered = panel("overview", { levelUpChannelId: null });
 			expect(buttonsOf(rendered).find((control) => control.label === "Announce in chat")?.disabled).toBe(true);
+		});
+	});
+
+	describe("the ignored tab", () => {
+		/** Discord refuses a menu whose default is a type it does not offer, so whatever the dashboard saves must fit. */
+		it("offers categories and voice channels beside text ones", () => {
+			const [channels] = selectsOf(panel("ignores", { ignoredChannelIds: [CHANNEL] }));
+
+			expect(channels?.channel_types).toEqual(
+				expect.arrayContaining([ChannelType.GuildCategory, ChannelType.GuildVoice, ChannelType.GuildText]),
+			);
+		});
+
+		/** Discord refuses a menu that has a deleted channel picked. */
+		it("leaves a deleted channel out of the menu", () => {
+			const guild = { channels: { cache: new Map([[CHANNEL, {}]]) } } as never;
+			const state = levelPanelState(guild, "ignores", config({ ignoredChannelIds: [CHANNEL, "gone"] }));
+
+			expect(state.config.ignoredChannelIds).toEqual([CHANNEL]);
 		});
 	});
 

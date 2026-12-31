@@ -27,6 +27,7 @@ export * from "./gifts";
 export * from "./giveaways";
 export * from "./goodbye";
 export * from "./ideas";
+export * from "./ignoredChannels";
 export * from "./inbox";
 export * from "./insights";
 export * from "./invites";

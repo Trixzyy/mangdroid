@@ -143,6 +143,7 @@ describe("the guild settings sub-routes", () => {
 		const mounted = new Set(apiFor(readyClient()).routes.map((route) => `${route.method} ${route.path}`));
 		const expected: [method: string, path: string][] = [
 			["GET", "/api/guilds/:guildId/levelling"],
+			["GET", "/api/guilds/:guildId/levelling/ignored-channels"],
 			["GET", "/api/guilds/:guildId/welcome"],
 			["GET", "/api/guilds/:guildId/goodbye"],
 			["PATCH", "/api/guilds/:guildId/goodbye"],

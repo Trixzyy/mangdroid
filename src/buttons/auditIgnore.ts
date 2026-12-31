@@ -2,8 +2,8 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { getAuditIgnored, getAuditLogConfig, setAuditIgnored } from "@database/repositories/auditLogRepository";
-import { redrawPanel } from "@lib/discord";
-import { AUDIT_IGNORE_PANEL_ID, auditHomePanel, auditIgnorePanel, ignoringSummary, stillThere } from "@lib/moderation";
+import { redrawPanel, stillThere } from "@lib/discord";
+import { AUDIT_IGNORE_PANEL_ID, auditHomePanel, auditIgnorePanel, ignoringSummary } from "@lib/moderation";
 import { recordStaffChange } from "@lib/settings";
 
 export default defineButton({

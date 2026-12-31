@@ -222,7 +222,7 @@
 "levelling edit": "Cambia la configuración de niveles.",
 "levelling boosts": "Elige qué roles ganan XP extra.",
 "levelling rewards": "Elige qué roles se dan en cada nivel.",
-"levelling ignored": "Elige canales y roles que no ganan XP.",
+"levelling ignored": "Elige canales, categorías y roles que no ganan XP.",
 "levelling reset": "Quita la configuración de niveles. La XP ganada se conserva.",
 "lock": "Impide que todos escriban en un canal.",
 "lock --channel": "El canal que bloquear. Por defecto, este.",

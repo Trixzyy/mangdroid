@@ -57,7 +57,11 @@
 		"hiddenChannelWarning": "Non puoi vedere questo canale su Discord, quindi solo chi lo vede può cambiarlo.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Qui serve la schermata {{screen}}, che il tuo accesso a questo server non include.",
-		"actionScreenNotGiven": "{{action}}: qui serve la schermata {{screen}}, che il tuo accesso a questo server non include."
+		"actionScreenNotGiven": "{{action}}: qui serve la schermata {{screen}}, che il tuo accesso a questo server non include.",
+		"ignoredHint": "Spunta una categoria per ignorare tutto ciò che contiene, compresi i canali aggiunti in seguito.",
+		"ignoredCategory": "{{name}} (intera categoria)",
+		"ignoredCovered": "Incluso nella sua categoria",
+		"ignoredHidden": "Canali ignorati che non puoi vedere: {{total}}. Restano ignorati."
 	},
 	"nav": {
 		"roles": "Ruoli",
@@ -749,10 +753,6 @@
 		"ignoredBody": "Messaggi, thread, attività vocale e modifiche di questi canali non compaiono nel registro. L’eliminazione di un canale ignorato viene comunque registrata. Ogni spunta si salva subito.",
 		"ignoredNeedsLog": "Attiva prima il registro di controllo e salva, così c’è un registro da cui escludere i canali.",
 		"ignoredList": "Escludi questi",
-		"ignoredHint": "Spunta una categoria per ignorare tutto ciò che contiene, compresi i canali aggiunti in seguito.",
-		"ignoredCategory": "{{name}} (intera categoria)",
-		"ignoredCovered": "Incluso nella sua categoria",
-		"ignoredHidden": "Canali ignorati che non puoi vedere: {{total}}. Restano ignorati.",
 		"mediaTitle": "Copie dei media",
 		"mediaOff": "Disattivato. Immagini, GIF e messaggi vocali eliminati vengono elencati solo con nome, tipo e dimensione.",
 		"mediaOn": "Attivo. Le copie fino a {{size}} vengono conservate per {{time}} e ripubblicate nel canale del registro quando il messaggio viene eliminato o il file rimosso.",
@@ -1409,7 +1409,7 @@
 		"stack": "Le ricompense si accumulano",
 		"stackHint": "Disattivato, viene tenuto solo il ruolo di ricompensa più alto man mano che si sale.",
 		"announceIn": "Annuncia i passaggi di livello in",
-		"ignoredChannels": "Canali ignorati",
+		"ignoredChannels": "Canali e categorie ignorati",
 		"ignoredRoles": "Ruoli ignorati",
 		"boostRoles": "Ruoli con bonus",
 		"multiplier": "Moltiplicatore",

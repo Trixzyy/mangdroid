@@ -222,7 +222,7 @@
 	"levelling edit": "Change the levelling configuration.",
 	"levelling boosts": "Choose which roles earn bonus XP.",
 	"levelling rewards": "Choose which roles are handed out at which level.",
-	"levelling ignored": "Choose channels and roles that earn no XP.",
+	"levelling ignored": "Choose channels, categories and roles that earn no XP.",
 	"levelling reset": "Remove the levelling configuration. Earned XP is kept.",
 	"lock": "Stops everyone from sending messages in a channel.",
 	"lock --channel": "The channel to lock. Defaults to this one.",

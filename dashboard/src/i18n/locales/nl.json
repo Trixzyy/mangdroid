@@ -56,7 +56,11 @@
 		"hiddenChannelWarning": "Je kunt dit kanaal in Discord niet zien, dus alleen iemand die dat wel kan, mag het wijzigen.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat.",
-		"actionScreenNotGiven": "{{action}}: hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat."
+		"actionScreenNotGiven": "{{action}}: hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat.",
+		"ignoredHint": "Vink een categorie aan om alles erin te negeren, ook kanalen die later worden toegevoegd.",
+		"ignoredCategory": "{{name}} (hele categorie)",
+		"ignoredCovered": "Valt onder de categorie",
+		"ignoredHidden": "Genegeerde kanalen die je niet kunt zien: {{total}}. Ze blijven genegeerd."
 	},
 	"nav": {
 		"roles": "Rollen",
@@ -728,10 +732,6 @@
 		"ignoredBody": "Berichten, threads, spraakactiviteit en kanaalwijzigingen hierin komen niet in het log. Het verwijderen van een genegeerd kanaal wordt wel gelogd. Elk vinkje wordt meteen opgeslagen.",
 		"ignoredNeedsLog": "Zet eerst het auditlog aan en sla het op, zodat er een log is om kanalen uit weg te laten.",
 		"ignoredList": "Laat deze weg",
-		"ignoredHint": "Vink een categorie aan om alles erin te negeren, ook kanalen die later worden toegevoegd.",
-		"ignoredCategory": "{{name}} (hele categorie)",
-		"ignoredCovered": "Valt onder de categorie",
-		"ignoredHidden": "Genegeerde kanalen die je niet kunt zien: {{total}}. Ze blijven genegeerd.",
 		"mediaTitle": "Mediakopieën",
 		"mediaOff": "Uit. Verwijderde afbeeldingen, GIF’s en spraakberichten worden alleen met naam, type en grootte vermeld.",
 		"mediaOn": "Aan. Kopieën tot {{size}} worden {{time}} bewaard en opnieuw in het logkanaal geplaatst als het bericht wordt verwijderd of het bestand weggehaald.",
@@ -1371,7 +1371,7 @@
 		"stack": "Beloningen stapelen",
 		"stackHint": "Uit betekent dat alleen de hoogste beloningsrol blijft als leden elk niveau voorbijgaan.",
 		"announceIn": "Level-ups aankondigen in",
-		"ignoredChannels": "Genegeerde kanalen",
+		"ignoredChannels": "Genegeerde kanalen en categorieën",
 		"ignoredRoles": "Genegeerde rollen",
 		"boostRoles": "Boostrollen",
 		"multiplier": "Vermenigvuldiger",

@@ -1,21 +1,27 @@
 import { LEVEL_LIMITS } from "@testify/shared";
 import { useTranslation } from "react-i18next";
-import { CheckList, postableChannels, RoleChecklist, savingStateOf, Refusal } from "@/components/form";
+import { ErrorState } from "@/app/ErrorState";
+import { IgnoredChannelList, RoleChecklist, savingStateOf, Refusal } from "@/components/form";
+import { Skeleton } from "@/components/primitives";
 import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
 import { stillExists } from "@/features/levelling/levelling.utils";
-import { useUpdateIgnores } from "@/features/levelling/useLevelling";
-import { seenChannels } from "@/lib/channels";
+import { useLevellingIgnored, useUpdateIgnores } from "@/features/levelling/useLevelling";
 
 export function IgnoresTab({
 	guildId,
-	channels,
 	roles,
 	channelIds,
 	roleIds,
-}: TabProps & { channelIds: string[]; roleIds: string[] }): React.JSX.Element {
+}: Omit<TabProps, "channels"> & { channelIds: string[]; roleIds: string[] }): React.JSX.Element {
 	const { t } = useTranslation();
 	const update = useUpdateIgnores(guildId);
+	const read = useLevellingIgnored(guildId);
+
+	if (read.isLoadingError) return <ErrorState as="h2" error={read.error} onRetry={() => void read.refetch()} />;
+	if (read.isPending) return <Skeleton className="h-64 w-full" />;
+
+	const { channels, hidden } = read.data;
 	const ignored = {
 		channelIds: channelIds.filter((id) => stillExists(id, channels)),
 		roleIds: roleIds.filter((id) => stillExists(id, roles)),
@@ -23,13 +29,9 @@ export function IgnoresTab({
 
 	return (
 		<TabPanel description={t("levelling.ignoresBody")} saving={savingStateOf(update.isPending, update.isSuccess)}>
-			<CheckList
+			<IgnoredChannelList
 				label={t("levelling.ignoredChannels")}
-				items={seenChannels(postableChannels(channels)).map((channel) => ({
-					id: channel.id,
-					label: `#${channel.name}`,
-				}))}
-				value={ignored.channelIds}
+				ignored={{ channelIds: ignored.channelIds, channels, hidden }}
 				max={LEVEL_LIMITS.maxIgnoredChannels}
 				onChange={(ids) => {
 					update.mutate({ ...ignored, channelIds: ids });

@@ -56,7 +56,11 @@
 		"hiddenChannelWarning": "Du kannst diesen Kanal in Discord nicht sehen, daher kann ihn nur jemand ändern, der ihn sieht.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst.",
-		"actionScreenNotGiven": "{{action}}: Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst."
+		"actionScreenNotGiven": "{{action}}: Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst.",
+		"ignoredHint": "Hake eine Kategorie an, um alles darin zu ignorieren, auch später hinzugefügte Kanäle.",
+		"ignoredCategory": "{{name}} (ganze Kategorie)",
+		"ignoredCovered": "Durch die Kategorie abgedeckt",
+		"ignoredHidden": "Ignorierte Kanäle, die du nicht sehen kannst: {{total}}. Sie bleiben ignoriert."
 	},
 	"nav": {
 		"roles": "Rollen",
@@ -728,10 +732,6 @@
 		"ignoredBody": "Nachrichten, Threads, Sprachaktivität und Kanaländerungen darin erscheinen nicht im Log. Das Löschen eines ignorierten Kanals wird trotzdem protokolliert. Jedes Häkchen wird sofort gespeichert.",
 		"ignoredNeedsLog": "Schalte zuerst das Audit-Log ein und speichere, damit es ein Log gibt, aus dem Kanäle ausgenommen werden können.",
 		"ignoredList": "Diese auslassen",
-		"ignoredHint": "Hake eine Kategorie an, um alles darin zu ignorieren, auch später hinzugefügte Kanäle.",
-		"ignoredCategory": "{{name}} (ganze Kategorie)",
-		"ignoredCovered": "Durch die Kategorie abgedeckt",
-		"ignoredHidden": "Ignorierte Kanäle, die du nicht sehen kannst: {{total}}. Sie bleiben ignoriert.",
 		"mediaTitle": "Medienkopien",
 		"mediaOff": "Aus. Gelöschte Bilder, GIFs und Sprachnachrichten werden nur mit Name, Typ und Größe aufgeführt.",
 		"mediaOn": "An. Kopien bis {{size}} werden {{time}} lang aufbewahrt und im Log-Kanal erneut gepostet, wenn die Nachricht gelöscht oder die Datei entfernt wird.",
@@ -1371,7 +1371,7 @@
 		"stack": "Belohnungen stapeln sich",
 		"stackHint": "Aus heißt, beim Aufsteigen bleibt nur die höchste Belohnungsrolle erhalten.",
 		"announceIn": "Level-Aufstiege ankündigen in",
-		"ignoredChannels": "Ignorierte Kanäle",
+		"ignoredChannels": "Ignorierte Kanäle und Kategorien",
 		"ignoredRoles": "Ignorierte Rollen",
 		"boostRoles": "Boost-Rollen",
 		"multiplier": "Multiplikator",

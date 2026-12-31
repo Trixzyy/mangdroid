@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { LEVELLING } from "@config/constants";
 import { animatedIcon } from "@core/emoji";
 import { type LevelReward, type LevelSettings, type XpBoost } from "@database/models/levelling.schema";
+import { isIgnoredChannel } from "@lib/discord/ignoredChannels.util";
 import { type LevelConfig } from "@lib/levelling/levelling.types";
 import { LEVEL_LIMITS } from "@testify/shared";
 
@@ -82,10 +83,14 @@ export function multiplierFor(config: LevelConfig, roleIds: readonly string[]): 
 	return Math.max(...held.map((boost) => clampMultiplier(boost.multiplier)));
 }
 
-/** Whether a message in this channel, from a member with these roles, earns XP. */
-export function earnsXp(config: LevelConfig, channelId: string, roleIds: readonly string[]): boolean {
+/** Whether talking in this channel, in text or voice, earns XP for a member with these roles. */
+export function earnsXp(
+	config: LevelConfig,
+	channel: Parameters<typeof isIgnoredChannel>[1],
+	roleIds: readonly string[],
+): boolean {
 	if (!config.enabled) return false;
-	if (config.ignoredChannelIds.includes(channelId)) return false;
+	if (isIgnoredChannel(config.ignoredChannelIds, channel)) return false;
 
 	return !roleIds.some((roleId) => config.ignoredRoleIds.includes(roleId));
 }
