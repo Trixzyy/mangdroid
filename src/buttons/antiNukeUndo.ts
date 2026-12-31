@@ -40,11 +40,12 @@ export default defineButton({
 		if (!interaction.isButton()) return;
 		const [guildId, incidentId] = args;
 		const guild = await serverFor(client, guildId, interaction.user.id);
+		const server = `**${escapeMarkdown(guild.name)}**`;
 
 		if (action === "calm") {
 			const ended = await standDown(client, guild, interaction.user.username);
 			await interaction.reply({
-				content: ended ? "The alarm is stood down." : "The alarm had already ended.",
+				content: ended ? `The alarm in ${server} is stood down.` : `The alarm in ${server} had already ended.`,
 				flags: MessageFlags.Ephemeral,
 			});
 			return;
@@ -71,6 +72,7 @@ export default defineButton({
 						icon: "shield",
 						title: "Undo this attack?",
 						description:
+							`In ${server}.\n\n` +
 							(lines.length === 0
 								? "There is nothing I can put back."
 								: lines.map((line) => `• ${escapeMarkdown(line)}`).join("\n")) +
@@ -103,7 +105,7 @@ export default defineButton({
 					category: "moderation",
 					icon: "shield",
 					title: "Undoing…",
-					description: "I will post what I did where the alert went.",
+					description: `I am putting back what I can in ${server}, and will post what I did where the alert went.`,
 				}),
 			],
 			components: [],

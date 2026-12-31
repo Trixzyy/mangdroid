@@ -4,6 +4,7 @@ import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { icon } from "@core/emoji";
 import { toError } from "@core/errors";
+import { type IncidentItem } from "@database/models/antiNukeIncident.schema";
 import {
 	addIncidentItems,
 	createIncident,
@@ -19,9 +20,9 @@ import { undoIncident } from "@lib/antiNuke/undo.util";
 import { classify, type Observed, Recent, watch, type Watch } from "@lib/antiNuke/watchdog.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
-import { escapeMarkdown } from "@lib/format/format.util";
+import { clip, escapeMarkdown } from "@lib/format/format.util";
 import { type CaseInput } from "@lib/moderation/caseActions.util";
-import { ANTI_NUKE_LIMITS, type AntiNukeSettings } from "@testify/shared";
+import { ANTI_NUKE_LIMITS, type AntiNukeSettings, type IncidentItemType } from "@testify/shared";
 
 const WINDOW_MS = ANTI_NUKE_LIMITS.windowMinutes * MINUTE_MS;
 
@@ -58,6 +59,36 @@ const LEFT_ALONE: Record<Exclude<Standing, "anyone">, string> = {
 	trusted: "They are on the watchdog's trusted list, so I only tell you.",
 };
 
+/** How the alert heads each kind of target; a prune names nobody, so it has no row. */
+const TOUCHED: Record<Exclude<IncidentItemType, "prune">, string> = {
+	ban: "Banned",
+	kick: "Removed",
+	channel: "Deleted channels",
+	role: "Deleted roles",
+	webhook: "Webhooks made",
+	bot: "Bot added",
+	grant: "Role changed",
+};
+const NAMES_SHOWN = 5;
+const NAME_LENGTH = 32;
+
+type Touched = Pick<IncidentItem, "type" | "targetId" | "name">;
+
+/** Names rather than mentions, because a role or channel mention does not resolve in the owner's direct messages. */
+function touchedLines(items: readonly Touched[]): string[] {
+	return (Object.keys(TOUCHED) as (keyof typeof TOUCHED)[]).flatMap((type) => {
+		const names = new Map<string, string>();
+		for (const item of items) {
+			if (item.type !== type || item.targetId === null) continue;
+			names.set(item.targetId, item.name ?? item.targetId);
+		}
+		if (names.size === 0) return [];
+		const shown = [...names.values()].slice(0, NAMES_SHOWN).map((name) => escapeMarkdown(clip(name, NAME_LENGTH)));
+		const more = names.size > shown.length ? ` and ${String(names.size - shown.length)} more` : "";
+		return [`**${TOUCHED[type]}:** ${shown.join(", ")}${more}`];
+	});
+}
+
 /** The alert, to the chosen channel and the owner alike; it names people and pings nobody. */
 export function antiNukeAlert(
 	seen: Observed,
@@ -68,6 +99,7 @@ export function antiNukeAlert(
 	incidentId: string | null = null,
 	guildId = "",
 	byAlarm = false,
+	items: readonly Touched[] = [],
 ): MessageCreateOptions {
 	const times = count === 1 ? "once" : `${String(count)} times`;
 	const what = byAlarm
@@ -76,6 +108,7 @@ export function antiNukeAlert(
 			? `**${escapeMarkdown(name)}** ${seen.detail}.`
 			: `**${escapeMarkdown(name)}** ${seen.detail} ${times} in ${String(ANTI_NUKE_LIMITS.windowMinutes)} minutes.`;
 
+	const touched = touchedLines(items);
 	const lines =
 		standing !== "anyone"
 			? [LEFT_ALONE[standing]]
@@ -95,6 +128,7 @@ export function antiNukeAlert(
 				title: "Anti-nuke",
 				description: `${what}\n<@${seen.executorId}> (\`${seen.executorId}\`)\n\n${lines.join("\n")}`,
 				fields: [
+					...(touched.length === 0 ? [] : [{ name: "What was hit", value: touched.join("\n") }]),
 					{
 						name: "If this was expected",
 						value:
@@ -111,6 +145,7 @@ export function antiNukeAlert(
 	};
 }
 
+/** Posts to the alert channel and messages the owner, whose copy names the server because they may own several. */
 export async function tell(
 	client: TestifyClient,
 	guild: Guild,
@@ -126,7 +161,9 @@ export async function tell(
 		if (channel?.isSendable() === true) await channel.send(message).catch(warn);
 	}
 	const owner = await guild.fetchOwner().catch(() => null);
-	if (owner !== null && !owner.user.bot) await owner.send(message).catch(() => undefined);
+	if (owner !== null && !owner.user.bot) {
+		await owner.send({ ...message, content: `Anti-nuke in **${escapeMarkdown(guild.name)}**` }).catch(warn);
+	}
 }
 
 /** The alert for the server-wide alarm, with the way to stand it down. */
@@ -174,6 +211,7 @@ async function openIncident(
 	key: string,
 	seen: Observed,
 	name: string,
+	items: IncidentItem[],
 	containing: boolean,
 	now: number,
 ): Promise<string | null> {
@@ -183,7 +221,7 @@ async function openIncident(
 			executorName: name,
 			detail: seen.detail,
 			status: containing ? "containing" : "reported",
-			items: recent.take(key),
+			items,
 		});
 		open.set(key, { id: incident.id, until: now + WINDOW_MS });
 		await pauseSnapshot(guild.id, new Date(now + ANTI_NUKE_LIMITS.snapshotPauseHours * HOUR_MS));
@@ -262,7 +300,8 @@ export async function respond(
 
 		const containing = verdict.contain && standing === "anyone";
 		const name = (await client.users.fetch(seen.executorId).catch(() => null))?.username ?? seen.executorId;
-		const incidentId = current ?? (await openIncident(client, guild, key, seen, name, containing, now));
+		const items = current === null ? recent.take(key) : [item];
+		const incidentId = current ?? (await openIncident(client, guild, key, seen, name, items, containing, now));
 
 		const why = verdict.byAlarm ? `${seen.detail} during the server-wide alarm` : `${seen.detail} too fast`;
 		const result = containing ? await contain(guild, seen, settings, why) : null;
@@ -276,7 +315,7 @@ export async function respond(
 			client,
 			guild,
 			settings,
-			antiNukeAlert(seen, name, verdict.count, standing, result, incidentId, guild.id, verdict.byAlarm),
+			antiNukeAlert(seen, name, verdict.count, standing, result, incidentId, guild.id, verdict.byAlarm, items),
 		);
 		if (incidentId !== null && current === null && containing && settings.autoUndo) {
 			scheduleAutoUndo(client, guild, settings, incidentId);

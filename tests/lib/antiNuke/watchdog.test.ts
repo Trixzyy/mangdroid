@@ -47,6 +47,8 @@ describe("classify", () => {
 			item: { type: "grant", targetId: ROLE, name: null, data: { permissions: ["Administrator"] } },
 		});
 
+		expect(classify({ ...admin, target: { name: "Mods" } })?.item.name).toBe("Mods");
+
 		const harmless = entry(AuditLogEvent.RoleUpdate, [
 			{ key: "permissions", old: "0", new: String(PermissionFlagsBits.SendMessages) },
 		]);
