@@ -1390,8 +1390,6 @@
 		"clearCardRoles": "Alle entfernen",
 		"addShown_one": "{{count, number}} gefundene Rolle hinzufügen",
 		"addShown_other": "{{count, number}} gefundene Rollen hinzufügen",
-		"addGradients_one": "{{count, number}} Rolle mit Farbverlauf hinzufügen",
-		"addGradients_other": "{{count, number}} Rollen mit Farbverlauf hinzufügen",
 		"levelN": "Level {{level}}",
 		"multiplierFor": "Multiplikator für {{role}}",
 		"removeReward": "Belohnung für Level {{level}} entfernen",

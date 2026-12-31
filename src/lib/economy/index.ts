@@ -28,6 +28,7 @@ export * from "./goalActions.util";
 export * from "./guide.util";
 export * from "./heistActions.util";
 export * from "./inventoryScreen.util";
+export * from "./keptTitles.util";
 export * from "./leaderboardActions.util";
 export * from "./looks.util";
 export * from "./lotteryActions.util";

@@ -332,6 +332,8 @@ export interface ScoutResult extends ScoutOutcome {
 	news?: ProgressNews;
 	/** A title the trip gave them that they are not wearing yet. */
 	title?: string;
+	/** They have been out so often that they came across one of Mango's hiding places. */
+	hidingPlace?: boolean;
 }
 
 async function robbedBy(guildId: string, account: EconomyAccount, gatherRate: number): Promise<Visit> {
@@ -370,6 +372,14 @@ async function visitPlantation(account: EconomyAccount, gatherRate: number, roll
 	return { kind, amount };
 }
 
+/** Gives the stash's title to somebody whose trip brings them to `PLANTATION.titleTrips`, once. */
+async function findHidingPlace(account: EconomyAccount): Promise<Pick<ScoutResult, "title" | "hidingPlace">> {
+	const trips = (account.deeds?.scout ?? 0) + 1;
+	if (trips < PLANTATION.titleTrips || account.cosmetics?.includes(STASH_TITLE) === true) return {};
+	await grantCosmetic(account.guildId, account.userId, STASH_TITLE);
+	return { title: STASH_TITLE, hidingPlace: true };
+}
+
 /** Pays the trip offered at `offeredAt` once, for one of the places it offered. */
 export async function finishScout(
 	guildId: string,
@@ -395,6 +405,7 @@ export async function finishScout(
 			coins,
 			visit,
 			news: await recordProgress(guildId, userId, "scout"),
+			...(visit.kind === "stash" ? {} : await findHidingPlace(account)),
 			...(won ? { title: STASH_TITLE } : {}),
 		};
 	}
@@ -414,7 +425,12 @@ export async function finishScout(
 			});
 		}
 	}
-	return { place, ...outcome, news: await recordProgress(guildId, userId, "scout") };
+	return {
+		place,
+		...outcome,
+		...(await findHidingPlace(account)),
+		news: await recordProgress(guildId, userId, "scout"),
+	};
 }
 
 /** `roll` only picks which of Mango's lines a visit gets. */
@@ -425,6 +441,9 @@ export function scoutText(result: ScoutResult, roll = 0): string {
 		lines.push(
 			`${mango?.emoji ?? ""} You also found a **${mango?.name ?? ""}**. Use it from \`/inventory\` for **+${String(LUCK.goldenMango.luck)} luck**.`,
 		);
+	}
+	if (result.hidingPlace === true) {
+		lines.push(`${icon("search")} On the way home you came across one of Mango's hiding places. It is empty now.`);
 	}
 	if (result.title !== undefined) lines.push(wonTitleText(result.title));
 	const note = result.news ? progressNote(result.news) : "";
