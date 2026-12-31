@@ -96,6 +96,21 @@ function versionKey(version: string): string {
 	return parts.join(".");
 }
 
+/** The first yt-dlp that takes `--js-runtimes`; an older one exits on a flag it does not know. */
+const FIRST_WITH_JS_RUNTIMES = "2025.11.12";
+
+/**
+ * Points yt-dlp at the Node this bot runs on, since it looks only for Deno by itself and without either it reads
+ * YouTube in a reduced mode that yt-dlp has deprecated.
+ */
+export function jsRuntimeArgs(found: MusicBinaries, node = process.execPath): string[] {
+	const version = found.ytDlpVersion ?? null;
+	if (version === null || releaseDateOf(version) === null) return [];
+	if (versionKey(version) < versionKey(FIRST_WITH_JS_RUNTIMES)) return [];
+
+	return ["--js-runtimes", `node:${node}`];
+}
+
 /** Whole days since the release, or null for a version that is not a date. */
 export function ageInDays(version: string, now = Date.now()): number | null {
 	const released = releaseDateOf(version);
@@ -144,6 +159,7 @@ export function findBinaries(
 	env: {
 		MUSIC_YTDLP_PATH?: string | undefined;
 		MUSIC_FFMPEG_PATH?: string | undefined;
+		MUSIC_YOUTUBE_PROXY?: string | undefined;
 	},
 	probes: { runs?: Probe; version?: VersionProbe } = {},
 ): MusicBinaries {
@@ -153,6 +169,7 @@ export function findBinaries(
 		ytDlp: ytDlp?.path ?? null,
 		ffmpeg: locate("ffmpeg", env.MUSIC_FFMPEG_PATH, probes.runs),
 		ytDlpVersion: ytDlp?.version ?? null,
+		youtubeProxy: env.MUSIC_YOUTUBE_PROXY ?? null,
 	};
 }
 

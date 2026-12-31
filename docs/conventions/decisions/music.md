@@ -70,10 +70,26 @@ reads the results page and extracts nothing. A refusal `classifyProblem` recogni
 `MusicProblemError` — a `UserFacingError` carrying the advice, not yt-dlp's text logged as a failure — and a bot check
 also logs one `warn` for the host with the same advice.
 
-**The bot never signs in to YouTube, and nothing works around a refusal.** yt-dlp runs with no account and nothing
-that makes it look like a browser. A host YouTube refuses is told to update yt-dlp or to set `/play` to SoundCloud
-only, which the owner console does in one click. Do not add a way to sign the bot in: getting past YouTube's bot
-check is not this project's to do.
+**The bot never signs in to YouTube, and makes no tokens to pass its bot check.** yt-dlp runs with no account and
+nothing that makes it look like a browser. Do not add either: an account used this way can be banned, and a token does
+not help an address YouTube has already flagged. A host YouTube refuses has three things to do: update yt-dlp, set
+`/play` to SoundCloud only (one click in the owner console), or set `MUSIC_YOUTUBE_PROXY`.
+
+**`MUSIC_YOUTUBE_PROXY` sends YouTube, and only YouTube, through a connection the host brings.** On 31 December 2026 the
+bot moved from a home connection to a data centre, and YouTube refused there the same two videos, with the same yt-dlp,
+that it played at home two minutes later. Four things about it are load-bearing:
+
+- **All three runs of yt-dlp take it** (`ytDlpEnv`): the search, the record and the download. The address of the audio
+  is tied to the connection that asked for it, so a download that went direct would be refused.
+- **SoundCloud and every other site stay off it**, because the other end may be somebody's home.
+- **It goes in the environment, not as `--proxy`**, since a process's arguments, login included, can be read by the
+  whole machine. It replaces the machine's own proxy variables in either case for that one run.
+- **When it is down, YouTube "never answered"** (`neverAnswered`): under "both" a plain search goes to SoundCloud, and a
+  link says YouTube is not responding. YouTube is never retried directly, which would only add refused requests.
+
+**yt-dlp is given the bot's own Node** (`jsRuntimeArgs`). YouTube needs a JavaScript engine, yt-dlp looks only for Deno
+by itself, and without one it asks YouTube as a single reduced client that yt-dlp has deprecated. The flag is left out
+for a yt-dlp older than 2025.11.12, which exits on a flag it does not know. It does not get past a bot check.
 
 **`/play` can never be pointed at the host's own network.** yt-dlp's generic extractor fetches whatever address it is
 handed, so `http://127.0.0.1:27017` or a cloud metadata address was a request the bot made for anybody in a voice

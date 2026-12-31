@@ -4,6 +4,7 @@ import {
 	candidatesFor,
 	findBinaries,
 	locate,
+	jsRuntimeArgs,
 	locateYtDlp,
 	pickNewest,
 	runs,
@@ -54,7 +55,7 @@ describe("findBinaries", () => {
 		const nothing = { runs: () => false, version: () => null };
 
 		expect(() => findBinaries({}, nothing)).not.toThrow();
-		expect(findBinaries({}, nothing)).toEqual({ ytDlp: null, ffmpeg: null, ytDlpVersion: null });
+		expect(findBinaries({}, nothing)).toEqual({ ytDlp: null, ffmpeg: null, ytDlpVersion: null, youtubeProxy: null });
 	});
 });
 
@@ -75,6 +76,21 @@ describe("locateYtDlp", () => {
 		const found = locateYtDlp("/opt/old", (path) => (path === "/opt/old" ? "2025.01.01" : "2026.09.15"));
 
 		expect(found).toEqual({ path: "/opt/old", version: "2025.01.01" });
+	});
+});
+
+describe("jsRuntimeArgs", () => {
+	const at = (ytDlpVersion: string | null): string[] =>
+		jsRuntimeArgs({ ytDlp: "yt-dlp", ffmpeg: null, ytDlpVersion }, "/opt/node");
+
+	it("names the Node to use, from the first yt-dlp that takes one", () => {
+		expect(at("2025.11.12")).toEqual(["--js-runtimes", "node:/opt/node"]);
+		expect(at("2026.12.12")).toEqual(["--js-runtimes", "node:/opt/node"]);
+	});
+
+	/** An older yt-dlp exits on a flag it does not know, which would end SoundCloud too. */
+	it("says nothing to one that is older or will not say how old it is", () => {
+		expect([at("2025.10.22"), at("stable"), at(null)]).toEqual([[], [], []]);
 	});
 });
 

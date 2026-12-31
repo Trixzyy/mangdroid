@@ -355,6 +355,29 @@ describe("the dev script", () => {
 	});
 });
 
+describe("MUSIC_YOUTUBE_PROXY", () => {
+	const asked = (value: string): string[] => {
+		setEnv({ ...VALID, MUSIC_YOUTUBE_PROXY: value });
+		return problems();
+	};
+
+	afterEach(() => {
+		delete process.env.MUSIC_YOUTUBE_PROXY;
+		resetEnv();
+	});
+
+	it("takes the kinds of proxy yt-dlp can use, or none", () => {
+		const good = ["", "http://10.0.0.2:3128", "https://a:b@relay.example:8443", "socks5://relay.example:1080"];
+		expect(good.flatMap(asked)).toEqual([]);
+	});
+
+	it("refuses anything else at start-up, rather than at the first song", () => {
+		for (const bad of ["relay.example:3128", "ftp://relay.example", "https://"]) {
+			expect(asked(bad)).toEqual([expect.stringContaining("MUSIC_YOUTUBE_PROXY should be a proxy's address")]);
+		}
+	});
+});
+
 describe("secretValues", () => {
 	const password = ["hunter2", "hunter2"].join("");
 	const env = {
@@ -369,6 +392,7 @@ describe("secretValues", () => {
 		SHARDLENS_ACTIVITY_KEY: "activity-key-value",
 		SHARDLENS_AUDIT_KEY: "a".repeat(44),
 		SHARDLENS_SETTINGS_KEY: "b".repeat(44),
+		MUSIC_YOUTUBE_PROXY: `https://relay-user:${["relay", "pass"].join("-")}@relay.example:8443`,
 		DASHBOARD_BIND: "127.0.0.1",
 	} as Env;
 
@@ -394,10 +418,12 @@ describe("secretValues", () => {
 			"SHARDLENS_ACTIVITY_KEY",
 			"SHARDLENS_AUDIT_KEY",
 			"SHARDLENS_SETTINGS_KEY",
+			"MUSIC_YOUTUBE_PROXY",
 		] as const) {
 			expect(secrets).toContain(env[key]);
 		}
 		expect(secrets).toContain(password);
+		expect(secrets).toContain("relay-pass");
 		expect(secrets).not.toContain("127.0.0.1");
 	});
 });

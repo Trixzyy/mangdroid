@@ -29,16 +29,16 @@ the failure can be found in the logs.
 
 ## Running your own copy
 
-| Symptom                                  | Fix                                                                                  |
-| ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| `Your .env file needs attention`         | The message lists exactly which values are wrong. Optional ones can be left blank    |
-| `Used disallowed intents`                | Turn on **Message Content** and **Server Members** in the Developer Portal           |
-| `MongoServerError: bad auth`             | Wrong database password, or `<password>` was left in the connection string           |
-| `querySrv ECONNREFUSED`                  | Your DNS can't resolve the Atlas address. Try another network, or the non-SRV string |
-| `EBADENGINE` during install              | Your Node is older than 24.11. Run `nvm use`                                         |
-| Commands that no longer exist still show | Run `npm run commands:clear`, then start the bot again                               |
-| Cards render with no text on them        | You're in a container without fonts: use the repository's `Dockerfile`               |
-| `Sign in to confirm you're not a bot`    | YouTube is refusing your host. Update yt-dlp, or set `/play` to SoundCloud only      |
+| Symptom                                  | Fix                                                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Your .env file needs attention`         | The message lists exactly which values are wrong. Optional ones can be left blank                          |
+| `Used disallowed intents`                | Turn on **Message Content** and **Server Members** in the Developer Portal                                 |
+| `MongoServerError: bad auth`             | Wrong database password, or `<password>` was left in the connection string                                 |
+| `querySrv ECONNREFUSED`                  | Your DNS can't resolve the Atlas address. Try another network, or the non-SRV string                       |
+| `EBADENGINE` during install              | Your Node is older than 24.11. Run `nvm use`                                                               |
+| Commands that no longer exist still show | Run `npm run commands:clear`, then start the bot again                                                     |
+| Cards render with no text on them        | You're in a container without fonts: use the repository's `Dockerfile`                                     |
+| `Sign in to confirm you're not a bot`    | YouTube is refusing your host. Update yt-dlp, set `/play` to SoundCloud only, or set `MUSIC_YOUTUBE_PROXY` |
 
 More in the README's [FAQ](https://github.com/Trixzyy/mangdroid/blob/main/README.md#-faq) and
 [troubleshooting table](https://github.com/Trixzyy/mangdroid/blob/main/README.md#-troubleshooting), and in

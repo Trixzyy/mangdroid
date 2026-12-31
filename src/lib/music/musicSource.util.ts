@@ -18,6 +18,7 @@ import {
 	type Query,
 	type Track,
 } from "@lib/music/music.types";
+import { jsRuntimeArgs } from "@lib/music/musicBinaries.util";
 import { clampVolume } from "@lib/music/musicFormat.util";
 import { aboutTheTrack, classifyProblem, neverAnswered } from "@lib/music/musicProblem.util";
 import { sourceOfHost } from "@lib/music/musicQuery.util";
@@ -147,9 +148,31 @@ export function argumentsFor(query: Query, results = SEARCH_RESULTS): string[] {
 	return [`${prefix}${String(results)}:${query.terms}`];
 }
 
-async function runYtDlp(binary: string, args: string[], timeoutMs = RESOLVE_TIMEOUT_MS): Promise<string> {
+/**
+ * YouTube's requests go through the host's proxy when there is one, and nobody else's do. It is handed over in the
+ * environment because an argument, login and all, can be read by every process on the machine.
+ */
+export function ytDlpEnv(
+	source: MusicSource,
+	binaries: MusicBinaries,
+	own: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+	const proxy = binaries.youtubeProxy ?? null;
+	if (source !== "youtube" || proxy === null) return own;
+
+	// Whatever case the machine's own proxy settings are in, they must not win over this one.
+	const others = Object.entries(own).filter(([key]) => !/^(?:https?|all|no)_proxy$/i.test(key));
+	return { ...Object.fromEntries(others), http_proxy: proxy, https_proxy: proxy };
+}
+
+async function runYtDlp(
+	binary: string,
+	args: string[],
+	env: NodeJS.ProcessEnv,
+	timeoutMs = RESOLVE_TIMEOUT_MS,
+): Promise<string> {
 	return new Promise((resolve, reject) => {
-		const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+		const child = spawn(binary, args, { env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
 		const timer = setTimeout(() => {
 			child.kill();
 			reject(new Error(`yt-dlp timed out after ${String(timeoutMs)}ms`));
@@ -179,11 +202,13 @@ function blamesSource(error: unknown): boolean {
 	return !aboutTheTrack(classifyProblem(toError(error).message));
 }
 
-function askSource(source: MusicSource, binary: string, args: string[]): Promise<string> {
-	// Only the two services the status page tracks are recorded; any other site is just a site.
-	if (source !== "youtube" && source !== "soundcloud") return runYtDlp(binary, args);
+function askSource(source: MusicSource, binaries: MusicBinaries & { ytDlp: string }, args: string[]): Promise<string> {
+	const run = (): Promise<string> => runYtDlp(binaries.ytDlp, args, ytDlpEnv(source, binaries));
 
-	return observe(MUSIC_SOURCE_NAMES[source], () => runYtDlp(binary, args), { blame: blamesSource });
+	// Only the two services the status page tracks are recorded; any other site is just a site.
+	if (source !== "youtube" && source !== "soundcloud") return run();
+
+	return observe(MUSIC_SOURCE_NAMES[source], run, { blame: blamesSource });
 }
 
 function sourceOfUrl(url: string): MusicSource {
@@ -251,6 +276,7 @@ export async function resolveTracks(
 		"--no-progress",
 		"--ignore-config",
 		...SITE_EXTRACTORS,
+		...jsRuntimeArgs(binaries),
 		...(listed ? ["--flat-playlist", "--playlist-end", String(PLAYLIST_LIMIT)] : []),
 		...(flat ? [] : ["--no-playlist"]),
 		...(skipping ? ["--ignore-no-formats-error"] : []),
@@ -259,7 +285,7 @@ export async function resolveTracks(
 
 	let stdout: string;
 	try {
-		stdout = await askSource(query.source, binaries.ytDlp, args);
+		stdout = await askSource(query.source, { ...binaries, ytDlp: binaries.ytDlp }, args);
 	} catch (error) {
 		const { message } = toError(error);
 		const problem = classifyProblem(message);
@@ -314,12 +340,13 @@ export async function describeTrack(url: string, binaries: MusicBinaries, now = 
 	const cached = described.get(describedKey(url, binaries.ytDlp));
 	if (cached !== undefined && now - cached.at < DESCRIBED_TTL_MS) return cached.info;
 
-	const stdout = await askSource(sourceOfUrl(url), binaries.ytDlp, [
+	const stdout = await askSource(sourceOfUrl(url), { ...binaries, ytDlp: binaries.ytDlp }, [
 		"--dump-single-json",
 		"--no-warnings",
 		"--no-progress",
 		"--ignore-config",
 		...SITE_EXTRACTORS,
+		...jsRuntimeArgs(binaries),
 		"--no-playlist",
 		"--playlist-items",
 		"1",
@@ -351,13 +378,14 @@ const BUFFER_BYTES = 1 << 24;
 const PROBLEM_TAIL = 500;
 
 /** `--no-playlist`, or a link copied out of a playlist streams the whole list down one pipe. */
-export function ytDlpStreamArgs(formatId: string, url: string): string[] {
+export function ytDlpStreamArgs(formatId: string, url: string, binaries: MusicBinaries): string[] {
 	return [
 		"--quiet",
 		"--no-warnings",
 		"--no-progress",
 		"--ignore-config",
 		...SITE_EXTRACTORS,
+		...jsRuntimeArgs(binaries),
 		"--no-playlist",
 		"--retries",
 		"10",
@@ -476,10 +504,11 @@ export function openStream(
 	if (ffmpeg === null) throw new UserFacingError("That track needs FFmpeg to play, and it is not installed.");
 
 	const scratch = scratchFolder();
-	const source = spawn(binaries.ytDlp, ytDlpStreamArgs(plan.formatId, url), {
+	const env = ytDlpEnv(sourceOfUrl(url), binaries);
+	const source = spawn(binaries.ytDlp, ytDlpStreamArgs(plan.formatId, url, binaries), {
 		cwd: scratch,
 		// yt-dlp's one-file build unpacks itself here, and a killed one never clears that up.
-		env: scratch === undefined ? undefined : { ...process.env, TMPDIR: scratch, TEMP: scratch, TMP: scratch },
+		env: scratch === undefined ? env : { ...env, TMPDIR: scratch, TEMP: scratch, TMP: scratch },
 		stdio: ["ignore", "pipe", "pipe"],
 		windowsHide: true,
 	});

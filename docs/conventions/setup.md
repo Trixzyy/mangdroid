@@ -27,6 +27,7 @@ collector inside the bot, on its MongoDB), or
 `SHARDLENS_URL`, `SHARDLENS_INGEST_KEY`, `SHARDLENS_READ_KEY` and `SHARDLENS_ACTIVITY_KEY` (to a collector the owner runs
 elsewhere), with the owner console's usage read back from it — see
 [analytics.md](decisions/analytics.md)),
+`MUSIC_YTDLP_PATH`, `MUSIC_FFMPEG_PATH` and `MUSIC_YOUTUBE_PROXY` (see [music.md](decisions/music.md)),
 `SITE_ENABLED` and `SITE_GITHUB_TOKEN` (the website, on unless switched off — see
 [website.md](dashboard/website.md)), and the `DASHBOARD_*` block — off unless
 you want the web dashboard, and covered in [dashboard/](dashboard/README.md).

@@ -153,6 +153,10 @@ only what runs.
   pieces, which yt-dlp writes one at a time into a folder of its own under `/tmp` and deletes as each is passed
   on, and the folder goes when the track ends. A folder a crash left behind is removed the next time the bot
   starts. A container run with `read_only: true` needs `tmpfs: /tmp` for that.
+- **A data centre's address may be refused by YouTube**, with "Sign in to confirm you're not a bot", however new yt-dlp
+  is. SoundCloud still plays there. `MUSIC_YOUTUBE_PROXY` sends yt-dlp's YouTube requests, and nothing else, through a
+  proxy on a connection of your own that YouTube accepts. Playing YouTube through a bot is against YouTube's terms either
+  way, and yours to weigh.
 - **No secret is baked in.** `.env` is excluded from the build context and configuration arrives through the
   environment, so the image is safe to push to a registry.
 
