@@ -20,6 +20,8 @@ The weekly goal lives in `goal.util.ts`, `goalActions.util.ts` and `serverGoalRe
   cards: `cardRoleIds`), up to 250 because a custom role is often one person's; the Discord panel does not have it, since a
   menu there holds 25. `cardRole.util.ts` reads `role.colors` when the card is drawn, so nothing is stored that could go
   stale, and takes the highest chosen role that has a colour, as Discord does for a name. It never reads a role nobody chose.
+- **The dashboard offers no "every role with a gradient".** Each tick saves by itself, so that button read as the one that saves,
+  and one press chose every gradient role in the server. Only what a search shows can be added together.
 - **A worn colour wins over the role**, which is how a member chooses between them: taking it off brings the role back, and
   the Colours page of the shop says so to somebody who has both. It needs no setting of its own, and nobody pays mesos for a
   colour that does not show. The role's colours are on the drawn cards alone, and work with the economy switched off.
@@ -30,5 +32,7 @@ The weekly goal lives in `goal.util.ts`, `goalActions.util.ts` and `serverGoalRe
   `wonTitleText` and the button from `wonTitle.util.ts`. `SET_TITLES` and `PRESTIGE_TITLES` say which title belongs to what.
   The shop's handler answers it privately, so the message it was pressed on stays as it is.
 - **The Hunting collection is stored as `game`.** The names are only for reading; an id that changed would lose a finished set.
+- **Two titles are for one moment**, `MOMENT_TITLES`: a claimed share and the stash. Nothing else on the account shows them, so a
+  reset gives them back ([economy-reset.md](economy-reset.md)).
 - **The simulation leaves the titles out of its limits.** Nobody has to buy one, so they must not be what keeps the money
   supply inside them.

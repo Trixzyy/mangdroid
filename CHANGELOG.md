@@ -2,6 +2,15 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## 3.2.1
+
+- **Stash Finder can be earned for certain.** Digging up Mango's stash still gives it, and now so does your 50th scouting trip.
+- **Team Player and Stash Finder survive a reset.** Whoever had earned one gets it back with their new account, and `/balance`
+  offers to put it on.
+- **The shop says "Not earned yet"** beside a title that cannot be bought. It said "Earned", which read as if you had it.
+- **Only the roles you tick colour the rank card.** The button that added every role with a gradient is gone from Levelling,
+  **Rank cards**, because it looked like the one that saves.
+
 ## 3.2.0
 
 ### Giveaways

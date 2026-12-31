@@ -10,9 +10,12 @@ import { onlyOne } from "./database/lock";
 import { botAddress, botFileFrom, fromHost, readBotFile, readDatabaseSettings } from "./database/settings";
 import { backupFolder, stamp } from "./database/tools";
 import { MINUTE_MS } from "@config/constants";
+import { type EconomyAccount } from "@database/models/economy.schema";
 import { type Wealth } from "@database/models/economyDay.schema";
+import { type KeptTitle } from "@database/models/economyOpening.schema";
 import { lockEconomy, unlockEconomy } from "@database/repositories/economyLockRepository";
-import { recordOpening } from "@database/repositories/economyOpeningRepository";
+import { keepTitles, recordOpening } from "@database/repositories/economyOpeningRepository";
+import { grantCosmetic } from "@database/repositories/economyRepository";
 import {
 	bookClosing,
 	deleteEconomy,
@@ -25,6 +28,7 @@ import {
 	OPENING_COLLECTION,
 	planReset,
 	readSavedLine,
+	recordsOf,
 	type ResetPlan,
 	restoreEconomy,
 	savedLines,
@@ -33,11 +37,14 @@ import {
 	unbookedIn,
 	writeWaiting,
 } from "@database/repositories/economyResetRepository";
+import { type GoalCount } from "@database/repositories/serverGoalRepository";
+import { GOAL_TITLE, STASH_TITLE } from "@lib/economy/cosmetics.util";
+import { titlesToKeep } from "@lib/economy/keptTitles.util";
 import { STATUS_LIMITS } from "@testify/shared";
 
 /**
  * `npm run economy:reset -- --server ID` says what a new start would delete in one server. `--run` does it, and
- * `--undo FILE` puts back what it saved. See `docs/conventions/decisions/economy-reset.md`.
+ * `--undo FILE` puts back what it saved. `--titles FILE` only gives back the titles it holds. See `docs/conventions/decisions/economy-reset.md`.
  */
 
 const RESETTING = "Economy reset, saved in ";
@@ -54,7 +61,7 @@ interface Header {
 
 export interface Request {
 	server: string;
-	action: "dry run" | "run" | "undo";
+	action: "dry run" | "run" | "undo" | "titles";
 	file: string | null;
 }
 
@@ -71,11 +78,17 @@ export function readRequest(argv: readonly string[]): Request {
 			"In Discord, turn on Developer Mode, right-click the server and choose Copy Server ID.",
 		]);
 	}
-	const undo = argv.includes("--undo");
-	if (undo && argv.includes("--run")) throw new Stop("Choose one", ["Either --run or --undo, not both."]);
-	const file = after("--undo");
-	if (undo && file === null) throw new Stop("Undo which reset?", ["Give the file it saved: --undo economy-….jsonl"]);
-	return { server, action: undo ? "undo" : argv.includes("--run") ? "run" : "dry run", file };
+	const chosen = (["run", "undo", "titles"] as const).filter((action) => argv.includes(`--${action}`));
+	if (chosen.length > 1) throw new Stop("Choose one", ["Only one of --run, --undo and --titles."]);
+	const [action = "dry run"] = chosen;
+	const file = action === "undo" || action === "titles" ? after(`--${action}`) : null;
+	if (action === "undo" && file === null) {
+		throw new Stop("Undo which reset?", ["Give the file it saved: --undo economy-….jsonl"]);
+	}
+	if (action === "titles" && file === null) {
+		throw new Stop("Titles from which reset?", ["Give the file it saved: --titles economy-….jsonl"]);
+	}
+	return { server, action, file };
 }
 
 const NAMES: Record<string, string> = {
@@ -111,6 +124,7 @@ export function planLines({ counts, wealth, lottery }: ResetPlan): string[] {
 				]),
 		"",
 		"Everybody with an account here gets the title Old Money, and whoever plays in the first week gets Day One.",
+		"Team Player and Stash Finder come back with the account of whoever has earned them.",
 		"Kept: economy settings, roles for sale and roles people bought, levels, warnings and everything else.",
 		"The other servers' records are not touched.",
 	];
@@ -211,7 +225,8 @@ async function reset(server: string): Promise<void> {
 	}
 	step("done", "Checked", "nothing is left here, and every other server is exactly as it was");
 	// Last, so the first week starts when the economy can be used again, and from the file, so a second run knows them too.
-	await recordOpening(server, membersIn((await readSaved(server, name)).records), new Date());
+	const { records } = await readSaved(server, name);
+	await recordOpening(server, membersIn(records), new Date(), titlesIn(records));
 	await unlockEconomy(server);
 	panel(
 		"Everybody starts fresh",
@@ -221,6 +236,27 @@ async function reset(server: string): Promise<void> {
 			"To take it back, stop the bot and run:",
 			`  ${command(server, `--undo ${name}`)}`,
 			"That also undoes what members did since. The file holds members' data, so delete it once you are happy.",
+		],
+		"success",
+	);
+}
+
+const titlesIn = (records: readonly SavedRecord[]): KeptTitle[] =>
+	titlesToKeep(recordsOf<EconomyAccount>(records, "accounts"), recordsOf<GoalCount>(records, "goals"));
+
+/** Gives back what a reset from before it kept titles took. It only ever adds, so the bot may be running. */
+async function titles(server: string, given: string): Promise<void> {
+	const kept = titlesIn((await readSaved(server, given)).records);
+	const holding = (title: string): string => count(kept.filter((entry) => entry.title === title).length);
+	if (!(await keepTitles(server, kept))) throw new Stop("This server was never reset", ["Nothing was changed."]);
+	// After the record, so an account opened in between has them one way or the other.
+	let now = 0;
+	for (const { userId, title } of kept) if (await grantCosmetic(server, userId, title)) now += 1;
+	panel(
+		"The titles are back",
+		[
+			`Team Player: ${holding(GOAL_TITLE)}. Stash Finder: ${holding(STASH_TITLE)}.`,
+			`${count(now)} given to accounts that are open again. The rest wait for their owners to play again.`,
 		],
 		"success",
 	);
@@ -272,6 +308,10 @@ async function body(): Promise<void> {
 	// A dry run must not even make an index.
 	await mongoose.connect(uri, { autoIndex: false, autoCreate: false });
 	try {
+		if (action === "titles") {
+			await titles(server, file ?? "");
+			return;
+		}
 		const plan = await planReset(server);
 		const mine = plan.counts.reduce((sum, { here }) => sum + here, 0);
 		const shut = await lockReason(server);
@@ -312,4 +352,4 @@ async function body(): Promise<void> {
 
 if (require.main === module) main(body, (text) => withoutSecrets(text, secrets));
 
-export { reset, undo };
+export { reset, titles, undo };

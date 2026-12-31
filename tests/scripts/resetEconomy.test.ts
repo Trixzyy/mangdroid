@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import mongoose from "mongoose";
-import { planLines, readRequest, reset, undo } from "../../scripts/resetEconomy";
+import { planLines, readRequest, reset, titles, undo } from "../../scripts/resetEconomy";
 import { setAccount } from "../helpers/economyAccount";
 import { CHANNEL, fakeDiscord, GUILD, HOST, people } from "../helpers/giveaways";
 import { gapsIn, NO_GAPS } from "../helpers/moneyRecord";
@@ -12,6 +12,7 @@ import { moneyDay } from "@database/economyBook.util";
 import { Economy } from "@database/models/economy.schema";
 import { MoneyDay } from "@database/models/economyDay.schema";
 import { EconomyLock } from "@database/models/economyLock.schema";
+import { EconomyOpeningEntry } from "@database/models/economyOpening.schema";
 import { Lottery } from "@database/models/lottery.schema";
 import { ServerGoalEntry } from "@database/models/serverGoal.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
@@ -67,6 +68,9 @@ describe("what a reset is asked for", () => {
 		expect(() => readRequest(["--server", HERE, "--undo"])).toThrow("Undo which reset?");
 		expect(() => readRequest(["--server", HERE, "--run", "--undo", "a.jsonl"])).toThrow("Choose one");
 		expect(readRequest(["--server", HERE, "--undo", "a.jsonl"])).toMatchObject({ action: "undo", file: "a.jsonl" });
+		expect(() => readRequest(["--server", HERE, "--titles"])).toThrow("Titles from which reset?");
+		expect(() => readRequest(["--server", HERE, "--run", "--titles", "a.jsonl"])).toThrow("Choose one");
+		expect(readRequest(["--server", HERE, "--titles", "a.jsonl"])).toMatchObject({ action: "titles", file: "a.jsonl" });
 	});
 });
 
@@ -264,6 +268,47 @@ describeWithMongo("resetting one server's economy", () => {
 
 		await undo(HERE, FILE);
 		expect(await openingTitlesFor(HERE, ALICE)).toEqual([]);
+	});
+
+	it("gives back the two titles of a moment, and no other", async () => {
+		await setAccount(HERE, ALICE, { cosmetics: ["team_player", "leaf"], deeds: { scout: 50 } });
+		await reset(HERE);
+		expect((await lookAtAccount(HERE, ALICE)).openingTitles).toEqual([
+			"old_money",
+			"day_one",
+			"team_player",
+			"stash_finder",
+		]);
+		expect((await getOrCreateAccount(HERE, ALICE)).cosmetics).toEqual([
+			"old_money",
+			"day_one",
+			"team_player",
+			"stash_finder",
+		]);
+		expect((await getOrCreateAccount(HERE, BOB)).cosmetics).toEqual(["old_money", "day_one"]);
+	});
+
+	it("gives them back after a reset that did not, to an open account and to one opened later, once", async () => {
+		await setAccount(HERE, ALICE, { cosmetics: ["team_player"] });
+		await setAccount(HERE, BOB, { cosmetics: ["stash_finder"] });
+		await reset(HERE);
+		await EconomyOpeningEntry.updateOne({ guildId: HERE }, { $unset: { keptTitles: 1 } });
+		await getOrCreateAccount(HERE, ALICE);
+		const others = await fingerprintElsewhere(HERE);
+
+		await titles(HERE, FILE);
+		await titles(HERE, FILE);
+
+		expect((await findAccount(HERE, ALICE))?.cosmetics).toEqual(["old_money", "day_one", "team_player"]);
+		expect((await getOrCreateAccount(HERE, BOB)).cosmetics).toEqual(["old_money", "day_one", "stash_finder"]);
+		expect((await EconomyOpeningEntry.findOne({ guildId: HERE }).lean())?.keptTitles).toHaveLength(2);
+		expect(await fingerprintElsewhere(HERE)).toBe(others);
+	});
+
+	it("gives no titles back in a server that was never reset", async () => {
+		await reset(HERE);
+		await EconomyOpeningEntry.deleteMany({});
+		await expect(titles(HERE, FILE)).rejects.toThrow("never reset");
 	});
 
 	it("keeps remembering the members of an earlier reset after another one", async () => {

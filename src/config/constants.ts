@@ -154,6 +154,8 @@ export const PLANTATION = {
 	findCap: 25_000,
 	/** With less than this in the stash, finding it pays an ordinary haul, which is then the better prize. */
 	stashFloor: 10_000,
+	/** Scouting trips that turn up one of his hiding places for certain, so its title never comes down to luck alone. */
+	titleTrips: 50,
 } as const;
 
 /** A pet's trips: one a day, to one of three places. Nothing is lost by leaving one, or by never sending it. */

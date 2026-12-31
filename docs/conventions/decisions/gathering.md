@@ -21,6 +21,8 @@ and `simulation.test.ts` plays them. These things about it are load-bearing:
 - **The stash holds only what Mango took** (`mangostashes`, one number for each server, naming nobody). Finding it moves
   money and makes none. A share is worked out in the update that takes it, so two finders at once split what is there. An
   almost empty stash pays an ordinary haul, which is new money and is in the simulation.
+- **Stash Finder is not left to luck alone.** One trip in 1,250 digs up the stash, and nobody ever had. So trip number
+  `PLANTATION.titleTrips` gives the title too, with no mesos and no change to any odds.
 - **Mango never touches the bank.** With next to nothing in the wallet he takes catches up to the same worth, so banking
   everything first is no way round him.
 - **A haul gets the server's gather rate and no pet or prestige boost.** It is the plantation's own number.

@@ -158,6 +158,14 @@ export interface SavedRecord {
 	record: Document;
 }
 
+/** One collection's records out of a saved file, with their numbers as plain ones. */
+export function recordsOf<T>(records: readonly SavedRecord[], model: "accounts" | "goals"): T[] {
+	const name = nameOf(model === "accounts" ? Economy : ServerGoalEntry);
+	return records
+		.filter((saved) => saved.in === name)
+		.map(({ record }) => EJSON.parse(EJSON.stringify(record, { relaxed: true })) as T);
+}
+
 /** Whoever had an account when the file was saved, which is who is remembered as having been here before. */
 export function membersIn(records: readonly SavedRecord[]): string[] {
 	return records

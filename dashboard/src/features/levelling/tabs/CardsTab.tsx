@@ -20,9 +20,8 @@ export function CardsTab({
 
 	const chosen = roleIds.filter((id) => stillExists(id, roles));
 	const shown = rolesNamed(roles, search);
-	const searching = search.trim() !== "";
-	const offered = searching ? shown : roles.filter((role) => role.gradient !== undefined);
-	const more = withRoles(chosen, offered);
+	// Offered for a search alone: beside the ticks, a button that adds the rest reads as the one that saves them.
+	const more = search.trim() === "" ? chosen : withRoles(chosen, shown);
 
 	return (
 		<TabPanel description={t("levelling.cardsBody")} saving={savingStateOf(update.isPending, update.isSuccess)}>
@@ -57,9 +56,7 @@ export function CardsTab({
 								update.mutate(more);
 							}}
 						>
-							{t(searching ? "levelling.addShown" : "levelling.addGradients", {
-								count: more.length - chosen.length,
-							})}
+							{t("levelling.addShown", { count: more.length - chosen.length })}
 						</Button>
 					)}
 					{chosen.length > 0 && (

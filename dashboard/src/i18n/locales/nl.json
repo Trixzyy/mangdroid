@@ -1390,8 +1390,6 @@
 		"clearCardRoles": "Alles wissen",
 		"addShown_one": "{{count, number}} gevonden rol toevoegen",
 		"addShown_other": "{{count, number}} gevonden rollen toevoegen",
-		"addGradients_one": "{{count, number}} rol met een kleurverloop toevoegen",
-		"addGradients_other": "{{count, number}} rollen met een kleurverloop toevoegen",
 		"levelN": "Level {{level}}",
 		"multiplierFor": "Vermenigvuldiger voor {{role}}",
 		"removeReward": "De beloning voor level {{level}} verwijderen",

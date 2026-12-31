@@ -1351,7 +1351,6 @@
 		"findRole": "ロールを探す",
 		"clearCardRoles": "すべて外す",
 		"addShown_other": "見つかった {{count, number}} 件のロールを追加",
-		"addGradients_other": "グラデーションのロール {{count, number}} 件を追加",
 		"levelN": "レベル {{level}}",
 		"multiplierFor": "{{role}} の倍率",
 		"removeReward": "レベル {{level}} の報酬を削除",

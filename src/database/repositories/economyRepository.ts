@@ -1357,8 +1357,9 @@ export async function findDressed(guildId: string, userIds: readonly string[]): 
 		.exec();
 }
 
-export async function grantCosmetic(guildId: string, userId: string, id: string): Promise<void> {
-	await Economy.updateOne({ guildId, userId }, { $addToSet: { cosmetics: id } }).exec();
+/** Answers whether it is new to them; false for somebody with no account too. */
+export async function grantCosmetic(guildId: string, userId: string, id: string): Promise<boolean> {
+	return (await Economy.updateOne({ guildId, userId }, { $addToSet: { cosmetics: id } }).exec()).modifiedCount > 0;
 }
 
 /** Records a first step and gives its reward in one update, so none is ever paid twice. */
