@@ -4,6 +4,7 @@ import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { dashboardHint } from "@lib/bot";
 import { reply } from "@lib/discord";
 import { auditPanel } from "@lib/moderation";
+import { auditIgnoredOf } from "@testify/shared";
 
 export default defineCommand({
 	name: "audit-logging",
@@ -25,6 +26,7 @@ export default defineCommand({
 				{
 					channelId: config?.channelId ?? null,
 					enabled: config?.enabledLogs ?? [],
+					ignored: auditIgnoredOf(config?.ignoredChannelIds),
 					hint: dashboardHint(client.env, `/guilds/${guild.id}/audit-log`),
 				},
 				interaction.user.id,

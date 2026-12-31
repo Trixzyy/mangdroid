@@ -1,13 +1,21 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
+import { type AuditLogSettings } from "@database/models/auditLog.schema";
 import { button, channelSelect, option, row, select, selectRow } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { AUDIT_EVENT_LABELS } from "@lib/moderation/auditLabels.util";
-import { AUDIT_MEDIA_PANEL_ID, AUDIT_PANEL_ID } from "@lib/moderation/moderation.constants";
+import { AUDIT_IGNORE_PANEL_ID, AUDIT_MEDIA_PANEL_ID, AUDIT_PANEL_ID } from "@lib/moderation/moderation.constants";
 import { type AuditDraft, type AuditPanelState } from "@lib/moderation/moderation.types";
-import { AUDIT_EVENTS, type AuditEvent, collapseEnabled, isAuditEvent, resolveEnabled } from "@testify/shared";
+import {
+	AUDIT_EVENTS,
+	type AuditEvent,
+	auditIgnoredOf,
+	collapseEnabled,
+	isAuditEvent,
+	resolveEnabled,
+} from "@testify/shared";
 
 /** Audit logging, as a panel you click rather than a list you type. */
 
@@ -53,6 +61,21 @@ function controlId(action: string, state: AuditPanelState, ownerId: string): str
 	return customId(AUDIT_PANEL_ID, action, state.channelId ?? NO_CHANNEL, events, ownerId);
 }
 
+/** Empty while every channel is watched, which needs no line of its own. */
+function ignoredText(state: AuditPanelState): string {
+	const ignored = state.ignored ?? [];
+	return ignored.length === 0 ? "" : `\n-# Not watching ${ignored.map((id) => `<#${id}>`).join(", ")}`;
+}
+
+function ignoreButton(ownerId: string, disabled = false): ReturnType<typeof button> {
+	return button({
+		id: customId(AUDIT_IGNORE_PANEL_ID, "open", ownerId),
+		label: "Ignored channels",
+		icon: "hash",
+		disabled,
+	});
+}
+
 function summary(state: AuditPanelState): string {
 	if (state.channelId === null) {
 		return (
@@ -78,7 +101,8 @@ function summary(state: AuditPanelState): string {
 		`Logging ${scope} to <#${state.channelId}>.\n` +
 		(active.length === 0
 			? `-# ${icon("warning")} No events selected, so nothing will be logged.`
-			: `-# ${labelsOf(active)}`)
+			: `-# ${labelsOf(active)}`) +
+		ignoredText(state)
 	);
 }
 
@@ -149,6 +173,7 @@ export function auditPanel(state: AuditPanelState, ownerId: string): ContainerMe
 						// Copies hang off a saved log, so a draft not yet saved has nowhere for them to go.
 						disabled: noChannel || state.dirty === true,
 					}),
+					ignoreButton(ownerId, noChannel || state.dirty === true),
 				),
 			],
 		}),
@@ -174,7 +199,7 @@ export function auditSavedPanel(state: AuditPanelState, ownerId: string): Contai
 			: [
 					text(`## ${icon("check")} Audit logging is active\nSending ${scope} to <#${state.channelId}>.`),
 					divider(),
-					text(`**Now logging**\n${labelsOf(active)}`),
+					text(`**Now logging**\n${labelsOf(active)}${ignoredText(state)}`),
 				];
 
 	parts.push(
@@ -182,9 +207,17 @@ export function auditSavedPanel(state: AuditPanelState, ownerId: string): Contai
 		row(
 			button({ id: controlId("edit", state, ownerId), label: "Edit", style: ButtonStyle.Primary }),
 			button({ id: customId(AUDIT_MEDIA_PANEL_ID, "open", ownerId), label: "Media copies", icon: "image" }),
+			ignoreButton(ownerId),
 			button({ id: controlId("off", state, ownerId), label: "Turn off", style: ButtonStyle.Danger }),
 		),
 	);
 
 	return containerMessage(container({ category: "settings", parts }));
+}
+
+/** What a screen opened from the panel goes back to: the saved settings, or the empty panel when there are none. */
+export function auditHomePanel(config: AuditLogSettings | null, ownerId: string): ContainerMessage {
+	if (config === null) return auditPanel({ channelId: null, enabled: [], dirty: false }, ownerId);
+	const ignored = auditIgnoredOf(config.ignoredChannelIds);
+	return auditSavedPanel({ channelId: config.channelId, enabled: config.enabledLogs, ignored }, ownerId);
 }

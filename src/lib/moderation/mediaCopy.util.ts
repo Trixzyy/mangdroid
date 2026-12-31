@@ -2,8 +2,9 @@ import { type Guild, GuildPremiumTier, type Message } from "discord.js";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
-import { getAuditMedia, setAuditMedia } from "@database/repositories/auditLogRepository";
+import { getAuditIgnored, getAuditMedia, setAuditMedia } from "@database/repositories/auditLogRepository";
 import { readUpTo } from "@lib/canvas/canvas.util";
+import { leavesOut } from "@lib/moderation/auditIgnore.util";
 import { type HeldFile, MEGABYTE } from "@lib/moderation/mediaCache.util";
 import { attachmentKind, type LoggedAttachment, loggedMessage } from "@lib/moderation/messageMedia.util";
 import {
@@ -68,6 +69,7 @@ export async function copyMessageMedia(client: TestifyClient, message: Message):
 	if (message.guild === null || message.author.bot || message.attachments.size === 0 || !client.auditMedia.open) return;
 	const settings = await getAuditMedia(message.guild.id);
 	if (settings === null || !auditMediaCovers(settings, message.channelId)) return;
+	if (leavesOut((await getAuditIgnored(message.guild.id)) ?? [], message.guild, [message.channelId])) return;
 
 	const wanted = filesToCopy(loggedMessage(message).attachments, settings, uploadLimitMb(message.guild.premiumTier));
 	if (wanted.length === 0) return;

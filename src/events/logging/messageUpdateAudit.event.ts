@@ -25,6 +25,7 @@ export default defineEvent({
 			event: "messageUpdate",
 			title: removed.length > 0 && !reworded ? "Attachment removed" : "Message edited",
 			tone: "updated",
+			channelIds: [after.channelId],
 			fields: [
 				{ name: "Author", value: after.author ? `${after.author}` : "Unknown", inline: true },
 				{ name: "Channel", value: `<#${after.channelId}>`, inline: true },

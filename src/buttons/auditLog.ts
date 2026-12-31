@@ -17,10 +17,15 @@ import {
 	isAuditEvent,
 	resolveEnabled,
 } from "@lib/moderation";
+import { auditIgnoredOf } from "@testify/shared";
 
 async function currentState(guildId: string): Promise<AuditPanelState> {
 	const config = await getAuditLogConfig(guildId);
-	return { channelId: config?.channelId ?? null, enabled: config?.enabledLogs ?? [] };
+	return {
+		channelId: config?.channelId ?? null,
+		enabled: config?.enabledLogs ?? [],
+		ignored: auditIgnoredOf(config?.ignoredChannelIds),
+	};
 }
 
 export default defineButton({
@@ -46,6 +51,7 @@ export default defineButton({
 					{
 						channelId: next.channelId,
 						enabled: collapseEnabled(next.events),
+						ignored: saved.ignored ?? [],
 						dirty: hasUnsavedChanges(saved, next),
 					},
 					userId,
@@ -92,7 +98,9 @@ export default defineButton({
 				const enabled = collapseEnabled(draft.events);
 				await setAuditLogConfig(guild.id, draft.channelId, enabled);
 
-				await interaction.update(auditSavedPanel({ channelId: draft.channelId, enabled }, userId));
+				await interaction.update(
+					auditSavedPanel({ channelId: draft.channelId, enabled, ignored: saved.ignored ?? [] }, userId),
+				);
 				return;
 			}
 

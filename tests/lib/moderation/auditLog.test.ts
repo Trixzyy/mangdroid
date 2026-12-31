@@ -61,6 +61,20 @@ describe("writeAuditLog", () => {
 		expect(send).not.toHaveBeenCalled();
 	});
 
+	it("leaves out an entry from an ignored channel, and still logs the rest", async () => {
+		const send: SendMock = jest.fn((_payload) => Promise.resolve({}));
+		const ignored = "400000000000000001";
+		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"], ignoredChannelIds: [ignored] });
+		const guild = { id: "9", channels: { cache: new Map() } } as never;
+
+		await writeAuditLog(clientWith(send), guild, { ...entry, channelIds: [ignored] });
+		expect(send).not.toHaveBeenCalled();
+
+		await writeAuditLog(clientWith(send), guild, { ...entry, channelIds: ["400000000000000002"] });
+		await writeAuditLog(clientWith(send), guild, { ...entry, event: "banAdd" });
+		expect(send).toHaveBeenCalledTimes(2);
+	});
+
 	/** Audit logging is a side effect; it must never take the originating action down. */
 	it("warns rather than throwing when the lookup fails", async () => {
 		getAuditLogConfig.mockRejectedValue(new Error("mongo down"));

@@ -12,6 +12,8 @@ export default defineEvent({
 			event: "channelDelete",
 			title: "Channel deleted",
 			tone: "deleted",
+			// Its category only: an ignored channel being deleted is a change to the server, not something said in it.
+			channelIds: [channel.parentId],
 			fields: [
 				{ name: "Channel", value: `\`${channel.name}\``, inline: true },
 				{ name: "Type", value: ChannelType[channel.type], inline: true },
