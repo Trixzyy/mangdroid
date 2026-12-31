@@ -26,6 +26,15 @@ const siteAddress = z
 		return web && url.username === "" && url.password === "" && url.search === "" && url.hash === "";
 	}, "should be an http:// or https:// address with no user name, password, query or #");
 
+/** The kinds yt-dlp can use, with the host it needs; a login goes in the address. */
+const proxyAddress = z
+	.string()
+	.trim()
+	.refine(
+		(value) => /^(?:https?|socks5h?):\/\/\S+$/.test(value) && URL.canParse(value),
+		"should be a proxy's address, starting with http://, https:// or socks5://",
+	);
+
 export const envFields = z.object({
 	// Required.
 	DISCORD_TOKEN: z
@@ -99,6 +108,8 @@ export const envFields = z.object({
 	// Music. Both are paths to binaries the bot spawns; blank means "look on PATH".
 	MUSIC_YTDLP_PATH: z.string().min(1).optional(),
 	MUSIC_FFMPEG_PATH: z.string().min(1).optional(),
+	// Another connection for yt-dlp's requests to YouTube, and for nothing else.
+	MUSIC_YOUTUBE_PROXY: proxyAddress.optional(),
 
 	// Support assistant. Without a key it answers by search alone and never contacts anybody.
 	SUPPORT_AI_API_KEY: z.string().min(1).optional(),
@@ -174,7 +185,9 @@ export function secretValues(env: Env): string[] {
 		env.SHARDLENS_ACTIVITY_KEY,
 		env.SHARDLENS_AUDIT_KEY,
 		env.SHARDLENS_SETTINGS_KEY,
+		env.MUSIC_YOUTUBE_PROXY,
 		...credentialsIn(env.MONGODB_URI),
+		...(env.MUSIC_YOUTUBE_PROXY === undefined ? [] : credentialsIn(env.MUSIC_YOUTUBE_PROXY)),
 	];
 
 	return values.filter((value): value is string => value !== undefined && value.length >= MIN_SECRET_LENGTH);

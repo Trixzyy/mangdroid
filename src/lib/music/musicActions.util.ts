@@ -2,7 +2,7 @@ import { type Guild, type GuildMember, PermissionFlagsBits, type VoiceBasedChann
 import { type BotLanguage } from "@config/languages";
 import { type TestifyClient } from "@core/client";
 import { type CommandInput } from "@core/command";
-import { toError, UserFacingError } from "@core/errors";
+import { ServiceError, toError, UserFacingError } from "@core/errors";
 import { permissionList, say } from "@core/language";
 import { saveMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
@@ -103,7 +103,7 @@ interface TrackRequest {
 const SWITCH_TO_SOUNDCLOUD = "or set /play to SoundCloud only in the owner console's control tab.";
 
 const HOST_ADVICE: Partial<Record<ProblemKind, string>> = {
-	"bot-check": `[MUSIC] YouTube is refusing requests from this host ("Sign in to confirm you're not a bot"). Update yt-dlp with npm run music:setup, ${SWITCH_TO_SOUNDCLOUD}`,
+	"bot-check": `[MUSIC] YouTube is refusing requests from this host ("Sign in to confirm you're not a bot"). Update yt-dlp with npm run music:setup, set MUSIC_YOUTUBE_PROXY to a connection YouTube accepts, ${SWITCH_TO_SOUNDCLOUD}`,
 	session: `[MUSIC] YouTube refused this host's session ("The page needs to be reloaded"). Update yt-dlp with npm run music:setup, ${SWITCH_TO_SOUNDCLOUD}`,
 };
 
@@ -149,6 +149,10 @@ async function findTracks(
 		const found = await ask(query);
 		if (found.length > 0 || !fallsBackToSoundCloud(query, sources)) return { found, fellBack: false };
 	} catch (error) {
+		if (error instanceof ServiceError && fallsBackToSoundCloud(query, sources)) {
+			request.client.logger.warn({ err: error }, "[MUSIC] YouTube never answered, so SoundCloud was asked instead.");
+			return { found: await ask({ ...query, source: "soundcloud" }), fellBack: true };
+		}
 		if (!(error instanceof MusicProblemError) || aboutTheTrack(error.problem)) throw error;
 		warnHost(request, error.problem.kind);
 

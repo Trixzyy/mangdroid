@@ -144,7 +144,7 @@ feature is load-bearing, and most points name a bug that already happened. Some 
 and must not be:
 
 - The help desk answers only with written articles; a model may pick an article, never write the answer.
-- The bot never signs in to YouTube and nothing works around a refusal.
+- The bot never signs in to YouTube. The one answer to a refusal is `MUSIC_YOUTUBE_PROXY`, a connection the host brings.
 - `/eval` is never reachable from the web, and only `DISCORD_OWNER_IDS` opens anything owner-only.
 - The casino stays removed. [casino.md](docs/conventions/decisions/casino.md)
 - One command per job: no command that only forwards to another, and no typing an ID the bot could offer as a choice.
