@@ -35,14 +35,16 @@ export function searchEntries({
 	reviews,
 	commands,
 	channels = [],
-}: NavAudience & {
+}: Omit<NavAudience, "guilds"> & {
 	t: TFunction;
 	guilds: readonly ManageableGuild[];
 	commands: readonly CommandSummary[];
 	channels?: readonly ChannelSummary[];
 }): SearchEntry[] {
+	const groups = navigationFor({ guild, isOwner, mayGrant, featuresOff, reviews, guilds });
+	const elsewhere = groups.filter((group) => group.guildId !== undefined && group.guildId !== guild?.id);
 	const screens = [
-		...allNavItems(navigationFor({ guild, isOwner, mayGrant, featuresOff, reviews })),
+		...allNavItems(groups.filter((group) => !elsewhere.includes(group))),
 		...EXTRA_PAGES,
 	].map<SearchEntry>((item) => ({
 		id: `screen:${item.to}`,
@@ -53,6 +55,19 @@ export function searchEntries({
 		icon: item.icon,
 		terms: [],
 	}));
+
+	// Named by their server, since every one of these is called Applications.
+	const reviewed = elsewhere.flatMap(({ heading = "", items }) =>
+		items.map<SearchEntry>((item) => ({
+			id: `screen:${item.to}`,
+			kind: "screen",
+			label: t(item.labelKey),
+			detail: heading,
+			to: item.to,
+			icon: item.icon,
+			terms: [],
+		})),
+	);
 
 	const channelEntries =
 		guild === undefined || !mayOpen(`/guilds/${guild.id}/channels`, guild.id, guild.areas)
@@ -103,7 +118,7 @@ export function searchEntries({
 		};
 	});
 
-	return [...screens, ...channelEntries, ...servers, ...commandEntries];
+	return [...screens, ...reviewed, ...channelEntries, ...servers, ...commandEntries];
 }
 
 export function fold(text: string): string {

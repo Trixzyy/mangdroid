@@ -196,8 +196,7 @@
 		"antiNukeHint": "サーバーを壊そうとする人を止めます",
 		"applications": "応募",
 		"applicationsHint": "メンバーがモデレーターに応募し、みんなで決められます",
-		"reviewApplications": "審査する応募",
-		"reviewApplicationsHint": "運営を手伝っているサーバーのモデレーター応募"
+		"reviewApplicationsHint": "モデレーターへの応募を読んで投票できます"
 	},
 	"account": {
 		"title": "アカウント",

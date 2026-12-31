@@ -1,18 +1,21 @@
 import { inviteUrl, type ManageableGuild } from "@testify/shared";
-import { Lock, Plus } from "lucide-react";
+import { ClipboardList, Lock, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { Avatar, Card, CARD_ROW, cardClass, HoverChevron, Tooltip } from "@/components/primitives";
+import { Avatar, Badge, Card, CARD_ROW, cardClass, HoverChevron, Tooltip } from "@/components/primitives";
 import { type GuildGroupKey } from "@/features/guilds/guilds.utils";
 
 export function GuildCard({
 	guild,
 	group,
 	clientId,
+	waiting = 0,
 }: {
 	guild: ManageableGuild;
 	group: GuildGroupKey;
 	clientId: string | undefined;
+	/** Applications here for the reader to review. */
+	waiting?: number;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const body = (
@@ -31,6 +34,15 @@ export function GuildCard({
 		return (
 			<Link to={`/guilds/${guild.id}`} className={cardClass("compact", CARD_ROW, "hover:border-input group")}>
 				{body}
+				{waiting > 0 && (
+					<Badge tone="warning">
+						<span className="flex items-center gap-1 whitespace-nowrap">
+							<ClipboardList size={12} aria-hidden="true" />
+							<span className="sr-only">{t("nav.applications")}</span>
+							{t("applications.waitingCount", { count: waiting })}
+						</span>
+					</Badge>
+				)}
 				<HoverChevron />
 			</Link>
 		);

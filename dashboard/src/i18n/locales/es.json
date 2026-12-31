@@ -198,8 +198,7 @@
 		"antiNukeHint": "Impide que alguien destroce el servidor",
 		"applications": "Solicitudes",
 		"applicationsHint": "Deja que los miembros soliciten moderar y decidid juntos",
-		"reviewApplications": "Solicitudes que revisar",
-		"reviewApplicationsHint": "Solicitudes de moderación en servidores que ayudas a llevar"
+		"reviewApplicationsHint": "Lee y vota las solicitudes de moderación"
 	},
 	"account": {
 		"title": "Tu cuenta",

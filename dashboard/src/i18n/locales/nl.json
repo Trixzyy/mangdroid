@@ -197,8 +197,7 @@
 		"antiNukeHint": "Houdt iemand tegen die de server sloopt",
 		"applications": "Sollicitaties",
 		"applicationsHint": "Laat leden solliciteren als moderator, en beslis samen",
-		"reviewApplications": "Sollicitaties om te beoordelen",
-		"reviewApplicationsHint": "Moderatorsollicitaties in servers die je helpt beheren"
+		"reviewApplicationsHint": "Lees moderatorsollicitaties en stem erover"
 	},
 	"account": {
 		"title": "Je account",

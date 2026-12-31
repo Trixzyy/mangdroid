@@ -197,8 +197,7 @@
 		"antiNukeHint": "Hält jemanden davon ab, den Server zu zerstören",
 		"applications": "Bewerbungen",
 		"applicationsHint": "Mitglieder bewerben sich für die Moderation, und ihr entscheidet gemeinsam",
-		"reviewApplications": "Zu prüfende Bewerbungen",
-		"reviewApplicationsHint": "Moderationsbewerbungen auf Servern, die du mitbetreust"
+		"reviewApplicationsHint": "Moderationsbewerbungen lesen und darüber abstimmen"
 	},
 	"account": {
 		"title": "Dein Konto",

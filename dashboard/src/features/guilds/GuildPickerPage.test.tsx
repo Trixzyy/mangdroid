@@ -36,6 +36,13 @@ describe("the guild picker", () => {
 		expect(within(group!).getByText(/only those open/i)).toBeVisible();
 	});
 
+	/** The menu counts them only once a server is open, so the list says which one to open. */
+	it("says which server has applications waiting", async () => {
+		renderWithProviders(<GuildPickerPage />);
+
+		expect(await screen.findByRole("link", { name: /Test Server.*Applications.*2 waiting/ })).toBeInTheDocument();
+	});
+
 	/** Discord would refuse the invite, so offering the button would be a lie rather than a shortcut. */
 	it("offers no invite where the viewer lacks Manage Server", async () => {
 		renderWithProviders(<GuildPickerPage />);

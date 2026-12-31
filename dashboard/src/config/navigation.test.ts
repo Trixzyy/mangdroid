@@ -45,26 +45,70 @@ describe("navigationFor", () => {
 		expect(pathsFor({ guild: undefined, isOwner: false })).not.toContain("/owner");
 	});
 
-	/** Everybody was once offered the page, which had nothing on it for all but a few. */
-	it("offers applications to review only to somebody who reviews, straight to the server when there is one", () => {
-		const server = { id: "1", name: "One", iconUrl: null, waiting: 2 };
-		const itemFor = (reviews: NavAudience["reviews"]) =>
-			allNavItems(navigationFor({ guild, isOwner: true, reviews })).find(
-				(item) => item.labelKey === "nav.reviewApplications",
+	describe("applications to review", () => {
+		const here = { id: guild.id, name: guild.name, iconUrl: null, waiting: 2 };
+		const elsewhere = { id: "1", name: "One", iconUrl: null, waiting: 3 };
+		const guilds = [{ id: guild.id, botPresent: true }];
+		const entries = (audience: Partial<NavAudience>) =>
+			navigationFor({ guild, guilds, isOwner: false, ...audience }).flatMap((group) =>
+				allNavItems([group])
+					.filter((item) => item.labelKey === "nav.applications")
+					.map((item) => ({ heading: group.heading, to: item.to, badge: item.badge })),
 			);
 
-		expect(itemFor(undefined)).toBeUndefined();
-		expect(itemFor([])).toBeUndefined();
-		expect(itemFor([server])).toMatchObject({ to: "/applications/1", badge: { count: 2 } });
-		expect(itemFor([server, { ...server, id: "2", waiting: 3 }])).toMatchObject({
-			to: "/applications",
-			badge: { count: 5 },
+		it("counts what waits on the server's own Applications screen, and nowhere else, for a manager", () => {
+			expect(entries({ reviews: [here] })).toEqual([
+				{ heading: guild.name, to: `/guilds/${guild.id}/applications`, badge: { kind: "reviews", count: 2 } },
+			]);
+			expect(entries({ guild: undefined, reviews: [here] })).toEqual([]);
 		});
-		expect(
-			allNavItems(
-				navigationFor({ guild, isOwner: true, reviews: [server], featuresOff: switchedOff(["applications"]).off }),
-			).map((item) => item.to),
-		).not.toContain("/applications/1");
+
+		/** Staff who manage nothing have no server to choose, so without a heading of its own they would lose the page. */
+		it("gives a server the reader only reviews for its own heading, whichever server is open", () => {
+			const own = { heading: "One", to: "/applications/1", badge: { kind: "reviews", count: 3 } };
+
+			expect(entries({ guild: undefined, guilds: [], reviews: [elsewhere] })).toEqual([own]);
+			expect(entries({ reviews: [elsewhere] })).toContainEqual(own);
+			expect(entries({ guild: undefined, guilds: [{ id: "1", botPresent: false }], reviews: [elsewhere] })).toEqual([
+				own,
+			]);
+		});
+
+		it("leads a reviewer given other screens of the server to the page that opens for them", () => {
+			expect(entries({ guild: { ...guild, areas: ["members"] }, reviews: [here] })).toEqual([
+				{ heading: guild.name, to: `/applications/${guild.id}`, badge: { kind: "reviews", count: 2 } },
+			]);
+			expect(entries({ guild: { ...guild, areas: ["members"] } })).toEqual([]);
+		});
+
+		it("offers the list of servers once there would be a heading for too many", () => {
+			const many = Array.from({ length: 6 }, (_, index) => ({ ...elsewhere, id: String(index + 1) }));
+
+			expect(entries({ guild: undefined, guilds: [], reviews: many })).toEqual([
+				{ heading: undefined, to: "/applications", badge: { kind: "reviews", count: 18 } },
+			]);
+		});
+
+		it("leaves no heading behind when applications are switched off", () => {
+			const groups = navigationFor({
+				guild,
+				guilds,
+				isOwner: false,
+				reviews: [here, elsewhere],
+				featuresOff: switchedOff(["applications"]).off,
+			});
+
+			expect(groups.map((group) => group.heading)).toEqual([undefined, guild.name]);
+		});
+
+		/** An application opens at `/applications/…` for a manager too, and the menu has to say where that is. */
+		it("marks the server's Applications screen while one of its applications is open", () => {
+			const [, guildGroup] = navigationFor({ guild, isOwner: false });
+			const moderation = guildGroup?.sections?.find((section) => section.labelKey === "nav.moderation");
+
+			expect(sectionHolds(moderation as never, `/applications/${guild.id}/abc`)).toBe(true);
+			expect(sectionHolds(moderation as never, "/applications/1/abc")).toBe(false);
+		});
 	});
 
 	/** The heading is how anybody knows which server the settings under it belong to. */

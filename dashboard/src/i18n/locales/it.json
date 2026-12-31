@@ -198,8 +198,7 @@
 		"antiNukeHint": "Ferma chi prova a distruggere il server",
 		"applications": "Candidature",
 		"applicationsHint": "Lascia che i membri si candidino alla moderazione, e decidete insieme",
-		"reviewApplications": "Candidature da valutare",
-		"reviewApplicationsHint": "Candidature alla moderazione nei server che aiuti a gestire"
+		"reviewApplicationsHint": "Leggi e vota le candidature alla moderazione"
 	},
 	"account": {
 		"title": "Il tuo account",

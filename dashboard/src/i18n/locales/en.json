@@ -197,8 +197,7 @@
 		"antiNukeHint": "Stops somebody tearing the server down",
 		"applications": "Applications",
 		"applicationsHint": "Let members apply to moderate, and decide together",
-		"reviewApplications": "Applications to review",
-		"reviewApplicationsHint": "Moderator applications in servers you help run"
+		"reviewApplicationsHint": "Read and vote on moderator applications"
 	},
 	"account": {
 		"title": "Your account",
