@@ -55,8 +55,10 @@ and schemas both surfaces read. These things about it are load-bearing:
   one. When somebody else decides first, the page says so, closes the vote and the decision, and keeps the words.
 - **A changed vote keeps what was said with it** in `votes.history`, which holds only the votes that were replaced.
 - **Staff have their own way in, `/applications`, and managers have the server's screen.** Both draw `ReviewList`. The
-  menu offers the first only to somebody who reviews somewhere, and goes straight to the server when there is one. Staff
-  without Manage Server never get a link to `/guilds/:id/*`, which would refuse them.
+  menu always puts them under the server's name: a manager has the server's own Applications screen, with what waits
+  counted on it, and on its section while that is shut. A server somebody only reviews for gets a heading of its own
+  with that one entry, since they have no server to choose; past five of those there is one entry to the list at
+  `/applications` instead. Staff without Manage Server never get a link to `/guilds/:id/*`, which would refuse them.
 - **Cover hours are the server's setting, not the applicant's concern.** They are drawn over each applicant's week for
   staff, and `applyForm` never sends them.
 - **Turning on needs a form and a review channel**, on the server as well as on the screen. `SetupSteps` puts the steps in

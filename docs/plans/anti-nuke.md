@@ -180,7 +180,7 @@ moderator's approval past the limit.** Every anti-nuke bot only reacts after Dis
      are a bot) and remove any dangerous permission just granted to @everyone. On Strict, also time the offender out
      for 28 days if they are not a bot, since roles can be re-granted by an accomplice. Containment always happens
      on Balanced and Strict.
-  2. **Alert.** Post to the alert channel and DM the owner, naming the offender, what tripped, and what was stripped.
+  2. **Alert.** Post to the alert channel and DM the owner, naming the server, the offender, what tripped, and what was stripped.
      If the bot could not act (offender above it, missing permission), the alert says exactly that, because that is
      the case that needs a human fastest.
   3. **Undo.** Unban the batch and recreate deleted channels and roles. The question below decides whether this

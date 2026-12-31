@@ -87,7 +87,7 @@ describe("the app shell", () => {
 		await screen.findByRole("link", { name: "Overview" });
 
 		expect(screen.getByRole("button", { name: "Economy" })).toHaveAttribute("aria-expanded", "true");
-		expect(screen.getByRole("button", { name: "Moderation" })).toHaveAttribute("aria-expanded", "false");
+		expect(screen.getByRole("button", { name: /^Moderation/ })).toHaveAttribute("aria-expanded", "false");
 	});
 
 	/** `aria-controls` has to point at a list that exists. */
@@ -95,7 +95,7 @@ describe("the app shell", () => {
 		renderWithProviders(<AppShell />, { path: "/guilds/:guildId", route: `/guilds/${aGuild.id}` });
 		await screen.findByRole("link", { name: "Overview" });
 
-		const controls = screen.getByRole("button", { name: "Moderation" }).getAttribute("aria-controls");
+		const controls = screen.getByRole("button", { name: /^Moderation/ }).getAttribute("aria-controls");
 
 		expect(controls).not.toBeNull();
 		expect(document.getElementById(controls ?? "")).not.toBeNull();
@@ -179,6 +179,37 @@ describe("the app shell", () => {
 	});
 });
 
+describe("applications to review in the menu", () => {
+	/** Folded away under Moderation, a waiting application would go unseen. */
+	it("counts them on the shut section, then on the screen inside it", async () => {
+		const user = userEvent.setup();
+		renderWithProviders(<AppShell />, { path: "/guilds/:guildId", route: `/guilds/${aGuild.id}` });
+
+		const section = await screen.findByRole("button", { name: /^Moderation.*2/ });
+		expect(screen.queryByText("Testify HQ")).toBeNull();
+		await user.click(section);
+
+		expect(section).toHaveAccessibleName("Moderation");
+		expect(screen.getByRole("link", { name: /^Applications.*2/ })).toHaveAttribute(
+			"href",
+			`/guilds/${aGuild.id}/applications`,
+		);
+	});
+
+	it("puts them under the server's name for staff who manage nothing, and marks the open one", async () => {
+		server.use(http.get("/api/auth/me", () => HttpResponse.json({ ...me, guilds: [] })));
+		renderWithProviders(<AppShell />, {
+			path: "/applications/:guildId/:applicationId",
+			route: `/applications/${aGuild.id}/abc`,
+		});
+
+		const own = await screen.findByRole("list", { name: "Testify HQ" });
+		const link = within(own).getByRole("link", { name: /^Applications/ });
+		expect(link).toHaveAttribute("href", `/applications/${aGuild.id}`);
+		expect(link).toHaveAttribute("aria-current", "page");
+	});
+});
+
 describe("the mobile menu", () => {
 	it("opens the drawer, and closes on Escape", async () => {
 		const user = userEvent.setup();
@@ -222,7 +253,7 @@ describe("the mobile menu", () => {
 
 		await user.click(screen.getByRole("button", { name: "Menu" }));
 		const drawer = screen.getByTestId("sidebar-drawer");
-		const moderation = within(drawer).getByRole("button", { name: "Moderation" });
+		const moderation = within(drawer).getByRole("button", { name: /^Moderation/ });
 		await user.click(moderation);
 
 		expect(screen.getByTestId("sidebar-drawer")).toBeInTheDocument();

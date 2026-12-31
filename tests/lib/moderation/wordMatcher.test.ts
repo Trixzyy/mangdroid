@@ -111,6 +111,41 @@ describe("WordMatcher with a server's own lists", () => {
 		expect(matcher.find("pineapples are fine, and so is дураки")).toBeNull();
 	});
 
+	it("matches a phrase, written apart, joined by a hyphen or run together", () => {
+		const matcher = new WordMatcher({ tiers: ["custom"], customWords: ["bad idea", "pay-pal"] });
+
+		for (const text of ["what a bad idea", "a BAD-IDEA", "badidea", "baaad ideaaa"]) {
+			expect(matcher.find(text)).toEqual({ tier: "custom", word: "badidea" });
+		}
+		expect(matcher.find("send it by pay-pal")).not.toBeNull();
+		expect(matcher.find("a bad day, no idea")).toBeNull();
+	});
+
+	/** Digits were once dropped from the listed word but not from the message, so `n00b` caught `nb` and missed itself. */
+	it("reads numbers for letters the same way in a listed word as in a message", () => {
+		const matcher = new WordMatcher({ tiers: ["custom"], customWords: ["n00b", "top10"] });
+
+		expect(matcher.find("you n00b")).not.toBeNull();
+		expect(matcher.find("you noob")).not.toBeNull();
+		expect(matcher.find("nb: top of the list")).toBeNull();
+	});
+
+	/** Both sides were once squeezed to single letters, so a server that listed `ass` lost every `as`. */
+	it("catches a stretched word but never a shorter one", () => {
+		const matcher = new WordMatcher({ tiers: ["custom"], customWords: ["ass", "boob"] });
+
+		expect(matcher.find("what an asssss")).not.toBeNull();
+		expect(matcher.find("as Bob said")).toBeNull();
+	});
+
+	it("lets an allowed phrase through as it is written", () => {
+		const phrase = `dick van ${rot13("qlxr")}`;
+		expect(everyList.find(phrase)).not.toBeNull();
+		expect(
+			new WordMatcher({ tiers: ["slurs", "profanity"], allowWords: [phrase] }).find(`I like ${phrase}!`),
+		).toBeNull();
+	});
+
 	it("lets a server allow an innocent word, or a listed word outright", () => {
 		expect(everyList.find("look at the cocks crowing")).not.toBeNull();
 		expect(new WordMatcher({ tiers: ["profanity"], allowWords: ["cocks"] }).find("the cocks crowing")).toBeNull();

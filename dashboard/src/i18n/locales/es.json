@@ -198,8 +198,7 @@
 		"antiNukeHint": "Impide que alguien destroce el servidor",
 		"applications": "Solicitudes",
 		"applicationsHint": "Deja que los miembros soliciten moderar y decidid juntos",
-		"reviewApplications": "Solicitudes que revisar",
-		"reviewApplicationsHint": "Solicitudes de moderación en servidores que ayudas a llevar"
+		"reviewApplicationsHint": "Lee y vota las solicitudes de moderación"
 	},
 	"account": {
 		"title": "Tu cuenta",
@@ -4535,12 +4534,12 @@
 		"subtitle": "Detecta insultos, palabrotas y tus propias palabras, se escriban como se escriban",
 		"summaryOff": "Todas las listas están desactivadas, así que no se revisa nada.",
 		"summaryOn": "Activo para: {{lists}}.",
-		"general": "Todas las listas",
+		"general": "Avisos y excepciones",
 		"generalBody": "Los miembros con Gestionar servidor y los bots nunca se revisan. El filtro no guarda el texto de ningún mensaje.",
 		"tierSlurs": "Insultos",
 		"tierCustom": "Tus propias palabras",
 		"tierProfanity": "Palabrotas",
-		"slursBody": "Activo en todos los servidores salvo que lo desactives. También detecta letras parecidas, espacios y símbolos.",
+		"slursBody": "Palabras racistas y otras palabras de odio. Activado en todos los servidores salvo que lo desactives.",
 		"customBody": "Palabras que solo bloquea este servidor, como palabras completas.",
 		"profanityBody": "Palabrotas comunes. Desactivado salvo que lo actives.",
 		"actionDelete": "Borrar el mensaje",
@@ -4557,7 +4556,19 @@
 		"nativeHint": "Discord bloquea las formas simples antes de que nadie las vea, y el bot detecta el resto. Usa una de las seis reglas de palabras clave del servidor y el bot necesita Gestionar servidor.",
 		"botMissing": "{{bot}} necesita estos permisos para lo que está activado: {{permissions}}.",
 		"customEmpty": "Añade algunas palabras antes de activar esta lista.",
-		"exemptHint": "Solo los omite esta lista."
+		"exemptHint": "Solo los omite esta lista.",
+		"catches": "Qué detecta",
+		"catchesBody": "Se detectan también letras parecidas, espacios y símbolos, actives lo que actives.",
+		"rules": "Qué ocurre",
+		"rulesBody": "Lo mismo para todo lo que detecta el filtro.",
+		"rulesApart": "Cada lista tiene sus propias reglas.",
+		"setApart": "Configurar cada lista por separado",
+		"handleAlike": "Tratarlas todas igual",
+		"handleAlikeHint": "Si las tratas igual, todas las listas activas toman las reglas de «{{list}}». Solo siguen exentos los roles y canales que todas omiten.",
+		"handleAlikeFull": "Hay demasiados roles o canales exentos para una sola lista. Quita algunos primero.",
+		"sharedActions": "Qué ocurre con un mensaje",
+		"sharedTimeout": "Aislamiento temporal",
+		"sharedNames": "Revisar nombres"
 	},
 	"staff": {
 		"title": "Niveles del equipo",

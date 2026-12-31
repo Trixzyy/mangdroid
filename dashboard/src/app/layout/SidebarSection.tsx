@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
+import { CountBadge } from "@/app/layout/CountBadge";
 import { SidebarLink } from "@/app/layout/SidebarLink";
 import { ICON_SLOT } from "@/app/layout/sidebarStyles";
 import { type NavSection, sectionHolds } from "@/config/navigation";
@@ -27,6 +28,8 @@ export function SidebarSection({
 	}
 
 	const Icon = section.icon;
+	// Shown while the section is shut, or what waits inside it would go unseen.
+	const waiting = section.items.reduce((sum, { badge }) => sum + (badge?.kind === "reviews" ? badge.count : 0), 0);
 	const collapsible = expanded || undefined;
 
 	return (
@@ -47,6 +50,7 @@ export function SidebarSection({
 					<Icon size={18} />
 				</span>
 				<span className="flex-1 truncate text-left">{t(section.labelKey)}</span>
+				{!open && <CountBadge count={waiting} expanded={expanded} />}
 				<ChevronDown
 					size={14}
 					aria-hidden="true"

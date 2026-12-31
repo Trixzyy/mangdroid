@@ -81,7 +81,7 @@ describe("the word filter routes", () => {
 		expect(recordAudit).toHaveBeenCalledWith(
 			expect.objectContaining({
 				action: "word-filter.update",
-				summary: "Turned your own words on, Changed the blocked words",
+				summary: "Started filtering your own words, Changed the blocked words",
 			}),
 		);
 	});

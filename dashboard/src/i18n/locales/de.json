@@ -197,8 +197,7 @@
 		"antiNukeHint": "Hält jemanden davon ab, den Server zu zerstören",
 		"applications": "Bewerbungen",
 		"applicationsHint": "Mitglieder bewerben sich für die Moderation, und ihr entscheidet gemeinsam",
-		"reviewApplications": "Zu prüfende Bewerbungen",
-		"reviewApplicationsHint": "Moderationsbewerbungen auf Servern, die du mitbetreust"
+		"reviewApplicationsHint": "Moderationsbewerbungen lesen und darüber abstimmen"
 	},
 	"account": {
 		"title": "Dein Konto",
@@ -4421,12 +4420,12 @@
 		"subtitle": "Beleidigungen, Fluchen und eigene Wörter abfangen, egal wie sie geschrieben sind",
 		"summaryOff": "Alle Listen sind aus, es wird nichts geprüft.",
 		"summaryOn": "An für: {{lists}}.",
-		"general": "Alle Listen",
+		"general": "Meldungen und Ausnahmen",
 		"generalBody": "Mitglieder mit „Server verwalten“ und Bots werden nie geprüft. Der Filter speichert keinen Nachrichtentext.",
 		"tierSlurs": "Beleidigungen",
 		"tierCustom": "Eigene Wörter",
 		"tierProfanity": "Fluchen",
-		"slursBody": "In jedem Server an, bis du es ausschaltest. Ähnlich aussehende Buchstaben, Leerzeichen und Symbole werden auch erkannt.",
+		"slursBody": "Rassistische und andere hasserfüllte Wörter. In jedem Server an, bis du es ausschaltest.",
 		"customBody": "Wörter, die nur dieser Server sperrt, als ganze Wörter erkannt.",
 		"profanityBody": "Alltägliches Fluchen. Aus, bis du es einschaltest.",
 		"actionDelete": "Nachricht löschen",
@@ -4443,7 +4442,19 @@
 		"nativeHint": "Discord blockiert die einfachen Schreibweisen, bevor jemand sie sieht, und der Bot fängt den Rest ab. Belegt eine der sechs Stichwortregeln des Servers und braucht für den Bot „Server verwalten“.",
 		"botMissing": "{{bot}} braucht für die aktiven Einstellungen diese Berechtigungen: {{permissions}}.",
 		"customEmpty": "Füge erst Wörter hinzu, bevor du diese Liste einschaltest.",
-		"exemptHint": "Nur von dieser Liste ausgenommen."
+		"exemptHint": "Nur von dieser Liste ausgenommen.",
+		"catches": "Was er abfängt",
+		"catchesBody": "Ähnlich aussehende Buchstaben, Leerzeichen und Symbole werden durchschaut, egal was du einschaltest.",
+		"rules": "Was passiert",
+		"rulesBody": "Gleich für alles, was der Filter abfängt.",
+		"rulesApart": "Jede Liste hat eigene Regeln.",
+		"setApart": "Listen einzeln einstellen",
+		"handleAlike": "Alle gleich behandeln",
+		"handleAlikeHint": "Bei gleicher Behandlung übernimmt jede aktive Liste die Regeln von „{{list}}“. Nur Rollen und Kanäle, die alle auslassen, bleiben ausgenommen.",
+		"handleAlikeFull": "Das sind zu viele Rollen oder Kanäle für eine gemeinsame Liste. Entferne zuerst einige.",
+		"sharedActions": "Was mit einer Nachricht passiert",
+		"sharedTimeout": "Timeout",
+		"sharedNames": "Namen prüfen"
 	},
 	"staff": {
 		"title": "Teamstufen",

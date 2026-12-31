@@ -34,6 +34,20 @@ describe("searchEntries", () => {
 		expect(ban?.to).toBe("/commands?q=ban");
 	});
 
+	/** Every one of them is called Applications, so the server is what tells two apart. */
+	it("names the server beside applications the reader only reviews", () => {
+		const entries = searchEntries({
+			t,
+			guild: undefined,
+			guilds: [],
+			isOwner: false,
+			commands: [],
+			reviews: [{ id: "1", name: "Mod Squad", iconUrl: null, waiting: 0 }],
+		});
+
+		expect(searchFor(entries, "applications")[0]).toMatchObject({ to: "/applications/1", detail: "Mod Squad" });
+	});
+
 	/** Somebody given Members alone searching for `/levelling` was sent to a screen that only refused them. */
 	it("keeps the results of somebody given access to what opens for them", () => {
 		const entries = entriesIn({ ...aGuild, areas: ["members"] });

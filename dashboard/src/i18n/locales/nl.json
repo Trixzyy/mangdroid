@@ -197,8 +197,7 @@
 		"antiNukeHint": "Houdt iemand tegen die de server sloopt",
 		"applications": "Sollicitaties",
 		"applicationsHint": "Laat leden solliciteren als moderator, en beslis samen",
-		"reviewApplications": "Sollicitaties om te beoordelen",
-		"reviewApplicationsHint": "Moderatorsollicitaties in servers die je helpt beheren"
+		"reviewApplicationsHint": "Lees moderatorsollicitaties en stem erover"
 	},
 	"account": {
 		"title": "Je account",
@@ -4421,12 +4420,12 @@
 		"subtitle": "Vang scheldwoorden, vloeken en je eigen woorden op, hoe ze ook geschreven zijn",
 		"summaryOff": "Alle lijsten staan uit, er wordt niets gecontroleerd.",
 		"summaryOn": "Aan voor: {{lists}}.",
-		"general": "Alle lijsten",
+		"general": "Meldingen en uitzonderingen",
 		"generalBody": "Leden met Server beheren en bots worden nooit gecontroleerd. Het filter bewaart geen berichttekst.",
 		"tierSlurs": "Scheldwoorden",
 		"tierCustom": "Je eigen woorden",
 		"tierProfanity": "Vloeken",
-		"slursBody": "Aan in elke server tenzij je het uitzet. Letters die erop lijken, spaties en symbolen worden ook herkend.",
+		"slursBody": "Racistische en andere haatdragende woorden. In elke server aan, tenzij je het uitzet.",
 		"customBody": "Woorden die alleen deze server blokkeert, als hele woorden.",
 		"profanityBody": "Alledaags vloeken. Uit tenzij je het aanzet.",
 		"actionDelete": "Bericht verwijderen",
@@ -4443,7 +4442,19 @@
 		"nativeHint": "Discord blokkeert de gewone spellingen voordat iemand ze ziet, en de bot vangt de rest op. Gebruikt een van de zes trefwoordregels van de server en de bot heeft Server beheren nodig.",
 		"botMissing": "{{bot}} heeft deze rechten nodig voor wat aan staat: {{permissions}}.",
 		"customEmpty": "Voeg eerst woorden toe voordat je deze lijst aanzet.",
-		"exemptHint": "Alleen door deze lijst overgeslagen."
+		"exemptHint": "Alleen door deze lijst overgeslagen.",
+		"catches": "Wat het opvangt",
+		"catchesBody": "Lijkende letters, spaties en symbolen worden doorzien, wat je ook aanzet.",
+		"rules": "Wat er gebeurt",
+		"rulesBody": "Hetzelfde voor alles wat het filter opvangt.",
+		"rulesApart": "Elke lijst heeft eigen regels.",
+		"setApart": "Elke lijst apart instellen",
+		"handleAlike": "Allemaal hetzelfde behandelen",
+		"handleAlikeHint": "Als je ze hetzelfde behandelt, krijgt elke lijst die aanstaat de regels van ‘{{list}}’. Alleen rollen en kanalen die ze allemaal overslaan, blijven overgeslagen.",
+		"handleAlikeFull": "Er zijn te veel rollen of kanalen om over te slaan voor één lijst. Haal er eerst een paar weg.",
+		"sharedActions": "Wat er met een bericht gebeurt",
+		"sharedTimeout": "Time-out",
+		"sharedNames": "Namen controleren"
 	},
 	"staff": {
 		"title": "Stafniveaus",

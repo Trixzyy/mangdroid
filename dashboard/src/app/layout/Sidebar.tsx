@@ -5,7 +5,7 @@ import { Link, NavLink } from "react-router";
 import { GuildSwitcher } from "@/app/layout/GuildSwitcher";
 import { SidebarLink } from "@/app/layout/SidebarLink";
 import { SidebarSection } from "@/app/layout/SidebarSection";
-import { GROUP_HEADING, ICON_SLOT, ROW } from "@/app/layout/sidebarStyles";
+import { GROUP_HEADING, ICON_SLOT, RAIL_LABEL, ROW } from "@/app/layout/sidebarStyles";
 import { BotMark } from "@/components/brand/BotMark";
 import { FlagIcon } from "@/components/brand/FlagIcon";
 import { Warning } from "@/components/form";
@@ -54,7 +54,7 @@ export function Sidebar({
 	const featuresOff = useFeaturesOff();
 	const reviews = useReviewableServers().data;
 	const signOut = useSignOut();
-	const label = (extra = ""): string => cn(expanded ? "" : "sr-only lg:not-sr-only", extra);
+	const label = (extra = ""): string => cn(expanded ? "" : RAIL_LABEL, extra);
 
 	return (
 		<nav
@@ -77,11 +77,11 @@ export function Sidebar({
 
 			{onSearch !== undefined && <SearchRow onSearch={onSearch} expanded={expanded} label={label} />}
 
-			{navigationFor({ guild, isOwner, mayGrant, featuresOff, reviews }).map((group, index) => {
+			{navigationFor({ guild, isOwner, mayGrant, featuresOff, reviews, guilds }).map((group, index) => {
 				const heading = group.headingKey === undefined ? group.heading : t(group.headingKey);
 
 				return (
-					<div key={heading ?? "global"} className={index > 0 ? "mt-4" : undefined}>
+					<div key={group.guildId ?? heading ?? "global"} className={index > 0 ? "mt-4" : undefined}>
 						{heading !== undefined && (
 							<>
 								{/* At the icon-only width the rule carries the grouping, where there is no room for the words. */}
