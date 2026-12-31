@@ -1,8 +1,9 @@
-import { MessageFlags } from "discord.js";
+import { MessageFlags, type ModalBuilder } from "discord.js";
 import balance from "@buttons/balance";
 import money from "@buttons/money";
+import { parseCustomId } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { deposit, lookAtAccount } from "@database/repositories/economyRepository";
+import { deposit, lookAtAccount, withdraw } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { BALANCE_PANEL_ID, MONEY_PANEL_ID } from "@lib/economy/economy.constants";
 import { claimDaily } from "@lib/economy/economyActions.util";
@@ -109,5 +110,32 @@ describe("moving money", () => {
 		expect(payload.flags & MessageFlags.IsComponentsV2).toBeTruthy();
 		expect(textOf(payload)).toContain("Deposited 250");
 		expect(idsOf(payload).filter((id) => id.startsWith(MONEY_PANEL_ID))).toEqual([]);
+	});
+
+	/** The form left out whose it was, so the check on every press turned its own owner away. */
+	it.each([
+		["dep-bal", deposit],
+		["dep", deposit],
+		["wit-bal", withdraw],
+		["wit", withdraw],
+	])("moves the amount typed into the %s form, which its own owner may send", async (action, moved) => {
+		jest.mocked(moved).mockResolvedValue({ wallet: 750, bank: 650 } as never);
+		const showModal = jest.fn<Promise<void>, [ModalBuilder]>(() => Promise.resolve());
+		const pressing = { ...pressed(), showModal };
+		await money.run(pressing as never, { client, action: `${action}-custom`, args: [OWNER] });
+
+		const form = parseCustomId(showModal.mock.calls[0]![0].toJSON().custom_id);
+		expect(form.args.at(-1)).toBe(OWNER);
+
+		const sending = {
+			...pressed(),
+			isButton: () => false,
+			isModalSubmit: () => true,
+			isFromMessage: () => true,
+			fields: { getTextInputValue: () => "1,250" },
+		};
+		await money.run(sending as never, { client, ...form });
+		expect(moved).toHaveBeenCalledWith("900000000000000001", OWNER, 1_250);
+		expect(sending.update).toHaveBeenCalled();
 	});
 });

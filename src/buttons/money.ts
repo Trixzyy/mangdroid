@@ -53,6 +53,7 @@ export default defineButton({
 				modalForm({
 					id: MONEY_PANEL_ID,
 					action: `${moneyAction(action, origin)}-save`,
+					args: [userId],
 					title: `${moneyTitle(action)} an amount`,
 					fields: [{ id: "amount", label: "How much?", placeholder: "e.g. 250" }],
 				}),
