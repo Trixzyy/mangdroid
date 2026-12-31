@@ -112,19 +112,60 @@ function builtInSets(): { slurs: DataSet<Phrase>; profanity: DataSet<Phrase> } {
 	return builtIn;
 }
 
-/** What a server's custom word is stored as: cleaned like the text it is compared with, letters only. */
-export function customWordKey(word: string): string {
-	return [...cleanText(word)].filter((char) => /\p{L}/u.test(char)).join("");
+/** The words in a text as letters alone, numbers and symbols that stand for letters read as them. */
+function customTokens(text: string): string[] {
+	const unleet = [...text].map((char) => LEET[char] ?? char).join("");
+	return unleet.split(/[^\p{L}]+/u).filter((token) => token !== "");
 }
 
-/** A custom word is compared whole, with repeated letters cut to one on both sides, so `piiineapple` is `pineapple`. */
+/** What a server typed, cleaned like the text it is compared with: one entry for a word, several for a phrase. */
+export function customWordParts(word: string): string[] {
+	return customTokens(rejoinSpaced(cleanText(word)));
+}
+
+/** A server's word with its spaces and symbols dropped, letters only. */
+export function customWordKey(word: string): string {
+	return customWordParts(word).join("");
+}
+
+/** Repeated letters cut to one, which a word and every stretched spelling of it share. */
 function squashed(word: string): string {
 	return word.replace(/(\p{L})\1+/gu, "$1");
 }
 
-function customTokens(text: string): string[] {
-	const unleet = [...text].map((char) => LEET[char] ?? char).join("");
-	return unleet.split(/[^\p{L}]+/u).filter((token) => token !== "");
+/** Whether a token is the word or a stretched spelling of it, so `piiineapple` is `pineapple` but `as` is not `ass`. */
+function spells(token: string, word: string): boolean {
+	if (token === word) return true;
+	const runs = (text: string): string[] => text.match(/(\p{L})\1*/gu) ?? [];
+	const written = runs(token);
+	const listed = runs(word);
+	return (
+		written.length === listed.length &&
+		listed.every((run, index) => {
+			const other = written[index] ?? "";
+			return other.startsWith(run);
+		})
+	);
+}
+
+interface CustomEntry {
+	parts: readonly string[];
+	key: string;
+}
+
+/** Each entry is found by its first word; a phrase is also listed run together, as `bad idea` and `badidea`. */
+function customIndex(words: readonly string[]): Map<string, CustomEntry[]> {
+	const index = new Map<string, CustomEntry[]>();
+	for (const word of words) {
+		const parts = customWordParts(word);
+		const key = parts.join("");
+		if (key.length < 2) continue;
+		for (const spelling of parts.length > 1 ? [parts, [key]] : [parts]) {
+			const first = squashed(spelling[0] ?? "");
+			index.set(first, [...(index.get(first) ?? []), { parts: spelling, key }]);
+		}
+	}
+	return index;
 }
 
 interface TierMatcher {
@@ -168,21 +209,20 @@ function variantsOf(text: string): string[] {
 /** One server's compiled lists; build it once per change of settings, never per message. */
 export class WordMatcher {
 	readonly #tiers = new Map<WordFilterTier, TierMatcher>();
-	readonly #custom: ReadonlyMap<string, string>;
+	readonly #custom: ReadonlyMap<string, readonly CustomEntry[]>;
 	readonly #allowed: ReadonlySet<string>;
 
 	constructor(options: MatcherOptions) {
 		const allowed = (options.allowWords ?? []).map(customWordKey).filter((word) => word !== "");
 		this.#allowed = new Set(allowed);
+		// A phrase is let through as it is written too, since the whitelist compares spaces.
+		const phrases = (options.allowWords ?? []).map((word) => cleanText(word).trim()).filter((word) => /\s/u.test(word));
 		const sets = builtInSets();
-		const custom = (options.customWords ?? []).map(customWordKey).filter((word) => word.length > 1);
 
 		for (const tier of options.tiers) {
-			if (tier !== "custom") this.#tiers.set(tier, matcherFor(sets[tier], allowed));
+			if (tier !== "custom") this.#tiers.set(tier, matcherFor(sets[tier], [...allowed, ...phrases]));
 		}
-		this.#custom = new Map(
-			options.tiers.includes("custom") ? custom.map((word) => [squashed(word), word] as const) : [],
-		);
+		this.#custom = customIndex(options.tiers.includes("custom") ? (options.customWords ?? []) : []);
 	}
 
 	/** The first listed word the text holds, worst tier first, or null; `only` leaves the other tiers out. */
@@ -200,12 +240,24 @@ export class WordMatcher {
 			}
 			if (tier === "custom" && this.#custom.size > 0) {
 				for (const variant of variants) {
-					for (const token of customTokens(variant)) {
-						const word = this.#custom.get(squashed(token));
-						if (word !== undefined && !this.#allowed.has(word)) return { tier, word };
-					}
+					const word = this.#customWord(customTokens(variant));
+					if (word !== null) return { tier, word };
 				}
 			}
+		}
+		return null;
+	}
+
+	#customWord(tokens: readonly string[]): string | null {
+		for (const [index, token] of tokens.entries()) {
+			const found = this.#custom
+				.get(squashed(token))
+				?.find(
+					(entry) =>
+						!this.#allowed.has(entry.key) &&
+						entry.parts.every((part, offset) => spells(tokens[index + offset] ?? "", part)),
+				);
+			if (found !== undefined) return found.key;
 		}
 		return null;
 	}

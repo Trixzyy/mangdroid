@@ -1,15 +1,23 @@
 import {
+	handleAlikePatch,
+	handledAlike,
+	listSwitchPatch,
+	rulesPatch,
+	sharedRules,
+	sharedRulesPatch,
 	WORD_ACTIONS,
 	WORD_FILTER_LIMITS,
 	WORD_TIERS,
 	WORD_TIMEOUT_MINUTES,
 	type WordFilterPatch,
+	type WordFilterRules,
 	type WordFilterSettings,
 	type WordFilterTier,
 	tierSettings,
 	type ChannelSummary,
 	type RoleSummary,
 } from "@testify/shared";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
@@ -28,7 +36,7 @@ import {
 	Toggle,
 	Warning,
 } from "@/components/form";
-import { PageHeader, Skeleton, Summary } from "@/components/primitives";
+import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -37,7 +45,10 @@ import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { useUpdateWordFilter, useWordFilter } from "@/features/word-filter/useWordFilter";
 import {
 	ACTION_NAMES,
+	LIST_ORDER,
 	parseWords,
+	type RuleLabels,
+	SHARED_LABELS,
 	TIER_BODIES,
 	TIER_LABELS,
 	TIER_NAMES,
@@ -100,6 +111,38 @@ export function WordFilterPage(): React.JSX.Element {
 				<NeedsPermission permission="ModerateMembers" />
 			) : (
 				<>
+					<SettingRows title={t("wordFilter.catches")} description={t("wordFilter.catchesBody")}>
+						{LIST_ORDER.map((tier) => (
+							<ListSwitch key={tier} tier={tier} settings={settings} busy={save.isPending} write={write} />
+						))}
+						<WordsField
+							id="word-filter-custom"
+							label={t("wordFilter.customWords")}
+							hint={t("wordFilter.wordsHint", { max: WORD_FILTER_LIMITS.maxCustomWords })}
+							saved={settings.customWords}
+							onSave={(customWords) => {
+								write({ customWords, ...(customWords.length === 0 ? { custom: false } : {}) });
+							}}
+						/>
+						<WordsField
+							id="word-filter-allow"
+							label={t("wordFilter.allowWords")}
+							hint={t("wordFilter.allowHint", { max: WORD_FILTER_LIMITS.maxAllowWords })}
+							saved={settings.allowWords}
+							onSave={(allowWords) => {
+								write({ allowWords });
+							}}
+						/>
+					</SettingRows>
+
+					<WhatHappens
+						settings={settings}
+						channels={channels.data ?? []}
+						roles={roleList}
+						busy={save.isPending}
+						write={write}
+					/>
+
 					<SettingRows title={t("wordFilter.general")} description={t("wordFilter.generalBody")}>
 						<ChannelPicker
 							label={t("wordFilter.alertChannelId")}
@@ -130,15 +173,6 @@ export function WordFilterPage(): React.JSX.Element {
 								write({ nativeSync });
 							}}
 						/>
-						<WordsField
-							id="word-filter-allow"
-							label={t("wordFilter.allowWords")}
-							hint={t("wordFilter.allowHint", { max: WORD_FILTER_LIMITS.maxAllowWords })}
-							saved={settings.allowWords}
-							onSave={(allowWords) => {
-								write({ allowWords });
-							}}
-						/>
 						<Exemptions
 							settings={settings}
 							channels={channels.data ?? []}
@@ -150,18 +184,6 @@ export function WordFilterPage(): React.JSX.Element {
 							write={write}
 						/>
 					</SettingRows>
-
-					{WORD_TIERS.map((tier) => (
-						<TierRows
-							key={tier}
-							tier={tier}
-							settings={settings}
-							channels={channels.data ?? []}
-							roles={roleList}
-							busy={save.isPending}
-							write={write}
-						/>
-					))}
 				</>
 			)}
 
@@ -170,15 +192,41 @@ export function WordFilterPage(): React.JSX.Element {
 	);
 }
 
-function TierRows({
+function ListSwitch({
 	tier,
+	settings,
+	busy,
+	write,
+}: {
+	tier: WordFilterTier;
+	settings: WordFilterSettings;
+	busy: boolean;
+	write: Write;
+}): React.JSX.Element {
+	const { t } = useTranslation();
+	const noWords = tier === "custom" && settings.customWords.length === 0;
+
+	return (
+		<Toggle
+			label={t(TIER_LABELS[tier].on)}
+			hint={t(noWords ? "wordFilter.customEmpty" : TIER_BODIES[tier])}
+			checked={settings[tier]}
+			disabled={busy || (!settings[tier] && noWords)}
+			onChange={(enabled) => {
+				write(listSwitchPatch(settings, tier, enabled));
+			}}
+		/>
+	);
+}
+
+/** One set of rules for the whole filter, or a panel for each list that is on while they are set apart. */
+function WhatHappens({
 	settings,
 	channels,
 	roles,
 	busy,
 	write,
 }: {
-	tier: WordFilterTier;
 	settings: WordFilterSettings;
 	channels: ChannelSummary[];
 	roles: RoleSummary[];
@@ -186,48 +234,128 @@ function TierRows({
 	write: Write;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const current = tierSettings(settings, tier);
-	const labels = TIER_LABELS[tier];
-	const noWords = tier === "custom" && settings.customWords.length === 0;
+	const [setApart, setSetApart] = useState(false);
+	const alike = handledAlike(settings);
+	const on = WORD_TIERS.filter((tier) => settings[tier]);
 
-	return (
-		<SettingRows title={t(TIER_NAMES[tier])} description={t(TIER_BODIES[tier])}>
-			<Toggle
-				label={t(labels.on)}
-				{...(noWords ? { hint: t("wordFilter.customEmpty") } : {})}
-				checked={current.enabled}
-				disabled={busy || (!current.enabled && noWords)}
-				onChange={(enabled) => {
-					write({ [tier]: enabled });
-				}}
-			/>
-			{tier === "custom" && (
-				<WordsField
-					id="word-filter-custom"
-					label={t("wordFilter.customWords")}
-					hint={t("wordFilter.wordsHint", { max: WORD_FILTER_LIMITS.maxCustomWords })}
-					saved={settings.customWords}
-					onSave={(customWords) => {
-						write({ customWords, ...(customWords.length === 0 ? { custom: false } : {}) });
+	if (alike && (!setApart || on.length === 0)) {
+		return (
+			<SettingRows
+				title={t("wordFilter.rules")}
+				description={t("wordFilter.rulesBody")}
+				action={
+					on.length > 0 && (
+						<Button
+							variant="secondary"
+							onClick={() => {
+								setSetApart(true);
+							}}
+						>
+							{t("wordFilter.setApart")}
+						</Button>
+					)
+				}
+			>
+				<RuleFields
+					id="shared"
+					rules={sharedRules(settings)}
+					labels={SHARED_LABELS}
+					busy={busy}
+					onChange={(change) => {
+						write(sharedRulesPatch(settings, change));
 					}}
 				/>
-			)}
+			</SettingRows>
+		);
+	}
+
+	const patch = handleAlikePatch(settings);
+	return (
+		<>
+			<SettingRows
+				title={t("wordFilter.rules")}
+				description={t("wordFilter.rulesApart")}
+				action={
+					<Button
+						variant="secondary"
+						disabled={busy || patch === null}
+						onClick={() => {
+							setSetApart(false);
+							if (!alike && patch !== null) write(patch);
+						}}
+					>
+						{t("wordFilter.handleAlike")}
+					</Button>
+				}
+			>
+				<p className="text-muted-foreground text-sm">
+					{patch === null
+						? t("wordFilter.handleAlikeFull")
+						: t("wordFilter.handleAlikeHint", { list: t(TIER_NAMES[on[0] ?? "slurs"]) })}
+				</p>
+			</SettingRows>
+			{on.map((tier) => (
+				<SettingRows key={tier} title={t(TIER_NAMES[tier])}>
+					<RuleFields
+						id={tier}
+						rules={tierSettings(settings, tier)}
+						labels={TIER_LABELS[tier]}
+						busy={busy}
+						onChange={(change) => {
+							write(rulesPatch([tier], change));
+						}}
+					/>
+					<Exemptions
+						settings={settings}
+						channels={channels}
+						roles={roles}
+						roleKey={`${tier}ExemptRoleIds`}
+						channelKey={`${tier}ExemptChannelIds`}
+						roleText={TIER_LABELS[tier].roles}
+						channelText={TIER_LABELS[tier].channels}
+						hint={t("wordFilter.exemptHint")}
+						write={write}
+					/>
+				</SettingRows>
+			))}
+		</>
+	);
+}
+
+function RuleFields({
+	id,
+	rules,
+	labels,
+	busy,
+	onChange,
+}: {
+	id: string;
+	rules: WordFilterRules;
+	labels: RuleLabels;
+	busy: boolean;
+	onChange: (change: Partial<WordFilterRules>) => void;
+}): React.JSX.Element {
+	const { t } = useTranslation();
+
+	return (
+		<>
 			<CheckList
 				label={t(labels.actions)}
 				items={WORD_ACTIONS.map((action) => ({ id: action, label: t(ACTION_NAMES[action]) }))}
-				value={current.actions}
+				value={rules.actions}
 				max={WORD_ACTIONS.length}
 				onChange={(ids) => {
-					write({ [`${tier}Actions`]: WORD_ACTIONS.filter((action) => ids.includes(action)) });
+					onChange({ actions: WORD_ACTIONS.filter((action) => ids.includes(action)) });
 				}}
 			/>
-			<Field label={t(labels.timeout)} htmlFor={`word-filter-${tier}-timeout`} hint={t("wordFilter.timeoutHint")}>
+			<Field label={t(labels.timeout)} htmlFor={`word-filter-${id}-timeout`} hint={t("wordFilter.timeoutHint")}>
 				<select
-					id={`word-filter-${tier}-timeout`}
+					id={`word-filter-${id}-timeout`}
 					className={SELECT}
-					value={current.timeoutMinutes ?? ""}
+					value={rules.timeoutMinutes ?? ""}
 					onChange={(event) => {
-						write({ [`${tier}Timeout`]: event.target.value === "" ? null : Number(event.target.value) });
+						const minutes = Number(event.target.value);
+						onChange({ timeoutMinutes: WORD_TIMEOUT_MINUTES.find((length) => length === minutes) ?? null });
 					}}
 				>
 					<option value="">{t("wordFilter.noTimeout")}</option>
@@ -241,24 +369,13 @@ function TierRows({
 			<Toggle
 				label={t(labels.names)}
 				hint={t("wordFilter.namesHint")}
-				checked={current.names}
+				checked={rules.names}
 				disabled={busy}
 				onChange={(names) => {
-					write({ [`${tier}Names`]: names });
+					onChange({ names });
 				}}
 			/>
-			<Exemptions
-				settings={settings}
-				channels={channels}
-				roles={roles}
-				roleKey={`${tier}ExemptRoleIds`}
-				channelKey={`${tier}ExemptChannelIds`}
-				roleText={labels.roles}
-				channelText={labels.channels}
-				hint={t("wordFilter.exemptHint")}
-				write={write}
-			/>
-		</SettingRows>
+		</>
 	);
 }
 
