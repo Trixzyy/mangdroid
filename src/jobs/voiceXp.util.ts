@@ -39,7 +39,7 @@ export async function awardVoiceXpForGuild(guild: Guild, client: TestifyClient, 
 			if (state.selfDeaf || state.serverDeaf) return false;
 			const until = member.communicationDisabledUntilTimestamp;
 			if (until !== null && until > Date.now()) return false;
-			if (!earnsXp(config, channelId, [...member.roles.cache.keys()])) return false;
+			if (!earnsXp(config, channel, [...member.roles.cache.keys()])) return false;
 			return true;
 		});
 

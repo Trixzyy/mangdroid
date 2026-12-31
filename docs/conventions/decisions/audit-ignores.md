@@ -1,7 +1,7 @@
 # Channels the audit log ignores
 
 A server can leave channels and whole categories out of its audit log, from `/audit-logging` or the dashboard.
-`auditIgnore.util.ts` holds the rule and `writeAuditLog` applies it, so an event says where it happened in
+`ignoredChannels.util.ts` holds what a pick covers and `writeAuditLog` applies it, so an event says where it happened in
 `channelIds` and never checks the list itself.
 
 - **An ignored channel covers its threads, and an ignored category covers everything in it**, now and later.

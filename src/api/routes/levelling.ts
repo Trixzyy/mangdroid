@@ -1,18 +1,20 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
+import { type ApiBindings, guildIdOf, guildOf, readerOf } from "@api/context";
+import { badRequest } from "@api/errors";
 import { requireGrantable, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { deleteLevelSettings, saveLevelSettings } from "@database/repositories/levelRepository";
-import { requireSendable } from "@lib/discord";
+import { keepHiddenIgnored, readIgnoredChannels, requireSendable } from "@lib/discord";
 import { sortRewards } from "@lib/levelling";
 import { readLevelConfig } from "@lib/settings";
 import {
 	boostsSchema,
 	cardRolesSchema,
 	ignoresSchema,
+	LEVEL_LIMITS,
 	type LevellingPatch,
 	levellingPatchSchema,
 	rewardsSchema,
@@ -86,21 +88,38 @@ levelling.put("/rewards", requirePermission(PermissionFlagsBits.ManageRoles), as
 	return context.json(await readLevelConfig(guildId));
 });
 
+levelling.get("/ignored-channels", async (context) => {
+	const { ignoredChannelIds } = await readLevelConfig(guildIdOf(context));
+	return context.json(readIgnoredChannels(guildOf(context), readerOf(context), ignoredChannelIds));
+});
+
 levelling.put("/ignores", async (context) => {
 	const guildId = guildIdOf(context);
 	const ignores = await parseBody(context, ignoresSchema);
 	const before = await readLevelConfig(guildId);
 
+	const channelIds = keepHiddenIgnored(
+		guildOf(context),
+		readerOf(context),
+		before.ignoredChannelIds,
+		ignores.channelIds,
+	);
+	if (channelIds.length > LEVEL_LIMITS.maxIgnoredChannels) {
+		throw badRequest(
+			`Levelling can ignore ${String(LEVEL_LIMITS.maxIgnoredChannels)} channels and categories at most.`,
+		);
+	}
+
 	await saveLevelSettings(guildId, {
-		ignoredChannelIds: ignores.channelIds,
+		ignoredChannelIds: channelIds,
 		ignoredRoleIds: ignores.roleIds,
 	});
 
 	await auditChange(context, {
 		action: "levelling.ignores.update",
-		summary: `Ignoring ${count(ignores.channelIds.length, "channel")} and ${count(ignores.roleIds.length, "role")}`,
+		summary: `Ignoring ${String(channelIds.length)} ${channelIds.length === 1 ? "channel or category" : "channels and categories"} and ${count(ignores.roleIds.length, "role")}`,
 		before: { ignoredChannelIds: before.ignoredChannelIds, ignoredRoleIds: before.ignoredRoleIds },
-		after: { ignoredChannelIds: ignores.channelIds, ignoredRoleIds: ignores.roleIds },
+		after: { ignoredChannelIds: channelIds, ignoredRoleIds: ignores.roleIds },
 	});
 
 	return context.json(await readLevelConfig(guildId));

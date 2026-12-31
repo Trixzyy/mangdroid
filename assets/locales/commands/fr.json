@@ -222,7 +222,7 @@
 "levelling edit": "Modifiez la configuration des niveaux.",
 "levelling boosts": "Choisissez quels rôles gagnent de l’XP bonus.",
 "levelling rewards": "Choisissez quels rôles sont donnés à quel niveau.",
-"levelling ignored": "Choisissez les salons et rôles qui ne gagnent pas d’XP.",
+"levelling ignored": "Choisissez les salons, catégories et rôles qui ne gagnent pas d’XP.",
 "levelling reset": "Supprimez la configuration des niveaux. L’XP gagnée est conservée.",
 "lock": "Empêche tout le monde d’écrire dans un salon.",
 "lock --channel": "Le salon à verrouiller. Celui-ci par défaut.",

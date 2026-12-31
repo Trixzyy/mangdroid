@@ -45,6 +45,7 @@ export const keys = {
 		roleUses: () => ["guild", id, "overview", "role-uses"] as const,
 		setupChecklist: () => ["guild", id, "setup-checklist"] as const,
 		levelling: () => ["guild", id, "levelling"] as const,
+		levellingIgnored: () => ["guild", id, "levelling", "ignored-channels"] as const,
 		welcome: () => ["guild", id, "welcome"] as const,
 		goodbye: () => ["guild", id, "goodbye"] as const,
 		birthdays: () => ["guild", id, "birthdays"] as const,

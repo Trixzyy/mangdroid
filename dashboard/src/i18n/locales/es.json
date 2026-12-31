@@ -57,7 +57,11 @@
 		"hiddenChannelWarning": "No puedes ver este canal en Discord, así que solo puede cambiarlo alguien que sí lo vea.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Esto necesita la pantalla {{screen}}, que tu acceso a este servidor no incluye.",
-		"actionScreenNotGiven": "{{action}}: esto necesita la pantalla {{screen}}, que tu acceso a este servidor no incluye."
+		"actionScreenNotGiven": "{{action}}: esto necesita la pantalla {{screen}}, que tu acceso a este servidor no incluye.",
+		"ignoredHint": "Marca una categoría para ignorar todo lo que contiene, incluidos los canales que se añadan después.",
+		"ignoredCategory": "{{name}} (toda la categoría)",
+		"ignoredCovered": "Incluido en su categoría",
+		"ignoredHidden": "Canales ignorados que no puedes ver: {{total}}. Seguirán ignorados."
 	},
 	"nav": {
 		"roles": "Roles",
@@ -749,10 +753,6 @@
 		"ignoredBody": "Los mensajes, hilos, actividad de voz y cambios de estos canales no aparecen en el registro. Eliminar un canal ignorado sí se registra. Cada casilla se guarda al instante.",
 		"ignoredNeedsLog": "Activa primero el registro de auditoría y guárdalo, para que haya un registro del que excluir canales.",
 		"ignoredList": "Excluir estos",
-		"ignoredHint": "Marca una categoría para ignorar todo lo que contiene, incluidos los canales que se añadan después.",
-		"ignoredCategory": "{{name}} (toda la categoría)",
-		"ignoredCovered": "Incluido en su categoría",
-		"ignoredHidden": "Canales ignorados que no puedes ver: {{total}}. Seguirán ignorados.",
 		"mediaTitle": "Copias de multimedia",
 		"mediaOff": "Desactivado. Las imágenes, GIF y mensajes de voz borrados solo se listan con su nombre, tipo y tamaño.",
 		"mediaOn": "Activado. Las copias de hasta {{size}} se guardan durante {{time}} y se vuelven a publicar en el canal de registro cuando se borra el mensaje o se quita el archivo.",
@@ -1409,7 +1409,7 @@
 		"stack": "Las recompensas se acumulan",
 		"stackHint": "Desactivado, solo se conserva el rol de recompensa más alto a medida que suben de nivel.",
 		"announceIn": "Anunciar las subidas de nivel en",
-		"ignoredChannels": "Canales ignorados",
+		"ignoredChannels": "Canales y categorías ignorados",
 		"ignoredRoles": "Roles ignorados",
 		"boostRoles": "Roles con bonificación",
 		"multiplier": "Multiplicador",

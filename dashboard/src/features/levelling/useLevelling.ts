@@ -1,6 +1,7 @@
 import { type UseMutationResult, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import {
 	type ChannelSummary,
+	type IgnoredChannels,
 	type Ignores,
 	type LevelConfigResponse,
 	type LevellingPatch,
@@ -16,6 +17,14 @@ export function useLevelling(guildId: string): UseQueryResult<LevelConfigRespons
 	return useQuery({
 		queryKey: keys.guild(guildId).levelling(),
 		queryFn: () => api.get<LevelConfigResponse>(`/guilds/${guildId}/levelling`),
+	});
+}
+
+export function useLevellingIgnored(guildId: string): UseQueryResult<IgnoredChannels> {
+	return useQuery({
+		queryKey: keys.guild(guildId).levellingIgnored(),
+		queryFn: () => api.get<IgnoredChannels>(`/guilds/${guildId}/levelling/ignored-channels`),
+		refetchOnWindowFocus: "always",
 	});
 }
 

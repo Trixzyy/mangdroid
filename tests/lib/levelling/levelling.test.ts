@@ -109,7 +109,23 @@ describe("multiplierFor", () => {
 
 describe("earnsXp", () => {
 	it("skips a member holding an ignored role", () => {
-		expect(earnsXp(config({ ignoredRoleIds: [MUTED] }), CHANNEL, [BOOSTER, MUTED])).toBe(false);
+		expect(earnsXp(config({ ignoredRoleIds: [MUTED] }), { id: CHANNEL }, [BOOSTER, MUTED])).toBe(false);
+	});
+});
+
+describe("an ignored category", () => {
+	const ignoring = config({ ignoredChannelIds: ["category"] });
+
+	it("earns nothing in its channels or their threads, and leaves every other channel alone", () => {
+		const ticket = { id: "ticket", parentId: "category" };
+		const thread = { id: "thread", parentId: "ticket", parent: ticket };
+		const elsewhere = { id: "general", parentId: "another", parent: { parentId: null } };
+
+		expect([ticket, thread, elsewhere].map((channel) => earnsXp(ignoring, channel, []))).toEqual([false, false, true]);
+	});
+
+	it("starts empty, so nothing is ignored until a server picks it", () => {
+		expect(earnsXp(config(), { id: "ticket", parentId: "category" }, [])).toBe(true);
 	});
 });
 

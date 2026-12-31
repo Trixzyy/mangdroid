@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type IgnoredChannels } from "./ignoredChannels";
 import { snowflake } from "./schemas";
 
 export const AUDIT_EVENTS = [
@@ -202,20 +203,7 @@ export const auditIgnoredPutSchema = z.strictObject({
 
 export type AuditIgnoredPut = z.infer<typeof auditIgnoredPutSchema>;
 
-export interface AuditIgnorableChannel {
-	id: string;
-	name: string;
-	category: boolean;
-	parentId: string | null;
-}
-
-export interface AuditIgnoredResponse {
+export interface AuditIgnoredResponse extends IgnoredChannels {
 	/** False while the server has no audit log, when there is nothing to leave out of it. */
 	available: boolean;
-	/** The ignored channels the reader can see; a write sends the whole of this list. */
-	channelIds: string[];
-	/** Ignored channels the reader cannot see, which a write leaves as they are. */
-	hidden: number;
-	/** Every channel the reader could pick, each category followed by what is in it. */
-	channels: AuditIgnorableChannel[];
 }

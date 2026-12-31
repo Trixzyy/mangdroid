@@ -129,7 +129,7 @@ Everything the old bot did is still here, apart from the integrations that neede
 
 - **XP for chatting**, with a cooldown and a rate each server sets
 - **Role rewards** handed out at the levels a server picks
-- **Boost roles** that earn XP faster, and channels or roles that earn none
+- **Boost roles** that earn XP faster, and channels, categories or roles that earn none
 - **Drawn rank cards** and a levels leaderboard
 
 </td>

@@ -16,8 +16,7 @@ export default defineMessageHandler({
 
 		const config = normaliseSettings(await getLevelSettings(message.guild.id));
 		const roleIds = [...message.member.roles.cache.keys()];
-		const channelId = message.channel.isThread() ? (message.channel.parentId ?? message.channelId) : message.channelId;
-		if (!earnsXp(config, channelId, roleIds)) return;
+		if (!earnsXp(config, message.channel, roleIds)) return;
 
 		const tuning = await getTuning(message.guild.id);
 		const base = randomInt(LEVELLING.xpPerMessageMin, LEVELLING.xpPerMessageMax + 1) * multiplierFor(config, roleIds);

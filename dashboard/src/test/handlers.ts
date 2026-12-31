@@ -212,6 +212,7 @@ export const handlers = [
 	http.post("/api/appeals/:guildId", () => HttpResponse.json(ownAppeals.appeals[0], { status: 201 })),
 	http.get("/api/guilds/:guildId/channel-tools", () => HttpResponse.json(channelTools)),
 	http.get("/api/guilds/:guildId/audit-log", () => HttpResponse.json(auditLogConfig)),
+	http.get("/api/guilds/:guildId/levelling/ignored-channels", () => HttpResponse.json(auditIgnored)),
 	http.get("/api/guilds/:guildId/audit-log/ignored", () => HttpResponse.json(auditIgnored)),
 	http.get("/api/guilds/:guildId/audit-log/media", () => HttpResponse.json(auditMedia)),
 	http.get("/api/guilds/:guildId/settings", () => HttpResponse.json(serverSettings)),

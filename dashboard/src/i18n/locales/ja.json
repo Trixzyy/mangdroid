@@ -55,7 +55,11 @@
 		"hiddenChannelWarning": "このチャンネルは Discord であなたには見えないため、見える人だけが変更できます。",
 		"sentenceSeparator": "",
 		"screenNotGiven": "これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。",
-		"actionScreenNotGiven": "{{action}}：これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。"
+		"actionScreenNotGiven": "{{action}}：これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。",
+		"ignoredHint": "カテゴリーにチェックを入れると、後から追加されるチャンネルも含めて、その中のすべてを除外します。",
+		"ignoredCategory": "{{name}}（カテゴリー全体）",
+		"ignoredCovered": "カテゴリーごと除外中",
+		"ignoredHidden": "あなたに見えない除外チャンネル：{{total}}。除外されたままになります。"
 	},
 	"nav": {
 		"roles": "ロール",
@@ -707,10 +711,6 @@
 		"ignoredBody": "これらのチャンネルでのメッセージ、スレッド、ボイスの動き、チャンネルの変更はログに残りません。除外したチャンネル自体の削除は記録されます。チェックはすぐに保存されます。",
 		"ignoredNeedsLog": "先に監査ログをオンにして保存してください。ログがないとチャンネルを除外できません。",
 		"ignoredList": "ログから除外",
-		"ignoredHint": "カテゴリーにチェックを入れると、後から追加されるチャンネルも含めて、その中のすべてを除外します。",
-		"ignoredCategory": "{{name}}（カテゴリー全体）",
-		"ignoredCovered": "カテゴリーごと除外中",
-		"ignoredHidden": "あなたに見えない除外チャンネル：{{total}}。除外されたままになります。",
 		"mediaTitle": "メディアのコピー",
 		"mediaOff": "オフ。削除された画像、GIF、ボイスメッセージは名前、種類、サイズだけが記録されます。",
 		"mediaOn": "オン。{{size}}までのコピーを{{time}}保持し、メッセージが削除されたりファイルが外されたりしたときにログチャンネルへ再投稿します。",
@@ -1333,7 +1333,7 @@
 		"stack": "報酬を重ねる",
 		"stackHint": "オフにすると、レベルが上がるにつれて最も高い報酬ロールだけが残ります。",
 		"announceIn": "レベルアップの告知先",
-		"ignoredChannels": "除外するチャンネル",
+		"ignoredChannels": "除外するチャンネルとカテゴリー",
 		"ignoredRoles": "除外するロール",
 		"boostRoles": "ブーストロール",
 		"multiplier": "倍率",
