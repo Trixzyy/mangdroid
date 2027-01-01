@@ -1,5 +1,5 @@
 import { model, Schema } from "mongoose";
-import { type Gift, GIVEAWAY_STATUSES, type GiveawayStatus } from "@testify/shared";
+import { type Gift, GIVEAWAY_STATUSES, type GiveawayRequirement, type GiveawayStatus } from "@testify/shared";
 
 /** One giveaway, from being scheduled to its winners. Who entered is in `giveawayentries`. */
 export interface GiveawayRecord {
@@ -35,6 +35,10 @@ export interface GiveawayRecord {
 	prizeDueIds?: string[];
 	/** Winners who already have a pet, and choose whether to swap it for the one they won. */
 	prizeWaitingIds?: string[];
+	/** What whoever enters has to meet; absent on one from before there were any. */
+	requirements?: GiveawayRequirement[];
+	/** Whether any one of them is enough. */
+	anyRequirement?: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -63,6 +67,8 @@ const giveawaySchema = new Schema<GiveawayRecord>(
 		gift: { type: Schema.Types.Mixed, default: null },
 		prizeDueIds: { type: [String], default: undefined },
 		prizeWaitingIds: { type: [String], default: undefined },
+		requirements: { type: [Schema.Types.Mixed], default: undefined },
+		anyRequirement: { type: Boolean },
 	},
 	{ timestamps: true },
 );
@@ -76,6 +82,12 @@ giveawaySchema.index({ messageId: 1 }, { unique: true, partialFilterExpression: 
 
 export const Giveaway = model<GiveawayRecord>("giveaways", giveawaySchema);
 
+/** The lasting requirements somebody was let in under, which the draw holds them to and to no others. */
+export interface EntryHeld {
+	requirements: GiveawayRequirement[];
+	any: boolean;
+}
+
 /** One record a person, so a crowd entering together writes to as many records and never waits on one. */
 export interface GiveawayEntryRecord {
 	giveawayId: string;
@@ -84,6 +96,8 @@ export interface GiveawayEntryRecord {
 	enteredAt: Date;
 	/** Set once the giveaway is drawn. */
 	expiresAt: Date | null;
+	/** Absent when nothing they met can be lost. */
+	held?: EntryHeld;
 }
 
 const giveawayEntrySchema = new Schema<GiveawayEntryRecord>({
@@ -92,6 +106,7 @@ const giveawayEntrySchema = new Schema<GiveawayEntryRecord>({
 	userId: { type: String, required: true },
 	enteredAt: { type: Date, required: true },
 	expiresAt: { type: Date, default: null },
+	held: { type: Schema.Types.Mixed },
 });
 
 giveawayEntrySchema.index({ giveawayId: 1, userId: 1 }, { unique: true });

@@ -14,11 +14,20 @@ import {
 	giveawayPanel,
 	lengthFrom,
 	listGiveaways,
+	requirementsScreen,
 	rerollGiveaway,
 	startGiveaway,
+	unavailableKinds,
 } from "@lib/giveaways";
 import { recordStaffChange } from "@lib/settings";
-import { GIVEAWAY_LIMITS, type GiveawayStatus } from "@testify/shared";
+import {
+	COUNT_KINDS,
+	GIVEAWAY_LIMITS,
+	type GiveawayRequirement,
+	type GiveawayStatus,
+	REQUIREMENT_LIMITS,
+	WINDOW_KINDS,
+} from "@testify/shared";
 
 const WHICH: CommandOption = {
 	name: "giveaway",
@@ -52,11 +61,26 @@ function prizeChoices(typed: string, offered: boolean): { name: string; value: s
 const OFFERED: Record<string, readonly GiveawayStatus[]> = { end: ["running"], reroll: ["ended"] };
 
 const WORDS: Record<GiveawayStatus, string> = {
+	draft: "not posted yet",
 	scheduled: "scheduled",
 	running: "running",
 	ended: "ended",
 	failed: "could not start",
 };
+
+/** The requirements common enough to have an option of their own; `choose-entry` opens all of them. */
+function requirementsFrom({ options }: CommandInput): GiveawayRequirement[] {
+	const level = options.getInteger("needs-level");
+	const messages = options.getInteger("needs-messages");
+	const role = options.getRole("needs-role");
+	return [
+		...(level === null ? [] : [{ kind: "level" as const, count: level }]),
+		...(messages === null
+			? []
+			: [{ kind: "messages" as const, count: messages, days: REQUIREMENT_LIMITS.maxWindowDays }]),
+		...(role === null ? [] : [{ kind: "roles" as const, roleIds: [role.id], all: false }]),
+	];
+}
 
 export default defineCommand({
 	name: GIVEAWAY_COMMAND,
@@ -102,6 +126,26 @@ export default defineCommand({
 					type: "string",
 					maxLength: GIVEAWAY_LIMITS.maxDescription,
 				},
+				{
+					name: "needs-level",
+					description: "Only members at this level or higher can enter.",
+					type: "integer",
+					min: 1,
+					max: COUNT_KINDS.level.max,
+				},
+				{
+					name: "needs-messages",
+					description: "Only members who sent this many messages here in the last 30 days can enter.",
+					type: "integer",
+					min: 1,
+					max: WINDOW_KINDS.messages.max,
+				},
+				{ name: "needs-role", description: "Only members with this role can enter.", type: "role" },
+				{
+					name: "choose-entry",
+					description: "Pick from every requirement, such as invites or a question, before it is posted.",
+					type: "boolean",
+				},
 			],
 			async run(interaction, client) {
 				const guild = inGuild(interaction);
@@ -127,6 +171,8 @@ export default defineCommand({
 						startAt: startsIn === null ? null : new Date(Date.now() + lengthFrom(startsIn)),
 						hostedBy: interaction.user.id,
 						gift,
+						requirements: requirementsFrom(interaction),
+						draft: interaction.options.getBoolean("choose-entry") === true,
 					},
 					giverOf(interaction),
 				);
@@ -137,6 +183,21 @@ export default defineCommand({
 					});
 				}
 
+				if (interaction.options.getBoolean("choose-entry") === true) {
+					const unavailable = await unavailableKinds(client, guild.id);
+					await reply(
+						interaction,
+						requirementsScreen(
+							giveaway,
+							unavailable,
+							interaction.user.id,
+							startsIn === null
+								? "It is not posted yet. Press **Back**, then **Start now**, once you are done."
+								: `It is scheduled, and posted ${discordTime(giveaway.startAt, "R")} with what you choose here.`,
+						),
+					);
+					return;
+				}
 				if (giveaway.status !== "running" || giveaway.endAt === null) {
 					await reply(interaction, await giveawayPanel(client, giveaway, interaction.user.id, { note: "Scheduled." }));
 					return;
@@ -152,7 +213,7 @@ export default defineCommand({
 		},
 		{
 			name: "edit",
-			description: "Change a giveaway's prize, details, winners or time, while it runs or before it starts.",
+			description: "Change a giveaway's prize, details, winners, time or who can enter, even while it runs.",
 			options: [WHICH],
 			async run(interaction, client) {
 				await reply(interaction, await giveawayPanel(client, await giveawayHere(interaction), interaction.user.id));

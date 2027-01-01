@@ -2,6 +2,13 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+- **Giveaways can ask for something before somebody enters.** Choose up to 10 things, such as a level, messages sent lately, a
+  role, time in the server, invites, a `/daily` streak or the answer to a question, and whether everyone needs all of them or
+  any one. Use the new options on `/giveaway start`, **Who can enter** in `/giveaway edit`, or the dashboard. Giveaways already
+  running stay as they are.
+
 ## 3.4.0
 
 - **Levelling can ignore a whole category.** Pick one in `/levelling ignored` or on the dashboard, and nothing in it earns XP,

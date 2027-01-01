@@ -5,5 +5,7 @@ export * from "./giveawayPanel.util";
 export * from "./giveawayPost.util";
 export * from "./giveawayPrizes.util";
 export * from "./giveawayReactions.util";
+export * from "./giveawayRequirements.util";
+export * from "./giveawayRequirementsPanel.util";
 export * from "./giveawayRun.util";
 export * from "./giveaways.constants";

@@ -20,6 +20,8 @@ export const GIVEAWAY_TIMING = {
 	prizeRetryMs: 5 * MINUTE_MS,
 	/** How long a press may go by what the last one read; entering is checked again after it is stored. */
 	readMs: 2 * SECOND_MS,
+	/** How long after a wrong answer another may be tried. */
+	wrongAnswerMs: 30 * SECOND_MS,
 	/** How many one run handles, so a backlog cannot hold the loop. */
 	perRun: 25,
 	keepEntriesMs: GIVEAWAY_LIMITS.keepEntriesDays * DAY_MS,

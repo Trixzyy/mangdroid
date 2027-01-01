@@ -24,6 +24,7 @@ export * from "./commands";
 export * from "./control";
 export * from "./directory";
 export * from "./gifts";
+export * from "./giveawayRequirements";
 export * from "./giveaways";
 export * from "./goodbye";
 export * from "./ideas";

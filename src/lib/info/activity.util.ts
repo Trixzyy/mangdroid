@@ -34,6 +34,15 @@ export class ActivityCounter {
 		});
 	}
 
+	/** One member's messages on each day that are counted and not yet written. */
+	waiting(guildId: string, userId: string): Map<string, number> {
+		return new Map(
+			[...this.#members.values()]
+				.filter((member) => member.guildId === guildId && member.userId === userId)
+				.map(({ day, messages }) => [day, messages]),
+		);
+	}
+
 	/** Hands over everything counted so far and starts again from zero. */
 	drain(): ActivityBatch {
 		const batch = {
