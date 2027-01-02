@@ -125,22 +125,45 @@ export function giftFrom(value: string): Gift | null {
 export const giftLabel = (gift: Gift): string =>
 	gift.kind === "mesos" ? (giftName(gift) ?? "") : `${KIND_WORDS[gift.kind]}: ${giftName(gift) ?? ""}`;
 
-/** What fits the words typed so far. A number in front asks for that many: `3 padlock`, or `50000` for mesos. */
-export function giftSuggestions(typed: string, kinds: readonly GiftKind[] = GIFT_KINDS): Gift[] {
-	const words = typed.trim().toLowerCase();
-	const [, digits, rest = ""] = /^(\d[\d,.]*)\s*(.*)$/.exec(words) ?? [];
-	const amount = digits === undefined ? 1 : Number(digits.replace(/[,.]/g, ""));
-	const wanted = (digits === undefined ? words : rest).trim();
+/** A number in front asks for that many: `3 padlock`, or `50000` for mesos. */
+function asked(typed: string): { amount: number | null; words: string } {
+	const text = typed.trim().toLowerCase();
+	const [, digits, rest = ""] = /^(\d[\d,.]*)\s*(.*)$/.exec(text) ?? [];
+	return digits === undefined
+		? { amount: null, words: text }
+		: { amount: Number(digits.replace(/[,.]/g, "")), words: rest.trim() };
+}
 
-	const money = { kind: "mesos" as const, id: MESOS_GIFT_ID, amount };
-	const asksMoney = digits !== undefined && MESOS_GIFT_ID.startsWith(wanted);
+const holdsAmount = (choice: GiftChoice, amount: number | null): boolean =>
+	amount === null || (choice.kind === "item" && amount >= 1 && amount <= choice.max);
+
+const mesosGift = (amount: number | null): Gift | null =>
+	amount !== null && amount >= 1 && amount <= GIFT_LIMITS.maxMesos
+		? { kind: "mesos", id: MESOS_GIFT_ID, amount }
+		: null;
+
+/** What fits the words typed so far. */
+export function giftSuggestions(typed: string, kinds: readonly GiftKind[] = GIFT_KINDS): Gift[] {
+	const { amount, words } = asked(typed);
+	const money = MESOS_GIFT_ID.startsWith(words) ? mesosGift(amount) : null;
 	const listed = GIFT_CHOICES.filter(
 		(choice) =>
-			`${KIND_WORDS[choice.kind]} ${choice.name}`.toLowerCase().includes(wanted) &&
-			(digits === undefined || (choice.kind === "item" && amount >= 1 && amount <= choice.max)),
-	).map(({ kind, id }) => ({ kind, id, amount }));
+			`${KIND_WORDS[choice.kind]} ${choice.name}`.toLowerCase().includes(words) && holdsAmount(choice, amount),
+	).map(({ kind, id }) => ({ kind, id, amount: amount ?? 1 }));
 
-	return [...(asksMoney && amount >= 1 && amount <= GIFT_LIMITS.maxMesos ? [money] : []), ...listed].filter((gift) =>
-		kinds.includes(gift.kind),
-	);
+	return [...(money === null ? [] : [money]), ...listed].filter((gift) => kinds.includes(gift.kind));
+}
+
+/** The one gift these words name in full, such as `bob`, `pet bob` or `3 padlock`; null for anything less certain. */
+export function giftNamed(typed: string, kinds: readonly GiftKind[] = GIFT_KINDS): Gift | null {
+	const { amount, words } = asked(typed.replace(/[:×]/g, " "));
+	const wanted = words.replace(/\s+/g, " ");
+	if (wanted === MESOS_GIFT_ID) return kinds.includes("mesos") ? mesosGift(amount) : null;
+
+	const matches = GIFT_CHOICES.filter((choice) => {
+		const [name, kind] = [choice.name.toLowerCase(), KIND_WORDS[choice.kind].toLowerCase()];
+		return [name, `${kind} ${name}`, `${name} ${kind}`].includes(wanted) && holdsAmount(choice, amount);
+	}).filter(({ kind }) => kinds.includes(kind));
+	const [only] = matches;
+	return only === undefined || matches.length > 1 ? null : { kind: only.kind, id: only.id, amount: amount ?? 1 };
 }

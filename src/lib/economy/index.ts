@@ -42,6 +42,7 @@ export * from "./passiveIncome.util";
 export * from "./petActions.util";
 export * from "./petCard.util";
 export * from "./petEffects.util";
+export * from "./petOffer.util";
 export * from "./petTrips.util";
 export * from "./pets.util";
 export * from "./plantation.util";

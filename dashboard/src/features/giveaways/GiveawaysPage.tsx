@@ -1,4 +1,14 @@
-import { type GiftChoice, GIVEAWAY_LIMITS, GIVEAWAY_POST } from "@testify/shared";
+import {
+	type GiftChoice,
+	GIVEAWAY_LIMITS,
+	GIVEAWAY_POST,
+	type GiveawayRequirement,
+	REQUIREMENT_ALWAYS,
+	requirementHeading,
+	requirementText,
+	type RoleSummary,
+	splitRequirements,
+} from "@testify/shared";
 import { CalendarClock, Gift, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -45,7 +55,7 @@ import {
 	useStartGiveaway,
 } from "@/features/giveaways/useGiveaways";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useChannels } from "@/features/levelling/useLevelling";
+import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { MarkedText } from "@/features/welcome/components/PostPreview";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
@@ -62,6 +72,7 @@ export function GiveawaysPage(): React.JSX.Element {
 	usePageTitle(t("giveaways.title"), overview.data?.name);
 	const list = useGiveaways(guildId);
 	const channels = useChannels(guildId);
+	const roles = useRoles(guildId);
 	const start = useStartGiveaway(guildId);
 	const action = useGiveawayAction(guildId);
 	const remove = useDeleteGiveaway(guildId);
@@ -82,13 +93,14 @@ export function GiveawaysPage(): React.JSX.Element {
 		markupWarning(draft.prize) ??
 		markupWarning(draft.description);
 	const busy = start.isPending || action.isPending || remove.isPending;
-	const typed = draft.prize !== "" || draft.description !== "";
+	const typed = draft.prize !== "" || draft.description !== "" || draft.requirements.length > 0;
 
 	function create(): void {
 		const body = startOf(draft, later);
 		if (blocked !== null || full || body === null) return;
 		start.mutate(body, {
-			onSuccess: () => setDraft((was) => ({ ...was, prize: "", description: "", startsAt: "", gift: null })),
+			onSuccess: () =>
+				setDraft((was) => ({ ...was, prize: "", description: "", startsAt: "", gift: null, requirements: [] })),
 		});
 	}
 
@@ -113,10 +125,12 @@ export function GiveawaysPage(): React.JSX.Element {
 					later={later}
 					onLater={setLater}
 					gifts={list.data.gifts}
+					roles={roles.data ?? []}
+					unavailable={list.data.unavailable}
 				/>
 
 				<FieldGroup label={t("common.preview")}>
-					<Preview draft={draft} gifts={list.data.gifts ?? []} />
+					<Preview draft={draft} gifts={list.data.gifts ?? []} roles={roles.data ?? []} />
 				</FieldGroup>
 
 				{full && <Warning>{t("giveaways.full", { limit: GIVEAWAY_LIMITS.maxOpen })}</Warning>}
@@ -151,6 +165,8 @@ export function GiveawaysPage(): React.JSX.Element {
 								key={row.id}
 								row={row}
 								channels={channels.data ?? []}
+								roles={roles.data ?? []}
+								unavailable={list.data.unavailable}
 								busy={busy}
 								error={
 									(action.variables?.id === row.id ? action.error : null) ??
@@ -174,7 +190,15 @@ export function GiveawaysPage(): React.JSX.Element {
 }
 
 /** The post as members see it, in the words the bot sends whatever language this page is in. */
-function Preview({ draft, gifts }: { draft: GiveawayDraft; gifts: readonly GiftChoice[] }): React.JSX.Element {
+function Preview({
+	draft,
+	gifts,
+	roles,
+}: {
+	draft: GiveawayDraft;
+	gifts: readonly GiftChoice[];
+	roles: readonly RoleSummary[];
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const bot = useBotLook();
 	const me = useMe();
@@ -186,6 +210,8 @@ function Preview({ draft, gifts }: { draft: GiveawayDraft; gifts: readonly GiftC
 		[GIVEAWAY_POST.entries, "0"],
 		...(host === undefined ? [] : [[GIVEAWAY_POST.hostedBy, `@${host}`]]),
 	];
+	const { needed, always, any } = splitRequirements(draft.requirements, draft.anyRequirement);
+	const roleName = (id: string): string => `@${roles.find((role) => role.id === id)?.name ?? id}`;
 
 	return (
 		<DiscordPreview name={bot.name ?? BUILT_IN_BOT_NAME} avatarUrl={bot.avatarUrl}>
@@ -203,11 +229,37 @@ function Preview({ draft, gifts }: { draft: GiveawayDraft; gifts: readonly GiftC
 						</li>
 					))}
 				</ul>
+				<Needs title={requirementHeading(any)} entries={needed} roleName={roleName} />
+				<Needs title={REQUIREMENT_ALWAYS} entries={always} roleName={roleName} />
 				<span className="bg-success/15 text-success rounded-field inline-flex w-fit items-center gap-2 px-3 py-1.5 font-medium">
 					<Gift size={15} aria-hidden="true" />
 					{GIVEAWAY_POST.enter}
 				</span>
 			</div>
 		</DiscordPreview>
+	);
+}
+
+function Needs({
+	title,
+	entries,
+	roleName,
+}: {
+	title: string;
+	entries: readonly GiveawayRequirement[];
+	roleName: (id: string) => string;
+}): React.JSX.Element | null {
+	if (entries.length === 0) return null;
+	return (
+		<div className="flex flex-col gap-1">
+			<strong>{title}</strong>
+			<ul className="flex flex-col gap-1">
+				{entries.map((entry) => (
+					<li key={entry.kind}>
+						<MarkedText text={requirementText(entry, roleName)} />
+					</li>
+				))}
+			</ul>
+		</div>
 	);
 }

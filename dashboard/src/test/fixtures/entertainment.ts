@@ -28,6 +28,9 @@ export const giveawayList: GiveawayList = {
 			hostedBy: "100000000000000001",
 			gift: null,
 			waiting: [],
+			requirements: [],
+			anyRequirement: false,
+			takesRequirements: true,
 		},
 		{
 			id: "b".repeat(24),
@@ -46,6 +49,9 @@ export const giveawayList: GiveawayList = {
 			hostedBy: "100000000000000001",
 			gift: null,
 			waiting: [],
+			requirements: [],
+			anyRequirement: false,
+			takesRequirements: true,
 		},
 		{
 			id: "c".repeat(24),
@@ -64,7 +70,11 @@ export const giveawayList: GiveawayList = {
 			hostedBy: "100000000000000001",
 			gift: null,
 			waiting: [],
+			requirements: [],
+			anyRequirement: false,
+			takesRequirements: true,
 		},
 	],
 	gifts: giftChoices,
+	unavailable: [],
 };

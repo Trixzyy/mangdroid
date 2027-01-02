@@ -245,7 +245,9 @@ export const handlers = [
 	http.post("/api/guilds/:guildId/giveaways/:giveawayId/start", () => HttpResponse.json(giveawayList)),
 	http.post("/api/guilds/:guildId/giveaways/:giveawayId/end", () => HttpResponse.json(giveawayList)),
 	http.post("/api/guilds/:guildId/giveaways/:giveawayId/reroll", () => HttpResponse.json(giveawayList)),
-	http.delete("/api/guilds/:guildId/giveaways/:giveawayId", () => HttpResponse.json({ giveaways: [], gifts: null })),
+	http.delete("/api/guilds/:guildId/giveaways/:giveawayId", () =>
+		HttpResponse.json({ giveaways: [], gifts: null, unavailable: [] }),
+	),
 	http.get("/api/guilds/:guildId/treasure", () => HttpResponse.json(treasureSettings)),
 	http.get("/api/guilds/:guildId/tuning", () => HttpResponse.json(tuning)),
 	http.patch("/api/guilds/:guildId/tuning", () => HttpResponse.json(tuning)),

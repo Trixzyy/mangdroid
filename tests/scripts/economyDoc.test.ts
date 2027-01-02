@@ -75,7 +75,7 @@ describe("the economy guide", () => {
 	it("hints at the plantation without naming it or giving its odds away", () => {
 		const text = pages.map((page) => page.markdown).join("\n");
 		expect(text).toContain("there is a fourth place on the list");
-		expect(text).not.toMatch(/plantation/i);
+		expect(text).not.toMatch(/plantation|uninvited guest/i);
 		expect(text).not.toContain(`${String(PLANTATION.chance * 100)}% of trips`);
 	});
 });
