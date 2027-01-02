@@ -17,7 +17,7 @@ server from `offerPanel`; each gets a public thread in that channel. Five things
   `MODMAIL_NOTE_PREFIX` (`//`) stays in the thread. A thread that is gone or locked ends its conversation on the next
   message from the member, so staff closing it by hand cannot leave somebody writing into nothing.
 - **Every relay goes out with `allowedMentions: { parse: [] }`**, and the opening post pings only the chosen role,
-  never `@everyone`, which `applyModmailSettings` refuses as a ping role. Closing asks Manage Messages on the button,
+  never `@everyone`, which `applyModmailSettings` refuses as a ping role. Closing asks Manage Messages, or a staff level that may clear messages, on the button,
   the command and the dashboard's route (`ASKS_MORE`).
 - **The dashboard lists and closes conversations only for a reader who can see the channel** (`readerSees`), as
   Discord would hide its threads; otherwise the list answers `visible: false` and the page says why. Offering the servers in a

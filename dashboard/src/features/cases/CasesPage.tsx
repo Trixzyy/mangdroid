@@ -32,7 +32,7 @@ import { ACTION_LABELS, ACTION_ORDER, DM_LABELS, isCaseAction } from "@/features
 import { useCases, useCaseSettings, useUpdateCaseSettings } from "@/features/cases/useCases";
 import { NeedsPermissionPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
+import { useMayAct } from "@/features/guild-overview/useLacks";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { useDebounced } from "@/hooks/useDebounced";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -47,8 +47,7 @@ export function CasesPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { guildId = "" } = useParams();
 	const overview = useGuildOverview(guildId);
-	const lacks = useLacks(guildId);
-	const holds = useHolds(guildId);
+	const mayRead = useMayAct(guildId, "cases");
 
 	usePageTitle(t("cases.title"), overview.data?.name);
 
@@ -56,9 +55,9 @@ export function CasesPage(): React.JSX.Element {
 		<>
 			<PageHeader server={overview.data} title={t("cases.title")} subtitle={t("cases.subtitle")} />
 			<LogCard guildId={guildId} />
-			{lacks("ModerateMembers") ? (
-				<NeedsPermissionPanel title={t("cases.list")} permission="ModerateMembers" />
-			) : holds("ModerateMembers") ? (
+			{mayRead === false ? (
+				<NeedsPermissionPanel title={t("cases.list")} permission="ModerateMembers" orLevel />
+			) : mayRead === true ? (
 				<CaseList guildId={guildId} />
 			) : (
 				<Skeleton className="h-48 w-full" />

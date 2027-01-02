@@ -19,4 +19,4 @@ A softban is a ban that lifts itself. `/softban add` takes a length such as `12h
 - `/softban remove` lifts one early. So does **Lift it now** on the member's page on the dashboard.
 
 ### On the dashboard
-Open your server, then **Bans** under Moderation. It lists everybody banned, with the reason Discord holds and when a softban lifts, and **Unban** beside each. Search by name, ID or reason. It needs **Ban Members**, and every unban is a numbered case.
+Open your server, then **Bans** under Moderation. It lists everybody banned, with the reason Discord holds and when a softban lifts, and **Unban** beside each. Search by name, ID or reason. It needs **Ban Members** or a staff level that can unban, and every unban is a numbered case.

@@ -1,22 +1,25 @@
 import { Collection } from "discord.js";
 import { createMockClient, createMockMessage } from "../../helpers/mocks";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
+import { getStaffSettings } from "@database/repositories/staffRepository";
 import editHandler from "@events/community/antiLinkEdit.event";
 import handler from "@events/message/antiLink.event";
 import prefixCommands from "@events/message/prefixCommands.event";
 import { issueWarning } from "@lib/moderation/warnActions.util";
+import { DEFAULT_STAFF } from "@testify/shared";
 
 jest.mock("@database/repositories/antiLinkRepository", () => ({ getAntiLink: jest.fn() }));
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@lib/moderation/warnActions.util", () => ({
 	...jest.requireActual<object>("@lib/moderation/warnActions.util"),
 	issueWarning: jest.fn(() => Promise.resolve({ outcome: { count: 1 } })),
 }));
 
-function linked(deletes: boolean) {
+function linked(deletes: boolean, roleIds: string[] = []) {
 	return createMockMessage({
 		content: "see https://example.com",
 		overrides: {
-			member: { permissions: { has: () => false } },
+			member: { permissions: { has: () => false }, roles: { cache: new Map(roleIds.map((id) => [id, { id }])) } },
 			delete: jest.fn(() => (deletes ? Promise.resolve() : Promise.reject(new Error("Missing Permissions")))),
 			channel: { isSendable: () => false },
 		} as never,
@@ -39,6 +42,26 @@ describe("the link filter", () => {
 
 		expect(track.mock.calls).toEqual([["link_deleted", {}, { guildId: expect.any(String) as string }]]);
 		expect(issueWarning).toHaveBeenCalledTimes(2);
+	});
+
+	/** Staff whose Manage Messages was taken off for a level had their own links removed and were warned for them. */
+	it("leaves a link from a staff level that stands in for the permission", async () => {
+		const STAFF = "300000000000000001";
+		const staffed = (level: "helper" | "moderator") => ({
+			...DEFAULT_STAFF,
+			enabled: true,
+			levels: { ...DEFAULT_STAFF.levels, [level]: [STAFF] },
+		});
+
+		jest.mocked(getStaffSettings).mockResolvedValueOnce(staffed("moderator"));
+		const kept = linked(true, [STAFF]);
+		await handler.run(kept, createMockClient());
+		expect(kept.delete).not.toHaveBeenCalled();
+
+		jest.mocked(getStaffSettings).mockResolvedValueOnce(staffed("helper"));
+		const removed = linked(true, [STAFF]);
+		await handler.run(removed, createMockClient());
+		expect(removed.delete).toHaveBeenCalled();
 	});
 
 	it("reads the words of a forwarded message as it reads typed ones", async () => {

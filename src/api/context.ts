@@ -5,6 +5,7 @@ import { type OauthConfig } from "@api/oauth";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { type DashboardSession } from "@database/models/dashboardSession.schema";
+import { type StaffRights } from "@lib/staff";
 import { type AccessArea } from "@testify/shared";
 
 export interface ApiBindings {
@@ -19,6 +20,8 @@ export interface ApiBindings {
 		/** Absent for a bot owner, who is not necessarily in the guild at all. */
 		member?: GuildMember;
 		isOwner?: boolean;
+		/** What they may do by permission or staff level, once a route has asked. */
+		rights?: StaffRights;
 		/** The screens a person without Manage Server was given; absent for anybody who sees every screen. */
 		areas?: readonly AccessArea[];
 	};

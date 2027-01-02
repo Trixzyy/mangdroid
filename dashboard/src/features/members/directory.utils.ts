@@ -121,7 +121,8 @@ export function bulkActions(page: DirectoryPage): MemberAction[] {
 /** Each permission the directory asks, the flag the server answers it with, and the actions it opens. */
 const ACTION_PERMISSIONS = [
 	{ permission: "ManageRoles", can: "roles", actions: ["give", "take"] },
-	{ permission: "ModerateMembers", can: "timeout", actions: ["timeout", "warn"] },
+	{ permission: "ModerateMembers", can: "timeout", actions: ["timeout"] },
+	{ permission: "ModerateMembers", can: "warn", actions: ["warn"] },
 	{ permission: "KickMembers", can: "kick", actions: ["kick"] },
 	{ permission: "BanMembers", can: "ban", actions: ["ban"] },
 ] as const satisfies readonly {
@@ -133,8 +134,14 @@ const ACTION_PERMISSIONS = [
 /** The actions the reader may not take anywhere on this page, with the permission each needs. */
 export function withheldActions(
 	page: DirectoryPage,
+	mayWarn = true,
 ): { permission: ReaderPermission; actions: readonly MemberAction[] }[] {
-	return ACTION_PERMISSIONS.filter(({ can }) => !page.can[can]);
+	const withheld = new Map<ReaderPermission, MemberAction[]>();
+	for (const { permission, can, actions } of ACTION_PERMISSIONS) {
+		if (page.can[can] || (can === "warn" && !mayWarn)) continue;
+		withheld.set(permission, [...(withheld.get(permission) ?? []), ...actions]);
+	}
+	return [...withheld].map(([permission, actions]) => ({ permission, actions }));
 }
 
 /** Whether anything on the page can be acted on several at a time, which is what the tick boxes are for. */

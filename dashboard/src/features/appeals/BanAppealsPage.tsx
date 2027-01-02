@@ -3,7 +3,7 @@ import { Scale } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { postableChannels, Refusal, SavingIndicator, savingStateOf, Warning } from "@/components/form";
+import { postableChannels, Refusal, SavingIndicator, savingStateOf } from "@/components/form";
 import {
 	Card,
 	EmptyState,
@@ -23,7 +23,7 @@ import {
 	useDecideAppeal,
 	useSaveAppealSettings,
 } from "@/features/appeals/useAppeals";
-import { permissionLabel } from "@/features/commands/permissions.labels";
+import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useMayAct } from "@/features/guild-overview/useLacks";
 import { useChannels } from "@/features/levelling/useLevelling";
@@ -109,7 +109,7 @@ export function BanAppealsPage(): React.JSX.Element {
 				</div>
 
 				{blocked ? (
-					<Warning>{t("appeals.needsLevel", { permission: permissionLabel("BanMembers", t) })}</Warning>
+					<NeedsPermission permission="BanMembers" orLevel />
 				) : list.isLoadingError ? (
 					<ErrorState as="h2" error={list.error} onRetry={() => void list.refetch()} />
 				) : results === undefined ? (

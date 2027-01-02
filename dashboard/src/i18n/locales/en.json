@@ -4,6 +4,8 @@
 		"scrollTabsForward": "Scroll the tabs right",
 		"actionNeedsPermission": "{{action}}: you need the {{permission}} permission in this server.",
 		"youNeedPermission": "You need the {{permission}} permission in this server to use this.",
+		"actionNeedsPermissionOrLevel": "{{action}}: you need the {{permission}} permission in this server, or a staff level that covers it.",
+		"youNeedPermissionOrLevel": "You need the {{permission}} permission in this server, or a staff level that covers it, to use this.",
 		"preview": "Preview",
 		"previewEmpty": "Your message appears here.",
 		"markupRefused": "HTML is not allowed here. Take the tags out before you save.",
@@ -3167,7 +3169,7 @@
 		"verbBotAdded": "Bot added",
 		"verbOther": "Changed",
 		"discordWithheld": "You need the {{permission}} permission in this server to see changes made in Discord. Only dashboard changes are listed.",
-		"moderationWithheld": "You need the {{permission}} permission to see the warnings, timeouts, kicks and bans made here."
+		"moderationWithheld": "You need the {{permission}} permission, or a staff level that can read cases, to see the warnings, timeouts, kicks and bans made here."
 	},
 	"restore": {
 		"putBack": "Put back",
@@ -3617,7 +3619,6 @@
 		"askNobody": "The only way to have the block lifted is to ask the bot’s owner; server moderators and admins can’t lift it."
 	},
 	"appeals": {
-		"needsLevel": "You need the {{permission}} permission in this server, or a staff level that can unban, to use this.",
 		"title": "Ban appeals",
 		"subtitle": "Banned members write an appeal on this dashboard. Staff accept or refuse it here or from its post in Discord, and accepting one lifts the ban.",
 		"summaryOn": "Banned members can appeal, and each appeal is posted to {{channel}} for staff to decide.",
@@ -4626,7 +4627,7 @@
 		"actionWarn": "Warn",
 		"actionTimeout": "Time out",
 		"actionCases": "Read cases",
-		"actionPurge": "Clear messages",
+		"actionPurge": "Manage messages and close mod mail",
 		"actionNickname": "Change nicknames",
 		"actionKick": "Kick",
 		"actionLock": "Lock channels",

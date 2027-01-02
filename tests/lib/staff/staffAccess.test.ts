@@ -38,6 +38,8 @@ describe("who a staff level lets through", () => {
 	/** Off is off: a server that never turned staff levels on keeps Discord's own permissions as the only gate. */
 	it("lets nobody through while staff levels are off, or for a command no action covers", () => {
 		expect(stillMissing({ ...settings, enabled: false }, [SENIORS], "ban", ["BanMembers"])).toEqual(["BanMembers"]);
+		expect(staffActionFor("modmail", "close")).toBe("purge");
+		expect(staffActionFor("modmail", "setup")).toBeNull();
 		expect(staffActionFor("announce")).toBeNull();
 		expect(stillMissing(settings, [SENIORS], null, ["ManageGuild"])).toEqual(["ManageGuild"]);
 	});

@@ -2,6 +2,7 @@ import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import wordFilterButton from "@buttons/wordFilter";
 import { parseCustomId } from "@core/button";
 import { UserFacingError } from "@core/errors";
+import { getStaffSettings } from "@database/repositories/staffRepository";
 import { applyWordFilterSettings, readWordFilterSettings } from "@lib/wordFilter/wordFilterActions.util";
 import { nextTimeout, rulesSummary, wordFilterPanel } from "@lib/wordFilter/wordFilterPanel.util";
 import {
@@ -9,9 +10,14 @@ import {
 	WORD_FILTER_NEEDS,
 	WORD_TIMEOUT_MINUTES,
 	type WordFilterSettings,
+	DEFAULT_STAFF,
 } from "@testify/shared";
 import { componentCount, idsOf, textOf } from "@tests/helpers/containers";
 
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
 jest.mock("@lib/wordFilter/wordFilterActions.util", () => ({
 	...jest.requireActual<object>("@lib/wordFilter/wordFilterActions.util"),
@@ -70,12 +76,17 @@ describe("wordFilterPanel", () => {
 
 function pressed(
 	kind: "button" | "modal" | "role" | "channel",
-	options: { permissions?: PermissionsBitField; typed?: string; values?: string[] } = {},
+	options: { permissions?: PermissionsBitField; typed?: string; values?: string[]; roleIds?: string[] } = {},
 ) {
+	const guild = { id: "900000000000000001", ownerId: "100000000000000099" };
+	const permissions = options.permissions ?? STAFF;
+	const cache = new Map((options.roleIds ?? []).map((id) => [id, { id }]));
 	return {
-		guild: { id: "900000000000000001" },
+		guild,
+		member: { id: OWNER, guild, permissions, roles: { cache } },
 		user: { id: OWNER },
-		memberPermissions: options.permissions ?? STAFF,
+		memberPermissions: permissions,
+		inCachedGuild: () => true,
 		values: options.values ?? [],
 		isButton: () => kind === "button",
 		isModalSubmit: () => kind === "modal",
@@ -88,7 +99,11 @@ function pressed(
 	};
 }
 
-const context = (action: string, ...args: string[]) => ({ client: {} as never, action, args: [...args, OWNER] });
+const context = (action: string, ...args: string[]) => ({
+	client: { featuresOff: new Set() } as never,
+	action,
+	args: [...args, OWNER],
+});
 
 beforeEach(() => {
 	jest.clearAllMocks();
@@ -108,6 +123,26 @@ describe("the word filter panel's buttons", () => {
 			);
 		}
 		expect(applyWordFilterSettings).not.toHaveBeenCalled();
+	});
+
+	it("takes a staff level in place of Moderate Members, but never in place of Manage Server", async () => {
+		const STAFF = "300000000000000001";
+		jest.mocked(getStaffSettings).mockResolvedValue({
+			...DEFAULT_STAFF,
+			enabled: true,
+			levels: { ...DEFAULT_STAFF.levels, helper: [STAFF] },
+		});
+		const press = (held: bigint[]) =>
+			wordFilterButton.run(
+				pressed("button", { permissions: new PermissionsBitField(held), roleIds: [STAFF] }) as never,
+				context("toggle", "slurs"),
+			);
+
+		await expect(press([])).rejects.toThrow(/Manage Server/);
+		expect(applyWordFilterSettings).not.toHaveBeenCalled();
+		await press([PermissionFlagsBits.ManageGuild]);
+		expect(applyWordFilterSettings).toHaveBeenCalled();
+		jest.mocked(getStaffSettings).mockResolvedValue(null);
 	});
 
 	it("switches a list's actions, timeout, names and the list itself", async () => {

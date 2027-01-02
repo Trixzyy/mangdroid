@@ -19,6 +19,6 @@ Members run `/modmail open` in the server, or send {bot} a direct message and pi
 Everything staff write in the thread goes to the member, except a message starting with `//`, which stays in the thread as a note. A ✅ means it was delivered.
 
 ### Closing
-**Close** on the thread's first post, or `/modmail close` in the thread, ends it and locks the thread. Either needs **Manage Messages**. The member can close it too, from the message {bot} sent them.
+**Close** on the thread's first post, or `/modmail close` in the thread, ends it and locks the thread. Either needs **Manage Messages** or a staff level that can clear messages. The member can close it too, from the message {bot} sent them.
 
 > **Tip:** Nothing relayed ever pings anybody, whatever it says.

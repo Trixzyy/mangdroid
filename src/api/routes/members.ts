@@ -4,7 +4,14 @@ import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, featureOff, forbidden, notFound } from "@api/errors";
 import { askingMember } from "@api/guildCache";
-import { holdsPermission, requireBotPermission, requirePermission, takeStaffTurn } from "@api/middleware/reach";
+import {
+	holdsPermission,
+	mayAct,
+	requireBotPermission,
+	requirePermission,
+	requireStaffAction,
+	takeStaffTurn,
+} from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
@@ -87,7 +94,7 @@ async function detail(context: Context<ApiBindings>, fresh = false): Promise<Mem
 
 	const found = await readMemberDetail({ guild, userId, member, moderator, botId: context.get("client").user?.id });
 
-	// `/warn list` asks Moderate Members and a softban is Ban Members' to see, so a manager without them sees neither.
+	// Warnings are for whoever may run `/warn list` and a softban for whoever may lift it, so a manager who cannot sees neither.
 	// Warnings are the Warnings screen's, so access that does not include it leaves them out here too.
 	const off = context.get("client").featuresOff;
 	return {
@@ -96,11 +103,8 @@ async function detail(context: Context<ApiBindings>, fresh = false): Promise<Mem
 		gifts: off.has("economy") || !holdsPermission(context, PermissionFlagsBits.Administrator) ? null : found.gifts,
 		levels: off.has("levelling") ? null : found.levels,
 		invite: off.has("invites") ? null : found.invite,
-		warnings:
-			holdsPermission(context, PermissionFlagsBits.ModerateMembers) && opensArea(context, "warnings")
-				? found.warnings
-				: null,
-		softban: holdsPermission(context, PermissionFlagsBits.BanMembers) ? found.softban : null,
+		warnings: opensArea(context, "warnings") && (await mayAct(context, "warn")) ? found.warnings : null,
+		softban: (await mayAct(context, "unban")) ? found.softban : null,
 	};
 }
 
@@ -198,7 +202,7 @@ members.post("/:userId/gift", requirePermission(PermissionFlagsBits.Administrato
 
 const CONFIRM_REFUSED = "Type their username or their Discord ID exactly to confirm.";
 
-members.post("/:userId/kick", requirePermission(PermissionFlagsBits.KickMembers), async (context) => {
+members.post("/:userId/kick", requireStaffAction("kick"), async (context) => {
 	const { current, member } = await actOn(context);
 	const body = await parseBody(context, kickBody);
 	if (!confirmsName(body.confirm, current.username, current.userId)) throw badRequest(CONFIRM_REFUSED);
@@ -217,7 +221,7 @@ members.post("/:userId/kick", requirePermission(PermissionFlagsBits.KickMembers)
 /** Unlike a kick, this reaches somebody who has already left, so the hierarchy check only applies to a member. */
 members.post(
 	"/:userId/ban",
-	requirePermission(PermissionFlagsBits.BanMembers),
+	requireStaffAction("ban"),
 	requireBotPermission(PermissionFlagsBits.BanMembers),
 	async (context) => {
 		const { guild, userId, member, moderator } = await scene(context);
@@ -249,7 +253,7 @@ members.post(
 /** Skips the hierarchy check: a softbanned user is not a member and has no roles to compare. */
 members.delete(
 	"/:userId/softban",
-	requirePermission(PermissionFlagsBits.BanMembers),
+	requireStaffAction("unban"),
 	requireBotPermission(PermissionFlagsBits.BanMembers),
 	async (context) => {
 		const guild = guildOf(context);
@@ -264,7 +268,7 @@ members.delete(
 	},
 );
 
-members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+members.post("/:userId/timeout", requireStaffAction("timeout"), async (context) => {
 	const { current, member } = await actOn(context);
 	const body = await parseBody(context, timeoutBody);
 	if (!confirmsName(body.confirm, current.username, current.userId)) throw badRequest(CONFIRM_REFUSED);
@@ -286,7 +290,7 @@ members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateM
 	return context.json(await detail(context, true));
 });
 
-members.delete("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+members.delete("/:userId/timeout", requireStaffAction("timeout"), async (context) => {
 	const { current, member } = await actOn(context);
 
 	await takeStaffTurn(context, "timeout");
@@ -299,7 +303,7 @@ members.delete("/:userId/timeout", requirePermission(PermissionFlagsBits.Moderat
 // `/nickname` asks Manage Nicknames of the person and the bot; the hierarchy check is what Discord would ask too.
 members.patch(
 	"/:userId/nickname",
-	requirePermission(PermissionFlagsBits.ManageNicknames),
+	requireStaffAction("nickname"),
 	requireBotPermission(PermissionFlagsBits.ManageNicknames),
 	async (context) => {
 		const { current, member } = await actOn(context);
@@ -322,7 +326,7 @@ members.patch(
 	},
 );
 
-const manageRoles = requirePermission(PermissionFlagsBits.ManageRoles);
+const manageRoles = requireStaffAction("roles");
 
 members.get("/:userId/roles", manageRoles, async (context) => {
 	const { guild, member } = await scene(context);

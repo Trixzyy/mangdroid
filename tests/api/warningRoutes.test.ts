@@ -1,4 +1,12 @@
-import { Collection, type Guild, type GuildMember, HTTPError, PermissionFlagsBits } from "discord.js";
+import {
+	Collection,
+	type Guild,
+	type GuildMember,
+	HTTPError,
+	PermissionFlagsBits,
+	type PermissionResolvable,
+	PermissionsBitField,
+} from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, unknownMember, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -17,6 +25,9 @@ import {
 import { type GuildWarningsPage, type WarningAdded } from "@testify/shared";
 
 jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/moderationRepository", () => ({
 	clearWarnings: jest.fn(() => Promise.resolve(true)),
 	editWarning: jest.fn(() => Promise.resolve(true)),
@@ -71,7 +82,8 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 			user: { id, username: name, bot, send: () => Promise.resolve() },
 			roles: { highest: { position }, cache: new Collection() },
 			permissions: {
-				has: (flags: bigint | bigint[]) => id !== ACTOR || [flags].flat().every((flag) => !actorLacks.includes(flag)),
+				has: (flags: PermissionResolvable) =>
+					id !== ACTOR || !actorLacks.some((flag) => new PermissionsBitField(flags).has(flag, false)),
 			},
 			moderatable: true,
 			kickable: true,

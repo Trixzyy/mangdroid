@@ -16,6 +16,6 @@ Set a minimum account age in minutes, hours or days, up to {fact:raid.maxAccount
 Pick a channel, and {bot} posts there when a number of members join within a few minutes, naming the newest and how new their accounts are. It can ping one staff role, which is the only thing an alert ever pings. A spike that goes on is reported again every {fact:raid.alertEvery}, not once a join. Each held account is reported in the same channel too.
 
 ### Setting it up
-Run `/raid-protection`, which needs Manage Server and Moderate Members, or open your server on the dashboard and pick **Raid protection** under Moderation.
+Run `/raid-protection`, which needs Manage Server, and Moderate Members or a staff level that can time out, or open your server on the dashboard and pick **Raid protection** under Moderation.
 
 > If a raid is happening, pause invites or raise the verification level under **Server Settings → Safety Setup** in Discord.

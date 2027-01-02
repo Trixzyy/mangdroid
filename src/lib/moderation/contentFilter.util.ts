@@ -1,6 +1,8 @@
 import { PermissionsBitField } from "discord.js";
+import { type TestifyClient } from "@core/client";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import { WordMatcher } from "@lib/moderation/wordMatcher.util";
+import { levelHolds } from "@lib/staff/staffAccess.util";
 
 /** What the message filters look for, so every filter matches profanity and links the same way. */
 
@@ -19,13 +21,18 @@ export function containsLink(text: string): boolean {
 	return LINK.test(text);
 }
 
-export async function linksBarred(guildId: string, permissions: Readonly<PermissionsBitField>): Promise<boolean> {
+/** A staff level counts as the permission it stands in for, or taking that one away would have staff's own links removed. */
+export async function linksBarred(
+	client: Pick<TestifyClient, "featuresOff">,
+	guildId: string,
+	permissions: Readonly<PermissionsBitField>,
+	roleIds: readonly string[],
+): Promise<boolean> {
 	const settings = await getAntiLink(guildId);
 	if (!settings) return false;
 
 	const bypass = settings.bypassPermission;
-	return (
-		!Object.hasOwn(PermissionsBitField.Flags, bypass) ||
-		!permissions.has(bypass as keyof typeof PermissionsBitField.Flags)
-	);
+	if (!Object.hasOwn(PermissionsBitField.Flags, bypass)) return true;
+	if (permissions.has(bypass as keyof typeof PermissionsBitField.Flags)) return false;
+	return client.featuresOff.has("anti-nuke") || !(await levelHolds(guildId, roleIds, bypass));
 }

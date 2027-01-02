@@ -18,7 +18,7 @@ import {
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useLacks } from "@/features/guild-overview/useLacks";
+import { useLacksSetting } from "@/features/guild-overview/useLacks";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { AgeField } from "@/features/raid-protection/components/AgeField";
 import { hasWork, raidSummary } from "@/features/raid-protection/raid.utils";
@@ -35,7 +35,7 @@ export function RaidPage(): React.JSX.Element {
 	const roles = useRoles(guildId);
 	const overview = useGuildOverview(guildId);
 	const save = useUpdateRaid(guildId);
-	const blocked = useLacks(guildId)("ModerateMembers");
+	const blocked = useLacksSetting(guildId)("timeout");
 
 	usePageTitle(t("raid.title"), overview.data?.name);
 

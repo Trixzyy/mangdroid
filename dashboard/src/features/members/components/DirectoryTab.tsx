@@ -180,15 +180,14 @@ export function DirectoryTab({ guildId }: { guildId: string }): React.JSX.Elemen
 				</div>
 			</Card>
 
-			{page !== undefined && page.can.timeout && !mayWarn && (
-				<NotGiven action={t(ACTION_LABELS.warn)} screen={t("nav.warnings")} />
-			)}
-			{page !== undefined && withheldActions(page).length > 0 && (
+			{page !== undefined && !mayWarn && <NotGiven action={t(ACTION_LABELS.warn)} screen={t("nav.warnings")} />}
+			{page !== undefined && withheldActions(page, mayWarn).length > 0 && (
 				<div className="flex flex-col gap-1">
-					{withheldActions(page).map(({ permission, actions }) => (
+					{withheldActions(page, mayWarn).map(({ permission, actions }) => (
 						<NeedsPermission
 							key={permission}
 							permission={permission}
+							orLevel
 							action={actions.map((action) => t(ACTION_LABELS[action])).join(t("common.listSeparator"))}
 						/>
 					))}

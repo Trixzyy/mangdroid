@@ -1,10 +1,10 @@
-import { type GuildMember, PermissionFlagsBits } from "discord.js";
+import { type GuildMember } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange, counted } from "@api/audit";
 import { type ApiBindings, guildOf } from "@api/context";
 import { forbidden, notFound } from "@api/errors";
 import { askingMember } from "@api/guildCache";
-import { requirePermission, takeStaffTurn } from "@api/middleware/reach";
+import { requireStaffAction, requireStaffSetting, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
@@ -52,7 +52,7 @@ async function mayChange(context: Context<ApiBindings>, userId: string): Promise
 	if (member !== null) await requireRank(context, member);
 }
 
-warnings.get("/", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+warnings.get("/", requireStaffAction("warn"), async (context) => {
 	const { page, perPage, q } = parseQuery(context, warningsQuery);
 
 	return context.json(
@@ -63,7 +63,7 @@ warnings.get("/", requirePermission(PermissionFlagsBits.ModerateMembers), async 
 warnings.get("/punishments", async (context) => context.json(await readWarnLadder(guildOf(context).id)));
 
 // A step can time out, kick or ban, so choosing them asks what `/warn punishments` asks on top of Manage Server.
-warnings.put("/punishments", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+warnings.put("/punishments", requireStaffSetting("warn"), async (context) => {
 	const guild = guildOf(context);
 	const { steps, expireAfterDays } = await parseBody(context, warnLadderPut);
 
@@ -77,7 +77,7 @@ warnings.put("/punishments", requirePermission(PermissionFlagsBits.ModerateMembe
 	return context.json(saved);
 });
 
-warnings.post("/", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+warnings.post("/", requireStaffAction("warn"), async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, warningAdd);
 
@@ -104,7 +104,7 @@ warnings.post("/", requirePermission(PermissionFlagsBits.ModerateMembers), async
 	return context.json(answer);
 });
 
-warnings.patch("/:userId/:warnId", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+warnings.patch("/:userId/:warnId", requireStaffAction("warn"), async (context) => {
 	const guild = guildOf(context);
 	const { userId, warnId } = parseParams(context, warningParams);
 	const { reason } = await parseBody(context, warningBody);
@@ -124,7 +124,7 @@ warnings.patch("/:userId/:warnId", requirePermission(PermissionFlagsBits.Moderat
 	return context.json(toGuildWarning(userId, record.userTag, edited, expireAfterDays));
 });
 
-warnings.delete("/:userId/:warnId", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+warnings.delete("/:userId/:warnId", requireStaffAction("warn"), async (context) => {
 	const guild = guildOf(context);
 	const { userId, warnId } = parseParams(context, warningParams);
 	await mayChange(context, userId);
@@ -138,7 +138,7 @@ warnings.delete("/:userId/:warnId", requirePermission(PermissionFlagsBits.Modera
 	return context.body(null, 204);
 });
 
-warnings.delete("/:userId", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+warnings.delete("/:userId", requireStaffAction("warn"), async (context) => {
 	const guild = guildOf(context);
 	const { userId } = parseParams(context, memberParams);
 	await mayChange(context, userId);

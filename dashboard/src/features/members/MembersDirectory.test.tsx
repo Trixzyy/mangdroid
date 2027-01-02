@@ -191,12 +191,14 @@ describe("the member directory", () => {
 		expect(screen.queryByRole("checkbox", { name: /Select/ })).not.toBeInTheDocument();
 		expect(screen.queryByLabelText("Has warnings")).not.toBeInTheDocument();
 		expect(
-			screen.getAllByText(/: you need the .+ permission in this server\.$/).map((line) => line.textContent),
+			screen
+				.getAllByText(/: you need the .+ permission in this server, or a staff level that covers it\.$/)
+				.map((line) => line.textContent),
 		).toEqual([
-			"Give a role, Take a role: you need the Manage Roles permission in this server.",
-			"Time out, Warn: you need the Timeout Members permission in this server.",
-			"Kick: you need the Kick Members permission in this server.",
-			"Ban: you need the Ban Members permission in this server.",
+			"Give a role, Take a role: you need the Manage Roles permission in this server, or a staff level that covers it.",
+			"Time out, Warn: you need the Timeout Members permission in this server, or a staff level that covers it.",
+			"Kick: you need the Kick Members permission in this server, or a staff level that covers it.",
+			"Ban: you need the Ban Members permission in this server, or a staff level that covers it.",
 		]);
 	});
 

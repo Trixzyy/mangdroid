@@ -1,16 +1,10 @@
-import { type Guild, PermissionFlagsBits } from "discord.js";
+import { type Guild } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, forbidden } from "@api/errors";
 import { askingMember } from "@api/guildCache";
-import {
-	demandPermission,
-	holdsPermission,
-	requireGrantable,
-	requirePermission,
-	takeStaffTurn,
-} from "@api/middleware/reach";
+import { demandStaffAction, mayAct, requireGrantable, requireStaffAction, takeStaffTurn } from "@api/middleware/reach";
 import { parseBody, parseQuery } from "@api/validate";
 import { MINUTE_MS } from "@config/constants";
 import {
@@ -22,6 +16,7 @@ import {
 	readDirectory,
 	timeoutMember,
 } from "@lib/moderation";
+import { handOutProblem } from "@lib/roles";
 import {
 	type BulkAction,
 	bulkBanBody,
@@ -42,7 +37,7 @@ directory.get("/", async (context) => {
 	// Who has warnings is what `/warn list` shows, so filtering by it asks the same, and the Warnings screen.
 	const warnings = opensArea(context, "warnings");
 	if (query.warned) {
-		demandPermission(context, PermissionFlagsBits.ModerateMembers);
+		await demandStaffAction(context, "warn");
 		if (!warnings) throw forbidden("not_granted", "Your access to that server does not include its warnings.");
 	}
 	const guild = guildOf(context);
@@ -53,11 +48,11 @@ directory.get("/", async (context) => {
 			reach: readerOf(context),
 			botId: context.get("client").user?.id,
 			can: {
-				roles: holdsPermission(context, PermissionFlagsBits.ManageRoles),
-				timeout: holdsPermission(context, PermissionFlagsBits.ModerateMembers),
-				warn: warnings && holdsPermission(context, PermissionFlagsBits.ModerateMembers),
-				kick: holdsPermission(context, PermissionFlagsBits.KickMembers),
-				ban: holdsPermission(context, PermissionFlagsBits.BanMembers),
+				roles: await mayAct(context, "roles"),
+				timeout: await mayAct(context, "timeout"),
+				warn: warnings && (await mayAct(context, "warn")),
+				kick: await mayAct(context, "kick"),
+				ban: await mayAct(context, "ban"),
 			},
 		}),
 	);
@@ -124,10 +119,10 @@ async function answer(
 	return context.json(result);
 }
 
-directory.post("/bulk/roles", requirePermission(PermissionFlagsBits.ManageRoles), async (context) => {
+directory.post("/bulk/roles", requireStaffAction("roles"), async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkRolesBody);
-	requireGrantable(context, [body.roleId]);
+	requireGrantable(context, [body.roleId], handOutProblem);
 	await takeStaffTurn(context, "roles", body.userIds.length);
 	const by = actorOf(context).name;
 	const role = guild.roles.cache.get(body.roleId)?.name ?? "a role";
@@ -152,7 +147,7 @@ directory.post("/bulk/roles", requirePermission(PermissionFlagsBits.ManageRoles)
 	);
 });
 
-directory.post("/bulk/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+directory.post("/bulk/timeout", requireStaffAction("timeout"), async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkTimeoutBody);
 	await requireConfirmed(guild, "timeout", body.userIds, body.confirm);
@@ -170,7 +165,7 @@ directory.post("/bulk/timeout", requirePermission(PermissionFlagsBits.ModerateMe
 	});
 });
 
-directory.post("/bulk/kick", requirePermission(PermissionFlagsBits.KickMembers), async (context) => {
+directory.post("/bulk/kick", requireStaffAction("kick"), async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkKickBody);
 	await requireConfirmed(guild, "kick", body.userIds, body.confirm);
@@ -187,7 +182,7 @@ directory.post("/bulk/kick", requirePermission(PermissionFlagsBits.KickMembers),
 	});
 });
 
-directory.post("/bulk/ban", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
+directory.post("/bulk/ban", requireStaffAction("ban"), async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, bulkBanBody);
 	await requireConfirmed(guild, "ban", body.userIds, body.confirm);

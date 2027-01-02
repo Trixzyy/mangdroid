@@ -1,9 +1,8 @@
-import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, readerOf } from "@api/context";
 import { forbidden } from "@api/errors";
-import { requirePermission, takeStaffTurn } from "@api/middleware/reach";
+import { readerRights, requireStaffAction, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { DEFAULT_REASON, readChannelTools, setLocked, setSlowmode, textChannelOf, toolChannel } from "@lib/moderation";
@@ -13,10 +12,13 @@ export const channelTools = new Hono<ApiBindings>();
 
 channelTools.use("*", requireGuild);
 
-// `/lock`, `/unlock` and `/slowmode` each ask for Manage Channels.
-const manageChannels = requirePermission(PermissionFlagsBits.ManageChannels);
+// What `/lock`, `/unlock` and `/slowmode` ask; either opens the list, and each channel says which of them it allows.
+const manageChannels = requireStaffAction("lock", "slowmode");
 
-channelTools.get("/", manageChannels, (context) => context.json(readChannelTools(guildOf(context), readerOf(context))));
+channelTools.get("/", manageChannels, async (context) => {
+	const { byLevel } = await readerRights(context);
+	return context.json(readChannelTools(guildOf(context), readerOf(context), byLevel));
+});
 
 /** Each channel is checked on its own, since a server-wide Manage Channels can still be taken away in one. */
 channelTools.patch("/:channelId", manageChannels, async (context) => {
@@ -25,16 +27,20 @@ channelTools.patch("/:channelId", manageChannels, async (context) => {
 	const patch = await parseBody(context, channelToolPatch);
 	const reader = readerOf(context);
 	const channel = textChannelOf(guild, channelId, reader);
-	const before = toolChannel(channel, guild, reader);
+	const { byLevel } = await readerRights(context);
+	const before = toolChannel(channel, guild, reader, byLevel);
 
 	if (patch.locked !== undefined && !before.canLock) {
 		throw forbidden(
 			"channel_out_of_reach",
-			`Locking #${channel.name} needs Manage Channels for you and Manage Roles for me there.`,
+			`Locking #${channel.name} needs Manage Channels or a staff level for you, and Manage Roles for me there.`,
 		);
 	}
 	if (patch.slowmodeSeconds !== undefined && !before.canSlow) {
-		throw forbidden("channel_out_of_reach", `Slowmode in #${channel.name} needs Manage Channels for both of us there.`);
+		throw forbidden(
+			"channel_out_of_reach",
+			`Slowmode in #${channel.name} needs Manage Channels or a staff level for you, and Manage Channels for me there.`,
+		);
 	}
 
 	if (patch.locked !== undefined) await takeStaffTurn(context, "lock");
@@ -55,6 +61,6 @@ channelTools.patch("/:channelId", manageChannels, async (context) => {
 	});
 
 	// A channel edit patches the cache as it returns; an overwrite waits for Discord's next channel update.
-	const after = toolChannel(textChannelOf(guild, channelId), guild, reader);
+	const after = toolChannel(textChannelOf(guild, channelId), guild, reader, byLevel);
 	return context.json(patch.locked === undefined ? after : { ...after, locked: patch.locked });
 });

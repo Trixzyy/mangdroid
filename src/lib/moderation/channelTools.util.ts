@@ -49,13 +49,25 @@ export async function setSlowmode(channel: GuildBasedChannel, seconds: number, r
 	await channel.setRateLimitPerUser(seconds, auditReason(reason));
 }
 
+/** Whether a staff level allows an action in every channel its holder can see. */
+type ByLevel = (action: "lock" | "slowmode") => boolean;
+
 /** No reader means a bot owner, who is held only to what the bot itself can do. */
-export function toolChannel(channel: TextChannel, guild: Guild, reader: GuildMember | undefined): ToolChannel {
+export function toolChannel(
+	channel: TextChannel,
+	guild: Guild,
+	reader: GuildMember | undefined,
+	byLevel: ByLevel = () => false,
+): ToolChannel {
 	const me = guild.members.me;
 	// discord.js does not drop the rest when View Channel is missing, as Discord itself does, so both are asked.
-	const readerMay =
-		reader === undefined ||
-		channel.permissionsFor(reader).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels]);
+	const readerMay = (action: "lock" | "slowmode"): boolean => {
+		if (reader === undefined) return true;
+		const held = channel.permissionsFor(reader);
+		return (
+			held.has(PermissionFlagsBits.ViewChannel) && (held.has(PermissionFlagsBits.ManageChannels) || byLevel(action))
+		);
+	};
 	const botMay = (flag: bigint): boolean => me !== null && channel.permissionsFor(me).has(flag);
 
 	return {
@@ -64,8 +76,8 @@ export function toolChannel(channel: TextChannel, guild: Guild, reader: GuildMem
 		category: channel.parent?.name ?? null,
 		locked: isLocked(channel, guild),
 		slowmodeSeconds: channel.rateLimitPerUser,
-		canLock: readerMay && botMay(PermissionFlagsBits.ManageRoles),
-		canSlow: readerMay && botMay(PermissionFlagsBits.ManageChannels),
+		canLock: readerMay("lock") && botMay(PermissionFlagsBits.ManageRoles),
+		canSlow: readerMay("slowmode") && botMay(PermissionFlagsBits.ManageChannels),
 	};
 }
 
@@ -79,11 +91,11 @@ export function textChannelOf(guild: Guild, channelId: string, reader?: GuildMem
 }
 
 /** In the order Discord lists them: by category, then by position. */
-export function readChannelTools(guild: Guild, reader: GuildMember | undefined): ChannelToolList {
+export function readChannelTools(guild: Guild, reader: GuildMember | undefined, byLevel?: ByLevel): ChannelToolList {
 	const channels = [...guild.channels.cache.values()].filter(
 		(channel): channel is TextChannel => channel.type === ChannelType.GuildText && readerSees(channel, reader),
 	);
 	channels.sort((a, b) => (a.parent?.position ?? -1) - (b.parent?.position ?? -1) || a.rawPosition - b.rawPosition);
 
-	return { channels: channels.map((channel) => toolChannel(channel, guild, reader)) };
+	return { channels: channels.map((channel) => toolChannel(channel, guild, reader, byLevel)) };
 }

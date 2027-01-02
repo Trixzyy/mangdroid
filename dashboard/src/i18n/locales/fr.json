@@ -4,6 +4,8 @@
 		"scrollTabsForward": "Faire défiler les onglets vers la droite",
 		"actionNeedsPermission": "{{action}} : il te faut la permission {{permission}} sur ce serveur.",
 		"youNeedPermission": "Il te faut la permission {{permission}} sur ce serveur pour utiliser ceci.",
+		"actionNeedsPermissionOrLevel": "{{action}} : il te faut la permission {{permission}} sur ce serveur, ou un niveau d’équipe qui la couvre.",
+		"youNeedPermissionOrLevel": "Il te faut la permission {{permission}} sur ce serveur, ou un niveau d’équipe qui la couvre, pour utiliser ceci.",
 		"preview": "Aperçu",
 		"previewEmpty": "Votre message apparaît ici.",
 		"markupRefused": "Le HTML n’est pas autorisé ici. Retirez les balises avant d’enregistrer.",
@@ -3252,7 +3254,7 @@
 		"verbBotAdded": "Bot ajouté",
 		"verbOther": "Modifié",
 		"discordWithheld": "Il te faut la permission {{permission}} sur ce serveur pour voir les modifications faites dans Discord. Seules celles du tableau de bord sont listées.",
-		"moderationWithheld": "Il te faut la permission {{permission}} pour voir les avertissements, exclusions temporaires, expulsions et bannissements faits ici."
+		"moderationWithheld": "Il te faut la permission {{permission}}, ou un niveau d’équipe qui peut lire les dossiers, pour voir les avertissements, exclusions temporaires, expulsions et bannissements faits ici."
 	},
 	"restore": {
 		"putBack": "Rétablir",
@@ -3711,7 +3713,6 @@
 		"askNobody": "Le seul moyen de faire lever le blocage est de le demander au propriétaire du bot ; les modérateurs et administrateurs d’un serveur ne peuvent pas le lever."
 	},
 	"appeals": {
-		"needsLevel": "Il te faut la permission {{permission}} sur ce serveur, ou un niveau d’équipe qui peut débannir, pour utiliser ceci.",
 		"title": "Appels de bannissement",
 		"subtitle": "Les personnes bannies écrivent leur appel sur ce tableau de bord. L’équipe l’accepte ou le refuse ici ou depuis sa publication dans Discord, et l’accepter lève le bannissement.",
 		"summaryOn": "Les personnes bannies peuvent faire appel, et chaque appel est publié dans {{channel}} pour que l’équipe décide.",
@@ -4743,7 +4744,7 @@
 		"actionWarn": "Avertir",
 		"actionTimeout": "Exclure temporairement",
 		"actionCases": "Lire les dossiers",
-		"actionPurge": "Supprimer des messages",
+		"actionPurge": "Gérer les messages et fermer la messagerie modération",
 		"actionNickname": "Changer les pseudos",
 		"actionKick": "Expulser",
 		"actionLock": "Verrouiller des salons",

@@ -4,6 +4,8 @@
 		"scrollTabsForward": "Desplazar las pestañas a la derecha",
 		"actionNeedsPermission": "{{action}}: necesitas el permiso {{permission}} en este servidor.",
 		"youNeedPermission": "Necesitas el permiso {{permission}} en este servidor para usar esto.",
+		"actionNeedsPermissionOrLevel": "{{action}}: necesitas el permiso {{permission}} en este servidor, o un nivel del equipo que lo cubra.",
+		"youNeedPermissionOrLevel": "Necesitas el permiso {{permission}} en este servidor, o un nivel del equipo que lo cubra, para usar esto.",
 		"preview": "Vista previa",
 		"previewEmpty": "Tu mensaje aparece aquí.",
 		"markupRefused": "Aquí no se permite HTML. Quita las etiquetas antes de guardar.",
@@ -3252,7 +3254,7 @@
 		"verbBotAdded": "Bot añadido",
 		"verbOther": "Cambiado",
 		"discordWithheld": "Necesitas el permiso {{permission}} en este servidor para ver los cambios hechos en Discord. Solo se muestran los cambios del panel.",
-		"moderationWithheld": "Necesitas el permiso {{permission}} para ver los avisos, aislamientos, expulsiones y baneos hechos aquí."
+		"moderationWithheld": "Necesitas el permiso {{permission}}, o un nivel del equipo que pueda leer los casos, para ver los avisos, aislamientos, expulsiones y baneos hechos aquí."
 	},
 	"restore": {
 		"putBack": "Restaurar",
@@ -3711,7 +3713,6 @@
 		"askNobody": "La única forma de que se levante el bloqueo es pedírselo al propietario del bot; los moderadores y administradores de un servidor no pueden levantarlo."
 	},
 	"appeals": {
-		"needsLevel": "Necesitas el permiso {{permission}} en este servidor, o un nivel del equipo que pueda desbanear, para usar esto.",
 		"title": "Apelaciones de baneo",
 		"subtitle": "Los baneados escriben su apelación en este panel. El equipo la acepta o la rechaza aquí o desde su publicación en Discord, y aceptarla levanta el baneo.",
 		"summaryOn": "Los baneados pueden apelar, y cada apelación se publica en {{channel}} para que el equipo decida.",
@@ -4743,7 +4744,7 @@
 		"actionWarn": "Advertir",
 		"actionTimeout": "Aislar",
 		"actionCases": "Leer casos",
-		"actionPurge": "Borrar mensajes",
+		"actionPurge": "Gestionar mensajes y cerrar el correo al equipo",
 		"actionNickname": "Cambiar apodos",
 		"actionKick": "Expulsar",
 		"actionLock": "Bloquear canales",

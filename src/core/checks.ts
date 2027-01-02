@@ -118,7 +118,7 @@ export async function checkCommand(
 		}
 	}
 
-	if (await barredLink(interaction, command, subcommand)) return refused("you_lack", say(language, "noLinks"));
+	if (await barredLink(client, interaction, command, subcommand)) return refused("you_lack", say(language, "noLinks"));
 
 	const cooling = refused("cooldown", checkCooldown(interaction, command, client, language));
 	if (cooling !== null) return cooling;
@@ -128,6 +128,7 @@ export async function checkCommand(
 
 /** A member who may not post links cannot have the bot post one for them. */
 async function barredLink(
+	client: TestifyClient,
 	interaction: CommandInput,
 	command: Command,
 	subcommand: Subcommand | null,
@@ -136,7 +137,7 @@ async function barredLink(
 	if ([...(command.permissions ?? []), ...(subcommand?.permissions ?? [])].length > 0) return false;
 	if (!typedText(interaction, command).some(containsLink)) return false;
 
-	return linksBarred(interaction.guildId, permissionsOf(interaction.member));
+	return linksBarred(client, interaction.guildId, permissionsOf(interaction.member), roleIdsOf(interaction.member));
 }
 
 /**
