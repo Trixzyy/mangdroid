@@ -2,10 +2,11 @@ import { PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { formatDuration } from "@lib/format";
 import { ageFromText, applyRaidSettings, RAID_PANEL_ID, raidPanel, readRaidOverview, wholeNumber } from "@lib/raid";
 import { recordsSettings } from "@lib/settings";
+import { requireStaffPress } from "@lib/staff";
 import { RAID_LIMITS, type RaidPatch } from "@testify/shared";
 
 export default recordsSettings(
@@ -15,16 +16,16 @@ export default recordsSettings(
 		ownerOnly: true,
 
 		async run(interaction, context) {
-			const guild = interaction.guild;
-			if (guild === null) return;
+			if (!interaction.inCachedGuild()) return;
+			const { guild } = interaction;
 
-			const permissions = interaction.memberPermissions;
-			if (
-				permissions?.has(PermissionFlagsBits.ManageGuild) !== true ||
-				!permissions.has(PermissionFlagsBits.ModerateMembers)
-			) {
-				throw new UserFacingError("You need Manage Server and Moderate Members to change raid protection.");
-			}
+			requireManageServer(interaction, "change raid protection");
+			await requireStaffPress(
+				context.client,
+				interaction,
+				"timeout",
+				"You also need to be able to time members out, by staff level or Moderate Members, to change raid protection.",
+			);
 
 			const ownerId = interaction.user.id;
 			const current = await readRaidOverview(guild);
@@ -121,7 +122,7 @@ export default recordsSettings(
 				return;
 			}
 
-			const mentionsEveryRole = interaction.memberPermissions?.has(PermissionFlagsBits.MentionEveryone) === true;
+			const mentionsEveryRole = interaction.memberPermissions.has(PermissionFlagsBits.MentionEveryone) === true;
 			const saved = await applyRaidSettings(guild, patch, ownerId, mentionsEveryRole);
 			await redrawPanel(interaction, raidPanel(saved, ownerId, note));
 		},

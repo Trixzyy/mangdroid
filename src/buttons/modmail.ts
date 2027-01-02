@@ -1,4 +1,4 @@
-import { MessageFlags, PermissionFlagsBits } from "discord.js";
+import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
@@ -6,6 +6,7 @@ import { openConversationOf } from "@database/repositories/modmailRepository";
 import { modalForm } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 import { closedNotice, closeModmail, MODMAIL_ID, requireModmailAccess, startConversation } from "@lib/modmail";
+import { requireStaffPress } from "@lib/staff";
 import { MODMAIL_LIMITS, plainText } from "@testify/shared";
 
 const MESSAGE_FIELD = "message";
@@ -21,11 +22,9 @@ export default defineButton({
 		const presser = interaction.user;
 
 		if (context.action === "close") {
-			const guild = interaction.guild;
-			if (guild === null || !interaction.isButton()) return;
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages) !== true) {
-				throw new UserFacingError("Only staff with the Manage Messages permission can close mod mail.");
-			}
+			if (!interaction.inCachedGuild() || !interaction.isButton()) return;
+			const { guild } = interaction;
+			await requireStaffPress(client, interaction, "purge", "Only staff who can manage messages can close mod mail.");
 
 			const [conversationId = ""] = context.args;
 			await interaction.deferUpdate();

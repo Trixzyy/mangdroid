@@ -31,6 +31,16 @@ export function grantProblem(member: GuildMember | undefined, roleId: string, gu
 	return null;
 }
 
+/** The rule `/role` keeps: whoever gives roles by staff level, without Manage Roles, never gives one that moderates. */
+export function handOutProblem(member: GuildMember | undefined, roleId: string, guild: Guild): string | null {
+	const problem = grantProblem(member, roleId, guild);
+	if (problem !== null || member === undefined) return problem;
+
+	const role = guild.roles.cache.get(roleId);
+	if (role === undefined || member.permissions.has(PermissionFlagsBits.ManageRoles) || !isPowerful(role)) return null;
+	return `${role.name} can moderate or manage the server, so only somebody with Discord's own Manage Roles can give or take it.`;
+}
+
 /**
  * Why `member` may not choose a role the bot then hands out by itself — on joining, on verifying, at a level — or null
  * when they may: Manage Roles, as Discord asks before anybody gives a role, then `rule`.

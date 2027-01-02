@@ -161,16 +161,31 @@ describe("the warnings page", () => {
 	it("shows a manager without Moderate Members what each warning does, and no way to change it", async () => {
 		server.use(
 			http.get(`/api/guilds/${GUILD}/overview`, () =>
-				HttpResponse.json({ ...overview, yourPermissions: ["ManageGuild"] }),
+				HttpResponse.json({ ...overview, yourPermissions: ["ManageGuild"], yourActions: [] }),
 			),
 		);
 		renderPage();
 
 		expect(
-			await screen.findAllByText("You need the Timeout Members permission in this server to use this."),
+			await screen.findAllByText(
+				/^You need the Timeout Members permission in this server(, or a staff level that covers it,)? to use this\.$/,
+			),
 		).toHaveLength(3);
 		expect(screen.getByRole("heading", { name: "Punishments" })).toBeInTheDocument();
 		expect(screen.queryByLabelText("Warning 1")).not.toBeInTheDocument();
+	});
+
+	it("opens warnings to a staff level, and the punishments only to one who also manages the server", async () => {
+		const reader = { yourPermissions: [] as string[], yourActions: ["warn", "cases"] };
+		server.use(http.get(`/api/guilds/${GUILD}/overview`, () => HttpResponse.json({ ...overview, ...reader })));
+		const { unmount } = renderPage();
+		expect(await screen.findByText("Spamming in general")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Warning 1")).not.toBeInTheDocument();
+		unmount();
+
+		reader.yourPermissions = ["ManageGuild"];
+		renderPage();
+		expect(await screen.findByLabelText("Warning 1")).toBeInTheDocument();
 	});
 
 	it("has no obvious accessibility problems", async () => {

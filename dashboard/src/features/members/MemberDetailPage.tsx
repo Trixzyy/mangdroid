@@ -6,7 +6,7 @@ import { Refusal, SavingIndicator, savingStateOf } from "@/components/form";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermissionPanel, NotGivenPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useLacks, useMayOpen } from "@/features/guild-overview/useLacks";
+import { useLacks, useLacksAction, useMayOpen } from "@/features/guild-overview/useLacks";
 import { GiftCard } from "@/features/members/components/GiftCard";
 import { LevelCard } from "@/features/members/components/LevelCard";
 import { MemberIdentity, MemberStanding } from "@/features/members/components/MemberIdentity";
@@ -29,6 +29,7 @@ export function MemberDetailPage(): React.JSX.Element {
 
 	const overview = useGuildOverview(guildId);
 	const lacks = useLacks(guildId);
+	const lacksAction = useLacksAction(guildId);
 	const mayOpen = useMayOpen(guildId);
 	const featuresOff = useFeaturesOff();
 	const actions = useMemberActions(guildId, userId);
@@ -114,8 +115,8 @@ export function MemberDetailPage(): React.JSX.Element {
 			{/* Roles are judged role by role rather than by who outranks whom, so they stay when the rest cannot. */}
 			{canModerate ? (
 				<>
-					{lacks("ManageNicknames") ? (
-						<NeedsPermissionPanel title={t("members.nicknameTitle")} permission="ManageNicknames" />
+					{lacksAction("nickname") ? (
+						<NeedsPermissionPanel title={t("members.nicknameTitle")} permission="ManageNicknames" orLevel />
 					) : (
 						<NicknameCard
 							key={detail.nickname ?? ""}
@@ -133,8 +134,8 @@ export function MemberDetailPage(): React.JSX.Element {
 				detail.inGuild && <RolesCard guildId={guildId} userId={userId} />
 			)}
 
-			{lacks("ModerateMembers") ? (
-				<NeedsPermissionPanel title={t("members.warnings")} permission="ModerateMembers" />
+			{lacksAction("warn") ? (
+				<NeedsPermissionPanel title={t("members.warnings")} permission="ModerateMembers" orLevel />
 			) : !mayOpen("warnings") ? (
 				<NotGivenPanel title={t("members.warnings")} screen={t("nav.warnings")} />
 			) : (
@@ -166,10 +167,10 @@ export function MemberDetailPage(): React.JSX.Element {
 			)}
 			<Refusal error={refusalOf(warn, edit, remove, clear)} />
 
-			{canModerate && lacks("ModerateMembers") && (
-				<NeedsPermissionPanel title={t("members.timeoutTitle")} permission="ModerateMembers" />
+			{canModerate && lacksAction("timeout") && (
+				<NeedsPermissionPanel title={t("members.timeoutTitle")} permission="ModerateMembers" orLevel />
 			)}
-			{canModerate && !lacks("ModerateMembers") && (
+			{canModerate && !lacksAction("timeout") && (
 				<TimeoutCard
 					detail={detail}
 					busy={busy}
@@ -187,7 +188,7 @@ export function MemberDetailPage(): React.JSX.Element {
 				<SanctionCard
 					detail={detail}
 					busy={busy}
-					missing={(["KickMembers", "BanMembers"] as const).filter(lacks)}
+					missing={(["kick", "ban"] as const).filter(lacksAction)}
 					onKick={(reason, confirm, done) => {
 						kick.mutate({ reason, confirm }, { onSuccess: done });
 					}}

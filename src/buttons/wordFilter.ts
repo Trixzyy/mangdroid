@@ -1,8 +1,8 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
+import { requireStaffPress } from "@lib/staff";
 import {
 	applyWordFilterSettings,
 	EVERY_LIST,
@@ -60,17 +60,17 @@ export default recordsSettings(
 		ownerOnly: true,
 
 		async run(interaction, context) {
-			const guild = interaction.guild;
-			if (guild === null) return;
+			if (!interaction.inCachedGuild()) return;
+			const { guild } = interaction;
 
 			// The filter can time members out, so arranging that asks what `/mute` asks.
-			const permissions = interaction.memberPermissions;
-			if (
-				permissions?.has(PermissionFlagsBits.ManageGuild) !== true ||
-				!permissions.has(PermissionFlagsBits.ModerateMembers)
-			) {
-				throw new UserFacingError("You need Manage Server and Moderate Members to change the word filter.");
-			}
+			requireManageServer(interaction, "change the word filter");
+			await requireStaffPress(
+				context.client,
+				interaction,
+				"timeout",
+				"You also need to be able to time members out, by staff level or Moderate Members, to change the word filter.",
+			);
 
 			const ownerId = interaction.user.id;
 			const [first] = context.args;

@@ -1,10 +1,15 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import raidButton from "@buttons/raid";
 import { UserFacingError } from "@core/errors";
+import { getStaffSettings } from "@database/repositories/staffRepository";
 import { applyRaidSettings, raidPanel, readRaidOverview } from "@lib/raid";
-import { DEFAULT_RAID, type RaidOverview } from "@testify/shared";
+import { DEFAULT_RAID, type RaidOverview, DEFAULT_STAFF } from "@testify/shared";
 import { buttonsOf, textOf } from "@tests/helpers/containers";
 
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
 jest.mock("@lib/raid", () => ({
 	...jest.requireActual<object>("@lib/raid"),
@@ -22,12 +27,22 @@ const CURRENT: RaidOverview = { ...DEFAULT_RAID, canSend: false, canHold: true, 
 
 function pressed(
 	kind: "button" | "modal" | "channel" | "role",
-	options: { permissions?: PermissionsBitField; typed?: Record<string, string>; values?: string[] } = {},
+	options: {
+		permissions?: PermissionsBitField;
+		typed?: Record<string, string>;
+		values?: string[];
+		roleIds?: string[];
+	} = {},
 ) {
+	const guild = { id: "900000000000000001", ownerId: "100000000000000099" };
+	const permissions = options.permissions ?? STAFF;
+	const cache = new Map((options.roleIds ?? []).map((id) => [id, { id }]));
 	return {
-		guild: { id: "900000000000000001" },
+		guild,
+		member: { id: OWNER, guild, permissions, roles: { cache } },
 		user: { id: OWNER },
-		memberPermissions: options.permissions ?? STAFF,
+		memberPermissions: permissions,
+		inCachedGuild: () => true,
 		values: options.values ?? [],
 		isButton: () => kind === "button",
 		isModalSubmit: () => kind === "modal",
@@ -40,7 +55,7 @@ function pressed(
 	};
 }
 
-const context = (action: string) => ({ client: {} as never, action, args: [OWNER] });
+const context = (action: string) => ({ client: { featuresOff: new Set() } as never, action, args: [OWNER] });
 
 beforeEach(() => {
 	jest.clearAllMocks();
@@ -68,6 +83,26 @@ describe("the raid protection panel", () => {
 			raidButton.run(pressed("button", { permissions: manager }) as never, context("toggle")),
 		).rejects.toThrow(UserFacingError);
 		expect(applyRaidSettings).not.toHaveBeenCalled();
+	});
+
+	it("takes a staff level in place of Moderate Members, but never in place of Manage Server", async () => {
+		const STAFF = "300000000000000001";
+		jest.mocked(getStaffSettings).mockResolvedValue({
+			...DEFAULT_STAFF,
+			enabled: true,
+			levels: { ...DEFAULT_STAFF.levels, helper: [STAFF] },
+		});
+		const press = (held: bigint[]) =>
+			raidButton.run(
+				pressed("button", { permissions: new PermissionsBitField(held), roleIds: [STAFF] }) as never,
+				context("toggle"),
+			);
+
+		await expect(press([])).rejects.toThrow(/Manage Server/);
+		expect(applyRaidSettings).not.toHaveBeenCalled();
+		await press([PermissionFlagsBits.ManageGuild]);
+		expect(applyRaidSettings).toHaveBeenCalled();
+		jest.mocked(getStaffSettings).mockResolvedValue(null);
 	});
 
 	it("saves a minimum age, a spike, a channel, a role, and clears both pickers", async () => {

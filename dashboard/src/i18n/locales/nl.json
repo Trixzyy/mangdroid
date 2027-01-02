@@ -4,6 +4,8 @@
 		"scrollTabsForward": "Tabbladen naar rechts scrollen",
 		"actionNeedsPermission": "{{action}}: je hebt de machtiging {{permission}} in deze server nodig.",
 		"youNeedPermission": "Je hebt de machtiging {{permission}} in deze server nodig om dit te gebruiken.",
+		"actionNeedsPermissionOrLevel": "{{action}}: je hebt de machtiging {{permission}} in deze server nodig, of een stafniveau dat die dekt.",
+		"youNeedPermissionOrLevel": "Je hebt de machtiging {{permission}} in deze server nodig, of een stafniveau dat die dekt, om dit te gebruiken.",
 		"preview": "Voorbeeld",
 		"previewEmpty": "Je bericht verschijnt hier.",
 		"markupRefused": "HTML is hier niet toegestaan. Haal de tags weg voordat je opslaat.",
@@ -3167,7 +3169,7 @@
 		"verbBotAdded": "Bot toegevoegd",
 		"verbOther": "Gewijzigd",
 		"discordWithheld": "Je hebt in deze server de machtiging {{permission}} nodig om wijzigingen in Discord te zien. Alleen dashboardwijzigingen staan erbij.",
-		"moderationWithheld": "Je hebt de machtiging {{permission}} nodig om de waarschuwingen, time-outs, kicks en bans te zien die hier zijn gegeven."
+		"moderationWithheld": "Je hebt de machtiging {{permission}} nodig, of een stafniveau dat zaken mag lezen, om de waarschuwingen, time-outs, kicks en bans te zien die hier zijn gegeven."
 	},
 	"restore": {
 		"putBack": "Terugzetten",
@@ -3617,7 +3619,6 @@
 		"askNobody": "De enige manier om de blokkade te laten opheffen is het aan de eigenaar van de bot te vragen; moderators en beheerders van een server kunnen dat niet."
 	},
 	"appeals": {
-		"needsLevel": "Je hebt de machtiging {{permission}} in deze server nodig, of een stafniveau dat bans mag opheffen, om dit te gebruiken.",
 		"title": "Bezwaren tegen bans",
 		"subtitle": "Verbannen leden schrijven hun bezwaar op dit dashboard. Het team accepteert of weigert het hier of vanuit het bericht in Discord, en accepteren heft de ban op.",
 		"summaryOn": "Verbannen leden kunnen bezwaar maken, en elk bezwaar wordt in {{channel}} geplaatst zodat het team beslist.",
@@ -4626,7 +4627,7 @@
 		"actionWarn": "Waarschuwen",
 		"actionTimeout": "Time-out geven",
 		"actionCases": "Zaken lezen",
-		"actionPurge": "Berichten wissen",
+		"actionPurge": "Berichten beheren en modmail sluiten",
 		"actionNickname": "Bijnamen wijzigen",
 		"actionKick": "Verwijderen",
 		"actionLock": "Kanalen vergrendelen",

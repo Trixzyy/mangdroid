@@ -15,7 +15,8 @@ import { issueWarning } from "@lib/moderation/warnActions.util";
 export async function filterLinks(message: Message, client: TestifyClient): Promise<boolean> {
 	if (!message.guild || !message.member) return false;
 	if (!containsLink(wordsIn(message))) return false;
-	if (!(await linksBarred(message.guild.id, message.member.permissions))) return false;
+	const { permissions, roles } = message.member;
+	if (!(await linksBarred(client, message.guild.id, permissions, [...roles.cache.keys()]))) return false;
 
 	const deleted = await message.delete().then(
 		() => true,

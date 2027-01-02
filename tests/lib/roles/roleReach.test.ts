@@ -1,5 +1,12 @@
 import { type GuildMember, PermissionFlagsBits, PermissionsBitField } from "discord.js";
-import { chooserProblem, grantProblem, isPowerful, offerProblem, pickProblem } from "@lib/roles/roleReach.util";
+import {
+	chooserProblem,
+	grantProblem,
+	handOutProblem,
+	isPowerful,
+	offerProblem,
+	pickProblem,
+} from "@lib/roles/roleReach.util";
 import { fakeGuild, fakeMember, GUILD_ID, SERVER_OWNER } from "@tests/helpers/roles";
 
 const guild = fakeGuild([
@@ -36,6 +43,24 @@ describe("who may have the bot hand out a role", () => {
 		expect(grantProblem(manager, GUILD_ID, guild)).toMatch(/managed by Discord/);
 		expect(grantProblem(manager, "integration", guild)).toMatch(/managed by Discord/);
 		expect(grantProblem(manager, "missing", guild)).toMatch(/not in this server/);
+	});
+});
+
+describe("what may be given or taken by hand", () => {
+	/** A level stands in for Manage Roles, and giving a moderating role by it would be raising somebody past the level. */
+	it("keeps a role that moderates for Discord's own Manage Roles", () => {
+		const holding = (flags: bigint[]): GuildMember =>
+			Object.assign(fakeMember(guild, "100000000000000002", [], 40).member, {
+				permissions: new PermissionsBitField(flags),
+			});
+		const byLevel = holding([]);
+		const holder = holding([PermissionFlagsBits.ManageRoles]);
+
+		expect(handOutProblem(byLevel, "mods", guild)).toMatch(/Manage Roles/);
+		expect(handOutProblem(byLevel, "low", guild)).toBeNull();
+		expect(handOutProblem(holder, "mods", guild)).toBeNull();
+		expect(handOutProblem(undefined, "mods", guild)).toBeNull();
+		expect(handOutProblem(holder, "mine", guild)).toMatch(/your own highest role/);
 	});
 });
 

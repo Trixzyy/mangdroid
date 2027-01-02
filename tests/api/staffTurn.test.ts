@@ -1,13 +1,17 @@
-import { Collection } from "discord.js";
+import { Collection, PermissionFlagsBits, type PermissionResolvable, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { bans } from "@api/routes/bans";
+import { cases } from "@api/routes/cases";
 import { channelTools } from "@api/routes/channelTools";
 import { guildAppeals } from "@api/routes/guildAppeals";
 import { members } from "@api/routes/members";
+import { raid } from "@api/routes/raid";
 import { warnings } from "@api/routes/warnings";
+import { wordFilter } from "@api/routes/wordFilter";
 import { type TestifyClient } from "@core/client";
+import { findAccess } from "@database/repositories/dashboardAccessRepository";
 import { getStaffSettings } from "@database/repositories/staffRepository";
 import { findSuspension } from "@database/repositories/staffRequestRepository";
 import * as moderation from "@lib/moderation";
@@ -71,18 +75,31 @@ const ROLE = "300000000000000001";
 const CHANNEL = "200000000000000001";
 const WARNING = "8b8a5a0e-6a0f-4a57-9d3c-0d1f0f6a1c11";
 
-const memberOf = (id: string): object => ({
+const TOP = "300000000000000009";
+
+/** Everything but Administrator, unless the test says what Discord gave and which roles they have. */
+interface Reader {
+	holds?: bigint[];
+	roleIds?: string[];
+}
+
+const memberOf = (id: string, { holds, roleIds = [] }: Reader = {}): object => ({
 	id,
 	guild: { id: GUILD, ownerId: OWNER },
 	displayName: "Kit",
 	manageable: true,
 	setNickname: jest.fn(() => Promise.reject(new Error("acted"))),
 	user: { id, username: "kit", bot: false },
-	permissions: { has: (flags: bigint | bigint[]) => ![flags].flat().includes(8n) },
-	roles: { cache: new Collection(), highest: { position: 5 } },
+	permissions: {
+		has: (flags: PermissionResolvable) =>
+			holds === undefined
+				? !new PermissionsBitField(flags).has(PermissionFlagsBits.Administrator, false)
+				: new PermissionsBitField(holds).has(flags, false),
+	},
+	roles: { cache: new Collection(roleIds.map((role) => [role, { id: role }])), highest: { position: 5 } },
 });
 
-function app(off: string[] = []): Hono<ApiBindings> {
+function app(off: string[] = [], reader: Reader = {}): Hono<ApiBindings> {
 	const guild = {
 		id: GUILD,
 		name: "Test Server",
@@ -93,7 +110,7 @@ function app(off: string[] = []): Hono<ApiBindings> {
 			me: { permissions: { has: () => true } },
 			cache: new Collection(),
 			fetch: jest.fn((query: string | { user: string }) =>
-				Promise.resolve(memberOf(typeof query === "string" ? query : query.user)),
+				Promise.resolve(memberOf(typeof query === "string" ? query : query.user, reader)),
 			),
 		},
 	};
@@ -112,6 +129,9 @@ function app(off: string[] = []): Hono<ApiBindings> {
 	instance.route("/guilds/:guildId/appeals", guildAppeals);
 	instance.route("/guilds/:guildId/warnings", warnings);
 	instance.route("/guilds/:guildId/channel-tools", channelTools);
+	instance.route("/guilds/:guildId/cases", cases);
+	instance.route("/guilds/:guildId/raid-protection", raid);
+	instance.route("/guilds/:guildId/word-filter", wordFilter);
 	answerLikeTheApp(instance);
 	return instance;
 }
@@ -200,5 +220,53 @@ describe("the staff rules on the dashboard", () => {
 	it("asks nothing where the host switched anti-nuke off", async () => {
 		jest.mocked(findSuspension).mockResolvedValue({ userId: ACTOR } as never);
 		expect((await act(app(["anti-nuke"]), named("kick"))).code).toBe("internal");
+	});
+});
+
+describe("staff levels on the dashboard", () => {
+	const { ManageGuild, ModerateMembers } = PermissionFlagsBits;
+	const withLevel = (level: "helper" | "admin"): void => {
+		jest.mocked(getStaffSettings).mockResolvedValue({
+			...DEFAULT_STAFF,
+			enabled: true,
+			levels: { ...DEFAULT_STAFF.levels, [level]: [TOP] },
+		});
+	};
+	/** Set-up that has the bot punish people later. */
+	const SETTINGS: [string, string, string, unknown?][] = [
+		["warning punishments", "PUT", "warnings/punishments", {}],
+		["raid protection", "PATCH", "raid-protection", {}],
+		["the word filter", "PATCH", "word-filter", {}],
+	];
+
+	it.each([...ACTIONS, ...SETTINGS])(
+		"opens %s to a level that covers it, without the permission",
+		async (...action) => {
+			withLevel("admin");
+
+			expect((await act(app([], { holds: [ManageGuild], roleIds: [TOP] }), action)).code).not.toBe(
+				"missing_permission",
+			);
+			expect((await act(app([], { holds: [ManageGuild] }), action)).code).toBe("missing_permission");
+		},
+	);
+
+	it("stops a level at what the server lets it do", async () => {
+		withLevel("helper");
+		const helper = app([], { holds: [ManageGuild], roleIds: [TOP] });
+
+		expect((await act(helper, named("warn"))).code).toBe("internal");
+		expect((await act(helper, named("ban"))).code).toBe("missing_permission");
+		expect((await act(helper, ["cases", "GET", "cases"])).code).not.toBe("missing_permission");
+	});
+
+	/** A helper given one screen could otherwise have the bot ban people for them. */
+	it.each(SETTINGS)("keeps %s from a level without Manage Server, whatever screens it was given", async (...action) => {
+		withLevel("admin");
+		jest.mocked(findAccess).mockResolvedValue({ areas: ["warnings", "raid-protection", "word-filter"] } as never);
+
+		expect((await act(app([], { holds: [], roleIds: [TOP] }), action)).code).toBe("missing_permission");
+		expect((await act(app([], { holds: [ModerateMembers] }), action)).status).not.toBe(403);
+		jest.mocked(findAccess).mockResolvedValue(null);
 	});
 });

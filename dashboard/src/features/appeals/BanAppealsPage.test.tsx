@@ -89,7 +89,7 @@ describe("the ban appeals page", () => {
 		);
 		renderPage();
 
-		expect(await screen.findByText(/Ban Members permission.*or a staff level that can unban/)).toBeInTheDocument();
+		expect(await screen.findByText(/Ban Members permission.*or a staff level that covers it/)).toBeInTheDocument();
 		expect(screen.queryByRole("heading", { name: "kate" })).toBeNull();
 	});
 

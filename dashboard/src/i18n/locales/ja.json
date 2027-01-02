@@ -4,6 +4,8 @@
 		"scrollTabsForward": "タブを右にスクロール",
 		"actionNeedsPermission": "{{action}}：このサーバーで「{{permission}}」の権限が必要です。",
 		"youNeedPermission": "これを使うには、このサーバーで「{{permission}}」の権限が必要です。",
+		"actionNeedsPermissionOrLevel": "{{action}}：このサーバーで「{{permission}}」の権限、またはそれに代わるスタッフレベルが必要です。",
+		"youNeedPermissionOrLevel": "これを使うには、このサーバーで「{{permission}}」の権限、またはそれに代わるスタッフレベルが必要です。",
 		"preview": "プレビュー",
 		"previewEmpty": "ここにメッセージが表示されます。",
 		"markupRefused": "ここでは HTML は使えません。保存する前にタグを取り除いてください。",
@@ -3082,7 +3084,7 @@
 		"verbBotAdded": "ボット追加",
 		"verbOther": "変更",
 		"discordWithheld": "Discord での変更を見るには、このサーバーで「{{permission}}」の権限が必要です。今はダッシュボードでの変更だけを表示しています。",
-		"moderationWithheld": "ここでの警告、タイムアウト、キック、BAN を見るには「{{permission}}」の権限が必要です。"
+		"moderationWithheld": "ここでの警告、タイムアウト、キック、BAN を見るには、「{{permission}}」の権限、または記録を読めるスタッフレベルが必要です。"
 	},
 	"restore": {
 		"putBack": "元に戻す",
@@ -3523,7 +3525,6 @@
 		"askNobody": "ブロックを解除してもらうには、ボットのオーナーに頼むしかありません。サーバーのモデレーターや管理者には解除できません。"
 	},
 	"appeals": {
-		"needsLevel": "これを使うには、このサーバーで「{{permission}}」の権限、またはBANを解除できるスタッフレベルが必要です。",
 		"title": "BAN への異議申し立て",
 		"subtitle": "BAN されたメンバーはこのダッシュボードで異議を書きます。スタッフはここか Discord の投稿から承認または却下し、承認すると BAN が解除されます。",
 		"summaryOn": "BAN されたメンバーは異議を申し立てられ、各異議はスタッフが判断できるよう {{channel}} に投稿されます。",
@@ -4509,7 +4510,7 @@
 		"actionWarn": "警告",
 		"actionTimeout": "タイムアウト",
 		"actionCases": "ケースを見る",
-		"actionPurge": "メッセージを削除",
+		"actionPurge": "メッセージの管理とモッドメールの終了",
 		"actionNickname": "ニックネームを変更",
 		"actionKick": "キック",
 		"actionLock": "チャンネルをロック",

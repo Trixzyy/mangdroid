@@ -4,6 +4,8 @@
 		"scrollTabsForward": "Scorri le schede a destra",
 		"actionNeedsPermission": "{{action}}: ti serve il permesso {{permission}} in questo server.",
 		"youNeedPermission": "Ti serve il permesso {{permission}} in questo server per usare questa funzione.",
+		"actionNeedsPermissionOrLevel": "{{action}}: ti serve il permesso {{permission}} in questo server, o un livello dello staff che lo copra.",
+		"youNeedPermissionOrLevel": "Ti serve il permesso {{permission}} in questo server, o un livello dello staff che lo copra, per usare questa funzione.",
 		"preview": "Anteprima",
 		"previewEmpty": "Qui compare il tuo messaggio.",
 		"markupRefused": "Qui l’HTML non è consentito. Togli i tag prima di salvare.",
@@ -3252,7 +3254,7 @@
 		"verbBotAdded": "Bot aggiunto",
 		"verbOther": "Modificato",
 		"discordWithheld": "Ti serve il permesso {{permission}} in questo server per vedere le modifiche fatte su Discord. Sono elencate solo quelle della dashboard.",
-		"moderationWithheld": "Ti serve il permesso {{permission}} per vedere avvertimenti, timeout, espulsioni e ban fatti qui."
+		"moderationWithheld": "Ti serve il permesso {{permission}}, o un livello dello staff che possa leggere i casi, per vedere avvertimenti, timeout, espulsioni e ban fatti qui."
 	},
 	"restore": {
 		"putBack": "Ripristina",
@@ -3711,7 +3713,6 @@
 		"askNobody": "L’unico modo per far rimuovere il blocco è chiederlo al proprietario del bot; i moderatori e gli amministratori di un server non possono rimuoverlo."
 	},
 	"appeals": {
-		"needsLevel": "Ti serve il permesso {{permission}} in questo server, o un livello dello staff che possa rimuovere i ban, per usare questa funzione.",
 		"title": "Ricorsi contro i ban",
 		"subtitle": "I bannati scrivono il ricorso su questa dashboard. Lo staff lo accetta o lo rifiuta qui o dal suo post su Discord, e accettarlo revoca il ban.",
 		"summaryOn": "I bannati possono fare ricorso, e ogni ricorso viene pubblicato in {{channel}} perché lo staff decida.",
@@ -4743,7 +4744,7 @@
 		"actionWarn": "Avvisare",
 		"actionTimeout": "Mettere in timeout",
 		"actionCases": "Leggere i casi",
-		"actionPurge": "Cancellare messaggi",
+		"actionPurge": "Gestire i messaggi e chiudere la posta allo staff",
 		"actionNickname": "Cambiare nickname",
 		"actionKick": "Espellere",
 		"actionLock": "Bloccare canali",

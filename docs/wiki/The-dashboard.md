@@ -15,8 +15,8 @@ Signing in only asks Discord who you are and which servers you're in. The dashbo
 - **Manage Server** in a server opens all of its screens.
 - **Somebody without it** can be given single screens by the server's owner or an administrator, on the
   **Dashboard access** screen: [give somebody part of the dashboard](https://bot.mangospaws.com/docs/guides/dashboard-access).
-- **Every action still asks what its command asks.** Banning from the web needs Ban Members, just as `/ban` does, and
-  the screen says which permission is missing before you try.
+- **Every action still asks what its command asks.** Banning from the web needs Ban Members or a staff level that may
+  ban, just as `/ban` does, and the screen says what is missing before you try.
 - **Losing a permission in Discord takes effect on your next click,** not at your next sign-in.
 
 ## Inside a server

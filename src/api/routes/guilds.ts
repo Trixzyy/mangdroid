@@ -1,7 +1,7 @@
 import { ChannelType, type GuildBasedChannel, PermissionFlagsBits, type Role } from "discord.js";
 import { type Context, Hono } from "hono";
 import { type ApiBindings, areasOf, guildOf, readerOf, sessionOf } from "@api/context";
-import { holdsPermission, requireReach } from "@api/middleware/reach";
+import { holdsPermission, mayAct, readerRights, requireReach } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { inTurn } from "@api/middleware/turns";
 import { access } from "@api/routes/access";
@@ -64,7 +64,6 @@ import { roleColours } from "@lib/levelling";
 import { readServerChanges } from "@lib/moderation";
 import { isPowerful, readRoleUses } from "@lib/roles";
 import { featuresOf, missingPermissions, placesOf, readInbox, readWeek } from "@lib/settings";
-import { actionsFor } from "@lib/staff";
 import {
 	type AuditEntrySummary,
 	type ChannelKind,
@@ -144,9 +143,11 @@ guilds.route("/:guildId/theme", guildTheme);
 guilds.get("/:guildId/overview", async (context) => {
 	const guild = guildOf(context);
 	const areas = areasOf(context);
-	const reader = readerOf(context);
+	const { standing } = await readerRights(context);
 	const [features, recent] =
-		areas === null ? await Promise.all([featuresOf(guild), recentAudits(guild.id, 8, audienceOf(context))]) : [[], []];
+		areas === null
+			? await Promise.all([featuresOf(guild), recentAudits(guild.id, 8, await audienceOf(context))])
+			: [[], []];
 	// Every screen loads the overview first, so this is when somebody given access was last here.
 	if (areas !== null) await markAccessSeen(guild.id, sessionOf(context).userId);
 
@@ -160,7 +161,7 @@ guilds.get("/:guildId/overview", async (context) => {
 		features,
 		missingPermissions: missingPermissions(guild),
 		yourPermissions: READER_PERMISSIONS.filter((name) => holdsPermission(context, PermissionFlagsBits[name])),
-		yourActions: reader === undefined ? [...STAFF_ACTIONS] : await actionsFor(context.get("client"), reader),
+		yourActions: STAFF_ACTIONS.filter((action) => standing(action) !== "lacks"),
 		yourAreas: areas === null ? null : [...areas],
 		recentChanges: recent.map(toAuditSummary),
 	};
@@ -238,7 +239,7 @@ guilds.get("/:guildId/audit", async (context) => {
 	const { guildId } = parseParams(context, guildIdParam);
 	const { page, perPage } = parseQuery(context, pagination);
 
-	const audience = audienceOf(context);
+	const audience = await audienceOf(context);
 	const [rows, total] = await Promise.all([
 		auditPage(guildId, page, perPage, audience),
 		countAudits(guildId, audience),
@@ -251,7 +252,7 @@ guilds.get("/:guildId/audit", async (context) => {
 guilds.get("/:guildId/changes", async (context) => {
 	const query = parseQuery(context, changesQuery);
 	const changes = await readServerChanges(guildOf(context), query, {
-		...audienceOf(context),
+		...(await audienceOf(context)),
 		auditLog: holdsPermission(context, PermissionFlagsBits.ViewAuditLog),
 	});
 
@@ -272,8 +273,8 @@ guilds.get("/:guildId/insights", async (context) => {
 });
 
 /** Moderation records are what `/case list` shows, so they ask what it asks. */
-function audienceOf(context: Context<ApiBindings>): AuditAudience {
-	return { moderation: holdsPermission(context, PermissionFlagsBits.ModerateMembers) };
+async function audienceOf(context: Context<ApiBindings>): Promise<AuditAudience> {
+	return { moderation: await mayAct(context, "cases") };
 }
 
 function toAuditSummary(record: { actorTag: string; action: string; summary: string; at: Date }): AuditEntrySummary {

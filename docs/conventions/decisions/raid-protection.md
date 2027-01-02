@@ -19,6 +19,6 @@
   full, and a hold is announced on its own only while no spike is being reported, so a raid of a hundred is a handful
   of hold notices and one alert. The alert pings only the role a manager chose (`allowedMentions: { roles: [id] }`)
   and names the joiners without pinging them.
-- **Setting it up asks Moderate Members as well as Manage Server**, on the command, on every panel press and on the
+- **Setting it up asks Moderate Members, or a staff level that may time out, as well as Manage Server**, on the command, on every panel press and on the
   dashboard's `PATCH`, because a hold is a timeout and somebody who could not `/mute` must not be able to arrange one.
   It cannot be on with nothing to do, and taking away the last thing it did turns it off.

@@ -1,4 +1,10 @@
-import { ChannelType, Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import {
+	ChannelType,
+	Collection,
+	PermissionFlagsBits,
+	type PermissionResolvable,
+	PermissionsBitField,
+} from "discord.js";
 import mongoose from "mongoose";
 import { createApi } from "@api/server";
 import { type TestifyClient } from "@core/client";
@@ -11,6 +17,10 @@ import { createMockClient, createMockRole, grantableRoles } from "@tests/helpers
 jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true), databaseLost: () => false }));
 jest.mock("@database/repositories/blacklistRepository", () => ({
 	findBlacklistEntry: jest.fn(() => Promise.resolve(null)),
+}));
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/dashboardSessionRepository", () => ({
 	...jest.requireActual<object>("@database/repositories/dashboardSessionRepository"),
@@ -63,9 +73,10 @@ function permissionsIn(channelId: string): { has: (flag: bigint) => boolean } {
 function member(id: string, flags: bigint[], highest: number): unknown {
 	return {
 		id,
-		permissions: { has: (wanted: bigint | bigint[]) => [wanted].flat().every((flag) => flags.includes(flag)) },
+		guild: { id: GUILD, ownerId: SERVER_OWNER },
+		permissions: { has: (wanted: PermissionResolvable) => new PermissionsBitField(flags).has(wanted, false) },
 		permissionsIn: (target: { id: string }) => permissionsIn(target.id),
-		roles: { highest: { position: highest } },
+		roles: { highest: { position: highest }, cache: new Collection() },
 		displayAvatarURL: () => `https://cdn.discordapp.com/avatars/${id}/a.png`,
 	};
 }

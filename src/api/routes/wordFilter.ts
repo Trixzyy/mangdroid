@@ -1,8 +1,7 @@
-import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
 import { type ApiBindings, guildOf } from "@api/context";
-import { requirePermission } from "@api/middleware/reach";
+import { requireStaffSetting } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { applyWordFilterSettings, readWordFilterSettings } from "@lib/wordFilter";
@@ -31,7 +30,7 @@ function summarise(patch: WordFilterPatch): string {
 wordFilter.get("/", async (context) => context.json(await readWordFilterSettings(guildOf(context))));
 
 // The filter can time members out, so changing it asks what `/mute` asks.
-wordFilter.patch("/", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+wordFilter.patch("/", requireStaffSetting("timeout"), async (context) => {
 	const guild = guildOf(context);
 	const patch = await parseBody(context, wordFilterPatch);
 	const before = await readWordFilterSettings(guild);

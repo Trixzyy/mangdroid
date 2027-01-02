@@ -327,7 +327,7 @@ describe("timeouts, nicknames and roles", () => {
 		const asked: string[] = [];
 		server.use(
 			http.get(`/api/guilds/${GUILD}/overview`, () =>
-				HttpResponse.json({ ...overview, yourPermissions: ["BanMembers"] }),
+				HttpResponse.json({ ...overview, yourPermissions: ["BanMembers"], yourActions: ["ban", "unban"] }),
 			),
 			http.get(`/api/guilds/${GUILD}/members/${USER}/roles`, ({ request }) => {
 				asked.push(request.url);
@@ -339,7 +339,7 @@ describe("timeouts, nicknames and roles", () => {
 		expect(await screen.findByRole("button", { name: "Ban" })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Kick" })).not.toBeInTheDocument();
 		const notices = screen
-			.getAllByText(/^You need the .+ permission in this server to use this\.$/)
+			.getAllByText(/^You need the .+ permission in this server(, or a staff level that covers it,)? to use this\.$/)
 			.map((notice) => notice.textContent);
 		expect(notices).toEqual(
 			expect.arrayContaining([

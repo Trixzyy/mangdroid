@@ -1,4 +1,10 @@
-import { Collection, type Guild, PermissionFlagsBits } from "discord.js";
+import {
+	Collection,
+	type Guild,
+	PermissionFlagsBits,
+	type PermissionResolvable,
+	PermissionsBitField,
+} from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, unknownMember, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -11,6 +17,9 @@ import { recordCase } from "@lib/moderation/caseActions.util";
 import { type BulkResult, DIRECTORY_LIMITS, type DirectoryPage } from "@testify/shared";
 
 jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	findAccess: jest.fn(() => Promise.resolve(null)),
@@ -75,7 +84,7 @@ function memberOf(
 			}),
 			remove: jest.fn(() => Promise.resolve()),
 		},
-		permissions: { has: (_flags: bigint | bigint[]) => true },
+		permissions: { has: (_flags: PermissionResolvable) => true },
 		displayAvatarURL: () => `https://cdn.discordapp.com/avatars/${id}.png`,
 	};
 }
@@ -94,7 +103,7 @@ function app({ holds, extra = 0 }: Scene = {}): Hono<ApiBindings> {
 	];
 	const actor = everyone[0]!;
 	if (holds !== undefined) {
-		actor.permissions = { has: (flags: bigint | bigint[]) => [flags].flat().every((flag) => holds.includes(flag)) };
+		actor.permissions = { has: (flags: PermissionResolvable) => new PermissionsBitField(holds).has(flags, false) };
 	}
 	const byId = new Map(everyone.map((member) => [member.id, member]));
 

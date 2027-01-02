@@ -28,7 +28,7 @@ export const ACTION_NAMES: Readonly<Record<StaffAction, string>> = {
 	warn: "Warn",
 	timeout: "Time out",
 	cases: "Read cases",
-	purge: "Clear messages",
+	purge: "Manage messages and close mod mail",
 	nickname: "Change nicknames",
 	kick: "Kick",
 	lock: "Lock channels",

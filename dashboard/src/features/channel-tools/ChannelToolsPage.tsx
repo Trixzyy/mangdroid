@@ -29,7 +29,7 @@ import { restricted, slowmodeChoices } from "@/features/channel-tools/channelToo
 import { useChannelTools, useUpdateChannel } from "@/features/channel-tools/useChannelTools";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
+import { useMayAct } from "@/features/guild-overview/useLacks";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { formatLength } from "@/lib/intl";
 
@@ -37,8 +37,10 @@ export function ChannelToolsPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { guildId = "" } = useParams();
 	const overview = useGuildOverview(guildId);
-	const blocked = useLacks(guildId)("ManageChannels");
-	const tools = useChannelTools(guildId, useHolds(guildId)("ManageChannels"));
+	const mayLock = useMayAct(guildId, "lock");
+	const maySlow = useMayAct(guildId, "slowmode");
+	const blocked = mayLock === false && maySlow === false;
+	const tools = useChannelTools(guildId, mayLock === true || maySlow === true);
 	const update = useUpdateChannel(guildId);
 	const [chosenId, setChosenId] = useState<string | null>(null);
 
@@ -48,7 +50,7 @@ export function ChannelToolsPage(): React.JSX.Element {
 		return (
 			<>
 				<PageHeader server={overview.data} title={t("channelTools.title")} subtitle={t("channelTools.subtitle")} />
-				<NeedsPermission permission="ManageChannels" />
+				<NeedsPermission permission="ManageChannels" orLevel />
 			</>
 		);
 	}

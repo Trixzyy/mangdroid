@@ -4,6 +4,8 @@ import {
 	type Guild,
 	type GuildMember,
 	PermissionFlagsBits,
+	type PermissionResolvable,
+	PermissionsBitField,
 	RESTJSONErrorCodes,
 } from "discord.js";
 import { Hono } from "hono";
@@ -21,6 +23,9 @@ import { applyLevelRewards } from "@lib/levelling/levellingActions.util";
 import { type BoardPage, type MemberDetail } from "@testify/shared";
 
 jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/economyRepository", () => ({
 	getLeaderboard: jest.fn(() => Promise.resolve([])),
 	countAccounts: jest.fn(() => Promise.resolve(0)),
@@ -157,7 +162,7 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 	const actor = member(ACTOR, actorPosition, "someone");
 	if (actorHolds !== undefined) {
 		(actor as unknown as { permissions: unknown }).permissions = {
-			has: (flags: bigint | bigint[]) => [flags].flat().every((flag) => actorHolds.includes(flag)),
+			has: (flags: PermissionResolvable) => new PermissionsBitField(actorHolds).has(flags, false),
 		};
 	}
 

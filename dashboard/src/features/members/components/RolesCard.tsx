@@ -5,20 +5,21 @@ import { CheckList, Refusal, RowActions, SettingRows, Warning } from "@/componen
 import { RoleSwatch } from "@/components/form/RoleSwatch";
 import { Button, Skeleton } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
-import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
+import { useMayAct } from "@/features/guild-overview/useLacks";
 import { useMemberRoles, useSetMemberRoles } from "@/features/members/useMemberDetail";
 import { ApiError } from "@/lib/api";
 
 export function RolesCard({ guildId, userId }: { guildId: string; userId: string }): React.JSX.Element {
 	const { t } = useTranslation();
-	const blocked = useLacks(guildId)("ManageRoles");
-	const roles = useMemberRoles(guildId, userId, useHolds(guildId)("ManageRoles"));
+	const mayGive = useMayAct(guildId, "roles");
+	const blocked = mayGive === false;
+	const roles = useMemberRoles(guildId, userId, mayGive === true);
 	const refused = roles.error instanceof ApiError && roles.error.code === "missing_permission";
 
 	return (
 		<SettingRows title={t("members.rolesTitle")} description={t("members.rolesBody")}>
 			{blocked || refused ? (
-				<NeedsPermission permission="ManageRoles" />
+				<NeedsPermission permission="ManageRoles" orLevel />
 			) : roles.isLoadingError ? (
 				<Warning>{t("members.rolesUnreadable")}</Warning>
 			) : roles.data === undefined ? (

@@ -3,7 +3,7 @@ import { useParams } from "react-router";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermissionPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
+import { useLacksSetting, useMayAct } from "@/features/guild-overview/useLacks";
 import { PunishmentsCard } from "@/features/warnings/components/PunishmentsCard";
 import { WarningsListCard } from "@/features/warnings/components/WarningsListCard";
 import { WarnMemberCard } from "@/features/warnings/components/WarnMemberCard";
@@ -16,8 +16,8 @@ export function WarningsPage(): React.JSX.Element {
 	const { guildId = "" } = useParams();
 	const overview = useGuildOverview(guildId);
 	const punishments = usePunishments(guildId);
-	const blocked = useLacks(guildId)("ModerateMembers");
-	const mayModerate = useHolds(guildId)("ModerateMembers");
+	const ladderBlocked = useLacksSetting(guildId)("warn");
+	const mayWarn = useMayAct(guildId, "warn");
 
 	usePageTitle(t("warnings.title"), overview.data?.name);
 
@@ -26,17 +26,17 @@ export function WarningsPage(): React.JSX.Element {
 			<PageHeader server={overview.data} title={t("warnings.title")} subtitle={t("warnings.subtitle")} />
 			{punishments.data !== undefined && <Summary>{warningsSummary(punishments.data, t)}</Summary>}
 			{/* A step can time out, kick or ban, so changing them asks what `/warn punishments` asks; the summary still reads them. */}
-			{blocked ? (
+			{ladderBlocked ? (
 				<NeedsPermissionPanel title={t("warnings.punishmentsTitle")} permission="ModerateMembers" />
 			) : (
 				<PunishmentsCard guildId={guildId} />
 			)}
-			{blocked ? (
+			{mayWarn === false ? (
 				<>
-					<NeedsPermissionPanel title={t("warnings.warnTitle")} permission="ModerateMembers" />
-					<NeedsPermissionPanel title={t("warnings.recentTitle")} permission="ModerateMembers" />
+					<NeedsPermissionPanel title={t("warnings.warnTitle")} permission="ModerateMembers" orLevel />
+					<NeedsPermissionPanel title={t("warnings.recentTitle")} permission="ModerateMembers" orLevel />
 				</>
-			) : mayModerate ? (
+			) : mayWarn === true ? (
 				<>
 					<WarnMemberCard guildId={guildId} />
 					<WarningsListCard guildId={guildId} />

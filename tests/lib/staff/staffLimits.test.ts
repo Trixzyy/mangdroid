@@ -126,6 +126,23 @@ describe("counting staff actions", () => {
 		expect(send).toHaveBeenCalledWith(expect.objectContaining({ allowedMentions: { parse: [] } }));
 	});
 
+	/** Each press of a set-up panel runs the command again, so a few changes would spend somebody's timeouts. */
+	it("takes no turn for set-up commands, and still refuses somebody suspended", async () => {
+		const run = (): ReturnType<typeof judgeStaffAction> =>
+			judgeStaffAction({
+				client: createMockClient(),
+				input: null,
+				command: { name: "word-filter" } as Command,
+				subcommand: null,
+				guild: guildWith(),
+				member: member("100000000000000031", [HELPERS]),
+			});
+
+		for (let taken = 0; taken <= stored.limits.timeout; taken += 1) expect(await run()).toEqual({ kind: "ok" });
+		jest.mocked(findSuspension).mockResolvedValueOnce({ userId: "100000000000000031" } as never);
+		expect(await run()).toEqual({ kind: "suspended" });
+	});
+
 	it("never counts the owner, counts an administrator against twice the limit, and counts nothing at 0", async () => {
 		const run = (who: GuildMember): ReturnType<typeof judgeStaffAction> =>
 			judgeStaffAction({

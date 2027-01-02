@@ -19,7 +19,9 @@ describe("the bans page", () => {
 	it("says a reader without Ban Members needs it, and asks the API for nothing", async () => {
 		let asked = false;
 		server.use(
-			http.get(`/api/guilds/${GUILD}/overview`, () => HttpResponse.json({ ...overview, yourPermissions: [] })),
+			http.get(`/api/guilds/${GUILD}/overview`, () =>
+				HttpResponse.json({ ...overview, yourPermissions: [], yourActions: [] }),
+			),
 			http.get("/api/guilds/:guildId/bans", () => {
 				asked = true;
 				return HttpResponse.json(banPage);
@@ -28,10 +30,23 @@ describe("the bans page", () => {
 		renderPage();
 
 		expect(
-			await screen.findByText("You need the Ban Members permission in this server to use this."),
+			await screen.findByText(
+				"You need the Ban Members permission in this server, or a staff level that covers it, to use this.",
+			),
 		).toBeInTheDocument();
 		expect(screen.queryByLabelText(/Search/)).not.toBeInTheDocument();
 		expect(asked).toBe(false);
+	});
+
+	it("lists them for a staff level that may unban, without Ban Members", async () => {
+		server.use(
+			http.get(`/api/guilds/${GUILD}/overview`, () =>
+				HttpResponse.json({ ...overview, yourPermissions: [], yourActions: ["unban"] }),
+			),
+		);
+		renderPage();
+
+		expect(await screen.findByText("spammer")).toBeInTheDocument();
 	});
 
 	it("lists everybody banned, with a softban's end", async () => {

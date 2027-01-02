@@ -1,10 +1,9 @@
 import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
-import { readerLanguage, say } from "@core/language";
 import { APPEAL_ACTION, APPEAL_COMMAND, APPEAL_ID, decideOnAppeal } from "@lib/appeals";
 import { modalForm } from "@lib/discord";
-import { staffStanding } from "@lib/staff";
+import { requireStaffPress } from "@lib/staff";
 import { APPEAL_LIMITS, appealDecision } from "@testify/shared";
 
 const DECISIONS = { accept: "accepted", refuse: "refused" } as const;
@@ -28,11 +27,12 @@ export default defineButton({
 		if (action !== "accept" && action !== "refuse") return;
 
 		// Checked on the press and again on the form, since a role can change while the form is open.
-		const standing = await staffStanding(context.client, interaction.member, APPEAL_ACTION);
-		if (standing === "suspended") throw new UserFacingError(say(readerLanguage(interaction), "staffSuspended"));
-		if (standing === "lacks") {
-			throw new UserFacingError("Only staff who can unban members can decide on appeals.");
-		}
+		await requireStaffPress(
+			context.client,
+			interaction,
+			APPEAL_ACTION,
+			"Only staff who can unban members can decide on appeals.",
+		);
 
 		if (interaction.isButton()) {
 			await interaction.showModal(
