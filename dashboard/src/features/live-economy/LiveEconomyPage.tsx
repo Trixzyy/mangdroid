@@ -104,7 +104,7 @@ function Figures({ now }: { now: LiveEconomy["now"] }): React.JSX.Element {
 	];
 
 	return (
-		<div className="grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*]:min-w-0">
+		<div className="grid grid-cols-2 gap-4 lg:grid-cols-3 lg:[&>:first-child]:col-span-3 [&>*]:min-w-0">
 			{tiles.map((tile) => (
 				<StatTile key={tile.label} tint="text-hue-amber" {...tile} />
 			))}
