@@ -97,6 +97,11 @@ describe("titles and styles in the shop", () => {
 		expect(idsIn("styles", ["gilded"])[0]).toBe("gilded");
 	});
 
+	it("says nothing of the secret title until it is theirs", () => {
+		expect(idsIn("titles", [])).not.toContain("uninvited_guest");
+		expect(idsIn("titles", ["uninvited_guest"])[0]).toBe("uninvited_guest");
+	});
+
 	it("offers an earned title to wear on the first page", () => {
 		const screen = shopScreen(
 			{ section: "titles" },

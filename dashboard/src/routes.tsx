@@ -81,6 +81,7 @@ const InsightsPage = page(async () => import("@/features/insights/InsightsPage")
 const BotStatsPage = page(async () => import("@/features/bot-stats/BotStatsPage"), "BotStatsPage");
 const MemberCountPage = page(async () => import("@/features/member-count/MemberCountPage"), "MemberCountPage");
 const GiveawaysPage = page(async () => import("@/features/giveaways/GiveawaysPage"), "GiveawaysPage");
+const LiveEconomyPage = page(async () => import("@/features/live-economy/LiveEconomyPage"), "LiveEconomyPage");
 const MoneyPage = page(async () => import("@/features/money/MoneyPage"), "MoneyPage");
 const LotteryPage = page(async () => import("@/features/lottery/LotteryPage"), "LotteryPage");
 const MembersPage = page(async () => import("@/features/members/MembersPage"), "MembersPage");
@@ -195,6 +196,7 @@ export const routes = [
 									{ path: "/guilds/:guildId/changes", element: lazily(<ChangesPage />) },
 									{ path: "/guilds/:guildId/bot-stats", element: lazily(<BotStatsPage />) },
 									{ path: "/guilds/:guildId/member-count", element: lazily(<MemberCountPage />) },
+									{ path: "/guilds/:guildId/live-economy", element: lazily(<LiveEconomyPage />) },
 									{ path: "/guilds/:guildId/money", element: lazily(<MoneyPage />) },
 									{ path: "/guilds/:guildId/lottery", element: lazily(<LotteryPage />) },
 									{ path: "/guilds/:guildId/giveaways", element: lazily(<GiveawaysPage />) },

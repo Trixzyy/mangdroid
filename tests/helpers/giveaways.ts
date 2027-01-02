@@ -1,4 +1,4 @@
-import { Collection, DiscordAPIError, type Guild, PermissionsBitField } from "discord.js";
+import { Collection, DiscordAPIError, type Guild, type GuildMember, PermissionsBitField } from "discord.js";
 import { TimerRegistry, type TestifyClient } from "@core/client";
 
 /** A Discord with one server and one channel that remembers what was posted, for the giveaway suites. */
@@ -9,6 +9,22 @@ export const HOST = "100000000000000001";
 
 export const discordError = (code: number, status = 404): DiscordAPIError =>
 	new DiscordAPIError({ message: "refused", code }, code, status, "GET", "https://discord.test", {});
+
+export const ROLES = ["300000000000000001", "300000000000000002"];
+
+/** Somebody who joined a year ago, with an account two years old. */
+export function memberOf(guild: Guild, id: string, roles: string[] = [], more: object = {}): GuildMember {
+	const ago = (days: number): Date => new Date(Date.now() - days * 86_400_000);
+	return {
+		id,
+		guild,
+		user: { id, bot: false, createdAt: ago(730), primaryGuild: null },
+		roles: { cache: new Collection(roles.map((role) => [role, { id: role }])) },
+		premiumSince: null,
+		joinedAt: ago(365),
+		...more,
+	} as unknown as GuildMember;
+}
 
 /** Snowflakes for `count` different people. */
 export const people = (count: number, from = 0): string[] =>
@@ -26,6 +42,8 @@ export interface FakeDiscord {
 	left: Set<string>;
 	/** User ids by reaction on the post; null when it has none. */
 	reacted: string[] | null;
+	/** Roles somebody has now, by user; anybody not named has none. */
+	roles: Map<string, string[]>;
 	/** What the next channel lookups fail with. */
 	channelError: Error | null;
 	memberError: Error | null;
@@ -35,6 +53,7 @@ export function fakeDiscord(): FakeDiscord {
 	let posted = 0;
 	const fake = {
 		left: new Set<string>(),
+		roles: new Map<string, string[]>(),
 		reacted: null as string[] | null,
 		channelError: null as Error | null,
 		memberError: null as Error | null,
@@ -86,13 +105,15 @@ export function fakeDiscord(): FakeDiscord {
 	const guild = {
 		id: GUILD,
 		available: true,
+		features: [],
+		roles: { cache: new Collection(ROLES.map((id) => [id, { id }])) },
 		channels: { fetch: fetchChannel, cache: new Collection([[CHANNEL, channel]]) },
 		members: {
 			fetch: ({ user }: { user: string }) => {
 				if (fake.memberError !== null) return Promise.reject(fake.memberError);
 				return fake.left.has(user)
 					? Promise.reject(discordError(10_007))
-					: Promise.resolve({ user: { id: user, bot: false } });
+					: Promise.resolve(memberOf(guild, user, fake.roles.get(user) ?? []));
 			},
 		},
 	} as unknown as Guild;

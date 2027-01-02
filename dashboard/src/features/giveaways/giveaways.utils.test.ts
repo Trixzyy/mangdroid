@@ -1,4 +1,4 @@
-import { type Gift, type GiveawayRow } from "@testify/shared";
+import { type Gift, type GiveawayRequirement, type GiveawayRow, REQUIREMENT_KINDS } from "@testify/shared";
 import {
 	changesOf,
 	draftOf,
@@ -8,6 +8,8 @@ import {
 	giveawaySummary,
 	lengthParts,
 	newProblem,
+	newRequirement,
+	openCount,
 	startOf,
 } from "@/features/giveaways/giveaways.utils";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
@@ -37,6 +39,9 @@ function row(overrides: Partial<GiveawayRow> = {}): GiveawayRow {
 		hostedBy: "100000000000000001",
 		gift: null,
 		waiting: [],
+		requirements: [],
+		anyRequirement: false,
+		takesRequirements: true,
 		...overrides,
 	};
 }
@@ -117,6 +122,45 @@ describe("changesOf", () => {
 		);
 		expect(editProblem(row(), { ...draftOf(row()), endsAt: "" }, NOW)?.code).toBe("giveaway.tooShort");
 		expect(editProblem(failed, { ...draftOf(failed), prize: "Better" }, NOW)).toBeNull();
+	});
+});
+
+describe("requirements", () => {
+	const draft = { ...EMPTY_DRAFT, channelId: "1", prize: "Nitro" };
+	const question: GiveawayRequirement = { kind: "question", question: " Code word? ", answers: ["mango ", "", " "] };
+	const check = (requirements: GiveawayRequirement[]) =>
+		newProblem({ ...draft, requirements }, false, NOW, giftChoices)?.code ?? null;
+
+	it("starts each one ready to save, unless it needs a role or an answer first", () => {
+		const unready = REQUIREMENT_KINDS.filter((kind) => check([newRequirement(kind)]) !== null);
+
+		expect(unready).toEqual(["roles", "notRoles", "question"]);
+	});
+
+	it("sends answers without the blank lines left while typing them", () => {
+		expect(check([question])).toBeNull();
+		expect(startOf({ ...draft, requirements: [question], anyRequirement: true }, false)).toMatchObject({
+			requirements: [{ kind: "question", question: "Code word?", answers: ["mango"] }],
+			anyRequirement: true,
+		});
+	});
+
+	/** The API lists a requirement's fields in its own order, which is not a change somebody made. */
+	it("sends them only once they differ", () => {
+		const saved = row({ requirements: [{ count: 5, kind: "level" }] });
+		const same = { ...draftOf(saved), requirements: [{ kind: "level" as const, count: 5 }] };
+
+		expect(changesOf(saved, same)).toEqual({});
+		expect(changesOf(saved, { ...same, requirements: [] })).toEqual({ requirements: [] });
+		expect(changesOf(saved, { ...same, anyRequirement: true })).toEqual({ anyRequirement: true });
+	});
+
+	it("leaves one not posted yet without a start, and counts it as open", () => {
+		const waiting = row({ status: "draft" });
+
+		expect(draftOf(waiting).startsAt).toBe("");
+		expect(changesOf(waiting, draftOf(waiting))).toEqual({});
+		expect(openCount([waiting, row({ status: "ended" })])).toBe(1);
 	});
 });
 

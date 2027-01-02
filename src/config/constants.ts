@@ -308,6 +308,8 @@ export const INTERVALS = {
 	economyTotalsMs: 10 * SECOND_MS,
 	/** How often the bot looks for a server whose day is over and not yet counted. */
 	economySnapshotMs: 10 * MINUTE_MS,
+	/** How soon into a new hour each server's total is counted for the live economy page. */
+	economyPulseMs: 5 * MINUTE_MS,
 } as const;
 
 export const CACHE = {

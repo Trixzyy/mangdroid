@@ -65,6 +65,11 @@ export function MoneyPage(): React.JSX.Element {
 									day: calendarDate(report.latest.day),
 								})}
 					</Summary>
+					{report.openedOn !== null && (
+						<p className="text-muted-foreground max-w-prose text-sm">
+							{t("money.restarted", { day: calendarDate(report.openedOn) })}
+						</p>
+					)}
 					<HoldingsSection report={report} />
 					<BooksSection report={report} />
 					<FlowsSection daily={report.daily} />

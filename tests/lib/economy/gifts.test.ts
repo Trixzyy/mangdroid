@@ -1,4 +1,12 @@
-import { GIFT_CHOICES, giftFrom, giftName, giftPrice, giftSuggestions, giftValue } from "@lib/economy/gifts.util";
+import {
+	GIFT_CHOICES,
+	giftFrom,
+	giftName,
+	giftNamed,
+	giftPrice,
+	giftSuggestions,
+	giftValue,
+} from "@lib/economy/gifts.util";
 import { petRefund } from "@lib/economy/pets.util";
 import { type Gift } from "@testify/shared";
 
@@ -52,4 +60,17 @@ it("names and prices as many as there are", () => {
 it("pays half back for a pet that was bought and nothing for one that was given", () => {
 	expect(petRefund({ petId: "phoenix" })).toBe(500_000);
 	expect(petRefund({ petId: "phoenix", gift: true })).toBe(0);
+});
+
+it("knows a gift named in full, and nothing less certain", () => {
+	const bob = { kind: "pet", id: "hedgehog", amount: 1 };
+	for (const typed of ["bob", " Bob ", "pet bob", "Pet: Bob", "bob pet"]) expect(giftNamed(typed)).toEqual(bob);
+	expect(giftNamed("3 mango smoothie")).toEqual(smoothies(3));
+	expect(giftNamed("3 × Mango Smoothie")).toEqual(smoothies(3));
+	expect(giftNamed("50,000 mesos")).toEqual({ kind: "mesos", id: "mesos", amount: 50_000 });
+
+	for (const typed of ["", "bo", "bob the builder", "2 bob", "50000", "mesos", "99 mango smoothie"]) {
+		expect(giftNamed(typed)).toBeNull();
+	}
+	expect(giftNamed("bob", ["title"])).toBeNull();
 });

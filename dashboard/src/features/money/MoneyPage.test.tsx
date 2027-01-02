@@ -58,6 +58,7 @@ function answer(daily: MoneyDaySummary[], over: Partial<MoneyReport> = {}): void
 	const counts = daily.flatMap(({ count }) => (count === null ? [] : [count]));
 	const report: MoneyReport = {
 		days: 30,
+		openedOn: null,
 		countedSince: counts[0]?.day ?? null,
 		latest: counts.at(-1) ?? null,
 		daily,
@@ -186,6 +187,18 @@ describe("the Money page", () => {
 		await userEvent.selectOptions(whole.getByLabelText("Day (UTC)"), "The whole period, added up");
 		expect(whole.getByText("Change: +5,000")).toBeVisible();
 		expect(whole.queryByText(/recorded days only/)).toBeNull();
+	});
+
+	it("says when a reset started the economy again, and only then", async () => {
+		answer([dayOf(counted("2026-12-28", null))], { openedOn: "2026-12-28" });
+		const { unmount } = renderPage();
+		expect(await screen.findByText(/started again on 28 Dec 2026/)).toBeVisible();
+		unmount();
+
+		answer([dayOf(counted("2026-12-28", null))]);
+		renderPage();
+		await section(HOLDS);
+		expect(screen.queryByText(/started again/)).toBeNull();
 	});
 
 	it("explains itself before the first count", async () => {

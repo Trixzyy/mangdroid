@@ -9,10 +9,11 @@ describe("the titles a reset gives back", () => {
 	const kept = (account: object) =>
 		titlesToKeep([{ userId: "1", ...account }], [REACHED, MISSED]).map(({ title }) => title);
 
-	it("keeps the two somebody had, and none that was bought or belongs to a set", () => {
-		expect(kept({ cosmetics: ["team_player", "stash_finder", "big_spender", "day_one"] })).toEqual([
+	it("keeps the ones somebody had for one moment, and none that was bought or belongs to a set", () => {
+		expect(kept({ cosmetics: ["team_player", "stash_finder", "uninvited_guest", "big_spender", "day_one"] })).toEqual([
 			"team_player",
 			"stash_finder",
+			"uninvited_guest",
 		]);
 		expect(kept({})).toEqual([]);
 	});

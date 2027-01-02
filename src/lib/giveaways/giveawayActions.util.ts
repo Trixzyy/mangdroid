@@ -18,6 +18,7 @@ import { giftName, giftShown } from "@lib/economy/gifts.util";
 import { parseDuration } from "@lib/format/duration.util";
 import { problemText } from "@lib/format/problemText.util";
 import { refreshPost } from "@lib/giveaways/giveawayEntries.util";
+import { requireMeetable } from "@lib/giveaways/giveawayRequirements.util";
 import { drawNow, postGiveaway, redrawWinners } from "@lib/giveaways/giveawayRun.util";
 import { GIVEAWAY_TIMING } from "@lib/giveaways/giveaways.constants";
 import {
@@ -25,10 +26,13 @@ import {
 	GIVEAWAY_LIMITS,
 	type Gift,
 	giveawayLengthProblem,
+	type GiveawayRequirement,
+	giveawayRequirements,
 	type GiveawayRow,
 	giveawayStartProblem,
 	giveawayTextProblem,
 	type Problem,
+	requirementsProblem,
 	sanitiseLine,
 	sanitiseText,
 } from "@testify/shared";
@@ -38,6 +42,8 @@ import {
 const GONE = "There is no giveaway like that in this server. It may have been deleted.";
 const TOO_LATE = "That giveaway has just ended, so it can no longer be changed.";
 const MAY_NOT_GIVE = "You need the Administrator permission to give out anything from the economy, as with `/give`.";
+const REACTIONS_COUNT =
+	"That giveaway still counts the reactions on its post, which I cannot check. Start a new one to have requirements.";
 const STARTED = "That giveaway has just started. Open it again to change it.";
 
 function refuse(blocked: Problem | null): void {
@@ -66,6 +72,20 @@ function checkedWords(words: Words): Words {
 		throw new UserFacingError("Leave HTML tags out of the prize and the details.");
 	}
 	return clean;
+}
+
+/** As they are stored: a question typed on Discord is cleaned and bounded just as one from the dashboard is. */
+async function checkedRequirements(
+	client: TestifyClient,
+	guild: Guild,
+	next: readonly GiveawayRequirement[],
+	before: readonly GiveawayRequirement[] = [],
+): Promise<GiveawayRequirement[]> {
+	refuse(requirementsProblem(next));
+	const parsed = giveawayRequirements.safeParse(next);
+	if (!parsed.success) throw new UserFacingError("Leave HTML tags out of the question and its answers.");
+	await requireMeetable(client, guild, parsed.data, before);
+	return parsed.data;
 }
 
 export async function requireGiveaway(guildId: string, id: string): Promise<StoredGiveaway> {
@@ -109,6 +129,10 @@ interface StartGiveaway extends Words {
 	hostedBy: string;
 	/** What the bot hands the winners itself; null when staff do. */
 	gift: Gift | null;
+	requirements?: readonly GiveawayRequirement[];
+	anyRequirement?: boolean;
+	/** Keeps it back until somebody presses Start now, so more requirements can be set first. */
+	draft?: boolean;
 }
 
 export async function startGiveaway(
@@ -126,6 +150,7 @@ export async function startGiveaway(
 	const now = new Date();
 	refuse(giveawayLengthProblem(draft.durationMs));
 	if (draft.startAt !== null) refuse(giveawayStartProblem(draft.startAt, now));
+	const requirements = await checkedRequirements(client, guild, draft.requirements ?? []);
 	await requireSendable(guild, draft.channelId);
 	if ((await countOpenGiveaways(guild.id)) >= GIVEAWAY_LIMITS.maxOpen) {
 		throw new UserFacingError(
@@ -133,7 +158,8 @@ export async function startGiveaway(
 		);
 	}
 
-	const created = await createGiveaway({
+	const waits = draft.startAt !== null || draft.draft === true;
+	const fields = {
 		guildId: guild.id,
 		channelId: draft.channelId,
 		prize: words.prize,
@@ -142,10 +168,13 @@ export async function startGiveaway(
 		hostedBy: draft.hostedBy,
 		gift: draft.gift,
 		durationMs: draft.durationMs,
+		requirements,
+		anyRequirement: draft.anyRequirement ?? false,
 		startAt: draft.startAt ?? now,
-		claimedUntil: draft.startAt === null ? new Date(now.getTime() + GIVEAWAY_TIMING.leaseMs) : null,
-	});
-	return draft.startAt === null ? postNow(client, created) : created;
+		claimedUntil: waits ? null : new Date(now.getTime() + GIVEAWAY_TIMING.leaseMs),
+	};
+	const created = await createGiveaway(fields, draft.startAt === null && waits ? "draft" : "scheduled");
+	return waits ? created : postNow(client, created);
 }
 
 /** Posts one somebody is waiting on, and leaves nothing behind when it cannot be. */
@@ -171,6 +200,9 @@ export interface GiveawayChanges {
 	startAt?: Date | undefined;
 	durationMs?: number | undefined;
 	channelId?: string | undefined;
+	/** Decides who may enter from now on; whoever is already in stays in. */
+	requirements?: readonly GiveawayRequirement[] | undefined;
+	anyRequirement?: boolean | undefined;
 }
 
 /** Each field is saved on its own, so two people changing different things keep both. */
@@ -185,6 +217,8 @@ export async function changeGiveaway(
 	if (changes.winnerCount !== undefined) requireGiver(giver, current.gift);
 	if (current.status === "ended") throw new UserFacingError("That giveaway has ended. You can only draw it again.");
 
+	if ((changes.requirements?.length ?? 0) > 0 && current.countsReactions) throw new UserFacingError(REACTIONS_COUNT);
+
 	const words = checkedWords({
 		prize: changes.prize ?? current.prize,
 		description: changes.description ?? current.description,
@@ -194,6 +228,10 @@ export async function changeGiveaway(
 		...(changes.prize === undefined ? {} : { prize: words.prize }),
 		...(changes.description === undefined ? {} : { description: words.description }),
 		...(changes.winnerCount === undefined ? {} : { winnerCount: words.winnerCount }),
+		...(changes.requirements === undefined
+			? {}
+			: { requirements: await checkedRequirements(client, guild, changes.requirements, current.requirements) }),
+		...(changes.anyRequirement === undefined ? {} : { anyRequirement: changes.anyRequirement }),
 	};
 	const now = new Date();
 
@@ -359,5 +397,8 @@ export async function listGiveaways(client: TestifyClient, guildId: string): Pro
 		hostedBy: giveaway.hostedBy,
 		gift: giveaway.gift === null ? null : giftShown(giveaway.gift),
 		waiting: giveaway.prizeWaitingIds.map(named),
+		requirements: giveaway.requirements,
+		anyRequirement: giveaway.anyRequirement,
+		takesRequirements: !giveaway.countsReactions,
 	}));
 }

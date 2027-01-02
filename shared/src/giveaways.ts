@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { giftBody, type GiftChoice, type GiftShown } from "./gifts";
+import { type GiveawayRequirement, giveawayRequirements, type RequirementKind } from "./giveawayRequirements";
 import { type Problem, problem } from "./problems";
 import { snowflake } from "./schemas";
 import { plainLine, plainText } from "./text";
@@ -21,8 +22,11 @@ export const GIVEAWAY_LIMITS = {
 	keepEntriesDays: 30,
 } as const;
 
-/** `failed` is a scheduled one Discord would not let the bot post; a new start time schedules it again. */
-export const GIVEAWAY_STATUSES = ["scheduled", "running", "ended", "failed"] as const;
+/**
+ * `draft` waits for its requirements and for somebody to start it. `failed` is a scheduled one Discord would not let the
+ * bot post; a new start time schedules it again.
+ */
+export const GIVEAWAY_STATUSES = ["draft", "scheduled", "running", "ended", "failed"] as const;
 
 export type GiveawayStatus = (typeof GIVEAWAY_STATUSES)[number];
 
@@ -67,12 +71,19 @@ export interface GiveawayRow {
 	gift: GiftShown | null;
 	/** Winners whose prize waits for them, because they already have a pet. */
 	waiting: GiveawayWinner[];
+	requirements: GiveawayRequirement[];
+	/** Whether any one of them is enough, rather than all. */
+	anyRequirement: boolean;
+	/** Whether it may have requirements: reactions on one from before the button cannot be checked. */
+	takesRequirements: boolean;
 }
 
 export interface GiveawayList {
 	giveaways: GiveawayRow[];
 	/** What a giveaway can hand over; null for somebody who may not give anything out, or without the economy. */
 	gifts: GiftChoice[] | null;
+	/** What could not be met by anybody here, because the part of the bot behind it is off. */
+	unavailable: RequirementKind[];
 }
 
 const winnerCount = z.number().int().min(GIVEAWAY_LIMITS.minWinners).max(GIVEAWAY_LIMITS.maxWinners);
@@ -89,6 +100,8 @@ export const giveawayStart = z.object({
 	startAt: moment.nullable().default(null),
 	/** Null leaves handing the prize over to staff. */
 	gift: giftBody.nullable().default(null),
+	requirements: giveawayRequirements.default([]),
+	anyRequirement: z.boolean().default(false),
 });
 
 export type GiveawayStart = z.input<typeof giveawayStart>;
@@ -102,6 +115,8 @@ export const giveawayEdit = z.object({
 	startAt: moment.optional(),
 	durationMs: durationMs.optional(),
 	channelId: snowflake.optional(),
+	requirements: giveawayRequirements.optional(),
+	anyRequirement: z.boolean().optional(),
 });
 
 export type GiveawayEdit = z.input<typeof giveawayEdit>;

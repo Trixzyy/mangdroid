@@ -55,26 +55,28 @@ export interface TrendPoint {
 const EDGE = 8;
 
 /** Drawn between the lowest and the highest figure rather than from zero, so a small change can still be seen. */
-export function trendOf(daily: readonly MoneyDaySummary[], measure: MoneyMeasure): TrendPoint[] {
-	const values = daily.map(({ count }) => count?.figures[measure] ?? null);
+export function placed(values: readonly (number | null)[]): Pick<TrendPoint, "value" | "x" | "y">[] {
 	const counted = values.filter((value) => value !== null);
 	const low = Math.min(...counted);
 	const span = Math.max(...counted) - low;
 
-	return daily.map(({ day }, index) => {
-		const value = values[index] ?? null;
+	return values.map((value, index) => {
 		const share = value === null ? null : span === 0 ? 0.5 : (value - low) / span;
 		return {
-			day,
 			value,
-			x: ((index + 0.5) / daily.length) * 100,
+			x: ((index + 0.5) / values.length) * 100,
 			y: share === null ? null : EDGE + share * (100 - 2 * EDGE),
 		};
 	});
 }
 
+export function trendOf(daily: readonly MoneyDaySummary[], measure: MoneyMeasure): TrendPoint[] {
+	const points = placed(daily.map(({ count }) => count?.figures[measure] ?? null));
+	return daily.map(({ day }, index) => ({ day, ...points[index]! }));
+}
+
 /** An SVG path that stops at a day nobody counted, rather than drawing a figure for it. */
-export function trendPath(points: readonly TrendPoint[]): string {
+export function trendPath(points: readonly Pick<TrendPoint, "x" | "y">[]): string {
 	let drawing = false;
 	const parts: string[] = [];
 	for (const { x, y } of points) {

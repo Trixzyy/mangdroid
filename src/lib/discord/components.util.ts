@@ -11,6 +11,7 @@ import {
 	RoleSelectMenuBuilder,
 	StringSelectMenuBuilder,
 	StringSelectMenuOptionBuilder,
+	TextDisplayBuilder,
 	TextInputBuilder,
 	TextInputStyle,
 } from "discord.js";
@@ -271,12 +272,17 @@ export function modalForm(options: {
 	action: string;
 	args?: (string | number)[];
 	title: string;
+	/** Said above the fields, for anything too long for a label. */
+	intro?: string;
 	fields: ModalField[];
 }): ModalBuilder {
 	const modal = new ModalBuilder()
 		.setCustomId(customId(options.id, options.action, ...(options.args ?? [])))
 		.setTitle(truncate(options.title, CAPS.modalText));
 
+	if (options.intro !== undefined) {
+		modal.addTextDisplayComponents(new TextDisplayBuilder().setContent(options.intro));
+	}
 	modal.addLabelComponents(
 		options.fields.map((field) => {
 			const input = new TextInputBuilder()

@@ -8,11 +8,13 @@ import {
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
 import { withGuildTheme } from "@core/theme";
+import { type EntryHeld } from "@database/models/giveaway.schema";
 import {
 	claimDueGiveaway,
 	expireEntries,
 	findGiveaway,
 	listEntrants,
+	listHeld,
 	listRunningGiveaways,
 	markAnnounced,
 	markPosted,
@@ -28,6 +30,7 @@ import { refreshPost } from "@lib/giveaways/giveawayEntries.util";
 import { giveawayPost, winnersPost } from "@lib/giveaways/giveawayPost.util";
 import { type HandedOut, handOutPrizes } from "@lib/giveaways/giveawayPrizes.util";
 import { carryOverLegacyGiveaways, enterReactions } from "@lib/giveaways/giveawayReactions.util";
+import { keepsPlace } from "@lib/giveaways/giveawayRequirements.util";
 import { GIVEAWAY_TIMING } from "@lib/giveaways/giveaways.constants";
 
 /** Posting, drawing and announcing: each step is claimed, stored before anybody is told, and picked up again if cut short. */
@@ -128,10 +131,16 @@ async function channelOf(guild: Guild, channelId: string): Promise<GuildTextBase
 	return channel?.isTextBased() === true && channel.isSendable() ? channel : null;
 }
 
-/** Asked of Discord itself, because a cached member may have left since. */
-async function canWin(guild: Guild, userId: string): Promise<boolean> {
+/** Asked of Discord itself, because a cached member may have left, or lost what let them in, since. */
+async function canWin(
+	guild: Guild,
+	giveaway: StoredGiveaway,
+	userId: string,
+	held: EntryHeld | undefined,
+): Promise<boolean> {
 	try {
-		return !(await guild.members.fetch({ user: userId, force: true })).user.bot;
+		const member = await guild.members.fetch({ user: userId, force: true });
+		return !member.user.bot && (held === undefined || keepsPlace(held, giveaway, member));
 	} catch (error) {
 		const gone: unknown[] = [RESTJSONErrorCodes.UnknownMember, RESTJSONErrorCodes.UnknownUser];
 		if (error instanceof DiscordAPIError && gone.includes(error.code)) return false;
@@ -149,11 +158,16 @@ async function draw(
 	if (guild?.available === false) throw new Error("Discord says the server is unavailable right now.");
 	if (guild !== undefined) await enterReactions(guild, claimed);
 
-	const entrants = await listEntrants(claimed.id);
+	const [entrants, held] = await Promise.all([listEntrants(claimed.id), listHeld(claimed.id)]);
 	const winnerIds =
 		guild === undefined
 			? []
-			: await drawWinners(entrants, claimed.winnerCount, (userId) => canWin(guild, userId), pick);
+			: await drawWinners(
+					entrants,
+					claimed.winnerCount,
+					(userId) => canWin(guild, claimed, userId, held.get(userId)),
+					pick,
+				);
 
 	const endedAt = new Date();
 	const drawn = await recordWinners(claimed, { winnerIds, entryCount: entrants.length, endedAt });
@@ -248,16 +262,16 @@ export async function redrawWinners(
 ): Promise<StoredGiveaway> {
 	await enterReactions(guild, giveaway);
 	const before = new Set([...giveaway.drawnIds, ...giveaway.winnerIds]);
-	const entrants = await listEntrants(giveaway.id);
+	const [entrants, held] = await Promise.all([listEntrants(giveaway.id), listHeld(giveaway.id)]);
 	const fresh = await drawWinners(
 		entrants.filter((userId) => !before.has(userId)),
 		replacing === null ? giveaway.winnerCount : 1,
-		(userId) => canWin(guild, userId),
+		(userId) => canWin(guild, giveaway, userId, held.get(userId)),
 		pick,
 	);
 	if (fresh.length === 0) {
 		throw new UserFacingError(
-			"There is nobody left to draw. Everybody who entered has already been drawn, or has left the server.",
+			"There is nobody left to draw. Everybody who entered has already been drawn, has left the server, or has lost what let them in.",
 		);
 	}
 

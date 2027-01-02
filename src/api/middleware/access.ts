@@ -39,6 +39,7 @@ const AREA_ROUTES: Record<AccessArea, readonly { methods?: readonly string[]; pa
 	"member-count": [{ path: under("member-count") }],
 	"bot-stats": [{ path: under("bot-stats") }],
 	economy: [{ path: under("tuning", "shop-roles") }],
+	"live-economy": [{ methods: ["GET"], path: under("live-economy") }],
 	money: [{ methods: ["GET"], path: under("money") }],
 	treasure: [{ path: under("treasure") }],
 	lottery: [{ path: under("lottery") }],
