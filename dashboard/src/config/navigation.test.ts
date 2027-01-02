@@ -156,6 +156,7 @@ describe("navigationFor", () => {
 				"/commands",
 				"/channels",
 				"/economy",
+				"/live-economy",
 				"/money",
 				"/giveaways",
 				"/ideas",
@@ -220,7 +221,7 @@ describe("navigationFor", () => {
 				"/word-filter",
 			],
 			"nav.stats": ["/bot-stats", "/insights", "/invites", "/member-count"],
-			"nav.economy": ["/economy", "/lottery", "/money", "/treasure"],
+			"nav.economy": ["/economy", "/live-economy", "/lottery", "/money", "/treasure"],
 			"nav.entertainment": ["/giveaways", "/music"],
 		});
 	});

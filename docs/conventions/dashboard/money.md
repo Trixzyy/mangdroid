@@ -8,6 +8,9 @@ figures mean is in [money-record.md](../decisions/money-record.md); this file is
   belongs on another screen.
 - **Only finished UTC days are sent.** Totals of a day still going move within seconds of a payment, so somebody
   refreshing the page could tell when a member was paid, and how much.
+- **A reset starts the books again.** `readMoneyReport` shows nothing from before the day in `economyopenings`. That day also
+  holds the closing of the old economy, millions that were never part of the new one, so its closing line is put back to
+  what was made earlier the same day. The records themselves are never changed.
 - **How many times a source paid is never sent**, because a total next to "1 payment" is one member's payment.
 - **Nothing missing is shown as zero.** A day without a count has `count: null`, the first count has `comparison: null`,
   and each has its own words on the page. The line breaks at such a day, and

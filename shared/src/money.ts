@@ -50,6 +50,8 @@ export interface MoneyDaySummary {
 
 export interface MoneyReport {
 	days: MoneyWindow;
+	/** The UTC day a reset started this economy again, before which nothing is shown; null when it never was. */
+	openedOn: string | null;
 	/** The first day counted, where the books start; null before that. */
 	countedSince: string | null;
 	/** The newest count there is, which may be older than the window. */

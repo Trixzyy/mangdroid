@@ -2,6 +2,12 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+- **A Live economy page on the dashboard.** What everybody has right now, which jobs, pets and houses there are, what was
+  earned and spent each day, and a line of how the economy grows, refreshed twice a minute.
+- **The Money page starts at a reset.** It counted the millions from before one as part of the new economy.
+
 ## 3.4.0
 
 - **Levelling can ignore a whole category.** Pick one in `/levelling ignored` or on the dashboard, and nothing in it earns XP,

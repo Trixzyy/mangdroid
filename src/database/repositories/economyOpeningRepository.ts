@@ -17,6 +17,12 @@ export async function recordOpening(
 	).exec();
 }
 
+/** When this server's economy last started again after a reset; null in one that never did. */
+export async function openedAt(guildId: string): Promise<Date | null> {
+	const opening = await EconomyOpeningEntry.findOne({ guildId }).select("openedAt").lean<{ openedAt: Date }>().exec();
+	return opening?.openedAt ?? null;
+}
+
 /** Adds titles to give back with the accounts opened from now on; false in a server that was never reset. */
 export async function keepTitles(guildId: string, kept: readonly KeptTitle[]): Promise<boolean> {
 	const { matchedCount } = await EconomyOpeningEntry.updateOne(

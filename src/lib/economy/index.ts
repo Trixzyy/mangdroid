@@ -35,6 +35,7 @@ export * from "./lotteryActions.util";
 export * from "./lotteryCard.util";
 export * from "./luck.util";
 export * from "./memberActions.util";
+export * from "./liveEconomy.util";
 export * from "./moneyPanel.util";
 export * from "./moneyReport.util";
 export * from "./passiveIncome.util";
