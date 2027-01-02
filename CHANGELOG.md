@@ -2,6 +2,19 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## 3.6.0
+
+- **The audit log can use more than one channel.** Give a group of events, or a single event, its own channel, and send a test
+  to see where each one arrives.
+- **Buttons under audit log posts.** Look somebody up, read their cases, warn them, time them out or lift their ban without
+  leaving the log.
+- **Steadier moderation.** A softban always ends, and the check that you outrank somebody is never skipped when Discord is slow
+  to answer.
+- **Pay is saved together with its wait.** `/work`, `/beg` and the daily reward can no longer pay twice or start a wait without
+  paying. The amounts are the same.
+- **A faster dashboard.** Pages download less, you stay signed in while you use it, and an address that does not exist says so.
+- **Quieter logs for the owner.** Repeated problems are grouped into one line with a count.
+
 ## 3.5.0
 
 - **A Live economy page on the dashboard.** What everybody has right now, which jobs, pets and houses there are, what was
