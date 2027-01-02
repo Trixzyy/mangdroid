@@ -3617,6 +3617,7 @@
 		"askNobody": "De enige manier om de blokkade te laten opheffen is het aan de eigenaar van de bot te vragen; moderators en beheerders van een server kunnen dat niet."
 	},
 	"appeals": {
+		"needsLevel": "Je hebt de machtiging {{permission}} in deze server nodig, of een stafniveau dat bans mag opheffen, om dit te gebruiken.",
 		"title": "Bezwaren tegen bans",
 		"subtitle": "Verbannen leden schrijven hun bezwaar op dit dashboard. Het team accepteert of weigert het hier of vanuit het bericht in Discord, en accepteren heft de ban op.",
 		"summaryOn": "Verbannen leden kunnen bezwaar maken, en elk bezwaar wordt in {{channel}} geplaatst zodat het team beslist.",
@@ -3977,7 +3978,7 @@
 		"reviewTitle": "Sollicitaties om te beoordelen",
 		"reviewSubtitle": "Servers waar je staffniveau je moderatorsollicitaties laat lezen.",
 		"reviewNone": "Niets te beoordelen",
-		"reviewNoneBody": "Je hebt in geen enkele server een staffniveau dat sollicitaties leest, of geen enkele server neemt ze aan.",
+		"reviewNoneBody": "Je hebt in geen enkele server een stafniveau dat sollicitaties leest, of geen enkele server neemt ze aan.",
 		"waitingCount_one": "{{count, number}} wachtend",
 		"waitingCount_other": "{{count, number}} wachtend",
 		"inboxTitle": "Sollicitaties",
@@ -4631,7 +4632,7 @@
 		"actionLock": "Kanalen vergrendelen",
 		"actionSlowmode": "Slowmode instellen",
 		"actionBan": "Bannen",
-		"actionUnban": "Ban opheffen",
+		"actionUnban": "Ban opheffen en over bezwaren beslissen",
 		"actionSoftban": "Softban",
 		"actionRoles": "Rollen geven en afnemen",
 		"aboveBot": "{{roles}} staan op of boven de rol van {{bot}}, dus die kan niet optreden tegen wie ze heeft. Zet de rol van {{bot}} erboven via Serverinstellingen → Rollen.",

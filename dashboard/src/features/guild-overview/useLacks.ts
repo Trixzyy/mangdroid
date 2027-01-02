@@ -1,4 +1,4 @@
-import { type AccessArea, type GuildOverview, type ReaderPermission } from "@testify/shared";
+import { type AccessArea, type GuildOverview, type ReaderPermission, type StaffAction } from "@testify/shared";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 
 /** Whether the reader lacks a permission here; nothing is lacking until the overview has said, so the server decides. */
@@ -11,6 +11,11 @@ export function useLacks(guildId: string): (permission: ReaderPermission) => boo
 export function useHolds(guildId: string): (permission: ReaderPermission) => boolean {
 	const held = useGuildOverview(guildId).data?.yourPermissions;
 	return (permission) => held?.includes(permission) === true;
+}
+
+/** Whether the reader may take a staff action here, by permission or by staff level; undefined until the overview says. */
+export function useMayAct(guildId: string, action: StaffAction): boolean | undefined {
+	return useGuildOverview(guildId).data?.yourActions.includes(action);
 }
 
 /** Whether the reader may use this screen here; every screen until the overview says otherwise, so the server decides. */

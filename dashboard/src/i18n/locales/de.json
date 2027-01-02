@@ -3617,6 +3617,7 @@
 		"askNobody": "Die Sperre aufheben lassen kannst du nur, indem du den Inhaber des Bots darum bittest; Moderatoren und Admins eines Servers können sie nicht aufheben."
 	},
 	"appeals": {
+		"needsLevel": "Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“ oder eine Teamstufe, die entbannen darf.",
 		"title": "Einsprüche gegen Banns",
 		"subtitle": "Gebannte schreiben ihren Einspruch auf diesem Dashboard. Das Team nimmt ihn hier oder über seinen Post in Discord an oder lehnt ihn ab, und eine Annahme hebt den Bann auf.",
 		"summaryOn": "Gebannte können Einspruch einlegen, und jeder Einspruch wird in {{channel}} gepostet, damit das Team entscheidet.",
@@ -4631,7 +4632,7 @@
 		"actionLock": "Kanäle sperren",
 		"actionSlowmode": "Slowmode setzen",
 		"actionBan": "Bannen",
-		"actionUnban": "Entbannen",
+		"actionUnban": "Entbannen und über Einsprüche entscheiden",
 		"actionSoftban": "Softbannen",
 		"actionRoles": "Rollen geben und nehmen",
 		"aboveBot": "{{roles}} stehen auf oder über der Rolle von {{bot}}, also kann er nicht gegen ihre Inhaber vorgehen. Schiebe die Rolle von {{bot}} unter Servereinstellungen → Rollen darüber.",

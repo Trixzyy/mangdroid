@@ -12,7 +12,7 @@ import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsS
 import { APPEAL_LIMITS, type AppealSettings } from "@testify/shared";
 
 function statusLine(appeal: StoredAppeal): string {
-	if (appeal.status === "open") return `${icon("clock")} **Waiting** for somebody with Ban Members to decide.`;
+	if (appeal.status === "open") return `${icon("clock")} **Waiting** for staff who can unban to decide.`;
 
 	const word =
 		appeal.status === "accepted"
@@ -130,6 +130,6 @@ export function appealSettingsPanel(settings: AppealSettings, ownerId: string, n
 		],
 		actions: [switchAction(settings.enabled, settings.channelId !== null && settings.dashboard)],
 		footer:
-			"A banned member signs in to the dashboard and writes an appeal there. Staff with Ban Members accept or refuse it, and accepting lifts the ban.",
+			"A banned member signs in to the dashboard and writes an appeal there. Staff who can unban, by staff level or Ban Members, accept or refuse it, and accepting lifts the ban.",
 	});
 }

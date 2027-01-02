@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { BanAppealsPage } from "@/features/appeals/BanAppealsPage";
 import { expectNoViolations } from "@/test/axe";
 import { appealPage } from "@/test/fixtures/moderation";
+import { overview } from "@/test/fixtures/server";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -67,6 +68,29 @@ describe("the ban appeals page", () => {
 
 		expect(await screen.findByRole("button", { name: /Try again/ })).toBeInTheDocument();
 		expect(screen.queryByText("No appeals here")).toBeNull();
+	});
+
+	it("opens the list to a staff level that may unban, without Ban Members", async () => {
+		server.use(
+			http.get(`/api/guilds/${GUILD}/overview`, () =>
+				HttpResponse.json({ ...overview, yourPermissions: [], yourActions: ["unban"] }),
+			),
+		);
+		renderPage();
+
+		expect(await screen.findByRole("heading", { name: "kate" })).toBeInTheDocument();
+	});
+
+	it("says what is missing to somebody with neither, and asks for nothing", async () => {
+		server.use(
+			http.get(`/api/guilds/${GUILD}/overview`, () =>
+				HttpResponse.json({ ...overview, yourPermissions: ["ManageGuild"], yourActions: ["warn"] }),
+			),
+		);
+		renderPage();
+
+		expect(await screen.findByText(/Ban Members permission.*or a staff level that can unban/)).toBeInTheDocument();
+		expect(screen.queryByRole("heading", { name: "kate" })).toBeNull();
 	});
 
 	it("has no automatically detectable violations", async () => {

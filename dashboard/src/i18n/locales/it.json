@@ -3711,6 +3711,7 @@
 		"askNobody": "L’unico modo per far rimuovere il blocco è chiederlo al proprietario del bot; i moderatori e gli amministratori di un server non possono rimuoverlo."
 	},
 	"appeals": {
+		"needsLevel": "Ti serve il permesso {{permission}} in questo server, o un livello dello staff che possa rimuovere i ban, per usare questa funzione.",
 		"title": "Ricorsi contro i ban",
 		"subtitle": "I bannati scrivono il ricorso su questa dashboard. Lo staff lo accetta o lo rifiuta qui o dal suo post su Discord, e accettarlo revoca il ban.",
 		"summaryOn": "I bannati possono fare ricorso, e ogni ricorso viene pubblicato in {{channel}} perché lo staff decida.",
@@ -4748,7 +4749,7 @@
 		"actionLock": "Bloccare canali",
 		"actionSlowmode": "Impostare la modalità lenta",
 		"actionBan": "Bannare",
-		"actionUnban": "Rimuovere il ban",
+		"actionUnban": "Rimuovere il ban e decidere sui ricorsi",
 		"actionSoftban": "Softban",
 		"actionRoles": "Dare e togliere ruoli",
 		"aboveBot": "{{roles}} sono allo stesso livello del ruolo di {{bot}} o sopra, quindi non può agire contro chi li ha. Sposta il ruolo di {{bot}} sopra in Impostazioni server → Ruoli.",

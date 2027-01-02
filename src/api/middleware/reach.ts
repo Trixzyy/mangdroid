@@ -7,8 +7,8 @@ import { botName } from "@core/brand";
 import { say } from "@core/language";
 import { humanisePermission } from "@lib/format";
 import { grantProblem } from "@lib/roles";
-import { takeStaffTurn as countStaffTurn } from "@lib/staff";
-import { STAFF_LIMITS, type StaffAction } from "@testify/shared";
+import { staffStanding, takeStaffTurn as countStaffTurn } from "@lib/staff";
+import { STAFF_ACTION_PERMISSION, STAFF_LIMITS, type StaffAction } from "@testify/shared";
 
 /** Nothing on the web may reach further than its person could in Discord itself, whatever a request says. */
 
@@ -30,6 +30,23 @@ export function demandPermission(context: Context<ApiBindings>, ...flags: bigint
 export function requirePermission(...flags: bigint[]): ReturnType<typeof createMiddleware<ApiBindings>> {
 	return createMiddleware<ApiBindings>(async (context, next) => {
 		demandPermission(context, ...flags);
+		await next();
+	});
+}
+
+/** What the matching command asks when a staff level can stand in for its permission: either one, and no suspension. */
+export function requireStaffAction(action: StaffAction): ReturnType<typeof createMiddleware<ApiBindings>> {
+	return createMiddleware<ApiBindings>(async (context, next) => {
+		const member = readerOf(context);
+		const standing = member === undefined ? null : await staffStanding(context.get("client"), member, action);
+		if (standing === "suspended") throw forbidden("staff_suspended", say("en", "staffSuspended"));
+		if (standing === "lacks" || (standing === null && context.get("isOwner") !== true)) {
+			const name = humanisePermission(STAFF_ACTION_PERMISSION[action]);
+			throw forbidden(
+				"missing_permission",
+				`You need the ${name} permission in that server, or a staff level that covers it, to do that.`,
+			);
+		}
 		await next();
 	});
 }

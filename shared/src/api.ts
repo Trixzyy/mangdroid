@@ -1,5 +1,6 @@
 import { type AccessArea, type AccessPerson } from "./access";
 import { type AnalyticsProblem } from "./analytics";
+import { type StaffAction } from "./staff";
 
 export interface ApiErrorBody {
 	error: {
@@ -157,6 +158,8 @@ export interface GuildOverview {
 	missingPermissions: WatchedPermission[];
 	/** Which of `READER_PERMISSIONS` the person reading holds here; every one, for a bot owner. */
 	yourPermissions: ReaderPermission[];
+	/** The staff actions they may take, by permission or by staff level; every one, for a bot owner. */
+	yourActions: StaffAction[];
 	/** Null for somebody who manages the server; otherwise the screens its admins gave them. */
 	yourAreas: AccessArea[] | null;
 	/** Empty, like `features`, for a reader without Manage Server, since both describe the server's settings. */

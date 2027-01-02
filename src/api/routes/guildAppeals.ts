@@ -1,13 +1,12 @@
-import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { unauthorised } from "@api/errors";
-import { requirePermission } from "@api/middleware/reach";
+import { requireStaffAction, takeStaffTurn } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { listAppeals } from "@database/repositories/appealRepository";
-import { applyAppealSettings, decideOnAppeal, readAppealSettings, toAppealRow } from "@lib/appeals";
+import { APPEAL_ACTION, applyAppealSettings, decideOnAppeal, readAppealSettings, toAppealRow } from "@lib/appeals";
 import {
 	appealDecision,
 	appealListQuery,
@@ -17,7 +16,7 @@ import {
 	type Paged,
 } from "@testify/shared";
 
-/** Staff's side of ban appeals; reading or deciding one asks Ban Members, as lifting a ban in Discord does. */
+/** Staff's side of ban appeals; reading or deciding one asks what `/unban` asks, a staff level included. */
 export const guildAppeals = new Hono<ApiBindings>();
 
 guildAppeals.use("*", requireGuild);
@@ -41,7 +40,7 @@ guildAppeals.patch("/settings", async (context) => {
 	return context.json(settings);
 });
 
-guildAppeals.get("/", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
+guildAppeals.get("/", requireStaffAction(APPEAL_ACTION), async (context) => {
 	const { status, page, perPage } = parseQuery(context, appealListQuery);
 
 	const { items, total } = await listAppeals(guildOf(context).id, status, {
@@ -53,12 +52,13 @@ guildAppeals.get("/", requirePermission(PermissionFlagsBits.BanMembers), async (
 	return context.json(body);
 });
 
-guildAppeals.post("/:appealId/decision", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
+guildAppeals.post("/:appealId/decision", requireStaffAction(APPEAL_ACTION), async (context) => {
 	const guild = guildOf(context);
 	const { appealId } = parseParams(context, appealParams);
 	const decision = await parseBody(context, appealDecision);
 	const session = context.get("session");
 	if (session === undefined) throw unauthorised();
+	await takeStaffTurn(context, APPEAL_ACTION);
 
 	const decided = await decideOnAppeal(context.get("client"), guild, appealId, decision, {
 		id: session.userId,

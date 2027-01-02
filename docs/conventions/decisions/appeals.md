@@ -20,8 +20,11 @@ appeal; banned members write theirs on the dashboard's `/appeals` page, which th
   together cannot both act; an unban Discord refuses, or does not answer, hands it back (`reopenAppeal`), and a ban
   lifted some other way meanwhile still records the appeal as accepted. A refusal needs a reason, on the form and in
   `appealDecision`.
-- **Deciding asks Ban Members, everywhere.** The post's buttons ask it on the press and again on the form, and the
-  dashboard's list and decision routes sit in `ASKS_MORE`; the settings ask Manage Server.
+- **Whoever may unban decides, everywhere.** That is Ban Members or, with staff levels on, a level that reaches **Unban**
+  (`APPEAL_ACTION`), and never somebody suspended. It once asked Ban Members alone, so staff who could run `/unban` by
+  their level could not answer an appeal. The post's buttons ask `staffStanding` on the press and again on the form, and
+  the dashboard's list and decision routes ask it through `requireStaffAction` and sit in `ASKS_MORE`; the page reads the
+  same answer from `yourActions`. The settings ask Manage Server.
 - **Every post goes out with `allowedMentions: { parse: [] }`**, because it quotes what a banned person typed. A post
   that cannot be sent deletes its appeal, which staff would otherwise never see and which would block the next one.
   Delete my data removes the person's appeals and takes their posts down, and keeps a decision with the decider's

@@ -3617,6 +3617,7 @@
 		"askNobody": "The only way to have the block lifted is to ask the bot’s owner; server moderators and admins can’t lift it."
 	},
 	"appeals": {
+		"needsLevel": "You need the {{permission}} permission in this server, or a staff level that can unban, to use this.",
 		"title": "Ban appeals",
 		"subtitle": "Banned members write an appeal on this dashboard. Staff accept or refuse it here or from its post in Discord, and accepting one lifts the ban.",
 		"summaryOn": "Banned members can appeal, and each appeal is posted to {{channel}} for staff to decide.",
@@ -4631,7 +4632,7 @@
 		"actionLock": "Lock channels",
 		"actionSlowmode": "Set slowmode",
 		"actionBan": "Ban",
-		"actionUnban": "Unban",
+		"actionUnban": "Unban, and decide ban appeals",
 		"actionSoftban": "Softban",
 		"actionRoles": "Give and take roles",
 		"aboveBot": "{{roles}} sit at or above {{bot}}’s role, so it cannot act against anybody holding them. Move {{bot}}’s role above them in Server Settings → Roles.",
