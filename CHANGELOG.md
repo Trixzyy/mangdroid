@@ -2,7 +2,7 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
-## Unreleased
+## 3.7.0
 
 - **One economy page instead of two.** The Money page is now part of Live economy: live figures first, and the daily books folded
   away at the bottom. Old links lead there. Somebody given only the Money page no longer sees either, because this one names
