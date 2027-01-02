@@ -151,6 +151,9 @@ describe("the server goal's tab", () => {
 	});
 
 	it("says how far the server and the member are", () => {
+		const owned = textOf(questScreen(view({ tab: "goal", goal: GOAL_STATUS }, { cosmetics: ["team_player"] }), OWNER));
+		expect(owned).toContain("1,000 mesos");
+		expect(owned).not.toContain("Team Player");
 		const shown = textOf(questScreen(view({ tab: "goal", goal: GOAL_STATUS }), OWNER));
 		expect(shown).toContain("120 of 110 trips");
 		expect(shown).toContain("14, enough for a share");
