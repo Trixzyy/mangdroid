@@ -18,7 +18,7 @@
   read from the saved file. Opening an account then gives **Old Money** to whoever was here before and **Day One** to anybody in the
   first 7 days (`OPENING`). They are stored on the account, are worth nothing, and are given at no other time. `/balance` offers
   them until any title is worn. Delete my data takes somebody off the list, and an undo removes it.
-- **Team Player, Stash Finder and Uninvited Guest come back.** `titlesToKeep` reads who had them, or had earned them and not been given them, from the
+- **Team Player, Stash Finder and Trespasser come back.** `titlesToKeep` reads who had them, or had earned them and not been given them, from the
   saved file into `keptTitles`. An account opened later gets them with the opening titles. `--titles FILE` does only that part for a
   reset from before this, for accounts that are open again too. It only adds, so the bot may be running. Every other title goes.
 - **No refunds.** Paying anybody would open the accounts again.
