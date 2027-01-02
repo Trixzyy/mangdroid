@@ -13,6 +13,9 @@ What changed in each release of mangdroid. The newest release is first.
 - **Pay is saved together with its wait.** `/work`, `/beg` and the daily reward can no longer pay twice or start a wait without
   paying. The amounts are the same.
 - **A faster dashboard.** Pages download less, you stay signed in while you use it, and an address that does not exist says so.
+- **The weekly goal offers Team Player once.** It names the title only to members who do not have it yet, and shows just the
+  mesos to everybody else. What it pays is the same.
+- **A secret title has a shorter name.** Whoever has it keeps it.
 - **Quieter logs for the owner.** Repeated problems are grouped into one line with a count.
 
 ## 3.5.0
