@@ -24,6 +24,7 @@ const REFUSALS = {
 	gone: "That giveaway has been deleted.",
 	closed: "That giveaway has ended, so nobody else can enter or leave.",
 	wrong: "That is not the answer. You can try again in half a minute.",
+	wait: "You answered wrongly a moment ago. Wait half a minute, then press Enter to try again.",
 	owned: "You already have what this one gives away, so there is nothing in it for you. Good luck in the next!",
 } as const;
 

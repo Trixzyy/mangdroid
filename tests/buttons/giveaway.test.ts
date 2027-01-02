@@ -138,6 +138,12 @@ describe("a giveaway that asks for something", () => {
 		);
 	});
 
+	it("says to wait, not that an answer was wrong, when nothing was typed yet", async () => {
+		jest.mocked(enterGiveaway).mockResolvedValue({ kind: "wait" });
+
+		await expect(giveaway.run(press() as never, context("enter"))).rejects.toThrow(/Wait half a minute/);
+	});
+
 	it("says what is missing where only they can see it", async () => {
 		const progress = [{ requirement: level, met: false, have: 2 }];
 		jest.mocked(enterGiveaway).mockResolvedValue({ kind: "short", giveaway: stored, progress });
