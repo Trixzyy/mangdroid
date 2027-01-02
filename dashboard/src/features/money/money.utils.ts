@@ -45,7 +45,6 @@ export function flowsOf(
 }
 
 export interface TrendPoint {
-	day: string;
 	value: number | null;
 	/** Across and up, as percentages of the chart. */
 	x: number;
@@ -55,7 +54,7 @@ export interface TrendPoint {
 const EDGE = 8;
 
 /** Drawn between the lowest and the highest figure rather than from zero, so a small change can still be seen. */
-export function placed(values: readonly (number | null)[]): Pick<TrendPoint, "value" | "x" | "y">[] {
+export function placed(values: readonly (number | null)[]): TrendPoint[] {
 	const counted = values.filter((value) => value !== null);
 	const low = Math.min(...counted);
 	const span = Math.max(...counted) - low;
@@ -68,11 +67,6 @@ export function placed(values: readonly (number | null)[]): Pick<TrendPoint, "va
 			y: share === null ? null : EDGE + share * (100 - 2 * EDGE),
 		};
 	});
-}
-
-export function trendOf(daily: readonly MoneyDaySummary[], measure: MoneyMeasure): TrendPoint[] {
-	const points = placed(daily.map(({ count }) => count?.figures[measure] ?? null));
-	return daily.map(({ day }, index) => ({ day, ...points[index]! }));
 }
 
 /** An SVG path that stops at a day nobody counted, rather than drawing a figure for it. */

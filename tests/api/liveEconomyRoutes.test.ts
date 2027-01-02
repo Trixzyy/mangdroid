@@ -80,7 +80,7 @@ describe("GET /live-economy", () => {
 	});
 
 	it("needs Manage Server or a grant of this very screen, since it names members", async () => {
-		given(["economy", "money"]);
+		given(["economy", "money" as AccessArea]);
 		expect((await ask(MEMBER, `${MINE}/live-economy`)).status).toBe(403);
 		expect(accounts).not.toHaveBeenCalled();
 		given(["live-economy"]);

@@ -2,6 +2,14 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+- **One economy page instead of two.** The Money page is now part of Live economy: live figures first, and the daily books folded
+  away at the bottom. Old links lead there. Somebody given only the Money page no longer sees either, because this one names
+  members; give them Live economy if they should.
+- **Where the money comes from, on the Live economy page.** How much of the new money came from work, heists, catches,
+  scouting and the rest, and what it was spent on, for the latest finished day, 7 days or 30.
+
 ## 3.5.0
 
 - **A Live economy page on the dashboard.** What everybody has right now, which jobs, pets and houses there are, what was

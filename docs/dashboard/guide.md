@@ -597,48 +597,47 @@ a gap; jsdom computes no styles, so it pins the class and a browser measurement 
 
 ## 18. Current screens
 
-| Route                             | Screen                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `/sign-in`                        | One button; also the setup screen for a half-install                                        |
-| `/guilds`                         | Picker, with an invite card for guilds without the bot                                      |
-| `/guilds/:id`                     | Stat tiles, a setup checklist, feature grid, permission warnings, changes                   |
-| `/guilds/:id/channels`            | What the bot does in each channel, then the server-wide features                            |
-| `/guilds/:id/inbox`               | Unclaimed tickets, ideas waiting, missing permissions and channels a feature cannot post in |
-| `/guilds/:id/week`                | What the bot will do in the next seven days, a day at a time, in the reader's time zone     |
-| `/guilds/:id/roles`               | Every role and how many features give or read it, deleted roles a setting names first       |
-| `…/roles/:roleId`                 | One role and everything that gives or reads it: what deleting it would stop                 |
-| `/guilds/:id/channels/:channelId` | What the bot does in one channel, its posts drawn and edited in place                       |
-| `/guilds/:id/levelling`           | Five tabs, optimistic writes, hierarchy warnings                                            |
-| `/guilds/:id/welcome`             | Greeting and goodbye templates, live previews, saved on blur                                |
-| `/guilds/:id/birthdays`           | Where birthdays are posted and in what words, and whose come next                           |
-| `/guilds/:id/audit-log`           | Grouped event checklist held as a draft until Save; ignored channels save at once           |
-| `/guilds/:id/automod`             | Discord's own filters — no database behind it                                               |
-| `/guilds/:id/cases`               | Every numbered case, searched and filtered, and where new ones are posted                   |
-| `/guilds/:id/bans`                | Everybody banned, searched, with Unban beside each                                          |
-| `/guilds/:id/channel-tools`       | Lock a channel or set its slowmode, and every channel restricted now                        |
-| `/guilds/:id/raid-protection`     | The minimum account age, the spike alert and who it pings                                   |
-| `/guilds/:id/role-menus`          | Menus members pick roles from; nothing above you or that moderates                          |
-| `/guilds/:id/ideas`               | The idea board's channel and switch, every idea, and the decision on it                     |
-| `/guilds/:id/starboard`           | Where starred messages go, the stars it takes, and the author's own star                    |
-| `/guilds/:id/temp-voice`          | The lobby, made here if need be, and what each new voice channel is like                    |
-| `/guilds/:id/sticky`              | A list keyed by channel; `PUT` upserts                                                      |
-| `/guilds/:id/auto-responders`     | Trigger words and their replies, each edited in its own row                                 |
-| `/guilds/:id/scheduled-messages`  | Posts for later, timed in the reader's own time zone, soonest first                         |
-| `/guilds/:id/announcements`       | A message posted as the bot, previewed, pinging nobody unless chosen                        |
-| `/guilds/:id/live-economy`        | Who holds what now, jobs, pets and growth, refreshed twice a minute; names members          |
-| `/guilds/:id/money`               | What the economy holds, its sources day by day, and whether the books match; read-only      |
-| `/guilds/:id/treasure`            | Random money drops; ranges validated as pairs                                               |
-| `/guilds/:id/tickets`             | Destinations, panel wording, explicit publish, and every open ticket                        |
-| `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                  |
-| `/guilds/:id/giveaways`           | Start or schedule, change one while it runs, end it early, draw again or replace one winner |
-| `/guilds/:id/members`             | Everybody, searched and filtered, acted on one at a time or 25 at once; the boards a tab    |
-| `…/members/:userId`               | One member: standing, roles, nickname, warnings, timeout, softban, kick, ban                |
-| `/guilds/:id/settings`            | Prefix, nickname, link filtering, roles on join, verification, counting, voice stats        |
-| `/guilds/:id/commands`            | Per-command switches for this server                                                        |
-| `/commands`                       | Every command, searchable, with the coverage tile                                           |
-| `/terms`, `/privacy`              | Public — outside the sign-in gate, deliberately                                             |
-| `/account`                        | The reader's own: profile, changes, reminders, sign-ins and Delete my data                  |
-| `/owner`                          | Nine tabs: fleet, usage, commands, logs, run, blacklist, notifications, runtime, control    |
+| Route                             | Screen                                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `/sign-in`                        | One button; also the setup screen for a half-install                                         |
+| `/guilds`                         | Picker, with an invite card for guilds without the bot                                       |
+| `/guilds/:id`                     | Stat tiles, a setup checklist, feature grid, permission warnings, changes                    |
+| `/guilds/:id/channels`            | What the bot does in each channel, then the server-wide features                             |
+| `/guilds/:id/inbox`               | Unclaimed tickets, ideas waiting, missing permissions and channels a feature cannot post in  |
+| `/guilds/:id/week`                | What the bot will do in the next seven days, a day at a time, in the reader's time zone      |
+| `/guilds/:id/roles`               | Every role and how many features give or read it, deleted roles a setting names first        |
+| `…/roles/:roleId`                 | One role and everything that gives or reads it: what deleting it would stop                  |
+| `/guilds/:id/channels/:channelId` | What the bot does in one channel, its posts drawn and edited in place                        |
+| `/guilds/:id/levelling`           | Five tabs, optimistic writes, hierarchy warnings                                             |
+| `/guilds/:id/welcome`             | Greeting and goodbye templates, live previews, saved on blur                                 |
+| `/guilds/:id/birthdays`           | Where birthdays are posted and in what words, and whose come next                            |
+| `/guilds/:id/audit-log`           | Grouped event checklist held as a draft until Save; ignored channels save at once            |
+| `/guilds/:id/automod`             | Discord's own filters — no database behind it                                                |
+| `/guilds/:id/cases`               | Every numbered case, searched and filtered, and where new ones are posted                    |
+| `/guilds/:id/bans`                | Everybody banned, searched, with Unban beside each                                           |
+| `/guilds/:id/channel-tools`       | Lock a channel or set its slowmode, and every channel restricted now                         |
+| `/guilds/:id/raid-protection`     | The minimum account age, the spike alert and who it pings                                    |
+| `/guilds/:id/role-menus`          | Menus members pick roles from; nothing above you or that moderates                           |
+| `/guilds/:id/ideas`               | The idea board's channel and switch, every idea, and the decision on it                      |
+| `/guilds/:id/starboard`           | Where starred messages go, the stars it takes, and the author's own star                     |
+| `/guilds/:id/temp-voice`          | The lobby, made here if need be, and what each new voice channel is like                     |
+| `/guilds/:id/sticky`              | A list keyed by channel; `PUT` upserts                                                       |
+| `/guilds/:id/auto-responders`     | Trigger words and their replies, each edited in its own row                                  |
+| `/guilds/:id/scheduled-messages`  | Posts for later, timed in the reader's own time zone, soonest first                          |
+| `/guilds/:id/announcements`       | A message posted as the bot, previewed, pinging nobody unless chosen                         |
+| `/guilds/:id/live-economy`        | Who holds what now, growth and where money comes from, with the daily books below; read-only |
+| `/guilds/:id/treasure`            | Random money drops; ranges validated as pairs                                                |
+| `/guilds/:id/tickets`             | Destinations, panel wording, explicit publish, and every open ticket                         |
+| `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                   |
+| `/guilds/:id/giveaways`           | Start or schedule, change one while it runs, end it early, draw again or replace one winner  |
+| `/guilds/:id/members`             | Everybody, searched and filtered, acted on one at a time or 25 at once; the boards a tab     |
+| `…/members/:userId`               | One member: standing, roles, nickname, warnings, timeout, softban, kick, ban                 |
+| `/guilds/:id/settings`            | Prefix, nickname, link filtering, roles on join, verification, counting, voice stats         |
+| `/guilds/:id/commands`            | Per-command switches for this server                                                         |
+| `/commands`                       | Every command, searchable, with the coverage tile                                            |
+| `/terms`, `/privacy`              | Public — outside the sign-in gate, deliberately                                              |
+| `/account`                        | The reader's own: profile, changes, reminders, sign-ins and Delete my data                   |
+| `/owner`                          | Nine tabs: fleet, usage, commands, logs, run, blacklist, notifications, runtime, control     |
 
 A screen nested under another (`…/members/:userId` under `…/members`) needs `exact: false` on the parent's nav entry, or
 the sidebar section collapses the moment you open it.

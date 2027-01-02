@@ -2,8 +2,8 @@ import { type MoneyCount, type MoneyDaySummary, type MoneyReport } from "@testif
 import { type BoundFunctions, type queries, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { trendOf, trendPath } from "@/features/money/money.utils";
-import { MoneyPage } from "@/features/money/MoneyPage";
+import { DailyBooks } from "@/features/money/DailyBooks";
+import { placed, trendPath } from "@/features/money/money.utils";
 import { expectNoViolations } from "@/test/axe";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
@@ -68,32 +68,25 @@ function answer(daily: MoneyDaySummary[], over: Partial<MoneyReport> = {}): void
 }
 
 function renderPage(): ReturnType<typeof renderWithProviders> {
-	return renderWithProviders(<MoneyPage />, { route: `/guilds/${GUILD}/money`, path: "/guilds/:guildId/money" });
+	const rendered = renderWithProviders(<DailyBooks guildId={GUILD} />);
+	rendered.container.querySelector("details")?.setAttribute("open", "");
+	return rendered;
 }
 
 const section = async (name: string): Promise<BoundFunctions<typeof queries>> =>
 	within(await screen.findByRole("region", { name }));
-const HOLDS = "What the economy holds";
 const BOOKS = "Do the books match?";
-const FLOWS = "Where money comes from and goes";
+const FLOWS = "Every movement, with stakes and robberies";
 const HISTORY = "Day by day";
 
-describe("the Money page", () => {
-	it("shows wallets, held money and property apart, with their total and the UTC day they were counted", async () => {
+describe("the daily books", () => {
+	it("says what the last count came to, and the UTC day it was made", async () => {
 		answer([dayOf(counted("2026-12-28", null))]);
 		renderPage();
 
-		const holds = await section(HOLDS);
-		for (const [name, figure] of [
-			["Wallets and banks", "12,500"],
-			["Held by the bot", "300"],
-			["Houses and businesses", "9,000"],
-		] as const) {
-			expect(holds.getByRole("heading", { name }).parentElement).toHaveTextContent(figure);
-		}
 		expect(
-			screen.getByText(/holds 21,800 mesos in all, counted at the end of 28 Dec 2026 \(UTC\)/),
-		).toBeInTheDocument();
+			await screen.findByText(/holds 21,800 mesos in all, counted at the end of 28 Dec 2026 \(UTC\)/),
+		).toBeVisible();
 	});
 
 	it("calls the first count a starting point, and never a match or a zero", async () => {
@@ -189,24 +182,12 @@ describe("the Money page", () => {
 		expect(whole.queryByText(/recorded days only/)).toBeNull();
 	});
 
-	it("says when a reset started the economy again, and only then", async () => {
-		answer([dayOf(counted("2026-12-28", null))], { openedOn: "2026-12-28" });
-		const { unmount } = renderPage();
-		expect(await screen.findByText(/started again on 28 Dec 2026/)).toBeVisible();
-		unmount();
-
-		answer([dayOf(counted("2026-12-28", null))]);
-		renderPage();
-		await section(HOLDS);
-		expect(screen.queryByText(/started again/)).toBeNull();
-	});
-
 	it("explains itself before the first count", async () => {
 		answer([]);
 		renderPage();
 
-		expect(await screen.findByRole("heading", { name: "Nothing has been counted yet" })).toBeVisible();
-		expect(screen.queryByRole("region", { name: HOLDS })).toBeNull();
+		expect(await screen.findByText(/^The first count is taken just after midnight UTC/)).toBeVisible();
+		expect(screen.queryByRole("region", { name: BOOKS })).toBeNull();
 	});
 
 	it("lists ten days first and every day when asked, newest first, for the period chosen", async () => {
@@ -230,12 +211,9 @@ describe("the Money page", () => {
 	});
 });
 
-describe("the trend line", () => {
-	it("breaks at a day nobody counted rather than drawing it as nothing", () => {
-		const points = trendOf(
-			[dayOf(counted("2026-12-26", null)), missing("2026-12-27"), dayOf(counted("2026-12-28", "2026-12-26"))],
-			"liquid",
-		);
+describe("a line with a gap", () => {
+	it("breaks where nothing was counted rather than drawing it as nothing", () => {
+		const points = placed([12_500, null, 12_500]);
 
 		expect(points.map(({ value }) => value)).toEqual([12_500, null, 12_500]);
 		expect(trendPath(points)).toBe("M16.67 50.00 M83.33 50.00");

@@ -7,13 +7,10 @@ export const MONEY_WINDOW_LABELS: Record<MoneyWindow, TranslationKey> = {
 	90: "money.window90",
 };
 
-export const MEASURE_LABELS: Record<
-	MoneyMeasure,
-	{ name: TranslationKey; hint: TranslationKey; flows: TranslationKey }
-> = {
-	liquid: { name: "money.liquid", hint: "money.liquidHint", flows: "money.liquidFlows" },
-	held: { name: "money.held", hint: "money.heldHint", flows: "money.heldFlows" },
-	property: { name: "money.property", hint: "money.propertyHint", flows: "money.propertyFlows" },
+export const MEASURE_LABELS: Record<MoneyMeasure, { name: TranslationKey; flows: TranslationKey }> = {
+	liquid: { name: "money.liquid", flows: "money.liquidFlows" },
+	held: { name: "money.held", flows: "money.heldFlows" },
+	property: { name: "money.property", flows: "money.propertyFlows" },
 };
 
 export const KIND_LABELS: Record<MoneyKind, TranslationKey> = {

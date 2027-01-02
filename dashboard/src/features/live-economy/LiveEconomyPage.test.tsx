@@ -62,11 +62,32 @@ describe("the live economy page", () => {
 		expect((await section("How it is growing")).getAllByRole("listitem")).toHaveLength(24);
 	});
 
+	it("says which sources new mesos came from, for the latest day first and added up when asked", async () => {
+		renderPage();
+
+		const sources = await section("Where the money comes from");
+		const row = (name: string): HTMLElement | null => sources.getByText(name).closest("li");
+		expect(sources.getByText("27 Dec 2026")).toBeVisible();
+		expect(row("Heists won")).toHaveTextContent("Heists won20%9,320");
+		await userEvent.click(sources.getByRole("button", { name: "30 days" }));
+		expect(row("Heists won")).toHaveTextContent("Heists won20%54,080");
+		expect(sources.getByText(/^20 Dec 2026 also counts what was paid earlier that day/)).toBeVisible();
+	});
+
+	it("keeps the sources to itself where they could be one person's", async () => {
+		answer({ now: { ...liveEconomyOver("week").now, accounts: 3 } });
+		renderPage();
+
+		const sources = await section("Where the money comes from");
+		expect(sources.getByText(/once at least five members have an account/)).toBeVisible();
+		expect(sources.queryByText("Heists won")).toBeNull();
+	});
+
 	it("explains a missing line in a small server, and an economy with no finished day", async () => {
 		answer({ growth: [], daily: [], now: { ...liveEconomyOver("week").now, accounts: 3 } });
 		renderPage();
 
-		expect(await screen.findByText(/once at least five members have an account/)).toBeVisible();
+		expect(await screen.findByText(/The line is kept once at least five members/)).toBeVisible();
 		expect(screen.getByText("No day has finished yet.")).toBeVisible();
 	});
 

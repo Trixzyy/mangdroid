@@ -1,7 +1,7 @@
 import { MINUTE_MS } from "@config/constants";
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { DashboardAccess, type DashboardAccessRecord } from "@database/models/dashboardAccess.schema";
-import { type AccessArea } from "@testify/shared";
+import { type AccessArea, isAccessArea } from "@testify/shared";
 
 export type StoredAccess = DashboardAccessRecord;
 
@@ -10,20 +10,32 @@ const FIELDS = "guildId userId username areas addedBy addedByName lastSeenAt cre
 /** How stale "last seen" may be, so a person clicking through the screens costs a write every ten minutes at most. */
 const SEEN_EVERY_MS = 10 * MINUTE_MS;
 
+/** A screen the dashboard no longer has opens nothing, and would be refused when the rest of the grant is saved again. */
+function current<T extends Pick<StoredAccess, "areas">>(access: T): T {
+	return { ...access, areas: access.areas.filter((area) => isAccessArea(area)) };
+}
+
 export async function findAccess(guildId: string, userId: string): Promise<StoredAccess | null> {
-	return DashboardAccess.findOne({ guildId, userId }).select(FIELDS).lean<StoredAccess>().exec();
+	const found = await DashboardAccess.findOne({ guildId, userId }).select(FIELDS).lean<StoredAccess>().exec();
+	return found === null ? null : current(found);
 }
 
 /** Every server this person was given part of, which the server list reads once per sign-in refresh. */
 export async function accessFor(userId: string): Promise<Pick<StoredAccess, "guildId" | "areas">[]> {
-	return DashboardAccess.find({ userId })
+	const given = await DashboardAccess.find({ userId })
 		.select("guildId areas")
 		.lean<Pick<StoredAccess, "guildId" | "areas">[]>()
 		.exec();
+	return given.map(current).filter(({ areas }) => areas.length > 0);
 }
 
 export async function listAccess(guildId: string): Promise<StoredAccess[]> {
-	return DashboardAccess.find({ guildId }).sort({ createdAt: 1 }).select(FIELDS).lean<StoredAccess[]>().exec();
+	const people = await DashboardAccess.find({ guildId })
+		.sort({ createdAt: 1 })
+		.select(FIELDS)
+		.lean<StoredAccess[]>()
+		.exec();
+	return people.map(current);
 }
 
 export async function countAccess(guildId: string): Promise<number> {
