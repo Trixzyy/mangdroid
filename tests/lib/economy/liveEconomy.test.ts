@@ -113,13 +113,24 @@ describe("earned and spent", () => {
 			line("transfer-received", "moved", 7),
 		];
 		const held = [line("heist-stake", "held", 50), line("heist-lost", "destroyed", -50)];
-		const days = liveDays({
+		const report = {
 			daily: [
 				{ day: "2027-01-01", count: null, flows: { liquid, held, property: [] } },
 				{ day: "2027-01-02", count: null, flows: null },
 			],
-		});
-		expect(days).toEqual([{ day: "2027-01-01", earned: 100, spent: 80, between: 7 }]);
+		};
+		const day = { day: "2027-01-01", earned: 100, spent: 80, between: 7 };
+		expect(liveDays(report, true)).toEqual([
+			{
+				...day,
+				earnedFrom: [{ source: "shift", amount: 100 }],
+				spentOn: [
+					{ source: "heist-lost", amount: 50 },
+					{ source: "item", amount: 30 },
+				],
+			},
+		]);
+		expect(liveDays(report, false)).toEqual([{ ...day, earnedFrom: [], spentOn: [] }]);
 	});
 });
 

@@ -114,7 +114,7 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 			"economy-pulse",
 		],
 		routes: [guild("shop-roles"), guild("members/:userId/money"), guild("money"), guild("live-economy")],
-		screens: [guild("economy"), guild("money"), guild("live-economy")],
+		screens: [guild("economy"), guild("live-economy")],
 		articles: [
 			"bank-and-wallet",
 			"bounties",

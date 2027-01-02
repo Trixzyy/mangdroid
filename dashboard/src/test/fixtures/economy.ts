@@ -3,6 +3,7 @@ import {
 	GROWTH_STEPS,
 	type GrowthWindow,
 	type LiveEconomy,
+	type LiveSource,
 	type LiveTally,
 	type LotterySettings,
 	type MoneyDaySummary,
@@ -117,6 +118,9 @@ const PLAYERS = [
 	["Tansy", null, 500, 0, 0],
 ] as const;
 
+const splitBy = (total: number, parts: Record<string, number>): LiveSource[] =>
+	Object.entries(parts).map(([source, part]) => ({ source, amount: Math.round(total * part) }));
+
 export function liveEconomyOver(window: GrowthWindow): LiveEconomy {
 	const { points, hours } = GROWTH_STEPS[window];
 	const end = Date.parse("2026-12-28T15:20:00.000Z");
@@ -175,11 +179,25 @@ export function liveEconomyOver(window: GrowthWindow): LiveEconomy {
 			robberies: { won: 50, lost: 77 },
 			heists: { won: 102, lost: 63 },
 		},
-		daily: Array.from({ length: 8 }, (_, index) => ({
-			day: `2026-12-${String(20 + index)}`,
-			earned: 21_000 + ((index * 7) % 5) * 6_400,
-			spent: 14_000 + ((index * 3) % 5) * 5_100,
-			between: 2_000 + ((index * 2) % 5) * 1_900,
-		})),
+		daily: Array.from({ length: 8 }, (_, index) => {
+			const earned = 21_000 + ((index * 7) % 5) * 6_400;
+			const spent = 14_000 + ((index * 3) % 5) * 5_100;
+			return {
+				day: `2026-12-${String(20 + index)}`,
+				earned,
+				spent,
+				between: 2_000 + ((index * 2) % 5) * 1_900,
+				earnedFrom: splitBy(earned, {
+					"catch-sold": 0.26,
+					shift: 0.21,
+					"heist-won": 0.2,
+					"town-contract": 0.12,
+					quest: 0.1,
+					"scout-trip": 0.06,
+					daily: 0.05,
+				}),
+				spentOn: splitBy(spent, { item: 0.6, "pet-bought": 0.25, "heist-lost": 0.1, "boat-ticket": 0.05 }),
+			};
+		}),
 	};
 }

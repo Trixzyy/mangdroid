@@ -48,13 +48,16 @@ const SITE_PAGES = new Set([
 	"*",
 ]);
 
+/** Old addresses that only lead to another screen, where the view is counted. */
+const MOVED = new Set(["/guilds/:guildId/money"]);
+
 describe("the screens a view may be counted against", () => {
 	/** A screen missing from the list is refused by the API, so its views would vanish without a word. */
 	it("are exactly the screens the dashboard routes to", () => {
 		const routes = readFileSync(resolve(__dirname, "..", "routes.tsx"), "utf8");
 		const screens = [...routes.matchAll(/path: "([^"]+)"/g)]
 			.map(([, path]) => path ?? "")
-			.filter((path) => !SITE_PAGES.has(path));
+			.filter((path) => !SITE_PAGES.has(path) && !MOVED.has(path));
 
 		expect([...SCREEN_ROUTES].sort()).toEqual(screens.sort());
 	});

@@ -1,5 +1,6 @@
 import { DashboardAccess } from "@database/models/dashboardAccess.schema";
 import {
+	accessFor,
 	addAccess,
 	changeAccess,
 	countAccess,
@@ -54,6 +55,19 @@ describeWithMongo("the dashboard access repository", () => {
 		await expect(changeAccess(A, HELPER, ["access"] as never)).rejects.toThrow();
 		expect((await findAccess(A, HELPER))?.areas).toEqual(["bans"]);
 		expect(await findAccess(B, HELPER)).toBeNull();
+	});
+
+	/** The Money screen became part of one that names members, which its grant was never for. */
+	it("drops a screen the dashboard no longer has, and a server left with none", async () => {
+		const grant = { userId: HELPER, username: "helper", addedBy: ADMIN, addedByName: "admin" };
+		await DashboardAccess.collection.insertMany([
+			{ ...grant, guildId: A, areas: ["bans", "money"] },
+			{ ...grant, guildId: B, areas: ["money"] },
+		]);
+
+		expect((await findAccess(A, HELPER))?.areas).toEqual(["bans"]);
+		expect((await listAccess(B)).map(({ areas }) => areas)).toEqual([[]]);
+		expect(await accessFor(HELPER)).toMatchObject([{ guildId: A, areas: ["bans"] }]);
 	});
 
 	it("writes when somebody was last here at most once every ten minutes", async () => {

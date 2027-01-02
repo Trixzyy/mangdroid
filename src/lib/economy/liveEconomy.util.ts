@@ -21,6 +21,7 @@ import {
 	type LiveFigures,
 	type LivePerson,
 	type LiveRecord,
+	type LiveSource,
 	type LiveTally,
 	type MoneyReport,
 } from "@testify/shared";
@@ -134,10 +135,17 @@ export function growthPoints(counts: readonly Counted[], window: GrowthWindow, n
 }
 
 /** New mesos, mesos gone for good and mesos between members; what only moves to the bot and back is none of them. */
-export function liveDays(report: Pick<MoneyReport, "daily">): LiveDay[] {
+export function liveDays(report: Pick<MoneyReport, "daily">, bySource: boolean): LiveDay[] {
 	return report.daily.flatMap(({ day, flows }) => {
 		if (flows === null) return [];
 		const lines = [...flows.liquid, ...flows.held];
+		const sourcesOf = (kind: string, sign: 1 | -1): LiveSource[] =>
+			bySource
+				? lines
+						.filter((line) => line.kind === kind)
+						.map(({ source, amount }) => ({ source, amount: sign * amount }))
+						.sort((one, other) => other.amount - one.amount)
+				: [];
 		const of = (kind: string, from = lines): number =>
 			total(from.filter((line) => line.kind === kind).map(({ amount }) => amount));
 		return [
@@ -149,6 +157,8 @@ export function liveDays(report: Pick<MoneyReport, "daily">): LiveDay[] {
 					"moved",
 					flows.liquid.filter(({ amount }) => amount > 0),
 				),
+				earnedFrom: sourcesOf("created", 1),
+				spentOn: sourcesOf("destroyed", -1),
 			},
 		];
 	});
@@ -222,6 +232,6 @@ export async function readLiveEconomy(
 		people: await livePeople(guild, accounts),
 		...liveBreakdowns(accounts),
 		record: liveRecord(accounts),
-		daily: liveDays(report),
+		daily: liveDays(report, enough),
 	};
 }

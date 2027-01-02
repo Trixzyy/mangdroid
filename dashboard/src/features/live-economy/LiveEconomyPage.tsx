@@ -21,7 +21,9 @@ import { DaysSection } from "@/features/live-economy/components/DaysSection";
 import { GrowthSection } from "@/features/live-economy/components/GrowthSection";
 import { KindsSection, RecordSection } from "@/features/live-economy/components/KindsSection";
 import { PeopleSection } from "@/features/live-economy/components/PeopleSection";
+import { SourcesSection } from "@/features/live-economy/components/SourcesSection";
 import { useLiveEconomy } from "@/features/live-economy/useLiveEconomy";
+import { DailyBooks } from "@/features/money/DailyBooks";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { calendarDate } from "@/lib/datetime";
 import { formatNumber, formatPercent } from "@/lib/intl";
@@ -69,6 +71,7 @@ export function LiveEconomyPage(): React.JSX.Element {
 					</div>
 					<Figures now={economy.now} />
 					<GrowthSection economy={economy} window={window} onWindow={setWindow} />
+					<SourcesSection economy={economy} />
 					<DaysSection daily={economy.daily} />
 					<PeopleSection
 						people={economy.people}
@@ -77,6 +80,7 @@ export function LiveEconomyPage(): React.JSX.Element {
 					/>
 					<KindsSection economy={economy} />
 					<RecordSection record={economy.record} />
+					<DailyBooks guildId={guildId} />
 				</>
 			)}
 		</>
