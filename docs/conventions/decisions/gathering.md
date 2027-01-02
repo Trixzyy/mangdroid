@@ -23,6 +23,8 @@ and `simulation.test.ts` plays them. These things about it are load-bearing:
   almost empty stash pays an ordinary haul, which is new money and is in the simulation.
 - **Stash Finder is not left to luck alone.** One trip in 1,250 digs up the stash, and nobody ever had. So trip number
   `PLANTATION.titleTrips` gives the title too, with no mesos and no change to any odds.
+- **Reaching the plantation gives a secret title, Uninvited Guest, however the visit ends.** It is `hidden`, so the shop, the guide and the
+  help desk never mention it to somebody without it. The title is the only record of who has been there.
 - **Mango never touches the bank.** With next to nothing in the wallet he takes catches up to the same worth, so banking
   everything first is no way round him.
 - **A haul gets the server's gather rate and no pet or prestige boost.** It is the plantation's own number.

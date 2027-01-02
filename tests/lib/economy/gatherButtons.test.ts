@@ -91,13 +91,16 @@ describe("a scouting choice", () => {
 
 	it("offers the title a trip won, and nothing after an ordinary one", async () => {
 		const place = { id: "plantation", name: "Mango's Plantation", emoji: "🥭", risk: "secret" as const };
-		const go = async (title?: string) => {
-			jest.mocked(finishScout).mockResolvedValue({ place, coins: 5, ...(title === undefined ? {} : { title }) });
+		const go = async (titles?: string[]) => {
+			jest.mocked(finishScout).mockResolvedValue({ place, coins: 5, ...(titles === undefined ? {} : { titles }) });
 			const interaction = pressed();
 			await gather.run(interaction as never, { client, action: "go", args: ["x", "1800000000000", OWNER] });
 			return idsOf(sent(interaction));
 		};
-		expect(await go("stash_finder")).toEqual([`shop:put-on:stash_finder:${OWNER}`]);
+		expect(await go(["uninvited_guest", "stash_finder"])).toEqual([
+			`shop:put-on:uninvited_guest:${OWNER}`,
+			`shop:put-on:stash_finder:${OWNER}`,
+		]);
 		expect(await go()).toEqual([]);
 	});
 
