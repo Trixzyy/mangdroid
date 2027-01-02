@@ -22,7 +22,7 @@ jest.mock("@lib/economy/contractActions.util", () => ({
 }));
 jest.mock("@lib/economy/goalActions.util", () => ({
 	...jest.requireActual<object>("@lib/economy/goalActions.util"),
-	claimGoal: jest.fn(() => Promise.resolve(1_000)),
+	claimGoal: jest.fn(() => Promise.resolve({ reward: 1_000, title: "team_player" })),
 	readGoal: jest.fn(() =>
 		Promise.resolve({ current: { week: "2026-12-28", trips: 120, target: 100, mine: 12, paid: true }, last: null }),
 	),
@@ -117,6 +117,17 @@ describe("the quests panel's buttons", () => {
 		const again = pressed();
 		await quests.run(again as never, { client, action: "share", args: ["2026-12-28", OWNER] });
 		expect(wearIds(again)).toEqual([]);
+	});
+
+	it("says nothing of a title to somebody who had it before this share", async () => {
+		jest.mocked(claimGoal).mockResolvedValueOnce({ reward: 1_000 });
+		const account = { ...ACCOUNT, cosmetics: ["team_player"] } as never;
+		jest.mocked(openQuests).mockResolvedValue({ account, granted: [], steps: "" });
+		const claim = pressed();
+		await quests.run(claim as never, { client, action: "share", args: ["2026-12-28", OWNER] });
+		expect(textOf(sent(claim))).toContain("**1,000** mesos");
+		expect(textOf(sent(claim))).not.toContain("Team Player");
+		expect(wearIds(claim)).toEqual([]);
 	});
 
 	it.each([

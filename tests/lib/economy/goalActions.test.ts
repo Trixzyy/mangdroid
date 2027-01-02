@@ -1,5 +1,6 @@
 import { describeWithMongo } from "../../helpers/mongo";
 import { GOAL } from "@config/constants";
+import { Economy } from "@database/models/economy.schema";
 import { findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { announceGoal, claimGoal, countTrip, readGoal } from "@lib/economy/goalActions.util";
 import { recordProgress } from "@lib/economy/questActions.util";
@@ -41,6 +42,14 @@ describeWithMongo("the weekly goal, played through", () => {
 		const status = await readGoal(GUILD, (await findAccount(GUILD, ALICE))!, NEXT_MONDAY);
 		expect(status.current).toMatchObject({ week: "2026-12-28", trips: 0, target: 120, mine: 0 });
 		expect(status.last).toMatchObject({ week: "2026-12-21", paid: true });
+	});
+
+	it("names the title with the first share only", async () => {
+		await trips(ALICE, GOAL.minTarget);
+		expect(await claimGoal(GUILD, ALICE, "2026-12-21", MONDAY)).toEqual({ reward: GOAL.reward, title: "team_player" });
+		await Economy.updateOne({ guildId: GUILD, userId: ALICE }, { $set: { "goal.paid": false } });
+		expect(await claimGoal(GUILD, ALICE, "2026-12-21", MONDAY)).toEqual({ reward: GOAL.reward });
+		expect((await findAccount(GUILD, ALICE))?.cosmetics).toEqual(["team_player"]);
 	});
 
 	it("is too late to claim two weeks on", async () => {
