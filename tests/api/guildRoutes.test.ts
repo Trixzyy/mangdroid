@@ -1,4 +1,11 @@
-import { AuditLogEvent, ChannelType, Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import {
+	AuditLogEvent,
+	ChannelType,
+	Collection,
+	PermissionFlagsBits,
+	type PermissionResolvable,
+	PermissionsBitField,
+} from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -6,14 +13,17 @@ import { guilds } from "@api/routes/guilds";
 import { type TestifyClient } from "@core/client";
 import { findAccess, markAccessSeen } from "@database/repositories/dashboardAccessRepository";
 import { auditPage, auditsSince, countAudits, recentAudits } from "@database/repositories/dashboardAuditRepository";
+import { getStaffSettings } from "@database/repositories/staffRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
 import {
 	type ChannelSummary,
+	DEFAULT_STAFF,
 	type GuildOverview,
 	type GuildPlaces,
 	READER_PERMISSIONS,
 	type RoleSummary,
 	type ServerChangesPage,
+	STAFF_ACTIONS,
 } from "@testify/shared";
 
 jest.mock("@database/repositories/levelRepository", () => ({ getLevelSettings: jest.fn(() => Promise.resolve(null)) }));
@@ -151,6 +161,7 @@ interface Options {
 	hasMe?: boolean;
 	/** Signs in as a manager holding these, rather than as the bot's owner, who is asked nothing. */
 	readerHolds?: bigint[];
+	readerRoles?: string[];
 	/** Channels the manager cannot see. */
 	hiddenFromReader?: Set<string>;
 }
@@ -174,8 +185,10 @@ function fakeGuild(options: Options = {}) {
 
 	const reader = {
 		id: MANAGER,
+		guild: { id: GUILD },
+		roles: { cache: new Collection((options.readerRoles ?? []).map((id) => [id, { id }])) },
 		permissions: {
-			has: (flags: bigint | bigint[]) => [flags].flat().every((flag) => options.readerHolds?.includes(flag)),
+			has: (flags: PermissionResolvable) => new PermissionsBitField(options.readerHolds ?? []).has(flags, false),
 		},
 	};
 
@@ -262,7 +275,11 @@ function fakeGuild(options: Options = {}) {
 
 function appFor(options: Options = {}, guild = fakeGuild(options)): Hono<ApiBindings> {
 	const cache = new Collection<string, unknown>([[GUILD, guild]]);
-	const client = { guilds: { cache }, isOwner: (id: string) => id === OWNER } as unknown as TestifyClient;
+	const client = {
+		guilds: { cache },
+		featuresOff: new Set(),
+		isOwner: (id: string) => id === OWNER,
+	} as unknown as TestifyClient;
 
 	const app = new Hono<ApiBindings>();
 	withSession(app, client, { userId: options.readerHolds === undefined ? OWNER : MANAGER });
@@ -296,6 +313,25 @@ describe("the guild overview", () => {
 
 		expect(managed.yourPermissions).toEqual(["ManageGuild", "BanMembers"]);
 		expect(owned.yourPermissions).toEqual([...READER_PERMISSIONS]);
+	});
+
+	/** Ban appeals follow staff levels, so the page has to know what a level covers as well as what Discord gave. */
+	it("tells the page which staff actions its reader may take, by permission or by staff level", async () => {
+		const SENIORS = "300000000000000003";
+		jest.mocked(getStaffSettings).mockResolvedValue({
+			...DEFAULT_STAFF,
+			enabled: true,
+			levels: { ...DEFAULT_STAFF.levels, senior: [SENIORS] },
+		});
+		const actionsOf = async (options: Options): Promise<string[]> =>
+			((await (await appFor(options).request(`/guilds/${GUILD}/overview`)).json()) as GuildOverview).yourActions;
+
+		const byLevel = await actionsOf({ readerHolds: [PermissionFlagsBits.ManageGuild], readerRoles: [SENIORS] });
+		expect(byLevel).toContain("unban");
+		expect(byLevel).not.toContain("roles");
+		expect(await actionsOf({ readerHolds: [PermissionFlagsBits.ManageGuild] })).toEqual([]);
+		expect(await actionsOf({})).toEqual([...STAFF_ACTIONS]);
+		jest.mocked(getStaffSettings).mockResolvedValue(null);
 	});
 
 	/** Somebody given two screens finds their way from the overview, and the server's settings are not theirs to read. */

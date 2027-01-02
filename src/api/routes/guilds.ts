@@ -64,6 +64,7 @@ import { roleColours } from "@lib/levelling";
 import { readServerChanges } from "@lib/moderation";
 import { isPowerful, readRoleUses } from "@lib/roles";
 import { featuresOf, missingPermissions, placesOf, readInbox, readWeek } from "@lib/settings";
+import { actionsFor } from "@lib/staff";
 import {
 	type AuditEntrySummary,
 	type ChannelKind,
@@ -82,6 +83,7 @@ import {
 	RESTORABLE,
 	type RoleSummary,
 	routeIsOff,
+	STAFF_ACTIONS,
 } from "@testify/shared";
 
 export const guilds = new Hono<ApiBindings>();
@@ -142,6 +144,7 @@ guilds.route("/:guildId/theme", guildTheme);
 guilds.get("/:guildId/overview", async (context) => {
 	const guild = guildOf(context);
 	const areas = areasOf(context);
+	const reader = readerOf(context);
 	const [features, recent] =
 		areas === null ? await Promise.all([featuresOf(guild), recentAudits(guild.id, 8, audienceOf(context))]) : [[], []];
 	// Every screen loads the overview first, so this is when somebody given access was last here.
@@ -157,6 +160,7 @@ guilds.get("/:guildId/overview", async (context) => {
 		features,
 		missingPermissions: missingPermissions(guild),
 		yourPermissions: READER_PERMISSIONS.filter((name) => holdsPermission(context, PermissionFlagsBits[name])),
+		yourActions: reader === undefined ? [...STAFF_ACTIONS] : await actionsFor(context.get("client"), reader),
 		yourAreas: areas === null ? null : [...areas],
 		recentChanges: recent.map(toAuditSummary),
 	};

@@ -34,7 +34,7 @@ export const ACTION_NAMES: Readonly<Record<StaffAction, string>> = {
 	lock: "Lock channels",
 	slowmode: "Set slowmode",
 	ban: "Ban",
-	unban: "Unban",
+	unban: "Unban and decide ban appeals",
 	softban: "Softban",
 	roles: "Give and take roles",
 };

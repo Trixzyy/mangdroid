@@ -12,6 +12,7 @@ import {
 	type RoleSummary,
 	type ServerSettings,
 	type SetupChecklist,
+	STAFF_ACTIONS,
 	type VerificationConfigResponse,
 } from "@testify/shared";
 import { aGuild } from "@/test/fixtures/session";
@@ -29,6 +30,7 @@ export const overview: GuildOverview = {
 	],
 	missingPermissions: [],
 	yourPermissions: [...READER_PERMISSIONS],
+	yourActions: [...STAFF_ACTIONS],
 	yourAreas: null,
 	recentChanges: [],
 };

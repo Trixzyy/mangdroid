@@ -3711,6 +3711,7 @@
 		"askNobody": "La única forma de que se levante el bloqueo es pedírselo al propietario del bot; los moderadores y administradores de un servidor no pueden levantarlo."
 	},
 	"appeals": {
+		"needsLevel": "Necesitas el permiso {{permission}} en este servidor, o un nivel del equipo que pueda desbanear, para usar esto.",
 		"title": "Apelaciones de baneo",
 		"subtitle": "Los baneados escriben su apelación en este panel. El equipo la acepta o la rechaza aquí o desde su publicación en Discord, y aceptarla levanta el baneo.",
 		"summaryOn": "Los baneados pueden apelar, y cada apelación se publica en {{channel}} para que el equipo decida.",
@@ -4748,7 +4749,7 @@
 		"actionLock": "Bloquear canales",
 		"actionSlowmode": "Poner modo lento",
 		"actionBan": "Banear",
-		"actionUnban": "Desbanear",
+		"actionUnban": "Desbanear y decidir las apelaciones",
 		"actionSoftban": "Softban",
 		"actionRoles": "Dar y quitar roles",
 		"aboveBot": "{{roles}} están en o por encima del rol de {{bot}}, así que no puede actuar contra quien los tenga. Sube el rol de {{bot}} por encima en Ajustes del servidor → Roles.",

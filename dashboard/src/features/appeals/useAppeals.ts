@@ -35,7 +35,7 @@ export function useSaveAppealSettings(guildId: string): UseMutationResult<Appeal
 	);
 }
 
-/** Reading appeals asks Ban Members, so the page asks it first rather than sending a request that will be refused. */
+/** Reading appeals asks who may unban, so the page asks it first rather than sending a request that will be refused. */
 export function useAppealList(
 	guildId: string,
 	status: AppealFilter,

@@ -1,4 +1,4 @@
-import { Collection, PermissionFlagsBits } from "discord.js";
+import { Collection, PermissionFlagsBits, type PermissionResolvable, PermissionsBitField } from "discord.js";
 import mongoose from "mongoose";
 import { createApi } from "@api/server";
 import { type TestifyClient } from "@core/client";
@@ -23,6 +23,9 @@ jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 		),
 	),
 	markAccessSeen: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("@database/repositories/staffRepository", () => ({
+	getStaffSettings: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/dashboardSessionRepository", () => ({
 	...jest.requireActual<object>("@database/repositories/dashboardSessionRepository"),
@@ -134,7 +137,12 @@ const ASKS_MORE = new Set([
 
 function clientFor(): TestifyClient {
 	const holding = (allowed: (flag: bigint) => boolean) => ({
-		permissions: { has: (flags: bigint | bigint[]) => [flags].flat().every(allowed) },
+		guild: { id: GUILD, ownerId: OWNER },
+		roles: { cache: new Collection() },
+		permissions: {
+			has: (flags: PermissionResolvable) =>
+				new PermissionsBitField(flags).toArray().every((name) => allowed(PermissionFlagsBits[name])),
+		},
 	});
 	const { Administrator, BanMembers, ManageChannels, ManageGuild } = PermissionFlagsBits;
 	const members = new Map([
