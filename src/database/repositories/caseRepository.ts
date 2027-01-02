@@ -43,6 +43,18 @@ export async function listCases(guildId: string, userId?: string): Promise<Store
 		.exec();
 }
 
+/** When somebody was last timed out, kicked or banned here since `since`; a warning is read from the warnings instead. */
+export async function lastPunished(guildId: string, userId: string, since: Date): Promise<Date | null> {
+	const row = await ModCaseEntry.findOne(
+		{ guildId, userId, action: { $in: ["timeout", "kick", "softban", "ban"] }, createdAt: { $gt: since } },
+		{ createdAt: 1, _id: 0 },
+	)
+		.sort({ createdAt: -1 })
+		.lean<{ createdAt: Date }>()
+		.exec();
+	return row?.createdAt ?? null;
+}
+
 type StoredCaseSettings = Pick<ModCaseSettingsRecord, "logChannelId" | "outside">;
 
 export async function getCaseSettings(guildId: string): Promise<StoredCaseSettings | null> {

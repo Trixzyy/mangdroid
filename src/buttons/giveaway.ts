@@ -1,6 +1,7 @@
-import { MessageFlags } from "discord.js";
+import { type ButtonInteraction, MessageFlags, type ModalSubmitInteraction } from "discord.js";
 import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
+import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { successEmbed } from "@lib/discord";
 import {
@@ -11,24 +12,56 @@ import {
 	GIVEAWAY_ID,
 	leaveGiveaway,
 	leftCard,
+	notYetCard,
 	petChoice,
 	petChoiceCard,
 	petHomeCard,
+	questionForm,
 	wearPrize,
 } from "@lib/giveaways";
 
 const REFUSALS = {
 	gone: "That giveaway has been deleted.",
 	closed: "That giveaway has ended, so nobody else can enter or leave.",
+	wrong: "That is not the answer. You can try again in half a minute.",
 	owned: "You already have what this one gives away, so there is nothing in it for you. Good luck in the next!",
 } as const;
+
+/** `back` is set on the private answer to leaving, so that answer is what changes. */
+async function enter(
+	interaction: ButtonInteraction | ModalSubmitInteraction,
+	client: TestifyClient,
+	id: string,
+	back: boolean,
+	answer?: string,
+): Promise<void> {
+	const guild = interaction.guild;
+	if (guild === null) return;
+
+	const outcome = await enterGiveaway(client, guild.id, id, interaction.user.id, {
+		member: interaction.inCachedGuild() ? interaction.member : null,
+		...(answer === undefined ? {} : { answer }),
+	});
+	if (!("giveaway" in outcome)) throw new UserFacingError(REFUSALS[outcome.kind]);
+	if (outcome.kind === "ask") {
+		if (interaction.isButton()) await interaction.showModal(questionForm(outcome.giveaway, outcome.question, back));
+		return;
+	}
+
+	const card =
+		outcome.kind === "short"
+			? notYetCard(outcome.giveaway, outcome.progress)
+			: enteredCard(outcome.giveaway, outcome.kind === "already", outcome.kind === "entered" ? outcome.held : null);
+	if (back && (interaction.isButton() || interaction.isFromMessage())) await interaction.update(card);
+	else await interaction.reply({ ...card, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
+}
 
 export default defineButton({
 	id: GIVEAWAY_ID,
 
 	async run(interaction, context) {
 		const guild = interaction.guild;
-		if (guild === null || !interaction.isButton()) return;
+		if (guild === null) return;
 
 		const refused = await checkOpenControl(
 			context.client,
@@ -38,6 +71,13 @@ export default defineButton({
 		if (refused !== null) throw new UserFacingError(refusalText(refused));
 
 		const [id = ""] = context.args;
+		if (interaction.isModalSubmit()) {
+			if (context.action !== "answer" && context.action !== "answer-back") return;
+			const answer = interaction.fields.getTextInputValue("answer");
+			await enter(interaction, context.client, id, context.action === "answer-back", answer);
+			return;
+		}
+		if (!interaction.isButton()) return;
 
 		if (context.action === "leave") {
 			const { outcome, reactionStays } = await leaveGiveaway(context.client, guild, id, interaction.user.id);
@@ -72,12 +112,6 @@ export default defineButton({
 		}
 		if (context.action !== "enter" && context.action !== "rejoin") return;
 
-		const outcome = await enterGiveaway(context.client, guild.id, id, interaction.user.id);
-		if (!("giveaway" in outcome)) throw new UserFacingError(REFUSALS[outcome.kind]);
-
-		const card = enteredCard(outcome.giveaway, outcome.kind === "already");
-		// `rejoin` is on the private answer to leaving, so that answer is what changes.
-		if (context.action === "rejoin") await interaction.update(card);
-		else await interaction.reply({ ...card, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
+		await enter(interaction, context.client, id, context.action === "rejoin");
 	},
 });

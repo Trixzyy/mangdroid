@@ -35,6 +35,23 @@ seconds. Load-bearing:
   that cannot be posted turns `failed` and its host is told; a new start time schedules it again.
 - **`/giveaway` asks for Manage Server and so does every press of its panel**, which outlives the permission.
 
+**Who can enter**
+
+- **Every requirement is declared in `shared/src/giveawayRequirements.ts`**: its limits, its words on the post and its form
+  problems. The command, the panel, the dashboard and the check all read it, so a new kind starts there. What somebody has is
+  read in `giveawayRequirements.util.ts`, and a kind whose feature is off is refused and not offered (`unavailableKinds`).
+- **They are checked when somebody enters.** Only a role, a boost and the server tag are checked again at the draw, from the
+  copy stored on the entry (`held`). So changing what a giveaway asks for never removes anybody already in, and a level or a
+  message count that was reached once cannot be lost while waiting. A role deleted since is not held against anybody.
+- **"Any one is enough" never covers the kinds that keep somebody out** (`isExcluding`): without a role, no recent win and a clean
+  record hold for everybody.
+- **The answer to a question is shown to staff alone**, never on the post or in a refusal. A wrong one has to wait half a
+  minute, so it cannot be guessed through.
+- **A giveaway with `countsReactions` takes no requirements**, because nothing can check a reaction when it is added.
+- **No requirement costs mesos.** Paying for a chance at a prize is a lottery, and the casino stays removed.
+- **A role remade by the anti-nuke undo has a new id**, which a requirement does not follow. Pick it again.
+- `draft` is a giveaway waiting for its requirements (`choose-entry`). It counts as open and is never posted by itself.
+
 **A prize the bot hands over** has its own rules: [gifts.md](gifts.md).
 
 **Giveaways from before**

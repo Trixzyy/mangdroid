@@ -1,4 +1,4 @@
-import { type ChannelSummary, type GiveawayRow as Row } from "@testify/shared";
+import { type ChannelSummary, type GiveawayRow as Row, type RequirementKind, type RoleSummary } from "@testify/shared";
 import { Dices, Pencil, Play, Square, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,7 +6,14 @@ import { LeaveGuard } from "@/app/LeaveGuard";
 import { Refusal, Warning } from "@/components/form";
 import { Badge, Button, CARD_HEADING, cardClass } from "@/components/primitives";
 import { GiveawayFields } from "@/features/giveaways/components/GiveawayFields";
-import { changesOf, draftOf, editProblem, type GiveawayDraft, STATUS_LOOK } from "@/features/giveaways/giveaways.utils";
+import {
+	changesOf,
+	draftOf,
+	editProblem,
+	type GiveawayDraft,
+	REQUIREMENT_LOOK,
+	STATUS_LOOK,
+} from "@/features/giveaways/giveaways.utils";
 import { type GiveawayAction } from "@/features/giveaways/useGiveaways";
 import { channelLabel } from "@/lib/channels";
 import { dateAndTime } from "@/lib/datetime";
@@ -23,6 +30,8 @@ interface Question {
 export function GiveawayRow({
 	row,
 	channels,
+	roles,
+	unavailable,
 	busy,
 	error,
 	onAct,
@@ -30,6 +39,8 @@ export function GiveawayRow({
 }: {
 	row: Row;
 	channels: ChannelSummary[];
+	roles: RoleSummary[];
+	unavailable: readonly RequirementKind[];
 	busy: boolean;
 	error: Error | null;
 	onAct: (action: GiveawayAction, onSuccess?: () => void) => void;
@@ -39,7 +50,7 @@ export function GiveawayRow({
 	const [draft, setDraft] = useState<GiveawayDraft | null>(null);
 	const [asking, setAsking] = useState<Question | null>(null);
 	const { labelKey, tone } = STATUS_LOOK[row.status];
-	const waiting = row.status === "scheduled" || row.status === "failed";
+	const waiting = row.status !== "running" && row.status !== "ended";
 	/** A new winner gets the prize too, and nothing is taken back from the last one. */
 	const withGift = (ask: string): string =>
 		row.gift === null ? ask : [ask, t("giveaways.giftKept")].join(t("common.sentenceSeparator"));
@@ -61,6 +72,8 @@ export function GiveawayRow({
 				<p className="text-muted-foreground line-clamp-2 text-sm whitespace-pre-line">{row.description}</p>
 			)}
 			{row.status === "failed" && <Warning>{t("giveaways.failedBody")}</Warning>}
+
+			{row.status === "draft" && <p className="text-muted-foreground text-sm">{t("giveaways.draftBody")}</p>}
 
 			<Facts row={row} waiting={waiting} />
 
@@ -92,6 +105,8 @@ export function GiveawayRow({
 					row={row}
 					draft={draft}
 					channels={channels}
+					roles={roles}
+					unavailable={unavailable}
 					busy={busy}
 					onChange={setDraft}
 					onSave={(changes) => onAct({ id: row.id, kind: "edit", changes }, () => setDraft(null))}
@@ -184,10 +199,22 @@ function Facts({ row, waiting }: { row: Row; waiting: boolean }): React.JSX.Elem
 		people.map((person) => person.tag ?? person.id).join(t("common.listSeparator"));
 	const facts = [
 		...(row.gift === null ? [] : [{ label: t("giveaways.handsOver"), value: row.gift.name }]),
-		...(ended
+		...(ended || row.status === "draft"
 			? []
 			: [{ label: t(waiting ? "giveaways.starts" : "giveaways.started"), value: dateAndTime(row.startAt) }]),
-		{ label: t(ended ? "giveaways.drew" : "giveaways.draws"), value: dateAndTime(row.endAt) },
+		...(row.status === "draft"
+			? []
+			: [{ label: t(ended ? "giveaways.drew" : "giveaways.draws"), value: dateAndTime(row.endAt) }]),
+		...(row.requirements.length === 0
+			? []
+			: [
+					{
+						label: t("giveaways.whoCanEnter"),
+						value: row.requirements
+							.map(({ kind }) => t(REQUIREMENT_LOOK[kind].labelKey))
+							.join(t("common.listSeparator")),
+					},
+				]),
 		...(waiting ? [] : [{ label: t("giveaways.entries"), value: t("giveaways.entryCount", { count: row.entries }) }]),
 		...(ended
 			? [
@@ -216,6 +243,8 @@ function Editor({
 	row,
 	draft,
 	channels,
+	roles,
+	unavailable,
 	busy,
 	onChange,
 	onSave,
@@ -224,6 +253,8 @@ function Editor({
 	row: Row;
 	draft: GiveawayDraft;
 	channels: ChannelSummary[];
+	roles: RoleSummary[];
+	unavailable: readonly RequirementKind[];
 	busy: boolean;
 	onChange: (next: GiveawayDraft) => void;
 	onSave: (changes: ReturnType<typeof changesOf>) => void;
@@ -244,6 +275,9 @@ function Editor({
 				id={`giveaway-${row.id}`}
 				value={draft}
 				channels={channels}
+				roles={roles}
+				unavailable={unavailable}
+				takesRequirements={row.takesRequirements}
 				running={row.status === "running"}
 				onChange={onChange}
 			/>

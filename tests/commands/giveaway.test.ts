@@ -9,6 +9,7 @@ jest.mock("@lib/giveaways", () => ({
 	...jest.requireActual<object>("@lib/giveaways"),
 	listGiveaways: jest.fn(),
 	startGiveaway: jest.fn(),
+	unavailableKinds: jest.fn(() => Promise.resolve([])),
 	endGiveaway: jest.fn(() => Promise.resolve(null)),
 	rerollGiveaway: jest.fn(() => Promise.resolve()),
 }));
@@ -54,6 +55,32 @@ it("finds one by a link to its message as well as by picking it, and replaces on
 	});
 });
 
+it("takes the common requirements as options, and holds the post back while the rest are chosen", async () => {
+	jest.mocked(startGiveaway).mockResolvedValue({
+		id: ID,
+		prize: "Mug",
+		status: "draft",
+		startAt: new Date(),
+		requirements: [{ kind: "level", count: 5 }],
+		anyRequirement: false,
+	} as never);
+
+	await run("start", { prize: "Mug", duration: "1h", "needs-level": 5, "needs-messages": 40, "choose-entry": true });
+
+	expect(startGiveaway).toHaveBeenCalledWith(
+		expect.anything(),
+		expect.anything(),
+		expect.objectContaining({
+			draft: true,
+			requirements: [
+				{ kind: "level", count: 5 },
+				{ kind: "messages", count: 40, days: 30 },
+			],
+		}),
+		expect.anything(),
+	);
+});
+
 it("refuses a length it cannot read before starting anything", async () => {
 	await expect(run("start", { prize: "Nitro", duration: "soon" })).rejects.toThrow(/length of time/);
 	expect(startGiveaway).not.toHaveBeenCalled();
@@ -77,6 +104,9 @@ it("offers this server's giveaways by prize, only the running ones to end", asyn
 		hostedBy: null,
 		gift: null,
 		waiting: [],
+		requirements: [],
+		anyRequirement: false,
+		takesRequirements: true,
 	});
 	jest.mocked(listGiveaways).mockResolvedValue([row("1", "Nitro", "running"), row("2", "Mug", "ended")]);
 	const offered = async (subcommand: string): Promise<unknown> => {

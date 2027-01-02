@@ -1,7 +1,14 @@
-import { type ChannelSummary, type GiftChoice, GIVEAWAY_LIMITS } from "@testify/shared";
+import {
+	type ChannelSummary,
+	type GiftChoice,
+	GIVEAWAY_LIMITS,
+	type RequirementKind,
+	type RoleSummary,
+} from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ChannelPicker, Field, FIELD, FieldGroup, GiftPicker, SELECT } from "@/components/form";
 import { SegmentedControl } from "@/components/primitives";
+import { RequirementFields } from "@/features/giveaways/components/RequirementFields";
 import { DURATION_UNITS, type GiveawayDraft } from "@/features/giveaways/giveaways.utils";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { cn } from "@/lib/cn";
@@ -22,6 +29,9 @@ export function GiveawayFields({
 	later = true,
 	onLater,
 	gifts = null,
+	roles = [],
+	unavailable = [],
+	takesRequirements = true,
 }: {
 	id: string;
 	value: GiveawayDraft;
@@ -33,6 +43,10 @@ export function GiveawayFields({
 	onLater?: (later: boolean) => void;
 	/** What the bot can hand over itself, offered only on a new one. */
 	gifts?: GiftChoice[] | null;
+	roles?: RoleSummary[];
+	/** What nobody could meet here while that part of the bot is off. */
+	unavailable?: readonly RequirementKind[];
+	takesRequirements?: boolean;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const startTime = (
@@ -124,6 +138,17 @@ export function GiveawayFields({
 					className={cn(FIELD, "max-w-32 tabular-nums")}
 				/>
 			</Field>
+
+			{takesRequirements && (
+				<RequirementFields
+					id={id}
+					value={value}
+					roles={roles}
+					unavailable={unavailable}
+					running={running}
+					onChange={onChange}
+				/>
+			)}
 
 			{running ? (
 				<Field htmlFor={`${id}-end`} label={t("giveaways.endsAt")} hint={t("giveaways.endsAtHint")}>

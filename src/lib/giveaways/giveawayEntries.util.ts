@@ -1,11 +1,13 @@
-import { DiscordAPIError, type Guild, RESTJSONErrorCodes, Routes } from "discord.js";
+import { DiscordAPIError, type Guild, type GuildMember, RESTJSONErrorCodes, Routes } from "discord.js";
 import { type TestifyClient } from "@core/client";
-import { toError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
 import { withGuildTheme } from "@core/theme";
+import { type EntryHeld } from "@database/models/giveaway.schema";
 import {
 	addGiveawayEntry,
 	countEntries,
 	findGiveaway,
+	hasEntered,
 	markPostRedrawn,
 	removeGiveawayEntry,
 	type StoredGiveaway,
@@ -14,16 +16,22 @@ import { redrawOnce } from "@lib/discord/redrawOnce.util";
 import { giveawayPost } from "@lib/giveaways/giveawayPost.util";
 import { alreadyOwns } from "@lib/giveaways/giveawayPrizes.util";
 import { dropReaction } from "@lib/giveaways/giveawayReactions.util";
+import { checkEntrant, heldTo, judge, type RequirementProgress } from "@lib/giveaways/giveawayRequirements.util";
 import { GIVEAWAY_TIMING } from "@lib/giveaways/giveaways.constants";
 import { TimedCache } from "@lib/infra/timedCache.util";
+import { isRightAnswer, type QuestionRequirement } from "@testify/shared";
 
 /** Entering and leaving, and the count on the post that follows a few seconds behind. */
 
 /** A crowd pressing at once shares one read of the giveaway instead of asking for it each. */
 const recent = new TimedCache<StoredGiveaway | null>(GIVEAWAY_TIMING.readMs, 200);
 
+/** Who has just answered a question wrongly, by server, giveaway and person, so nobody can guess their way through. */
+const wrongAnswers = new TimedCache<true>(GIVEAWAY_TIMING.wrongAnswerMs, 10_000);
+
 export function clearRecentGiveaways(): void {
 	recent.clear();
+	wrongAnswers.clear();
 }
 
 export function isOpen(giveaway: StoredGiveaway, now: Date = new Date()): boolean {
@@ -34,7 +42,13 @@ type EntryOutcome =
 	| { kind: "gone" }
 	| { kind: "closed" }
 	| { kind: "owned" }
-	| { kind: "entered" | "already" | "left"; giveaway: StoredGiveaway };
+	/** Does not meet what it asks yet. */
+	| { kind: "short"; giveaway: StoredGiveaway; progress: RequirementProgress[] }
+	/** Only the answer to its question is missing. */
+	| { kind: "ask"; giveaway: StoredGiveaway; question: QuestionRequirement }
+	| { kind: "wrong" }
+	| { kind: "already" | "left"; giveaway: StoredGiveaway }
+	| { kind: "entered"; giveaway: StoredGiveaway; held: EntryHeld | null };
 
 function closedOrGone(
 	client: TestifyClient,
@@ -57,13 +71,23 @@ export async function enterGiveaway(
 	guildId: string,
 	id: string,
 	userId: string,
+	entrant: { member?: GuildMember | null; answer?: string } = {},
 ): Promise<EntryOutcome> {
 	const before = await recent.get(`${guildId}:${id}`, () => findGiveaway(guildId, id));
 	if (before === null || !isOpen(before)) return closedOrGone(client, guildId, id, before);
 
 	if (await alreadyOwns(guildId, userId, before.gift)) return { kind: "owned" };
 
-	const added = await addGiveawayEntry(before, userId);
+	let held: EntryHeld | null = null;
+	if (before.requirements.length > 0) {
+		// Somebody already in is told so, whatever they meet by now.
+		if (await hasEntered(id, userId)) return { kind: "already", giveaway: before };
+		const checked = await checkRequirements(before, userId, entrant);
+		if ("refused" in checked) return checked.refused;
+		held = checked.held;
+	}
+
+	const added = await addGiveawayEntry(before, userId, held);
 	const giveaway = await findGiveaway(guildId, id);
 	if (giveaway === null) {
 		await removeGiveawayEntry(id, userId);
@@ -72,7 +96,31 @@ export async function enterGiveaway(
 	if (!isOpen(giveaway)) return closedOrGone(client, guildId, id, giveaway);
 
 	if (added) refreshSoon(client, guildId, id);
-	return { kind: added ? "entered" : "already", giveaway };
+	return added ? { kind: "entered", giveaway, held } : { kind: "already", giveaway };
+}
+
+async function checkRequirements(
+	giveaway: StoredGiveaway,
+	userId: string,
+	{ member = null, answer }: { member?: GuildMember | null; answer?: string },
+): Promise<{ refused: EntryOutcome } | { held: EntryHeld | null }> {
+	if (member === null) throw new UserFacingError("I could not look you up in this server. Try again in a moment.");
+
+	const question = giveaway.requirements.find((entry) => entry.kind === "question");
+	const progress = await checkEntrant(giveaway, member);
+	const verdict = judge(progress, giveaway.anyRequirement);
+	if (verdict === "short") return { refused: { kind: "short", giveaway, progress } };
+	if (verdict === "in" || question === undefined) return { held: heldTo(progress, giveaway.anyRequirement) };
+
+	const guess = `${giveaway.guildId}:${giveaway.id}:${userId}`;
+	if (wrongAnswers.has(guess)) return { refused: { kind: "wrong" } };
+	if (answer === undefined) return { refused: { kind: "ask", giveaway, question } };
+	if (!isRightAnswer(question, answer)) {
+		await wrongAnswers.get(guess, () => Promise.resolve(true));
+		return { refused: { kind: "wrong" } };
+	}
+	const answered = progress.map((entry) => (entry.requirement === question ? { ...entry, met: true } : entry));
+	return { held: heldTo(answered, giveaway.anyRequirement) };
 }
 
 export async function leaveGiveaway(

@@ -42,6 +42,7 @@ import {
 	LEVEL_LIMITS,
 	LOTTERY_LIMITS,
 	RAID_LIMITS,
+	REQUIREMENT_LIMITS,
 	ROLE_MENU_LIMITS,
 	SCHEDULE_LIMITS,
 	SETTINGS_LIMITS,
@@ -195,6 +196,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"giveaway.minDuration": formatDurationLong(GIVEAWAY_LIMITS.minDurationMs),
 	"giveaway.maxDuration": formatDurationLong(GIVEAWAY_LIMITS.maxDurationMs),
 	"giveaway.maxAhead": formatDurationLong(GIVEAWAY_LIMITS.maxAheadDays * DAY_MS),
+	"giveaway.maxRequirements": formatNumber(REQUIREMENT_LIMITS.maxPerGiveaway),
 	"giveaway.maxOpen": formatNumber(GIVEAWAY_LIMITS.maxOpen),
 	"giveaway.keepEntries": formatDurationLong(GIVEAWAY_LIMITS.keepEntriesDays * DAY_MS),
 

@@ -168,6 +168,14 @@ export async function readInsightRows(guildId: string, sinceDay: string): Promis
 	};
 }
 
+/** One member's messages on each day since `sinceDay`, by day. */
+export async function memberDays(guildId: string, userId: string, sinceDay: string): Promise<Map<string, number>> {
+	const rows = await MemberDays.find({ guildId, userId, day: { $gte: sinceDay } }, { day: 1, messages: 1, _id: 0 })
+		.lean<{ day: string; messages: number }[]>()
+		.exec();
+	return new Map(rows.map((row) => [row.day, row.messages]));
+}
+
 export async function recentMoves(guildId: string, kind: MemberMoveRecord["kind"]): Promise<MemberMoveRecord[]> {
 	return MemberMoves.find({ guildId, kind })
 		.sort({ at: -1 })
