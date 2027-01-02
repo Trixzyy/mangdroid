@@ -23,7 +23,7 @@ import {
 	spotScreen,
 	takeBoat,
 	visitNews,
-	wearTitleRow,
+	wearTitlesRow,
 } from "@lib/economy";
 import { discordTime, escapeMarkdown, mesosText, formatNumber } from "@lib/format";
 
@@ -70,7 +70,7 @@ export default defineButton({
 					scoutDoneScreen(
 						scoutText(result, roll()),
 						result.place,
-						result.title === undefined ? undefined : wearTitleRow(result.title, userId),
+						result.titles === undefined ? undefined : wearTitlesRow(result.titles, userId),
 					),
 				);
 				if (result.visit !== undefined) {

@@ -28,7 +28,7 @@ import {
 import { payFromStash } from "@database/repositories/mangoStashRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { collectionLuck, type LogNews, logNews, sizeOf, sizeText } from "@lib/economy/collection.util";
-import { SET_TITLES, STASH_TITLE } from "@lib/economy/cosmetics.util";
+import { SET_TITLES, STASH_TITLE, VISIT_TITLE } from "@lib/economy/cosmetics.util";
 import { aboard, findSpot, type FishingSpot, spotOf, SPOTS, spotRows } from "@lib/economy/fishingSpots.util";
 import {
 	type Activity,
@@ -330,8 +330,8 @@ export interface ScoutResult extends ScoutOutcome {
 	/** Set for the plantation, which pays or takes in its own way. */
 	visit?: Visit;
 	news?: ProgressNews;
-	/** A title the trip gave them that they are not wearing yet. */
-	title?: string;
+	/** The titles the trip gave them. */
+	titles?: string[];
 	/** They have been out so often that they came across one of Mango's hiding places. */
 	hidingPlace?: boolean;
 }
@@ -352,7 +352,6 @@ async function digUpStash(guildId: string, userId: string, roll: number, gatherR
 	const share = await payFromStash(guildId, userId, { share: findShare, cap: findCap, floor: stashFloor });
 	const amount = share ?? haulOf(roll, gatherRate);
 	if (share === null) await adjustWallet(guildId, userId, amount, "plantation");
-	await grantCosmetic(guildId, userId, STASH_TITLE);
 	const mango = findItem("golden_mango");
 	if (mango) {
 		await addInventoryItem(guildId, userId, { itemId: mango.id, name: mango.name, emoji: mango.emoji, quantity: 1 });
@@ -372,12 +371,24 @@ async function visitPlantation(account: EconomyAccount, gatherRate: number, roll
 	return { kind, amount };
 }
 
-/** Gives the stash's title to somebody whose trip brings them to `PLANTATION.titleTrips`, once. */
-async function findHidingPlace(account: EconomyAccount): Promise<Pick<ScoutResult, "title" | "hidingPlace">> {
-	const trips = (account.deeds?.scout ?? 0) + 1;
-	if (trips < PLANTATION.titleTrips || account.cosmetics?.includes(STASH_TITLE) === true) return {};
-	await grantCosmetic(account.guildId, account.userId, STASH_TITLE);
-	return { title: STASH_TITLE, hidingPlace: true };
+/** Gives the titles a trip earned and the account lacks; the stash's also comes with trip number `PLANTATION.titleTrips`. */
+async function tripTitles(
+	account: EconomyAccount,
+	visit?: Visit,
+): Promise<Pick<ScoutResult, "titles" | "hidingPlace">> {
+	const { guildId, userId } = account;
+	const lacks = (title: string): boolean => account.cosmetics?.includes(title) !== true;
+	const dugUp = visit?.kind === "stash";
+	const enoughTrips = (account.deeds?.scout ?? 0) + 1 >= PLANTATION.titleTrips;
+	const titles = [
+		...(visit !== undefined && lacks(VISIT_TITLE) ? [VISIT_TITLE] : []),
+		...((dugUp || enoughTrips) && lacks(STASH_TITLE) ? [STASH_TITLE] : []),
+	];
+	for (const title of titles) await grantCosmetic(guildId, userId, title);
+	return {
+		...(titles.length === 0 ? {} : { titles }),
+		...(titles.includes(STASH_TITLE) && !dugUp ? { hidingPlace: true } : {}),
+	};
 }
 
 /** Pays the trip offered at `offeredAt` once, for one of the places it offered. */
@@ -399,14 +410,12 @@ export async function finishScout(
 	if (place.risk === "secret") {
 		const visit = await visitPlantation(account, tuning.gatherRate, roll);
 		const coins = visit.kind === "robbed" ? 0 : visit.amount;
-		const won = visit.kind === "stash" && account.title !== STASH_TITLE;
 		return {
 			place,
 			coins,
 			visit,
+			...(await tripTitles(account, visit)),
 			news: await recordProgress(guildId, userId, "scout"),
-			...(visit.kind === "stash" ? {} : await findHidingPlace(account)),
-			...(won ? { title: STASH_TITLE } : {}),
 		};
 	}
 	const found = scoutOutcome(place.risk, [roll(), roll(), roll()], tuning.gatherRate);
@@ -428,7 +437,7 @@ export async function finishScout(
 	return {
 		place,
 		...outcome,
-		...(await findHidingPlace(account)),
+		...(await tripTitles(account)),
 		news: await recordProgress(guildId, userId, "scout"),
 	};
 }
@@ -445,7 +454,7 @@ export function scoutText(result: ScoutResult, roll = 0): string {
 	if (result.hidingPlace === true) {
 		lines.push(`${icon("search")} On the way home you came across one of Mango's hiding places. It is empty now.`);
 	}
-	if (result.title !== undefined) lines.push(wonTitleText(result.title));
+	lines.push(...(result.titles ?? []).map(wonTitleText));
 	const note = result.news ? progressNote(result.news) : "";
 	if (note !== "") lines.push(note);
 	return lines.join("\n");

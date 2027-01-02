@@ -4,7 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { type StoredGiveaway } from "@database/repositories/giveawayRepository";
 import { reply, requirePostable, successEmbed } from "@lib/discord";
-import { giftFrom, giftLabel, giftName, giftSuggestions, giftValue, giftWords } from "@lib/economy";
+import { giftFrom, giftLabel, giftName, giftNamed, giftSuggestions, giftValue, giftWords } from "@lib/economy";
 import { discordTime, escapeMarkdown, truncate } from "@lib/format";
 import {
 	deleteGiveaway,
@@ -14,11 +14,21 @@ import {
 	giveawayPanel,
 	lengthFrom,
 	listGiveaways,
+	requirementsScreen,
 	rerollGiveaway,
 	startGiveaway,
+	unavailableKinds,
 } from "@lib/giveaways";
 import { recordStaffChange } from "@lib/settings";
-import { GIVEAWAY_LIMITS, type GiveawayStatus } from "@testify/shared";
+import {
+	COUNT_KINDS,
+	type Gift,
+	GIVEAWAY_LIMITS,
+	type GiveawayRequirement,
+	type GiveawayStatus,
+	REQUIREMENT_LIMITS,
+	WINDOW_KINDS,
+} from "@testify/shared";
 
 const WHICH: CommandOption = {
 	name: "giveaway",
@@ -38,25 +48,75 @@ const giverOf = (interaction: CommandInput): { mayGive: boolean } => ({
 	mayGive: interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true,
 });
 
-/** The words as typed come first, so pressing Enter on them never picks something that only looks like them. */
+/** Marks words picked as words, so a prize that shares a pet's name can still be one staff hand over. */
+const OWN_WORDS = "words:";
+
+/** The words as typed come first, so pressing Enter never picks what only looks like them, unless they name a gift in full. */
 function prizeChoices(typed: string, offered: boolean): { name: string; value: string }[] {
-	const own = typed.trim() === "" ? [] : [{ name: truncate(typed.trim(), 100), value: truncate(typed.trim(), 100) }];
-	const gifts = offered ? giftSuggestions(typed) : [];
+	const words = typed.trim();
+	const named = offered ? giftNamed(words) : null;
+	const gifts = (offered ? giftSuggestions(words) : []).map((gift) => ({
+		name: `${giftLabel(gift)} · I hand it over`,
+		value: giftValue(gift),
+	}));
+	if (words === "") return gifts.slice(0, 25);
+	if (named === null) return [{ name: truncate(words, 100), value: truncate(words, 100) }, ...gifts].slice(0, 25);
+
+	const first = { name: `${giftLabel(named)} · I hand it over`, value: giftValue(named) };
 	return [
-		...own,
-		...gifts.map((gift) => ({ name: `${giftLabel(gift)} · I hand it over`, value: giftValue(gift) })),
+		first,
+		{ name: `${truncate(words, 70)} · you hand it over`, value: `${OWN_WORDS}${truncate(words, 90)}` },
+		...gifts.filter(({ value }) => value !== first.value),
 	].slice(0, 25);
+}
+
+/**
+ * What the prize as sent stands for. Typing `bob` once gave away a word where a pet was meant, so a name in full is the
+ * thing itself. An item is not, because a laptop can also be a real one.
+ */
+function prizeFrom(sent: string, mayGive: boolean): { prize: string; gift: Gift | null; note: string } {
+	const own = sent.startsWith(OWN_WORDS);
+	const words = own ? sent.slice(OWN_WORDS.length) : sent;
+	const named = own ? null : giftNamed(words);
+	const gift = own ? null : (giftFrom(words) ?? (mayGive && named?.kind !== "item" ? named : null));
+	if (gift !== null) {
+		return {
+			prize: giftName(gift) ?? words,
+			gift,
+			note: `Whoever wins gets ${giftWords(gift)} from me by itself.`,
+		};
+	}
+	const instead =
+		named === null
+			? ""
+			: ` For me to hand over ${giftWords(named)}, ${mayGive ? "pick it from the list that appears as you type the prize" : "an administrator has to start the giveaway"}.`;
+	return { prize: words, gift, note: `You hand this prize over yourself.${instead}` };
 }
 
 /** Which ones a subcommand can act on; the rest take any. */
 const OFFERED: Record<string, readonly GiveawayStatus[]> = { end: ["running"], reroll: ["ended"] };
 
 const WORDS: Record<GiveawayStatus, string> = {
+	draft: "not posted yet",
 	scheduled: "scheduled",
 	running: "running",
 	ended: "ended",
 	failed: "could not start",
 };
+
+/** The requirements common enough to have an option of their own; `choose-entry` opens all of them. */
+function requirementsFrom({ options }: CommandInput): GiveawayRequirement[] {
+	const level = options.getInteger("needs-level");
+	const messages = options.getInteger("needs-messages");
+	const role = options.getRole("needs-role");
+	return [
+		...(level === null ? [] : [{ kind: "level" as const, count: level }]),
+		...(messages === null
+			? []
+			: [{ kind: "messages" as const, count: messages, days: REQUIREMENT_LIMITS.maxWindowDays }]),
+		...(role === null ? [] : [{ kind: "roles" as const, roleIds: [role.id], all: false }]),
+	];
+}
 
 export default defineCommand({
 	name: GIVEAWAY_COMMAND,
@@ -102,6 +162,26 @@ export default defineCommand({
 					type: "string",
 					maxLength: GIVEAWAY_LIMITS.maxDescription,
 				},
+				{
+					name: "needs-level",
+					description: "Only members at this level or higher can enter.",
+					type: "integer",
+					min: 1,
+					max: COUNT_KINDS.level.max,
+				},
+				{
+					name: "needs-messages",
+					description: "Only members who sent this many messages here in the last 30 days can enter.",
+					type: "integer",
+					min: 1,
+					max: WINDOW_KINDS.messages.max,
+				},
+				{ name: "needs-role", description: "Only members with this role can enter.", type: "role" },
+				{
+					name: "choose-entry",
+					description: "Pick from every requirement, such as invites or a question, before it is posted.",
+					type: "boolean",
+				},
 			],
 			async run(interaction, client) {
 				const guild = inGuild(interaction);
@@ -112,23 +192,28 @@ export default defineCommand({
 				}
 				requirePostable(channel, readerLanguage(interaction));
 
-				const typed = interaction.options.getString("prize", true);
-				const gift = giftFrom(typed);
+				const giver = giverOf(interaction);
+				const { prize, gift, note } = prizeFrom(
+					interaction.options.getString("prize", true),
+					giver.mayGive && !client.featuresOff.has("economy"),
+				);
 				const startsIn = interaction.options.getString("starts-in");
 				const giveaway = await startGiveaway(
 					client,
 					guild,
 					{
 						channelId: channel.id,
-						prize: gift === null ? typed : (giftName(gift) ?? typed),
+						prize,
 						description: interaction.options.getString("details") ?? "",
 						winnerCount: interaction.options.getInteger("winners") ?? 1,
 						durationMs: lengthFrom(interaction.options.getString("duration", true)),
 						startAt: startsIn === null ? null : new Date(Date.now() + lengthFrom(startsIn)),
 						hostedBy: interaction.user.id,
 						gift,
+						requirements: requirementsFrom(interaction),
+						draft: interaction.options.getBoolean("choose-entry") === true,
 					},
-					giverOf(interaction),
+					giver,
 				);
 				if (gift !== null) {
 					await recordStaffChange(guild, interaction.user, {
@@ -137,14 +222,32 @@ export default defineCommand({
 					});
 				}
 
+				if (interaction.options.getBoolean("choose-entry") === true) {
+					const unavailable = await unavailableKinds(client, guild.id);
+					await reply(
+						interaction,
+						requirementsScreen(
+							giveaway,
+							unavailable,
+							interaction.user.id,
+							startsIn === null
+								? `It is not posted yet. Press **Back**, then **Start now**, once you are done. ${note}`
+								: `It is scheduled, and posted ${discordTime(giveaway.startAt, "R")} with what you choose here. ${note}`,
+						),
+					);
+					return;
+				}
 				if (giveaway.status !== "running" || giveaway.endAt === null) {
-					await reply(interaction, await giveawayPanel(client, giveaway, interaction.user.id, { note: "Scheduled." }));
+					await reply(
+						interaction,
+						await giveawayPanel(client, giveaway, interaction.user.id, { note: `Scheduled. ${note}` }),
+					);
 					return;
 				}
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`The giveaway for ${prizeOf(giveaway)} is up in ${channel.toString()}. It ends ${discordTime(giveaway.endAt, "R")}. Change it any time with \`/giveaway edit\`.${gift === null ? "" : `\nWhoever wins gets ${giftWords(gift)} from me by itself.`}`,
+							`The giveaway for ${prizeOf(giveaway)} is up in ${channel.toString()}. It ends ${discordTime(giveaway.endAt, "R")}. Change it any time with \`/giveaway edit\`.\n${note}`,
 						),
 					],
 				});
@@ -152,7 +255,7 @@ export default defineCommand({
 		},
 		{
 			name: "edit",
-			description: "Change a giveaway's prize, details, winners or time, while it runs or before it starts.",
+			description: "Change a giveaway's prize, details, winners, time or who can enter, even while it runs.",
 			options: [WHICH],
 			async run(interaction, client) {
 				await reply(interaction, await giveawayPanel(client, await giveawayHere(interaction), interaction.user.id));

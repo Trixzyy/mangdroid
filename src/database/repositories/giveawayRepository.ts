@@ -1,6 +1,6 @@
 import { type QueryFilter, type Types } from "mongoose";
 import { isDuplicateKey } from "@database/duplicateKey.util";
-import { Giveaway, GiveawayEntry, type GiveawayRecord } from "@database/models/giveaway.schema";
+import { type EntryHeld, Giveaway, GiveawayEntry, type GiveawayRecord } from "@database/models/giveaway.schema";
 import { LegacyGiveaway, type LegacyGiveawayRecord } from "@database/models/legacyGiveaway.schema";
 import { recordIn } from "@database/recordFilter.util";
 
@@ -33,6 +33,8 @@ function toGiveaway(row: Lean): StoredGiveaway {
 		gift: row.gift ?? null,
 		prizeDueIds: row.prizeDueIds ?? [],
 		prizeWaitingIds: row.prizeWaitingIds ?? [],
+		requirements: row.requirements ?? [],
+		anyRequirement: row.anyRequirement ?? false,
 	};
 }
 
@@ -58,14 +60,17 @@ export async function createGiveaway(
 		| "durationMs"
 		| "claimedUntil"
 		| "gift"
+		| "requirements"
+		| "anyRequirement"
 	>,
+	status: "scheduled" | "draft" = "scheduled",
 ): Promise<StoredGiveaway> {
-	const row = await Giveaway.create({ ...fields, status: "scheduled" });
+	const row = await Giveaway.create({ ...fields, status });
 	return toGiveaway(row.toObject<Lean>());
 }
 
 export async function countOpenGiveaways(guildId: string): Promise<number> {
-	return Giveaway.countDocuments({ guildId, status: { $in: ["scheduled", "running", "failed"] } }).exec();
+	return Giveaway.countDocuments({ guildId, status: { $in: ["draft", "scheduled", "running", "failed"] } }).exec();
 }
 
 export async function findGiveaway(guildId: string, id: string): Promise<StoredGiveaway | null> {
@@ -190,7 +195,9 @@ export async function clearWaitingPrize(giveaway: StoredGiveaway, userId: string
 export async function changeRunning(
 	guildId: string,
 	id: string,
-	changes: Partial<Pick<GiveawayRecord, "prize" | "description" | "winnerCount" | "endAt">>,
+	changes: Partial<
+		Pick<GiveawayRecord, "prize" | "description" | "winnerCount" | "endAt" | "requirements" | "anyRequirement">
+	>,
 	now: Date,
 ): Promise<StoredGiveaway | null> {
 	const filter = recordIn(guildId, id);
@@ -204,14 +211,23 @@ export async function changeScheduled(
 	changes: Partial<
 		Pick<
 			GiveawayRecord,
-			"prize" | "description" | "winnerCount" | "startAt" | "durationMs" | "channelId" | "status" | "claimedUntil"
+			| "prize"
+			| "description"
+			| "winnerCount"
+			| "startAt"
+			| "durationMs"
+			| "channelId"
+			| "status"
+			| "claimedUntil"
+			| "requirements"
+			| "anyRequirement"
 		>
 	>,
 	now: Date,
 ): Promise<StoredGiveaway | null> {
 	const filter = recordIn(guildId, id);
 	if (filter === null) return null;
-	return changed({ ...filter, status: { $in: ["scheduled", "failed"] }, ...unclaimed(now) }, changes);
+	return changed({ ...filter, status: { $in: ["draft", "scheduled", "failed"] }, ...unclaimed(now) }, changes);
 }
 
 /**
@@ -268,6 +284,7 @@ export async function removeGiveaway(guildId: string, id: string): Promise<Store
 export async function addGiveawayEntry(
 	giveaway: Pick<StoredGiveaway, "id" | "guildId">,
 	userId: string,
+	held: EntryHeld | null = null,
 ): Promise<boolean> {
 	try {
 		await GiveawayEntry.create({
@@ -275,6 +292,7 @@ export async function addGiveawayEntry(
 			guildId: giveaway.guildId,
 			userId,
 			enteredAt: new Date(),
+			...(held === null ? {} : { held }),
 		});
 		return true;
 	} catch (error) {
@@ -304,6 +322,30 @@ export async function addGiveawayEntries(
 
 export async function removeGiveawayEntry(giveawayId: string, userId: string): Promise<boolean> {
 	return (await GiveawayEntry.deleteOne({ giveawayId, userId }).exec()).deletedCount > 0;
+}
+
+export async function hasEntered(giveawayId: string, userId: string): Promise<boolean> {
+	return (await GiveawayEntry.exists({ giveawayId, userId }).exec()) !== null;
+}
+
+/** What each entrant is held to at the draw; nobody is listed who is held to nothing. */
+export async function listHeld(giveawayId: string): Promise<Map<string, EntryHeld>> {
+	const rows = await GiveawayEntry.find({ giveawayId, held: { $exists: true } }, { userId: 1, held: 1, _id: 0 })
+		.lean<{ userId: string; held: EntryHeld }[]>()
+		.exec();
+	return new Map(rows.map((row) => [row.userId, row.held]));
+}
+
+/** When somebody last won another giveaway in this server, or null when they have not since `since`. */
+export async function lastWinOf(guildId: string, userId: string, since: Date, except: string): Promise<Date | null> {
+	const row = await Giveaway.findOne(
+		{ guildId, status: "ended", winnerIds: userId, endedAt: { $gt: since }, _id: { $ne: except } },
+		{ endedAt: 1, _id: 0 },
+	)
+		.sort({ endedAt: -1 })
+		.lean<{ endedAt: Date }>()
+		.exec();
+	return row?.endedAt ?? null;
 }
 
 export async function countEntries(giveawayId: string): Promise<number> {

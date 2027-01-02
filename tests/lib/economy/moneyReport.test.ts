@@ -1,6 +1,7 @@
 import { describeWithMongo } from "../../helpers/mongo";
 import { DAY_MS } from "@config/constants";
 import { MoneyDay, type MoneyDayRecord, type MoneySnapshot } from "@database/models/economyDay.schema";
+import { EconomyOpeningEntry } from "@database/models/economyOpening.schema";
 import { readMoneyReport } from "@lib/economy/moneyReport.util";
 
 const GUILD = "900000000000000001";
@@ -28,7 +29,13 @@ async function record(day: string, fields: Partial<MoneyDayRecord> = {}, guildId
 
 describeWithMongo("the money report", () => {
 	it("says nothing has been counted in a server without records", async () => {
-		expect(await readMoneyReport(GUILD, 30, NOW)).toEqual({ days: 30, countedSince: null, latest: null, daily: [] });
+		expect(await readMoneyReport(GUILD, 30, NOW)).toEqual({
+			days: 30,
+			openedOn: null,
+			countedSince: null,
+			latest: null,
+			daily: [],
+		});
 	});
 
 	it("keeps the three kinds of money apart, each source with what it does, biggest first", async () => {
@@ -106,6 +113,46 @@ describeWithMongo("the money report", () => {
 		for (const kept of ["9999", 'count":1', "secret-mark", "applied", "base"]) {
 			expect(JSON.stringify(report)).not.toContain(kept);
 		}
+	});
+
+	it("starts at a reset, without the millions that were closed by it", async () => {
+		const openedAt = new Date(`${dayBack(2)}T01:00:00.000Z`);
+		await EconomyOpeningEntry.create({ guildId: GUILD, openedAt, memberIds: [] });
+		await record(dayBack(3), { snapshot: snapshot({ liquid: 4_957_333, property: 650_000 }) });
+		await record(dayBack(2), {
+			sources: {
+				shift: { amount: 1200, count: 4 },
+				"account-closed": { amount: -4_957_533, count: 79 },
+			},
+			held: { "lottery-base": { amount: 200, count: 1 }, "held-closed": { amount: -94_290, count: 1 } },
+			property: { "account-closed": { amount: -650_000, count: 1 } },
+			snapshot: snapshot({ property: 0, since: dayBack(3) }),
+		});
+		await record(dayBack(1), {
+			sources: { "account-closed": { amount: -40, count: 1 } },
+			snapshot: snapshot({ liquid: 960, property: 0, since: dayBack(2) }),
+		});
+
+		const report = await readMoneyReport(GUILD, 30, NOW);
+		expect(report).toMatchObject({ openedOn: dayBack(2), countedSince: dayBack(2), latest: { day: dayBack(1) } });
+		expect(report.daily.map(({ day }) => day)).toEqual([dayBack(2), dayBack(1)]);
+		// 200 was made before the reset that day and went with it, so the day still adds up to what was counted.
+		expect(report.daily[0]?.flows).toEqual({
+			liquid: [
+				{ source: "shift", kind: "created", amount: 1200 },
+				{ source: "account-closed", kind: "ended", amount: -200 },
+			],
+			held: [{ source: "lottery-base", kind: "created", amount: 200 }],
+			property: [],
+		});
+		expect(report.daily[1]?.flows?.liquid).toEqual([{ source: "account-closed", kind: "ended", amount: -40 }]);
+	});
+
+	it("knows of no count when the economy was reset after the last one", async () => {
+		await record(dayBack(1), { snapshot: snapshot({ liquid: 4_957_333 }) });
+		await EconomyOpeningEntry.create({ guildId: GUILD, openedAt: new Date(NOW - 1000), memberIds: [] });
+
+		expect(await readMoneyReport(GUILD, 30, NOW)).toMatchObject({ latest: null, countedSince: null, daily: [] });
 	});
 
 	/** The other server has days before, between and after this one's, so each of the reads can be caught straying. */

@@ -12,6 +12,7 @@ import { giftWords } from "@lib/economy/gifts.util";
 import { discordTime, escapeMarkdown, formatDurationLong, formatNumber, truncate } from "@lib/format/format.util";
 import { canReroll } from "@lib/giveaways/giveawayActions.util";
 import { entriesOf } from "@lib/giveaways/giveawayEntries.util";
+import { requirementsSummary } from "@lib/giveaways/giveawayRequirementsPanel.util";
 import { GIVEAWAY_EDIT_ID } from "@lib/giveaways/giveaways.constants";
 import { type ScreenAction, type ScreenRow, settingsScreen } from "@lib/settings/settingsScreen.util";
 import { GIVEAWAY_LIMITS } from "@testify/shared";
@@ -57,6 +58,8 @@ function questionOf(giveaway: StoredGiveaway, confirming: Confirming): string {
 
 function statusOf(giveaway: StoredGiveaway): string {
 	switch (giveaway.status) {
+		case "draft":
+			return `${icon("clock")} Not posted yet. Choose who can enter, then press **Start now** to post it in <#${giveaway.channelId}>.`;
 		case "scheduled":
 			return `${icon("clock")} Scheduled. It will be posted in <#${giveaway.channelId}>.`;
 		case "running":
@@ -79,6 +82,9 @@ function rowsOf({ giveaway, entries }: EditorState): ScreenRow[] {
 		{ label: "Details", value: giveaway.description === "" ? "None" : truncate(giveaway.description, 700) },
 		...(giveaway.gift === null ? [] : [{ label: "Handed over by me", value: giftWords(giveaway.gift) }]),
 		{ label: "Winners", value: String(giveaway.winnerCount), ...change("winners") },
+		...(giveaway.countsReactions
+			? []
+			: [{ label: "Who can enter", value: requirementsSummary(giveaway), ...change("needs", "Choose") }]),
 	];
 
 	if (ended) {
@@ -104,7 +110,11 @@ function rowsOf({ giveaway, entries }: EditorState): ScreenRow[] {
 	}
 	return [
 		...words,
-		{ label: "Starts", value: when(giveaway.startAt), ...change("time") },
+		{
+			label: "Starts",
+			value: giveaway.status === "draft" ? "When you press Start now" : when(giveaway.startAt),
+			...change("time"),
+		},
 		{ label: "Runs for", value: formatDurationLong(giveaway.durationMs) },
 	];
 }
@@ -142,7 +152,7 @@ export function giveawayEditor(
 	ownerId: string,
 ): ContainerMessage & { allowedMentions: { parse: [] } } {
 	const { giveaway, confirming, names } = state;
-	const waiting = giveaway.status === "scheduled" || giveaway.status === "failed";
+	const waiting = ["draft", "scheduled", "failed"].includes(giveaway.status);
 
 	return withoutPings(
 		settingsScreen({

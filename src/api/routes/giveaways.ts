@@ -16,6 +16,7 @@ import {
 	rerollGiveaway,
 	startGiveaway,
 	startGiveawayNow,
+	unavailableKinds,
 } from "@lib/giveaways";
 import { giveawayEdit, type GiveawayList, giveawayParams, giveawayReroll, giveawayStart } from "@testify/shared";
 
@@ -28,6 +29,7 @@ async function listFor(context: Context<ApiBindings>, guild: Guild): Promise<Giv
 	const { mayGive } = giverOf(context);
 	return {
 		giveaways: await listGiveaways(client, guild.id),
+		unavailable: await unavailableKinds(client, guild.id),
 		gifts: mayGive && !client.featuresOff.has("economy") ? [...GIFT_CHOICES] : null,
 	};
 }

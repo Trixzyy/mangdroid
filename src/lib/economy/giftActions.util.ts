@@ -56,20 +56,33 @@ async function put(guildId: string, userId: string, gift: Gift, receipt?: string
 
 const REFUSALS: Record<GiftBlock, string> = {
 	owned: "They already have that one.",
-	hasPet: "They already have a pet, and can look after one at a time. They would have to rehome it first.",
+	hasPet:
+		"They already have a pet, and can look after one at a time. `/give prize` in Discord lets them choose which to keep.",
 	full: "They cannot hold that many of it.",
 };
 
-/** What `/give prize` and a member's page on the dashboard do. */
-export async function giveByHand(guildId: string, userId: string, gift: Gift): Promise<void> {
+/**
+ * What `/give prize` and a member's page on the dashboard do. `waiting` is only for a caller that can show the button to
+ * choose with, since somebody who has a pet decides which to keep; without `canOffer` they are refused.
+ */
+export async function giveByHand(
+	guildId: string,
+	userId: string,
+	gift: Gift,
+	{ canOffer = false }: { canOffer?: boolean } = {},
+): Promise<"given" | "waiting"> {
 	if (giftName(gift) === null) throw new UserFacingError("That is not something I can give. Pick one from the list.");
 	const account = await getOrCreateAccount(guildId, userId);
 	const refuse = (blocked: GiftBlock | null): void => {
 		if (blocked !== null) throw new UserFacingError(REFUSALS[blocked]);
 	};
-	refuse(giftBlock(account, gift));
-	if (await put(guildId, userId, gift)) return;
-	refuse(giftBlock(await lookAtAccount(guildId, userId), gift));
+	const before = giftBlock(account, gift);
+	if (before === "hasPet" && canOffer) return "waiting";
+	refuse(before);
+	if (await put(guildId, userId, gift)) return "given";
+	const now = giftBlock(await lookAtAccount(guildId, userId), gift);
+	if (now === "hasPet" && canOffer) return "waiting";
+	refuse(now);
 	throw new UserFacingError("Their account changed at the same moment. Try again.");
 }
 

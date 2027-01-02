@@ -98,6 +98,7 @@ export const keys = {
 		warnings: (page: number, perPage: number, query: string) =>
 			["guild", id, "warnings", page, perPage, query] as const,
 		allWarnings: () => ["guild", id, "warnings"] as const,
+		liveEconomy: (window: string) => ["guild", id, "live-economy", window] as const,
 		money: (days: number) => ["guild", id, "money", days] as const,
 		insights: (days: number) => ["guild", id, "insights", days] as const,
 		changes: (days: number, source: string, query: string, page: number) =>

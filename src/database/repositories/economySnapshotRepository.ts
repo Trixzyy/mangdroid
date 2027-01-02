@@ -120,6 +120,18 @@ export async function readWealth(guildId: string, day: string): Promise<Reading>
 	throw new Error("A server was too busy to be counted. It is tried again.");
 }
 
+/** What the bot is keeping for a server's members at this moment: every stake, pot and payment on its way. */
+export async function heldNow(guildId: string): Promise<number> {
+	const sums = await Promise.all(
+		COUNTED.map(async ({ records, holds }) =>
+			records
+				.aggregate<{ held: number }>([{ $match: { guildId } }, { $group: { _id: null, held: { $sum: holds.held } } }])
+				.exec(),
+		),
+	);
+	return sums.flat().reduce((total, { held }) => total + held, 0);
+}
+
 /** Servers with money in them, or a record of any, whose day has not been closed; a locked one waits. */
 export async function serversToCount(day: string): Promise<string[]> {
 	const locked = await lockedGuilds();
@@ -172,13 +184,14 @@ export async function moneyDaysBetween(guildId: string, from: string, before: st
 
 type CountedDay = Pick<MoneyDayRecord, "day" | "snapshot">;
 
-/** The first day with a record of any kind, and the first and the newest that were counted. */
+/** From `from` on, the first day with a record of any kind, and the first and the newest that were counted. */
 export async function moneyRecordEnds(
 	guildId: string,
 	before: string,
+	from = "",
 ): Promise<{ first: string | null; firstCounted: string | null; newest: CountedDay | null }> {
 	const end = async (counted: boolean, direction: 1 | -1): Promise<CountedDay | null> =>
-		MoneyDay.findOne({ guildId, day: { $lt: before }, ...(counted ? { snapshot: { $exists: true } } : {}) })
+		MoneyDay.findOne({ guildId, day: { $gte: from, $lt: before }, ...(counted ? { snapshot: { $exists: true } } : {}) })
 			.select("day snapshot")
 			.sort({ day: direction })
 			.lean<CountedDay>()

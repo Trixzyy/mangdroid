@@ -2,6 +2,19 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## Unreleased
+
+- **A Live economy page on the dashboard.** What everybody has right now, which jobs, pets and houses there are, what was
+  earned and spent each day, and a line of how the economy grows, refreshed twice a minute.
+- **The Money page starts at a reset.** It counted the millions from before one as part of the new economy.
+- **Giveaways can ask for something before somebody enters.** Choose up to 10 things, such as a level, messages sent lately, a
+  role, time in the server, invites, a `/daily` streak or the answer to a question, and whether everyone needs all of them or
+  any one. Use the new options on `/giveaway start`, **Who can enter** in `/giveaway edit`, or the dashboard. Giveaways already
+  running stay as they are.
+- **A giveaway for a pet really gives the pet.** Type a pet, a title or a colour by its name and I hand it over; before, only
+  picking it from the list did. The answer to `/giveaway start` now says who hands the prize over.
+- **`/give prize` works for somebody who already has a pet.** They get a **Collect** button and choose which one to keep.
+
 ## 3.4.0
 
 - **Levelling can ignore a whole category.** Pick one in `/levelling ignored` or on the dashboard, and nothing in it earns XP,

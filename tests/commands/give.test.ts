@@ -10,7 +10,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	adjustBank: jest.fn(() => Promise.resolve({ wallet: 0, bank: 500 })),
 	deleteAccount: jest.fn(() => Promise.resolve(true)),
 }));
-jest.mock("@lib/economy/giftActions.util", () => ({ giveByHand: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/economy/giftActions.util", () => ({ giveByHand: jest.fn(() => Promise.resolve("given")) }));
 jest.mock("@database/repositories/levelRepository", () => ({ addXp: jest.fn(() => Promise.resolve({ level: 2 })) }));
 
 const user = { id: "100000000000000002", username: "kit", bot: false };
@@ -43,4 +43,15 @@ it("gives nothing for words that name nothing, and offers no money, which /give 
 	const respond = jest.fn((_choices: { name: string }[]) => Promise.resolve());
 	await give.autocomplete?.({ options: { getFocused: () => "500" }, respond } as never, createMockClient());
 	expect(respond).toHaveBeenCalledWith([]);
+});
+
+it("offers a pet to somebody who has one, with a button only they can press", async () => {
+	jest.mocked(giveByHand).mockResolvedValueOnce("waiting");
+	const interaction = createMockInteraction({ options: { user, prize: "kitsune" } as never });
+	await give.subcommands?.find(({ name }) => name === "prize")?.run(interaction, createMockClient());
+
+	const sent = interaction.sent.at(-1);
+	expect(JSON.stringify(sent)).toMatch(new RegExp(`pet:offer:fox:[0-9a-f-]{36}:${user.id}`));
+	expect(sent).toMatchObject({ content: `<@${user.id}>`, allowedMentions: { parse: [], users: [user.id] } });
+	expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ summary: "Offered kit Pet: Kitsune" }));
 });

@@ -313,16 +313,31 @@ describe("Mango's Plantation", () => {
 			expect.objectContaining({ itemId: "golden_mango" }),
 		);
 		expect(scoutText(result)).toContain("Golden Mango");
-		expect(result.title).toBe("stash_finder");
+		expect(result.titles).toEqual(["uninvited_guest", "stash_finder"]);
+		expect(result.hidingPlace).toBeUndefined();
 		expect(scoutText(result)).toContain("The title **Stash Finder** is yours.");
 	});
 
-	it("does not offer the stash's title to somebody already wearing it", async () => {
+	it("gives no title twice", async () => {
 		stash.payFromStash.mockResolvedValueOnce(7500);
-		repo.getOrCreateAccount.mockResolvedValueOnce(account({ title: "stash_finder" }));
+		const cosmetics = ["stash_finder", "uninvited_guest"];
+		repo.getOrCreateAccount.mockResolvedValueOnce(account({ cosmetics }));
 		const result = await visit([KIND.stash, 0]);
-		expect(result.title).toBeUndefined();
+		expect(result.titles).toBeUndefined();
+		expect(repo.grantCosmetic).not.toHaveBeenCalled();
 		expect(scoutText(result)).not.toContain("Stash Finder");
+	});
+
+	it("gives the secret title for getting there at all, and for no other trip", async () => {
+		for (const kind of [KIND.haul, KIND.robbed]) {
+			repo.grantCosmetic.mockClear();
+			repo.takeWalletShare.mockResolvedValueOnce(0);
+			const result = await visit([kind]);
+			expect(result.titles).toEqual(["uninvited_guest"]);
+			expect(repo.grantCosmetic.mock.calls).toEqual([[GUILD, ALICE, "uninvited_guest"]]);
+			expect(scoutText(result)).toContain("The title **Uninvited Guest** is yours.");
+		}
+		expect((await finishScout(GUILD, ALICE, "park", new Date(NOW), () => 0.5)).titles).toBeUndefined();
 	});
 
 	it("gives the stash's title on the 50th trip, wherever it goes, and only once", async () => {
@@ -337,7 +352,7 @@ describe("Mango's Plantation", () => {
 			repo.getOrCreateAccount.mockResolvedValueOnce(account({ deeds: { scout }, cosmetics: [...owned] }));
 			const result = await trip();
 			expect(repo.grantCosmetic).toHaveBeenCalledTimes(wins ? 1 : 0);
-			expect(result.title).toBe(wins ? "stash_finder" : undefined);
+			expect(result.titles).toEqual(wins ? ["stash_finder"] : undefined);
 			expect(scoutText(result).includes("one of Mango's hiding places")).toBe(wins);
 		}
 	});

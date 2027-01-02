@@ -23,6 +23,7 @@ const CHANNEL = "400000000000000001";
 
 jest.mock("@lib/giveaways", () => ({
 	listGiveaways: jest.fn(() => Promise.resolve([])),
+	unavailableKinds: jest.fn(() => Promise.resolve(["streak"])),
 	changeGiveaway: jest.fn(() => Promise.resolve()),
 	startGiveawayNow: jest.fn(() => Promise.resolve()),
 	startGiveaway: jest.fn(() => Promise.resolve()),
@@ -109,6 +110,8 @@ describe("the giveaway routes", () => {
 				startAt: null,
 				hostedBy: ACTOR,
 				gift: null,
+				requirements: [],
+				anyRequirement: false,
 			},
 			{ mayGive: true },
 		);
@@ -175,6 +178,27 @@ describe("the giveaway routes", () => {
 		await send("POST", `/${OURS}/reroll`, { winnerId: ACTOR });
 
 		expect(jest.mocked(rerollGiveaway).mock.calls.map((call) => call[3])).toEqual([null, ACTOR]);
+	});
+
+	it("passes on who can enter, refuses what makes no sense, and says what is off here", async () => {
+		const requirements = [{ kind: "level", count: 10 }];
+
+		const response = await send("PUT", `/${OURS}`, { requirements, anyRequirement: true });
+		expect(await response.json()).toMatchObject({ unavailable: ["streak"] });
+		expect(jest.mocked(changeGiveaway).mock.lastCall?.[3]).toEqual({ requirements, anyRequirement: true });
+
+		for (const wrong of [
+			[{ kind: "level", count: 0 }],
+			[
+				{ kind: "level", count: 1 },
+				{ kind: "level", count: 2 },
+			],
+			[{ kind: "roles", roleIds: ["not-an-id"] }],
+			[{ kind: "shoeSize", count: 9 }],
+		]) {
+			expect((await send("PUT", `/${OURS}`, { requirements: wrong })).status).toBe(400);
+		}
+		expect(changeGiveaway).toHaveBeenCalledTimes(1);
 	});
 
 	it("refuses a channel that is not in this server, to start one or to move one", async () => {

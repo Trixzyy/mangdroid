@@ -1,7 +1,14 @@
-import { type ChannelSummary, type GiftChoice, GIVEAWAY_LIMITS } from "@testify/shared";
+import {
+	type ChannelSummary,
+	type GiftChoice,
+	GIVEAWAY_LIMITS,
+	type RequirementKind,
+	type RoleSummary,
+} from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ChannelPicker, Field, FIELD, FieldGroup, GiftPicker, SELECT } from "@/components/form";
 import { SegmentedControl } from "@/components/primitives";
+import { RequirementFields } from "@/features/giveaways/components/RequirementFields";
 import { DURATION_UNITS, type GiveawayDraft } from "@/features/giveaways/giveaways.utils";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { cn } from "@/lib/cn";
@@ -22,6 +29,9 @@ export function GiveawayFields({
 	later = true,
 	onLater,
 	gifts = null,
+	roles = [],
+	unavailable = [],
+	takesRequirements = true,
 }: {
 	id: string;
 	value: GiveawayDraft;
@@ -33,8 +43,15 @@ export function GiveawayFields({
 	onLater?: (later: boolean) => void;
 	/** What the bot can hand over itself, offered only on a new one. */
 	gifts?: GiftChoice[] | null;
+	roles?: RoleSummary[];
+	/** What nobody could meet here while that part of the bot is off. */
+	unavailable?: readonly RequirementKind[];
+	takesRequirements?: boolean;
 }): React.JSX.Element {
 	const { t } = useTranslation();
+	const worded = value.prize.trim().toLowerCase();
+	// A prize typed as a word is only a word, which cost a winner their pet when nobody was told.
+	const nameable = value.byBot ? undefined : gifts?.find(({ name }) => name.toLowerCase() === worded);
 	const startTime = (
 		<input
 			id={`${id}-start`}
@@ -89,7 +106,11 @@ export function GiveawayFields({
 				/>
 			)}
 
-			<Field htmlFor={`${id}-prize`} label={t("giveaways.prize")}>
+			<Field
+				htmlFor={`${id}-prize`}
+				label={t("giveaways.prize")}
+				hint={nameable === undefined ? undefined : t("giveaways.couldHandOver", { name: nameable.name })}
+			>
 				<input
 					id={`${id}-prize`}
 					value={value.prize}
@@ -124,6 +145,17 @@ export function GiveawayFields({
 					className={cn(FIELD, "max-w-32 tabular-nums")}
 				/>
 			</Field>
+
+			{takesRequirements && (
+				<RequirementFields
+					id={id}
+					value={value}
+					roles={roles}
+					unavailable={unavailable}
+					running={running}
+					onChange={onChange}
+				/>
+			)}
 
 			{running ? (
 				<Field htmlFor={`${id}-end`} label={t("giveaways.endsAt")} hint={t("giveaways.endsAtHint")}>

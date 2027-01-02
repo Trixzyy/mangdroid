@@ -52,8 +52,8 @@ const HERE = "100000000000000001";
 const OTHER = "100000000000000002";
 const [ALICE, BOB, CAROL] = ["200000000000000001", "200000000000000002", "200000000000000003"] as const;
 
-/** The economy's own records that outlive a reset: the lock itself, and the days, which name nobody. */
-const KEPT = ["economyactivitydays", "economylocks", "economymoneydays"];
+/** The economy's own records that outlive a reset: the lock itself, and the days and hourly totals, which name nobody. */
+const KEPT = ["economyactivitydays", "economylocks", "economymoneydays", "economypulses"];
 
 describe("what a reset is asked for", () => {
 	it("needs the server's whole ID, and only looks unless told to run", () => {
