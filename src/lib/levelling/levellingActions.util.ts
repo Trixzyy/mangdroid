@@ -1,5 +1,6 @@
 import { type Guild, type GuildMember, PermissionFlagsBits, type Role } from "discord.js";
 import { toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { type Logger } from "@core/logger";
 import { canPostIn } from "@lib/discord/channels.util";
 import { stillThere } from "@lib/discord/ignoredChannels.util";
@@ -16,6 +17,9 @@ import { rewardChangeFor } from "@lib/levelling/levelling.util";
 function canAnnounce(guild: Guild, config: LevelConfig): boolean {
 	return config.levelUpChannelId === null || canPostIn(guild, config.levelUpChannelId);
 }
+
+/** Everybody who levels up in a server with the same fault runs into it, and the line is the same each time. */
+const throttle = new ErrorThrottle();
 
 /** Leaves deleted channels out: Discord refuses a menu that has one picked. */
 export function levelPanelState(guild: Guild, tab: LevelTab, config: LevelConfig): LevelPanelState {
@@ -41,16 +45,26 @@ export async function applyLevelRewards(
 
 	const me = member.guild.members.me;
 	if (me?.permissions.has(PermissionFlagsBits.ManageRoles) !== true) {
-		logger?.warn(
-			{ guildId: member.guild.id },
-			"[LEVELLING] Cannot hand out level rewards without the Manage Roles permission. Grant it, or clear the rewards.",
-		);
+		const repeats = throttle.repeats(member.guild.id);
+		if (repeats !== null) {
+			logger?.warn(
+				{ guildId: member.guild.id, ...repeats },
+				"[LEVELLING] Cannot hand out level rewards without the Manage Roles permission. Grant it, or clear the rewards.",
+			);
+		}
 
 		return { ...noChange(), skipped: [...change.add, ...change.remove] };
 	}
 
 	const ceiling = me.roles.highest.position;
 	const outcome: RewardOutcome = { added: [], removed: [], skipped: [] };
+
+	const failed = (roleId: string, error: unknown, message: string): void => {
+		outcome.skipped.push(roleId);
+		const repeats = throttle.repeats(`${roleId}:${message}`);
+		if (repeats === null) return;
+		logger?.warn({ err: toError(error), guildId: member.guild.id, userId: member.id, roleId, ...repeats }, message);
+	};
 
 	const usable = (roleId: string): Role | null => {
 		const role = member.guild.roles.cache.get(roleId) ?? null;
@@ -70,8 +84,7 @@ export async function applyLevelRewards(
 			await member.roles.add(role, `Reached level ${level}`);
 			outcome.added.push(roleId);
 		} catch (error) {
-			logger?.warn({ err: toError(error), roleId }, "[LEVELLING] Failed to add a level reward role");
-			outcome.skipped.push(roleId);
+			failed(roleId, error, "[LEVELLING] Could not give a level reward role. Check the bot can still manage it.");
 		}
 	}
 
@@ -83,8 +96,11 @@ export async function applyLevelRewards(
 			await member.roles.remove(role, `Superseded at level ${level}`);
 			outcome.removed.push(roleId);
 		} catch (error) {
-			logger?.warn({ err: toError(error), roleId }, "[LEVELLING] Failed to remove a superseded reward role");
-			outcome.skipped.push(roleId);
+			failed(
+				roleId,
+				error,
+				"[LEVELLING] Could not take away the reward role of an earlier level. Check the bot can still manage it.",
+			);
 		}
 	}
 

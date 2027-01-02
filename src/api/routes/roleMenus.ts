@@ -1,7 +1,7 @@
 import { type Guild, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { badRequest, notFound } from "@api/errors";
 import { requireGrantable, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
@@ -26,7 +26,7 @@ const manageRoles = requirePermission(PermissionFlagsBits.ManageRoles);
 async function menuOf(context: Context<ApiBindings>, guild: Guild): Promise<StoredRoleMenu> {
 	const { menuId } = parseParams(context, roleMenuParams);
 	const menu = await findRoleMenu(guild.id, menuId);
-	if (menu === null) throw notFound("role_menu_not_found", "There is no role menu with that id in this server.");
+	if (menu === null) throw notFound("role_menu_not_found", "There is no role menu with that ID in this server.");
 
 	return menu;
 }
@@ -42,7 +42,7 @@ roleMenus.post("/", manageRoles, async (context) => {
 		throw badRequest("That is as many menus as a server can have. Delete one to make another.");
 	}
 
-	await createRoleMenu(guild.id, body, context.get("session")?.userId ?? null);
+	await createRoleMenu(guild.id, body, sessionOf(context).userId);
 	await auditChange(context, { action: "roleMenu.create", summary: `Made the role menu ${body.title}` });
 
 	return context.json(await readRoleMenus(guild));
@@ -55,7 +55,7 @@ roleMenus.put("/:menuId", manageRoles, async (context) => {
 	const body = await parseBody(context, roleMenuBody);
 	requireGrantable(context, body.roleIds, offerProblem);
 
-	const result = await changeRoleMenu(guild, menu, body, context.get("session")?.userId ?? null);
+	const result = await changeRoleMenu(guild, menu, body, sessionOf(context).userId);
 	await auditChange(context, { action: "roleMenu.update", summary: `Changed the role menu ${body.title}` });
 	if (result.note !== null) throw badRequest(result.note);
 

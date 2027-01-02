@@ -10,6 +10,8 @@ import {
 	ChannelPicker,
 	Field,
 	FIELD,
+	fieldProblem,
+	NumberInput,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -21,7 +23,7 @@ import { Button, Card, EmptyState, PageHeader, SectionHeading, Skeleton, Summary
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { StickyRow } from "@/features/sticky/components/StickyRow";
-import { stickySummary } from "@/features/sticky/sticky.utils";
+import { CAP_RANGE, capAllowed, stickySummary } from "@/features/sticky/sticky.utils";
 import { useRemoveSticky, useSaveSticky, useSticky } from "@/features/sticky/useSticky";
 import { SendTest } from "@/features/test-post/SendTest";
 import { PostPreview } from "@/features/welcome/components/PostPreview";
@@ -49,13 +51,14 @@ export function StickyPage(): React.JSX.Element {
 	const [message, setMessage] = useState("");
 	const [cap, setCap] = useState(STICKY_LIMITS.minCap * 5);
 
-	if (list.isPending) return <Skeleton className="h-96 w-full" />;
+	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const taken = list.data.entries.map((entry) => entry.channelId);
 	const keyOf = (channel: string): string => `sticky:${guildId}:${channel}`;
 	const entries = list.data.entries.filter((entry) => !undo.isHidden(keyOf(entry.channelId)));
-	const channelName = (id: string): string => channelLabel(channels.data ?? [], id, t);
+	const channelName = (id: string): string => channelLabel(channels.data, id, t);
 	const blocked = problemText(stickyBlocked({ channelId, message }, taken), t);
 	const markup = markupWarning(message);
 	const full = taken.length >= list.data.limit;
@@ -65,7 +68,7 @@ export function StickyPage(): React.JSX.Element {
 	const addFailure = failedFor !== null && taken.includes(failedFor) ? null : save.error;
 
 	function add(): void {
-		if (blocked !== null || markup !== null || channelId === null || full) return;
+		if (blocked !== null || markup !== null || channelId === null || !capAllowed(cap) || full) return;
 		save.mutate(
 			{ channelId, message: sanitiseInput(message), cap },
 			{
@@ -108,7 +111,7 @@ export function StickyPage(): React.JSX.Element {
 							<StickyRow
 								key={entry.channelId}
 								entry={entry}
-								channels={channels.data ?? []}
+								channels={channels.data}
 								saving={save.isPending}
 								failure={failedFor === entry.channelId ? save.error : null}
 								onSave={(next) => {
@@ -131,7 +134,7 @@ export function StickyPage(): React.JSX.Element {
 				<ChannelPicker
 					label={t("sticky.channel")}
 					hint={t("sticky.channelHint")}
-					channels={(channels.data ?? []).filter((channel) => !taken.includes(channel.id))}
+					channels={channels.data.filter((channel) => !taken.includes(channel.id))}
 					value={channelId}
 					allowNone={false}
 					onChange={setChannelId}
@@ -157,29 +160,29 @@ export function StickyPage(): React.JSX.Element {
 
 				<Field label={t("sticky.repostAfter")} htmlFor="sticky-cap" hint={t("sticky.repostHint")}>
 					<div className="flex flex-wrap items-center gap-2">
-						<input
+						<NumberInput
 							id="sticky-cap"
-							type="number"
-							inputMode="numeric"
-							min={STICKY_LIMITS.minCap}
-							max={STICKY_LIMITS.maxCap}
+							{...CAP_RANGE}
 							value={cap}
-							onChange={(event) => {
-								setCap(Number(event.target.value));
-							}}
-							className={cn(FIELD, "w-24")}
+							onChange={setCap}
+							{...fieldProblem("sticky-cap", !capAllowed(cap))}
+							className="w-24"
 						/>
 						<span className="text-muted-foreground text-sm">{t("sticky.messages")}</span>
 					</div>
 				</Field>
 
+				{!capAllowed(cap) && <Warning id="sticky-cap-problem">{t("common.outOfRange", CAP_RANGE)}</Warning>}
 				{markup !== null && <Warning>{markup}</Warning>}
 				{full && <Warning>{t("sticky.full")}</Warning>}
 				{blocked !== null && message !== "" && <Warning>{blocked}</Warning>}
 				<Refusal error={addFailure} />
 
 				<RowActions>
-					<Button disabled={blocked !== null || markup !== null || full || save.isPending} onClick={add}>
+					<Button
+						disabled={blocked !== null || markup !== null || !capAllowed(cap) || full || save.isPending}
+						onClick={add}
+					>
 						<Plus size={16} aria-hidden="true" /> {t("sticky.addSticky")}
 					</Button>
 				</RowActions>

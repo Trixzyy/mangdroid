@@ -24,7 +24,13 @@ describe("/delete-my-data", () => {
 
 	it("answers a slash run with the panel", async () => {
 		const reply = jest.fn((_options: unknown) => Promise.resolve());
-		const input = { user: { id: USER }, deferred: false, replied: false, reply } as unknown as CommandInput;
+		const input = {
+			user: { id: USER },
+			options: {},
+			deferred: false,
+			replied: false,
+			reply,
+		} as unknown as CommandInput;
 
 		await deleteMyData.run?.(input, client);
 
@@ -40,13 +46,13 @@ describe("/delete-my-data", () => {
 			const reply = jest.fn();
 			const input = { user: { id: USER, send }, reply, replyBriefly } as unknown as CommandInput;
 
-			await deleteMyData.run?.(input, client);
+			const run = Promise.resolve(deleteMyData.run?.(input, client));
+			if (open) await run;
+			else await expect(run).rejects.toThrow("/delete-my-data");
 
 			expect(send).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.IsComponentsV2 }));
 			expect(reply).not.toHaveBeenCalled();
-			expect(replyBriefly.mock.calls[0]?.[0].toJSON().description).toContain(
-				open ? "direct message" : "/delete-my-data",
-			);
+			expect(replyBriefly).toHaveBeenCalledTimes(open ? 1 : 0);
 		}
 	});
 });

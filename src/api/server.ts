@@ -2,16 +2,20 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { except } from "hono/combine";
+import { compress } from "hono/compress";
 import { type ApiBindings, readerOf } from "@api/context";
 import { ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
 import { verifyCsrf } from "@api/middleware/csrf";
 import { refuseSwitchedOff } from "@api/middleware/features";
 import { refuseUnknownHost } from "@api/middleware/host";
-import { RateLimiter, rateLimit } from "@api/middleware/rateLimit";
+import { rateLimit, visitorHeader } from "@api/middleware/rateLimit";
+import { refuseScanners } from "@api/middleware/scanners";
 import { securityHeaders } from "@api/middleware/security";
 import { loadSession } from "@api/middleware/session";
 import { oauthConfigFrom } from "@api/oauth";
+import { RefusalTally } from "@api/refusals";
 import { account } from "@api/routes/account";
 import { analytics } from "@api/routes/analytics";
 import { appeals } from "@api/routes/appeals";
@@ -37,6 +41,7 @@ import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
+import { RateLimiter } from "@core/rateLimiter";
 import { botVersion, siteUrl } from "@lib/bot";
 import { GitHubReader, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, APPLICATION_LIMITS } from "@testify/shared";
@@ -62,6 +67,11 @@ const GENERAL_LIMIT = { limit: 300, windowMs: 60_000 };
 const SIGN_IN_LIMIT = { limit: 20, windowMs: 60_000 };
 
 const SIGN_IN_PAGES: ReadonlySet<string> = new Set(["/api/auth/login", "/api/auth/callback"]);
+
+/** Large, and holding neither a secret nor anything the caller wrote, which is what makes them safe to compress. */
+const FIXED_ANSWERS = ["/api/support", "/api/support/articles/*", "/api/site/*", "/api/commands"];
+
+const TURNED_AWAY: ReadonlySet<number> = new Set([401, 403, 429]);
 
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */
 const SUPPORT_LIMIT = { limit: 10, windowMs: 60_000 };
@@ -95,7 +105,11 @@ function limiterPair(window: { limit: number; windowMs: number }): {
  * The website's and the dashboard's HTTP API, inside the bot process so it reads the live cache; every route runs
  * behind an error boundary.
  */
-export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
+export function createApi(
+	client: TestifyClient,
+	env: Env,
+	refusals = new RefusalTally(client.logger),
+): Hono<ApiBindings> {
 	const app = new Hono<ApiBindings>();
 	const general = limiterPair(GENERAL_LIMIT);
 	const signIn = limiterPair(SIGN_IN_LIMIT);
@@ -106,6 +120,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	const transcriptReading = limiterPair(TRANSCRIPT_LIMIT);
 	const uploading = limiterPair(UPLOAD_LIMIT);
 	const applying = limiterPair(APPLY_LIMIT);
+	const header = visitorHeader(env);
 	const oauth = oauthConfigFrom(env);
 	const github = new GitHubReader({
 		repository: instanceConfig().repository,
@@ -121,9 +136,19 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		await next();
 	});
 
+	// First, so it sees every sign-in that fails: each ends as a redirect to the sign-in page, never as an error status.
+	app.use("/api/auth/*", async (context, next) => {
+		await next();
+		const why = /^\/sign-in\?error=(\w+)/.exec(context.res.headers.get("Location") ?? "")?.[1];
+		if (why !== undefined) refusals.add(`sign_in_${why}`);
+	});
 	app.use("*", securityHeaders(env));
 	app.use("*", refuseUnknownHost(env));
-	app.use("*", rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	// The app's own files are counted apart, so loading pages never spends what the API is asked with.
+	app.use("/api/*", rateLimit(general, { name: "general", header }));
+	// A crawler refused robots.txt stops reading the site altogether, so the two files it starts from are not counted.
+	app.use("*", except(["/api/*", "/robots.txt", "/sitemap.xml"], rateLimit(general, { name: "site", header })));
+	app.use("*", refuseScanners(refusals, env));
 	const tooLarge = () => raise(badRequest("That request is too large."));
 	const settingsBody = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
 	const pictureBody = bodyLimit({ maxSize: MAX_PICTURE_BYTES, onError: tooLarge });
@@ -133,27 +158,27 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 			: settingsBody(context, next);
 	app.use("*", sizedBody);
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.
-	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/auth/callback", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/support/ask", rateLimit(asking, { name: "support", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/auth/erase", rateLimit(erasing, { name: "erase", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/site/file", rateLimit(reading, { name: "source", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", header }));
+	app.use("/api/auth/callback", rateLimit(signIn, { name: "sign-in", header }));
+	app.use("/api/support/ask", rateLimit(asking, { name: "support", header }));
+	app.use("/api/auth/erase", rateLimit(erasing, { name: "erase", header }));
+	app.use("/api/site/file", rateLimit(reading, { name: "source", header }));
 	// Sending an appeal posts to a staff channel; reading the list does not, so only the send takes this limit.
 	if (env.DASHBOARD_ENABLED) {
-		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", header }));
 	}
 	if (env.DASHBOARD_ENABLED) {
-		const trust = { trustProxy: env.DASHBOARD_TRUST_PROXY };
-		app.on("POST", "/api/guilds/:guildId/applications/images", rateLimit(uploading, { name: "upload", ...trust }));
-		app.on(["PUT", "POST"], "/api/apply/*", rateLimit(applying, { name: "apply", ...trust }));
+		app.on("POST", "/api/guilds/:guildId/applications/images", rateLimit(uploading, { name: "upload", header }));
+		app.on(["PUT", "POST"], "/api/apply/*", rateLimit(applying, { name: "apply", header }));
 	}
 	const hostsTranscripts = env.DASHBOARD_ENABLED && !client.featuresOff.has("tickets");
 	if (hostsTranscripts) {
-		const limit = rateLimit(transcriptReading, { name: "transcript", trustProxy: env.DASHBOARD_TRUST_PROXY });
+		const limit = rateLimit(transcriptReading, { name: "transcript", header });
 		app.use("/t/:token", limit);
 		app.use("/t/r/:id", limit);
 		app.use("/t/*", loadSession);
 	}
+	for (const path of FIXED_ANSWERS) app.use(path, compress({ encoding: "gzip" }));
 	// Public, so before the session: somebody signed in can still open them while the database is away.
 	app.use("/api/*", refuseSwitchedOff);
 	app.route("/api/health", health);
@@ -170,17 +195,19 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		const problem = asProblem(error, context.get("guild"), readerOf(context));
 
 		if (problem instanceof UpstreamProblem) {
-			client.logger.warn(
-				{
-					service: problem.service,
-					status: problem.upstreamStatus,
-					path: context.req.path,
-					method: context.req.method,
-				},
-				problem.advice === null
-					? `[API] ${problem.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
-					: `[API] ${problem.service} refused a request. ${problem.advice}`,
-			);
+			// Bounded and counted, since every open page goes on asking through an outage.
+			const line = upstreamLine(problem);
+			if (refusals.outage(problem.code, `${String(problem.upstreamStatus)}:${line}`)) {
+				client.logger.warn(
+					{
+						service: problem.service,
+						status: problem.upstreamStatus,
+						path: context.req.path,
+						method: context.req.method,
+					},
+					line,
+				);
+			}
 		} else if (
 			!(error instanceof ApiProblem) &&
 			problem.status >= 500 &&
@@ -188,9 +215,11 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		) {
 			client.logger.error(
 				{ err: toError(error), path: context.req.path, method: context.req.method },
-				"[API_ERROR] A dashboard request failed",
+				"[API_ERROR] A request to the website failed.",
 			);
 		} else {
+			// The website asks who is signed in of every visitor, so nobody being is not worth a count.
+			if (TURNED_AWAY.has(problem.status) && context.req.path !== "/api/auth/me") refusals.add(problem.code);
 			client.logger.debug(
 				{
 					code: problem.code,
@@ -199,10 +228,12 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					// The field and the rule it broke, never the value — `code: "invalid"` alone says nothing.
 					...(problem.issues.length > 0 ? { issues: problem.issues.map((i) => `${i.path} ${i.message}`) } : {}),
 				},
-				"[API] A dashboard request was refused",
+				"[API] A request to the website was refused.",
 			);
 		}
 
+		// Kept by a cache in front, one visitor's refusal would be everybody's.
+		context.header("Cache-Control", "no-store");
 		for (const [name, value] of Object.entries(problem.headers)) context.header(name, value);
 		// The browser itself is on these, so a refusal goes to the page that offers another try, never to raw JSON.
 		if (SIGN_IN_PAGES.has(context.req.path)) return context.redirect("/sign-in?error=failed", 302);
@@ -231,6 +262,13 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	if (hostsTranscripts) app.route("/t", transcripts);
 
 	return app;
+}
+
+function upstreamLine({ service, advice, theirs }: UpstreamProblem): string {
+	if (advice !== null) return `[API] ${service} refused a request. ${advice}`;
+	return theirs
+		? `[API] ${service} could not answer a request. The page offers another try; nothing in the bot failed.`
+		: `[API] ${service} refused a request, and its status says why. The page offers another try.`;
 }
 
 /** `bodyLimit` wants a response from `onError`, and throwing from inside it is what reaches the boundary. */
@@ -265,7 +303,7 @@ const HEADERS_TIMEOUT_MS = 20 * SECOND_MS;
 function warnIfProxyUntrusted(client: TestifyClient, env: Env): void {
 	if (!env.DASHBOARD_TRUST_PROXY && env.NODE_ENV === "production" && env.DASHBOARD_BASE_URL?.startsWith("https://")) {
 		client.logger.warn(
-			"[WEBSITE] DASHBOARD_TRUST_PROXY is off while the dashboard is served over HTTPS, so it sits behind a proxy whose address the per-address rate limit will see instead of each visitor's. Set DASHBOARD_TRUST_PROXY=true.",
+			"[WEBSITE] DASHBOARD_TRUST_PROXY is off, but the website is on HTTPS, so a proxy is in front of it and every visitor is counted as one. Set DASHBOARD_TRUST_PROXY=true.",
 		);
 	}
 }
@@ -290,7 +328,8 @@ interface ListenOptions {
 export function startApi(client: TestifyClient, env: Env, options: ListenOptions = {}): RunningApi {
 	const retries = options.retries ?? LISTEN_RETRIES;
 	const retryDelayMs = options.retryDelayMs ?? LISTEN_RETRY_MS;
-	const app = createApi(client, env);
+	const refusals = new RefusalTally(client.logger);
+	const app = createApi(client, env, refusals);
 
 	warnIfProxyUntrusted(client, env);
 
@@ -323,7 +362,7 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 			if (remaining > 0 && worthRetrying(error)) {
 				client.logger.warn(
 					{ port: env.DASHBOARD_PORT, attemptsLeft: remaining },
-					"[WEBSITE] The port is still busy. Trying again shortly.",
+					"[WEBSITE] The website's port is still in use. Trying again in a few seconds.",
 				);
 				retry = setTimeout(() => attempt(remaining - 1), retryDelayMs);
 				retry.unref();
@@ -345,6 +384,7 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 		close: () =>
 			new Promise<void>((resolve) => {
 				closed = true;
+				refusals.tell();
 				if (retry !== null) clearTimeout(retry);
 				if (server === null) return resolve();
 

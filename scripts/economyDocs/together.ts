@@ -159,7 +159,7 @@ function goal(): string {
 			["Do shifts count?", "Not here. They count towards a [town contract](#town-contracts)."],
 		],
 		nerdy: [
-			`A share is ${n(GOAL.reward)} and the title Team Player. Each goal asks for ${pct(GOAL.growth - 1)} more than the server managed the week before, rounded up to the next ten, and never less than ${n(GOAL.minTarget)} trips.`,
+			`A share is ${n(GOAL.reward)} mesos, and the first one you claim also gives you the title Team Player. Each goal asks for ${pct(GOAL.growth - 1)} more than the server managed the week before, rounded up to the next ten, and never less than ${n(GOAL.minTarget)} trips.`,
 			`**Worked example.** The server made ${n(last)} trips last week, so this week's goal is ${n(targetAfter(last))}. A quiet week makes the next one easier.`,
 		],
 	});

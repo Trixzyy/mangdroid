@@ -1,5 +1,5 @@
 import os from "node:os";
-import mongoose from "mongoose";
+import mongoose, { type ConnectOptions } from "mongoose";
 
 /** Set by `tests/helpers/mongoGlobal.ts` before any suite is built, so the decision below can be synchronous. */
 function testUri(): string | undefined {
@@ -13,6 +13,15 @@ const SETUP_MS = 60_000;
 /** Each worker has a database of its own, so suites in parallel never empty each other's collections. */
 export function workerDatabase(workerId: string): string {
 	return `testify-test-${workerId}`;
+}
+
+/**
+ * The driver loads `os` with a dynamic import, which Jest refuses without `--experimental-vm-modules`, and it then sends
+ * no client metadata, which the server refuses; handing it `os` here keeps the import out of the sandbox.
+ */
+export function connectOptions(workerId: string): ConnectOptions {
+	// The driver gives up after 30 seconds of its own accord, which failed a suite whose setup had half its time left.
+	return { dbName: workerDatabase(workerId), runtimeAdapters: { os }, serverSelectionTimeoutMS: SETUP_MS - 5_000 };
 }
 
 export function mongoAvailable(): boolean {
@@ -30,11 +39,7 @@ export function describeWithMongo(name: string, suite: () => void): void {
 
 	describe(name, () => {
 		beforeAll(async () => {
-			// The driver loads `os` with a dynamic import, which Jest refuses, and sends no client metadata without it.
-			await mongoose.connect(uri, {
-				dbName: workerDatabase(process.env["JEST_WORKER_ID"] ?? "1"),
-				runtimeAdapters: { os },
-			});
+			await mongoose.connect(uri, connectOptions(process.env["JEST_WORKER_ID"] ?? "1"));
 			// Mongoose builds indexes in the background, and a test racing two writes needs the unique one already there.
 			await Promise.all(Object.values(mongoose.models).map((model) => model.syncIndexes()));
 		}, SETUP_MS);

@@ -32,6 +32,8 @@ function submitted(typed: Record<string, string>) {
 		member: { id: MODERATOR },
 		fields: { getTextInputValue: (id: string) => typed[id] ?? "" },
 		reply: jest.fn(() => Promise.resolve()),
+		deferReply: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn(() => Promise.resolve()),
 	};
 }
 
@@ -58,16 +60,19 @@ describe("the right-click forms on submit", () => {
 
 	/** A form can sit open while a role is taken away, so the gates are asked again on the submit. */
 	it("asks the gates again, and acts on nobody when one refuses", async () => {
-		checkContextMenu.mockResolvedValue("You need these permissions: `moderate members`");
+		checkContextMenu.mockResolvedValue("You need a role.");
 		const warn = submitted({ reason: "Spam" });
 		const report = submitted({ reason: "Spam" });
 
-		await moderationForm.run(warn as never, { client, action: "warn", args: [TARGET, MODERATOR] });
-		await messageReport.run(report as never, { client, action: "send", args: ["5", "8", MODERATOR] });
+		await expect(
+			moderationForm.run(warn as never, { client, action: "warn", args: [TARGET, MODERATOR] }),
+		).rejects.toThrow("You need a role.");
+		await expect(
+			messageReport.run(report as never, { client, action: "send", args: ["5", "8", MODERATOR] }),
+		).rejects.toThrow("You need a role.");
 
 		expect(warnFromMenu).not.toHaveBeenCalled();
 		expect(sendReport).not.toHaveBeenCalled();
-		expect(warn.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: 64 }));
 		checkContextMenu.mockResolvedValue(null);
 	});
 
@@ -77,6 +82,7 @@ describe("the right-click forms on submit", () => {
 		await messageReport.run(report as never, { client, action: "send", args: ["5", "8", MODERATOR] });
 
 		expect(sendReport).toHaveBeenCalledWith({ id: MODERATOR }, "5", "8", "Spam");
-		expect(report.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: 64 }));
+		expect(report.deferReply).toHaveBeenCalledWith({ flags: 64 });
+		expect(report.editReply).toHaveBeenCalledWith({ embeds: [expect.anything()] });
 	});
 });

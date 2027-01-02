@@ -1,12 +1,15 @@
 import { type Guild, type GuildMember, type MessageCreateOptions, PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { getRaidSettings, type RaidSettingsOnDisk, saveRaidSettings } from "@database/repositories/raidRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
+import { personText } from "@lib/discord/people.util";
+import { discordTime, escapeMarkdown, formatDurationLong, profileLink } from "@lib/format/format.util";
 import { holdUntil, joinWatch, type JoinWatch, type Spike, type WatchedJoin } from "@lib/raid/raid.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
 import { accountAgeMinutes, DEFAULT_RAID, type RaidOverview, type RaidPatch, type RaidSettings } from "@testify/shared";
@@ -143,7 +146,7 @@ const WHY_NOT: Record<Exclude<HoldOutcome, null | { held: true }>["reason"], str
 
 function joinLine(join: WatchedJoin, now: number): string {
 	const mark = join.held === true ? " · **held**" : join.held === false ? " · too new, not held" : "";
-	return `<@${join.userId}> · ${escapeMarkdown(join.username)} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
+	return `${profileLink(join.userId, join.username)} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
 }
 
 /** One young account, told to staff when no spike is already being reported. */
@@ -157,8 +160,8 @@ function holdPost(member: GuildMember, outcome: Exclude<HoldOutcome, null>, now:
 				icon: outcome.held ? "shield" : "warning",
 				title: outcome.held ? "Held back a new account" : "A new account was not held back",
 				description: outcome.held
-					? `${member} (\`${member.id}\`) joined with an account ${age} old, so they cannot talk until ${discordTime(outcome.until)} (${discordTime(outcome.until, "R")}). Lift it sooner with \`/unmute\`.`
-					: `${member} (\`${member.id}\`) joined with an account ${age} old. ${WHY_NOT[outcome.reason]}`,
+					? `${personText(member.user)} (\`${member.id}\`) joined with an account ${age} old, so they cannot talk until ${discordTime(outcome.until)} (${discordTime(outcome.until, "R")}). Lift it sooner with \`/unmute\`.`
+					: `${personText(member.user)} (\`${member.id}\`) joined with an account ${age} old. ${WHY_NOT[outcome.reason]}`,
 				thumbnail: member.user.displayAvatarURL(),
 			}),
 		],
@@ -199,12 +202,27 @@ export function spikePost(spike: Spike, settings: Pick<RaidSettings, "pingRoleId
 	};
 }
 
+/** A raid is many joins at once, and a failure would otherwise be written for every one of them. */
+const throttle = new ErrorThrottle();
+
 async function postAlert(client: TestifyClient, guild: Guild, channelId: string, message: MessageCreateOptions) {
+	const unposted = (fields: { err?: Error }): void => {
+		const repeats = throttle.repeats(`alert:${channelId}:${fields.err?.message ?? ""}`);
+		if (repeats === null) return;
+		client.logger.warn(
+			{ ...fields, guildId: guild.id, channelId, ...repeats },
+			"[RAID] Could not post a raid alert. Check the alert channel still exists and the bot can post in it.",
+		);
+	};
+
 	const channel = await guild.channels.fetch(channelId).catch(() => null);
-	if (channel?.isSendable() !== true) return;
+	if (channel?.isSendable() !== true) {
+		unposted({});
+		return;
+	}
 
 	await channel.send(message).catch((error: unknown) => {
-		client.logger.warn({ err: toError(error), guildId: guild.id }, "[RAID] Could not post a raid alert");
+		unposted({ err: toError(error) });
 	});
 }
 
@@ -245,6 +263,13 @@ export async function guardJoin(
 
 		if (message !== null) await postAlert(client, member.guild, settings.alertChannelId, message);
 	} catch (error) {
-		client.logger.warn({ err: toError(error), guildId: member.guild.id }, "[RAID] Could not check a join");
+		if (reportDatabaseTrouble(client.logger, "RAID", error)) return;
+		const err = toError(error);
+		const repeats = throttle.repeats(`join:${member.guild.id}:${err.message}`);
+		if (repeats === null) return;
+		client.logger.warn(
+			{ err, guildId: member.guild.id, ...repeats },
+			"[RAID] Could not finish the raid checks on somebody who joined.",
+		);
 	}
 }

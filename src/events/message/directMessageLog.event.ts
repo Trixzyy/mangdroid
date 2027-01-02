@@ -1,7 +1,7 @@
 import { defineMessageHandler } from "@core/message";
 import { openConversationOf } from "@database/repositories/modmailRepository";
 import { logDirectMessage } from "@database/repositories/profileRepository";
-import { dmLogMessage, loggedUser } from "@lib/bot";
+import { dmLogMessage, loggedUser, postToLogChannel } from "@lib/bot";
 
 export default defineMessageHandler({
 	name: "directMessageLog",
@@ -15,17 +15,17 @@ export default defineMessageHandler({
 		// A message in an open mod mail conversation is for that server's staff, not the operator.
 		if ((await openConversationOf(message.author.id)) !== null) return;
 
-		const channel = await client.channels.fetch(channelId).catch(() => null);
-		if (!channel?.isTextBased() || !channel.isSendable()) return;
-
 		const attachmentUrls = [...message.attachments.values()].map((file) => file.url);
-		const posted = await channel.send(
+		const posted = await postToLogChannel(
+			client,
+			channelId,
 			dmLogMessage(loggedUser(message.author), {
 				content: message.content,
 				sentAt: message.createdAt,
 				attachmentUrls,
 			}),
 		);
+		if (posted === null) return;
 
 		await logDirectMessage({
 			messageId: posted.id,

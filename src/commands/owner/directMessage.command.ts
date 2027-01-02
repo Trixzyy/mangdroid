@@ -1,7 +1,7 @@
 import { botName } from "@core/brand";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { embed, reply, successEmbed } from "@lib/discord";
+import { embed, personText, refusesDirectMessages, reply, successEmbed } from "@lib/discord";
 
 export default defineCommand({
 	name: "dm",
@@ -31,12 +31,15 @@ export default defineCommand({
 					}),
 				],
 			});
-		} catch {
-			throw new UserFacingError("I could not send them a direct message. Their DMs are probably closed.");
+		} catch (error) {
+			if (!refusesDirectMessages(error)) throw error;
+			throw new UserFacingError(
+				"Discord would not deliver that. Their direct messages are closed, or they share no server with me.",
+			);
 		}
 
 		await reply(interaction, {
-			embeds: [successEmbed(`Message delivered to ${target}.`)],
+			embeds: [successEmbed(`Message delivered to ${personText(target)}.`)],
 		});
 	},
 });

@@ -3,6 +3,7 @@ import { type BotLanguage } from "@config/languages";
 import { type TestifyClient } from "@core/client";
 import { type CommandInput } from "@core/command";
 import { ServiceError, toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { permissionList, say } from "@core/language";
 import { saveMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
@@ -21,10 +22,10 @@ import { MUSIC_LIMITS, type MusicPatch, type MusicSettings, type MusicSourceChoi
 
 /** What `/play`, the `/music` subcommands and the panel buttons all need, written once. */
 
-let cached: MusicBinaries | null = null;
+let cached: Promise<MusicBinaries> | null = null;
 
 /** Memoised because locating a binary runs it. */
-export function musicBinaries(client: TestifyClient): MusicBinaries {
+export function musicBinaries(client: TestifyClient): Promise<MusicBinaries> {
 	cached ??= findBinaries(client.env);
 
 	return cached;
@@ -112,9 +113,15 @@ export function hostAdvice(kind: ProblemKind): string | null {
 	return HOST_ADVICE[kind] ?? null;
 }
 
+/** YouTube refuses the host, not the request, so every `/play` meets it until the host changes something. */
+const throttle = new ErrorThrottle();
+
 function warnHost(request: TrackRequest, kind: ProblemKind): void {
 	const advice = hostAdvice(kind);
-	if (advice !== null) request.client.logger.warn(advice);
+	if (advice === null) return;
+
+	const repeats = throttle.repeats(kind);
+	if (repeats !== null) request.client.logger.warn({ guildId: request.guild.id, ...repeats }, advice);
 }
 
 /** Resolves the query, moving a plain search to SoundCloud when YouTube refuses the host and the owner allows both. */
@@ -123,7 +130,7 @@ async function findTracks(
 	query: Query,
 	sources: MusicSourceChoice,
 ): Promise<{ found: Track[]; fellBack: boolean }> {
-	const binaries = musicBinaries(request.client);
+	const binaries = await musicBinaries(request.client);
 	// Only the first search result is played, so asking for more is requests YouTube can hold against the host.
 	const ask = async (asked: Query): Promise<Track[]> => {
 		try {
@@ -175,12 +182,12 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 	requireJoinable(request.channel, request.language);
 	const { found, fellBack } = await findTracks(request, query, sources);
 
-	if (found.length === 0) throw new UserFacingError("Nothing turned up for that.");
+	if (found.length === 0) throw new UserFacingError("Nothing turned up for that. Try other words, or a link.");
 
 	const tracks = query.kind === "search" ? found.slice(0, 1) : found;
 
 	// Opened once there is something to play, so a search that finds nothing leaves no session behind.
-	const session = openSession(request.guild, request.client);
+	const session = openSession(request.guild, request.client, await musicBinaries(request.client));
 	// Joined first, so whether the player is idle is read in the same turn as the track that starts it.
 	refuseOtherChannel(session, request.channel);
 	await session.connect(request.channel);
@@ -209,9 +216,9 @@ function requestNote(tracks: Track[], starts: boolean): string {
 	return starts ? `Playing **${title}**.` : `Added **${title}** to the queue.`;
 }
 
-function openSession(guild: Guild, client: TestifyClient): MusicSession {
+function openSession(guild: Guild, client: TestifyClient, binaries: MusicBinaries): MusicSession {
 	const opening = findSession(guild.id) === null;
-	const session = sessionFor(guild, musicBinaries(client), client.logger);
+	const session = sessionFor(guild, binaries, client.logger);
 	if (opening) session.on((event) => countTrack(client, guild.id, event));
 	return session;
 }

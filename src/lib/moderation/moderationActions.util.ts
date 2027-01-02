@@ -4,15 +4,16 @@ import {
 	type EmbedBuilder,
 	type Guild,
 	type GuildMember,
+	type Message,
 	RESTJSONErrorCodes,
 	type User,
 } from "discord.js";
 import type { IconName } from "@config/icons";
 import { strings } from "@config/strings";
-import { asMember, type CommandInput } from "@core/command";
+import { asMember, type CommandInput, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
-import { blockquote, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
+import { blockquote, discordTime, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import { type DmOutcome, type MemberBlock } from "@testify/shared";
 
 /** Discord refuses the whole action when its audit log reason passes 512 characters. */
@@ -20,6 +21,25 @@ const AUDIT_REASON_MAX = 512;
 
 export function auditReason(text: string): string {
 	return truncate(text, AUDIT_REASON_MAX);
+}
+
+/** Null for an answer that means there is nothing there. Any other error is thrown, since a guess bans or frees. */
+export async function unlessUnknown<T>(work: Promise<T>, ...codes: number[]): Promise<T | null> {
+	return work.catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && codes.includes(Number(error.code))) return null;
+		throw error;
+	});
+}
+
+/** Null only when Discord says they are not here: a failed lookup read that way would skip every check on their roles. */
+export async function memberIn(guild: Guild, userId: string, force = false): Promise<GuildMember | null> {
+	return unlessUnknown(
+		guild.members.fetch(force ? { user: userId, force } : userId),
+		RESTJSONErrorCodes.UnknownMember,
+		RESTJSONErrorCodes.UnknownUser,
+		// What a number too large to be an ID is answered with.
+		RESTJSONErrorCodes.InvalidFormBodyOrContentType,
+	);
 }
 
 /** Why this moderator may not act on this target, as a code, or null; every surface asks here. */
@@ -64,6 +84,20 @@ export function assertModeratable(ctx: CommandInput, target: GuildMember): void 
 	if (problem !== null) throw new UserFacingError(problem);
 }
 
+export async function memberToModerate(ctx: CommandInput, userId: string): Promise<GuildMember> {
+	const member = await memberIn(inGuild(ctx), userId);
+	if (member === null) throw new UserFacingError(strings.moderation.memberNotFound);
+
+	assertModeratable(ctx, member);
+	return member;
+}
+
+/** A timeout that has run out stays on the member until Discord next says otherwise, so the time decides. */
+export function timedOutUntil(member: GuildMember | null, now = Date.now()): string | null {
+	const until = member?.communicationDisabledUntilTimestamp ?? null;
+	return until !== null && until > now ? new Date(until).toISOString() : null;
+}
+
 /** What the moderator reads about the member's direct message, on the case and on the command's answer. */
 export function dmOutcomeText(dm: DmOutcome): string {
 	switch (dm) {
@@ -78,22 +112,35 @@ export function dmOutcomeText(dm: DmOutcome): string {
 	}
 }
 
-/** Sends a member news of an action, and says why it did not arrive when it did not. */
-export async function sendNotice(user: Pick<User, "send">, builder: EmbedBuilder): Promise<DmOutcome> {
+/** Sends a member news of an action, and says why it did not arrive when it did not; the message is there to take back. */
+export async function deliverNotice(
+	user: Pick<User, "send">,
+	builder: EmbedBuilder,
+): Promise<{ dm: DmOutcome; message: Message | null }> {
 	try {
-		await user.send({ embeds: [builder] });
-		return "sent";
+		return { dm: "sent", message: await user.send({ embeds: [builder] }) };
 	} catch (error) {
 		// 50007: DMs off for this server, the bot blocked, or no server shared any more.
 		const closed = error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser;
-		return closed ? "closed" : "failed";
+		return { dm: closed ? "closed" : "failed", message: null };
 	}
+}
+
+export async function sendNotice(user: Pick<User, "send">, builder: EmbedBuilder): Promise<DmOutcome> {
+	return (await deliverNotice(user, builder)).dm;
 }
 
 /** Something worth saying about an action, such as how long it lasts. */
 interface Detail {
 	name: string;
 	value: string;
+}
+
+export function lengthFields(durationMs: number, endsAt: Date): Detail[] {
+	return [
+		{ name: "For", value: formatDurationLong(durationMs) },
+		{ name: "Ends", value: discordTime(endsAt, "R") },
+	];
 }
 
 /** Longer than this and a value wraps to pieces in a column, so it takes the whole width. */
@@ -116,17 +163,19 @@ export function memberField(id: string, username: string): APIEmbedField {
 }
 
 /** Somebody as a mention with the name beneath it, which still reads once they have left. */
-export function personText(id: string, username: string): string {
+export function mentionedPerson(id: string, username: string): string {
 	return `<@${id}>\n${escapeMarkdown(username)}`;
 }
 
 export function actionEmbed(options: {
 	action: string;
 	icon: IconName;
-	guild: Guild;
 	target: User;
 	moderator: User;
 	reason: string;
+	/** Null when the case could not be written, which never undoes the action. */
+	caseNumber?: number | null;
+	dm?: DmOutcome;
 	extra?: Detail[];
 }): EmbedBuilder {
 	return embed({
@@ -137,37 +186,20 @@ export function actionEmbed(options: {
 			memberField(options.target.id, options.target.username),
 			...recordFields(
 				[
-					{ name: "Moderator", value: personText(options.moderator.id, options.moderator.username) },
+					{ name: "Moderator", value: mentionedPerson(options.moderator.id, options.moderator.username) },
 					...(options.extra ?? []),
+					...(options.dm === undefined ? [] : [{ name: "Told by DM", value: dmOutcomeText(options.dm) }]),
 				],
 				options.reason,
 			),
 		],
 		thumbnail: options.target.displayAvatarURL(),
-		footer: `Member ID ${options.target.id}`,
-	});
-}
-
-/** What `/mute` and the Time out action answer with. */
-export function timedOutEmbed(options: {
-	guild: Guild;
-	target: User;
-	moderator: User;
-	reason: string;
-	durationMs: number;
-	dm: DmOutcome;
-}): EmbedBuilder {
-	return actionEmbed({
-		action: "Member timed out",
-		icon: "shield",
-		guild: options.guild,
-		target: options.target,
-		moderator: options.moderator,
-		reason: options.reason,
-		extra: [
-			{ name: "For", value: formatDurationLong(options.durationMs) },
-			{ name: "Told by DM", value: dmOutcomeText(options.dm) },
-		],
+		footer: [
+			`Member ID ${options.target.id}`,
+			...(options.caseNumber === undefined || options.caseNumber === null
+				? []
+				: [`Case ${String(options.caseNumber)}`]),
+		].join(" · "),
 	});
 }
 

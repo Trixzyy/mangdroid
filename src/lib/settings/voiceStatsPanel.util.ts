@@ -14,6 +14,7 @@ const VOICE_TYPES = [ChannelType.GuildVoice, ChannelType.GuildStageVoice];
 
 export function voiceStatsPanel(state: VoiceStatsPanelState, ownerId: string): ContainerMessage {
 	const off = state.memberChannelId === null && state.botChannelId === null;
+	const stuck = state.stuck ?? [];
 
 	return settingsScreen({
 		id: VOICESTATS_PANEL_ID,
@@ -30,6 +31,14 @@ export function voiceStatsPanel(state: VoiceStatsPanelState, ownerId: string): C
 			: [
 					{ label: "Members", value: channelValue(state.memberChannelId) },
 					{ label: "Bots", value: channelValue(state.botChannelId) },
+					...(stuck.length === 0
+						? []
+						: [
+								{
+									label: `${icon("warning")} I cannot rename every channel`,
+									value: `Let me see, connect to and manage ${stuck.map(channelValue).join(" and ")}, or pick another.`,
+								},
+							]),
 				],
 		pickers: [
 			{

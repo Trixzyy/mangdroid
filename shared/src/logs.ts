@@ -15,7 +15,27 @@ export const LOG_LEVEL_RANK: Record<ReportedLogLevel, number> = {
 	fatal: 60,
 };
 
+/** The `[TAG]` a line opens with, which the terminal and the Logs tab both set apart from its sentence. */
+export const LOG_TAG = /^\[([A-Z\d_]+)\]\s*/;
+
 const MAX_LOG_SEARCH = 100;
+
+const FIELD_SEARCH = /^@?([\w.]+)\s*[=:]\s*(\S.*)$/;
+
+const insideJson = (text: string): string =>
+	JSON.stringify(text)
+		.slice(1, -1)
+		.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** What a search looks for in a line's fields, which are kept as JSON: `guildId=9…` has to find `"guildId":"9…"`. */
+export function logFieldPattern(search: string): RegExp {
+	const field = FIELD_SEARCH.exec(search);
+	const whole = insideJson(search);
+	return new RegExp(
+		field === null ? whole : `${whole}|"${insideJson(field[1] ?? "")}":"?${insideJson(field[2] ?? "")}`,
+		"i",
+	);
+}
 
 export const LOG_LIMITS = {
 	/** Runs kept, this one included, so the seventh start deletes the oldest. */
@@ -28,13 +48,24 @@ export const LOG_LIMITS = {
 const runId = z.uuid();
 
 export const logQuery = z.object({
-	limit: z.coerce.number().int().min(1).max(1_000).default(200),
+	limit: z.coerce.number().int().min(1).max(LOG_LIMITS.linesPerRun).default(200),
 	level: z.enum(LOG_LEVELS).default("trace"),
 	/** Free text matched against the message and the context, so a guild id finds every line about it. */
 	q: z.string().trim().max(MAX_LOG_SEARCH).optional(),
 	/** Absent for the run the bot is in now. */
 	run: runId.optional(),
+	/** Only the lines that say the same thing as one another, named by the id `/logs/groups` gave them. */
+	group: z
+		.string()
+		.regex(/^[\da-f]{16}$/)
+		.optional(),
+	/** Of a group, only the lines up to this `seq`, so an open one lists what its row was counted from. */
+	until: z.coerce.number().int().min(0).optional(),
 });
+
+export type LogQuery = z.infer<typeof logQuery>;
+
+export const logGroupsQuery = logQuery.omit({ group: true, until: true });
 
 export const logRunParams = z.object({ runId });
 
@@ -65,6 +96,8 @@ export interface LogRuns {
 }
 
 export interface LogLine {
+	/** Counts up within its run, so a line keeps its place when newer ones arrive. */
+	seq: number;
 	at: string;
 	level: string;
 	message: string;
@@ -72,13 +105,31 @@ export interface LogLine {
 	context: Record<string, unknown>;
 }
 
-export interface LogFeed {
+interface LogRead {
 	/** The run these lines come from. */
 	run: string;
 	current: boolean;
-	lines: LogLine[];
 	buffered: number;
 	capacity: number;
 	loggerLevel: ReportedLogLevel;
+	/** How many lines were asked for, before `limit` cut the list. */
 	matched: number;
+}
+
+export interface LogFeed extends LogRead {
+	lines: LogLine[];
+}
+
+/** The lines of a run that say the same thing, shown as the newest of them. */
+export interface LogGroup {
+	id: string;
+	count: number;
+	firstAt: string;
+	newest: LogLine;
+}
+
+export interface LogGroups extends LogRead {
+	groups: LogGroup[];
+	/** How many groups there are, before `limit` cut the list. */
+	grouped: number;
 }

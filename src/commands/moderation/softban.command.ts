@@ -2,16 +2,20 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { listActiveSoftbans } from "@database/repositories/moderationRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, formatDurationLong, parseDuration } from "@lib/format";
+import { embed, peopleById, reply, successEmbed } from "@lib/discord";
+import { discordTime, parseDuration } from "@lib/format";
 import {
 	actionEmbed,
 	assertModeratable,
 	DEFAULT_REASON,
+	lengthFields,
+	memberIn,
 	moderatorOf,
 	revokeSoftban,
 	softbanUser,
 } from "@lib/moderation";
+
+const SHOWN = 20;
 
 /** An autocomplete row is plain text, so the expiry is written out rather than as a Discord timestamp. */
 const UNTIL = new Intl.DateTimeFormat("en-GB", {
@@ -44,15 +48,12 @@ export default defineCommand({
 				const target = interaction.options.getUser("user", true);
 				const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
-				const durationMs = parseDuration(interaction.options.getString("duration", true));
-				if (durationMs === null) {
-					throw new UserFacingError("That duration is not valid. Try something like `12h` or `7d`.");
-				}
+				const durationMs = parseDuration(interaction.options.getString("duration", true)) ?? 0;
 
-				const member = await guild.members.fetch(target.id).catch(() => null);
+				const member = await memberIn(guild, target.id);
 				if (member) assertModeratable(interaction, member);
 
-				const { expiresAt } = await softbanUser(
+				const { expiresAt, dm, caseNumber } = await softbanUser(
 					guild,
 					target,
 					member,
@@ -66,14 +67,12 @@ export default defineCommand({
 						actionEmbed({
 							action: "User softbanned",
 							icon: "shield",
-							guild,
 							target,
 							moderator: interaction.user,
 							reason,
-							extra: [
-								{ name: "For", value: formatDurationLong(durationMs) },
-								{ name: "Expires", value: discordTime(expiresAt, "R") },
-							],
+							caseNumber,
+							dm,
+							extra: lengthFields(durationMs, expiresAt),
 						}),
 					],
 				});
@@ -115,15 +114,20 @@ export default defineCommand({
 					return;
 				}
 
+				const shown = active.slice(0, SHOWN);
+				const nameOf = await peopleById(
+					interaction.client,
+					shown.map(({ userId }) => userId),
+				);
 				await reply(interaction, {
 					embeds: [
 						embed({
 							category: "moderation",
-							title: `Active softbans (${active.length})`,
-							description: active
-								.slice(0, 20)
-								.map((entry) => `<@${entry.userId}> — expires ${discordTime(entry.expiresAt, "R")}`)
+							title: `Active softbans (${String(active.length)})`,
+							description: shown
+								.map((entry) => `${nameOf(entry.userId)} · ends ${discordTime(entry.expiresAt, "R")}`)
 								.join("\n"),
+							...(active.length > SHOWN ? { footer: `The ${String(SHOWN)} that end soonest` } : {}),
 						}),
 					],
 				});

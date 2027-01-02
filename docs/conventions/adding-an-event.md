@@ -8,7 +8,7 @@ export default defineEvent({
 	name: "guildCreate",
 	once: false,
 	async run(client, guild) {
-		client.logger.info({ guildId: guild.id }, "[GUILD] Joined a new server");
+		client.logger.info({ guildId: guild.id }, "[GUILD] Added to a server.");
 	},
 });
 ```

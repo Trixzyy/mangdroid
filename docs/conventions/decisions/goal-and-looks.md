@@ -5,6 +5,8 @@ The weekly goal lives in `goal.util.ts`, `goalActions.util.ts` and `serverGoalRe
 
 - **A share is claimed, never handed out.** Paying everybody at once would mean a job that has to know whom it had paid.
   `claimGoalShare` marks the share paid and pays it in one update, so two presses pay once.
+- **The title is named only to somebody without it.** `claimGoal` answers it once, and the goal tab leaves it off the reward
+  after that. From then on a share is its mesos.
 - **The account keeps two weeks**, `goal` and `lastGoal`, so a share can be claimed in the week after. `countOwnTrip` moves
   one to the other in a single update. Closing an account keeps both, or a second account could be paid again.
 - **`servergoals` names nobody.** It is one count for each server and week, and MongoDB deletes it after a month.

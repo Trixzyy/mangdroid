@@ -32,7 +32,7 @@ import {
 	type StoredModmailSettings,
 } from "@database/repositories/modmailRepository";
 import { shownIn } from "@lib/discord/forwards.util";
-import { escapeMarkdown } from "@lib/format/format.util";
+import { channelUrl, escapeMarkdown } from "@lib/format/format.util";
 import { MODMAIL_COMMAND } from "@lib/modmail/modmail.constants";
 import { offerPanel, openedNotice, openingPost, staffSignature, threadName } from "@lib/modmail/modmailPanel.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
@@ -319,18 +319,20 @@ export async function relayFromStaff(
 	try {
 		const user = await client.users.fetch(conversation.userId);
 		await relay(user, header, message);
-		await noteMessage(conversation.id, false);
-		await message.react("✅").catch(() => undefined);
 	} catch (error) {
 		client.logger.debug(
 			{ err: toError(error), guildId: message.guild.id },
 			"[MODMAIL] A reply could not be delivered.",
 		);
-		await message.reply({
-			content: `${icon("warning")} I could not deliver that: they have closed their direct messages, or no longer share a server with me.`,
-			...SILENT,
-		});
+		const why =
+			error instanceof DiscordAPIError
+				? "I could not deliver that: they have closed their direct messages, or no longer share a server with me."
+				: "Discord did not answer, so I cannot tell whether that reached them. Send it again if they do not reply.";
+		await message.reply({ content: `${icon("warning")} ${why}`, ...SILENT });
+		return;
 	}
+	await noteMessage(conversation.id, false);
+	await message.react("✅").catch(() => undefined);
 }
 
 /** Only an open conversation can be closed; the thread is locked and whoever did not close it is told. */
@@ -411,9 +413,7 @@ export function clearModmailOffers(): void {
 }
 
 function threadLink(conversation: Pick<StoredConversation, "guildId" | "threadId">): string | null {
-	return conversation.threadId === null
-		? null
-		: `https://discord.com/channels/${conversation.guildId}/${conversation.threadId}`;
+	return conversation.threadId === null ? null : channelUrl(conversation.guildId, conversation.threadId);
 }
 
 export function toConversationRow(conversation: StoredConversation): ModmailConversation {

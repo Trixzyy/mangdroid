@@ -41,7 +41,7 @@ export type Cosmetic = Title | Style;
 export const GOAL_TITLE = "team_player";
 /** Granted for digging up Mango's Stash, or after enough scouting trips. */
 export const STASH_TITLE = "stash_finder";
-/** Granted for reaching the plantation, however the visit ends. Secret: nothing says it exists until somebody has it. */
+/** Granted for reaching the plantation, and secret until somebody has it. Accounts store the id, so a rename leaves it alone. */
 export const VISIT_TITLE = "uninvited_guest";
 
 /** Titles given for one moment, which nothing else on the account shows; a reset gives them back. */
@@ -131,7 +131,7 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 	},
 	{
 		id: VISIT_TITLE,
-		name: "Uninvited Guest",
+		name: "Trespasser",
 		description: "There is no such place, and you were never there. Mango will deny everything.",
 		icon: "lock",
 		how: "be somewhere you should not have been",

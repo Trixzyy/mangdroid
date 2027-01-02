@@ -1,6 +1,7 @@
 import { type Guild, type GuildMember } from "discord.js";
 import { warningCounts } from "@database/repositories/moderationRepository";
-import { moderationBlock } from "@lib/moderation/moderationActions.util";
+import { roleColour } from "@lib/discord/colours.util";
+import { moderationBlock, timedOutUntil } from "@lib/moderation/moderationActions.util";
 import { grantableRoles } from "@lib/roles/memberRoles.util";
 import {
 	DIRECTORY_LIMITS,
@@ -114,11 +115,6 @@ function matchesFilters(
 	return true;
 }
 
-function timedOutUntil(member: GuildMember, now: number): string | null {
-	const until = member.communicationDisabledUntilTimestamp;
-	return until !== null && until > now ? new Date(until).toISOString() : null;
-}
-
 async function collect(
 	source: Source,
 	after: string | undefined,
@@ -194,7 +190,7 @@ export async function readDirectory(
 		roles: [...guild.roles.cache.values()]
 			.filter((role) => role.id !== guild.id)
 			.sort((a, b) => b.position - a.position)
-			.map((role) => ({ id: role.id, name: role.name, colour: role.hexColor === "#000000" ? null : role.hexColor })),
+			.map((role) => ({ id: role.id, name: role.name, colour: roleColour(role) })),
 		grantable: reader.can.roles ? grantableRoles(guild, reader.reach).map((role) => role.id) : [],
 		can: reader.can,
 	};

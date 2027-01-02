@@ -5,10 +5,8 @@ import { defineCommand, inGuild } from "@core/command";
 import { animatedIcon, icon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import {
-	adjustWallet,
 	claimCooldown,
 	claimEarlyShift,
-	countShift,
 	getOrCreateAccount,
 	giveKit,
 	raiseJobLevel,
@@ -73,22 +71,6 @@ export default defineCommand({
 			}
 		}
 
-		const claimed = early
-			? await claimEarlyShift(
-					guild.id,
-					interaction.user.id,
-					{
-						lastWorked: account.lastWorked,
-						earlyShift: account.earlyShift ?? null,
-						facility: facilityLevel(account.businesses, "coffee_shop"),
-					},
-					new Date(now),
-				)
-			: await claimCooldown(guild.id, interaction.user.id, "work", account.lastWorked, new Date(now));
-		if (!claimed) {
-			throw new UserFacingError("You have only just started a shift.");
-		}
-
 		const job = findJob(account.job.toLowerCase().replace(/\s+/g, "_"));
 		const shift = shiftPay(
 			job?.basePay ?? randomInt(ECONOMY.workMinPay, ECONOMY.workMaxPay + 1),
@@ -100,8 +82,27 @@ export default defineCommand({
 		const pay = boosted(shift.pay, pet, account.prestige);
 		const fromPrestige = pay - shift.pay - fromPet;
 
-		await adjustWallet(guild.id, interaction.user.id, pay, "shift");
-		await countShift(guild.id, interaction.user.id, job?.id);
+		const earned = {
+			pay: { shift: pay },
+			counts: { worked: 1, hoursWorked: 1, ...(job === undefined ? {} : { [`careers.${job.id}`]: 1 }) },
+		};
+		const claimed = early
+			? await claimEarlyShift(
+					guild.id,
+					interaction.user.id,
+					{
+						lastWorked: account.lastWorked,
+						earlyShift: account.earlyShift ?? null,
+						facility: facilityLevel(account.businesses, "coffee_shop"),
+					},
+					new Date(now),
+					earned,
+				)
+			: await claimCooldown(guild.id, interaction.user.id, "work", account.lastWorked, new Date(now), earned);
+		if (!claimed) {
+			throw new UserFacingError("You have only just started a shift.");
+		}
+
 		const experience = job === undefined ? 0 : (account.careers?.[job.id] ?? 0) + 1;
 		const title = job === undefined ? undefined : careerTitleAt(job.id, experience);
 		const level = jobLevelFor(account.worked + 1, account.jobLevel);

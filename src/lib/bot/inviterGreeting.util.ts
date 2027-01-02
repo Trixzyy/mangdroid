@@ -1,13 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import {
-	AuditLogEvent,
-	DiscordAPIError,
-	type Guild,
-	type MessageCreateOptions,
-	PermissionFlagsBits,
-	RESTJSONErrorCodes,
-	type User,
-} from "discord.js";
+import { AuditLogEvent, type Guild, type MessageCreateOptions, PermissionFlagsBits, type User } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
@@ -15,9 +7,10 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
 import { getPrefix } from "@database/repositories/prefixRepository";
-import { dashboardUrl } from "@lib/bot/dashboard.util";
+import { dashboardLink } from "@lib/bot/dashboard.util";
 import { projectLinkButtons } from "@lib/bot/projectLinks.util";
 import { linkButton, row } from "@lib/discord/components.util";
+import { refusesDirectMessages } from "@lib/discord/directMessages.util";
 import { embed } from "@lib/discord/embeds.util";
 import { escapeMarkdown, inlineCode } from "@lib/format/format.util";
 
@@ -130,20 +123,21 @@ export async function greetInviter(client: TestifyClient, guild: Guild, options:
 	try {
 		if ((await findBlacklistEntry(found.user.id)) !== null) return;
 
-		const dashboard = dashboardUrl(client.env);
 		const message = inviterGreeting({
 			bot: botName(),
 			server: guild.name,
 			prefix: await getPrefix(guild.id),
-			setupUrl: dashboard === null ? null : `${dashboard}/guilds/${guild.id}`,
+			setupUrl: dashboardLink(client.env, `/guilds/${guild.id}`),
 		});
 
 		await found.user.send(message);
 		client.logger.debug({ guildId: guild.id, source: found.source }, "[GUILD] Sent the getting-started message.");
 	} catch (error) {
-		const closed = error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser;
-		if (closed) {
-			client.logger.debug({ guildId: guild.id }, "[GUILD] Whoever added the bot has their direct messages closed.");
+		if (refusesDirectMessages(error)) {
+			client.logger.debug(
+				{ guildId: guild.id },
+				"[GUILD] Discord would not deliver a message to whoever added the bot.",
+			);
 		} else {
 			client.logger.warn(
 				{ err: toError(error), guildId: guild.id },

@@ -1,6 +1,6 @@
 import { Collection, type Guild, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
+import { answerLikeTheApp, unknownMember, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { members } from "@api/routes/members";
 import { type TestifyClient } from "@core/client";
@@ -121,7 +121,7 @@ function app({ holds, extra = 0 }: Scene = {}): Hono<ApiBindings> {
 				return Promise.resolve(new Collection(found.map((member) => [member.id, member])));
 			}
 			const found = byId.get(typeof query === "string" ? query : String(query.user));
-			return found === undefined ? Promise.reject(new Error("Unknown Member")) : Promise.resolve(found);
+			return found === undefined ? Promise.reject(unknownMember()) : Promise.resolve(found);
 		}),
 	};
 	shape.bans = { fetch: () => Promise.reject(new Error("none")) };

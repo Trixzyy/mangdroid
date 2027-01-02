@@ -8,7 +8,6 @@ import {
 	claimContract,
 	claimGoal,
 	claimQuest,
-	GOAL_TITLE,
 	isQuestTab,
 	openQuests,
 	PRESTIGE_TITLES,
@@ -94,12 +93,13 @@ export default defineButton({
 
 			case "share": {
 				const [week = ""] = context.args;
-				const reward = await claimGoal(guildId, userId, week);
+				const { reward, title } = await claimGoal(guildId, userId, week);
 				await show(
 					"goal",
-					`Claimed ${formatMesos(reward, { bold: true, icon: "animated" })}.\n${wonTitleText(GOAL_TITLE)}`,
+					`Claimed ${formatMesos(reward, { bold: true, icon: "animated" })}.` +
+						(title === undefined ? "" : `\n${wonTitleText(title)}`),
 					false,
-					GOAL_TITLE,
+					title,
 				);
 				return;
 			}

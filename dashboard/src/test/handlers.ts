@@ -55,6 +55,7 @@ import {
 	auditIgnored,
 	auditLogConfig,
 	auditMedia,
+	auditLogTest,
 	automodRules,
 	banPage,
 	casePage,
@@ -81,8 +82,10 @@ import {
 import {
 	blacklistRows,
 	botControl,
+	groupsIn,
 	guildDetail,
 	guildUsage,
+	linesAsked,
 	logFeed,
 	logRuns,
 	PAST_RUN,
@@ -115,7 +118,6 @@ import {
 	accountSessions,
 	aGuild,
 	botProfile,
-	configured,
 	healthy,
 	me,
 } from "@/test/fixtures/session";
@@ -155,7 +157,6 @@ export const handlers = [
 	http.get("/api/status", () => HttpResponse.json(botStatus)),
 	http.get("/api/notices", () => HttpResponse.json(quietFeed)),
 	http.post("/api/notices/seen", () => HttpResponse.json(quietFeed)),
-	http.get("/api/auth/setup", () => HttpResponse.json(configured)),
 	http.get("/api/bot", () => HttpResponse.json(botProfile)),
 	http.get("/api/commands", () => HttpResponse.json(catalogue)),
 	http.get("/api/auth/me", () => HttpResponse.json(me)),
@@ -222,6 +223,8 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/levelling/ignored-channels", () => HttpResponse.json(auditIgnored)),
 	http.get("/api/guilds/:guildId/audit-log/ignored", () => HttpResponse.json(auditIgnored)),
 	http.get("/api/guilds/:guildId/audit-log/media", () => HttpResponse.json(auditMedia)),
+	http.patch("/api/guilds/:guildId/audit-log", () => HttpResponse.json(auditLogConfig)),
+	http.post("/api/guilds/:guildId/audit-log/test", () => HttpResponse.json(auditLogTest)),
 	http.get("/api/guilds/:guildId/settings", () => HttpResponse.json(serverSettings)),
 	http.get("/api/guilds/:guildId/settings/nickname", () => HttpResponse.json(guildNickname)),
 	http.get("/api/guilds/:guildId/channels", () => HttpResponse.json(someChannels)),
@@ -361,8 +364,12 @@ export const handlers = [
 	http.post("/api/analytics/runs", () => HttpResponse.json(runsPage)),
 	http.get("/api/analytics/runs/top", () => HttpResponse.json(topRunners)),
 	http.get("/api/analytics/guilds/:guildId", () => HttpResponse.json(guildUsage)),
-	http.get("/api/analytics/logs", ({ request }) =>
-		HttpResponse.json(new URL(request.url).searchParams.get("run") === PAST_RUN ? pastLogFeed : logFeed),
+	http.get("/api/analytics/logs", ({ request }) => {
+		const query = new URL(request.url).searchParams;
+		return HttpResponse.json(linesAsked(query.get("run") === PAST_RUN ? pastLogFeed : logFeed, query));
+	}),
+	http.get("/api/analytics/logs/groups", ({ request }) =>
+		HttpResponse.json(groupsIn(new URL(request.url).searchParams.get("run") === PAST_RUN ? pastLogFeed : logFeed)),
 	),
 	http.get("/api/analytics/logs/runs", () => HttpResponse.json(logRuns)),
 	http.delete("/api/control/logs/:runId", () => new HttpResponse(null, { status: 204 })),

@@ -107,7 +107,7 @@ The whole server works on one number. Everybody's fishing, hunting and scouting 
 
 ### The weekly goal: nerdy details
 
-A share is 1,000 and the title Team Player. Each goal asks for 10% more than the server managed the week before, rounded up to the next ten, and never less than 100 trips.
+A share is 1,000 mesos, and the first one you claim also gives you the title Team Player. Each goal asks for 10% more than the server managed the week before, rounded up to the next ten, and never less than 100 trips.
 
 **Worked example.** The server made 320 trips last week, so this week's goal is 360. A quiet week makes the next one easier.
 

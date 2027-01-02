@@ -1,10 +1,12 @@
-import { type BaseMessageOptions, ButtonStyle } from "discord.js";
+import { type BaseMessageOptions, ButtonStyle, DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { LIMITS } from "@config/constants";
 import { customId } from "@core/button";
+import { type TestifyClient } from "@core/client";
 import { logAuthor, type LoggedUser, loggedUserText } from "@lib/bot/logFields.util";
 import { button, row } from "@lib/discord/components.util";
+import { refusesDirectMessages } from "@lib/discord/directMessages.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
 /** The post a direct message to the bot becomes in the DM log, and the controls under it. */
 
@@ -19,7 +21,13 @@ interface LoggedDirectMessage {
 /** The file's own name, read from its address, since only the address is kept. */
 export function attachmentName(url: string): string {
 	const path = url.split("?")[0] ?? url;
-	return decodeURIComponent(path.slice(path.lastIndexOf("/") + 1)) || "attachment";
+	const name = path.slice(path.lastIndexOf("/") + 1);
+	try {
+		return decodeURIComponent(name) || "attachment";
+	} catch {
+		// A `%` in the name that is not an escape, which `decodeURIComponent` refuses.
+		return name;
+	}
 }
 
 function isImage(url: string): boolean {
@@ -58,9 +66,9 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 				author: logAuthor(author),
 				icon: "mail",
 				title: "Direct message received",
-				description: truncate(dm.content || "*No text content.*", 2_000),
+				description: dm.content || "*No text content.*",
 				fields: [
-					{ name: "From", value: loggedUserText(author), inline: true },
+					{ name: "User", value: loggedUserText(author), inline: true },
 					{
 						name: "Sent",
 						value: `${discordTime(dm.sentAt, "F")}\n-# ${discordTime(dm.sentAt, "R")}`,
@@ -71,11 +79,26 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 						: []),
 				],
 				thumbnail: author.avatarUrl,
-				footer: `User ID ${author.id}`,
 				...(image !== undefined ? { image } : {}),
 			}),
 		],
 		components: dmLogRow(author.id, "message"),
 		allowedMentions: { parse: [] },
 	};
+}
+
+/** Sends as the bot, mentioning nobody; false when the person does not accept direct messages from it, or is gone. */
+export async function replyToDirectMessage(client: TestifyClient, userId: string, text: string): Promise<boolean> {
+	const user = await client.users.fetch(userId).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownUser) return null;
+		throw error;
+	});
+	if (user === null) return false;
+	try {
+		await user.send({ content: text, allowedMentions: { parse: [] } });
+		return true;
+	} catch (error) {
+		if (refusesDirectMessages(error)) return false;
+		throw error;
+	}
 }

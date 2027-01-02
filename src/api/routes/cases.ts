@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseQuery } from "@api/validate";
@@ -34,7 +34,7 @@ cases.put("/settings", async (context) => {
 	const change = await parseBody(context, casePatch);
 	const before = await readCaseSettings(guild);
 
-	const settings = await applyCaseSettings(guild, change, context.get("session")?.userId ?? null);
+	const settings = await applyCaseSettings(guild, change, sessionOf(context).userId);
 	await auditSettings(context, {
 		action: "cases.settings",
 		before,

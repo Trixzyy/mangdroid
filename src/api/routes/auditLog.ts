@@ -1,87 +1,89 @@
-import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { auditChange } from "@api/audit";
-import { type ApiBindings, guildIdOf, guildOf, readerOf } from "@api/context";
-import { badRequest } from "@api/errors";
+import { auditChange, counted } from "@api/audit";
+import { actorOf, type ApiBindings, guildIdOf, guildOf, readerOf } from "@api/context";
+import { badRequest, tooManyRequests } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
+import { SECOND_MS } from "@config/constants";
+import { setAuditIgnored } from "@database/repositories/auditLogRepository";
+import { withoutMarks } from "@lib/format";
 import {
-	disableAuditLog,
-	getAuditLogConfig,
-	setAuditIgnored,
-	setAuditLogConfig,
-} from "@database/repositories/auditLogRepository";
-import { requireSendable } from "@lib/discord";
-import { applyAuditMedia, ignoringSummary, readAuditIgnored, readAuditMedia, withHiddenIgnored } from "@lib/moderation";
+	applyAuditLog,
+	applyAuditMedia,
+	checkAuditTest,
+	ignoringSummary,
+	readAuditIgnored,
+	readAuditLogOverview,
+	readAuditMedia,
+	sendAuditLogTest,
+	withHiddenIgnored,
+} from "@lib/moderation";
 import {
-	AUDIT_EVENTS,
 	AUDIT_IGNORE_LIMIT,
 	auditIgnoredPutSchema,
+	type AuditLogConfigResponse,
+	auditLogPatchSchema,
+	type AuditLogTestResult,
 	type AuditMediaResponse,
 	auditMediaPutSchema,
-	type AuditLogConfigResponse,
-	type AuditLogPut,
-	auditLogPutSchema,
-	collapseEnabled,
-	resolveEnabled,
 } from "@testify/shared";
 
 export const auditLog = new Hono<ApiBindings>();
 
 auditLog.use("*", requireGuild);
 
-/** No record is how the bot stores "off", so it becomes a disabled config a form can still render. */
-async function configOf(guildId: string): Promise<AuditLogConfigResponse> {
-	const stored = await getAuditLogConfig(guildId);
+auditLog.get("/", async (context) => context.json(await readAuditLogOverview(guildOf(context))));
 
-	if (stored === null) return { enabled: false, channelId: null, events: [...AUDIT_EVENTS], all: true };
+auditLog.patch("/", async (context) => {
+	const guild = guildOf(context);
+	const patch = await parseBody(context, auditLogPatchSchema);
+	const before = await readAuditLogOverview(guild);
+	const after = await applyAuditLog(guild, patch);
+	if (!after.enabled) context.get("client").auditMedia.forgetGuild(guild.id);
 
-	return {
-		enabled: true,
-		channelId: stored.channelId,
-		events: resolveEnabled(stored.enabledLogs),
-		all: stored.enabledLogs.includes("all"),
-	};
-}
-
-auditLog.get("/", async (context) => context.json(await configOf(guildIdOf(context))));
-
-auditLog.put("/", async (context) => {
-	const guildId = guildIdOf(context);
-	const next = await parseBody(context, auditLogPutSchema);
-	const before = await configOf(guildId);
-
-	if (next.enabled) {
-		// There is nowhere to post without one, and the stored record requires it.
-		if (next.channelId === null) throw badRequest("Choose a channel for the log before turning it on.");
-		if (next.channelId !== before.channelId) {
-			await requireSendable(guildOf(context), next.channelId, "en", [PermissionFlagsBits.EmbedLinks]);
-		}
-
-		await setAuditLogConfig(guildId, next.channelId, collapseEnabled(next.events));
-	} else {
-		await disableAuditLog(guildId);
-		context.get("client").auditMedia.forgetGuild(guildId);
-	}
-
-	const after = await configOf(guildId);
 	await auditChange(context, {
 		action: "audit-log.update",
-		summary: summarise(before, next),
-		before: { enabled: before.enabled, channelId: before.channelId, events: before.events.length },
-		after: { enabled: after.enabled, channelId: after.channelId, events: after.events.length },
+		summary: summarise(before, after),
+		before: kept(before),
+		after: kept(after),
 	});
 
 	return context.json(after);
 });
 
-function summarise(before: AuditLogConfigResponse, next: AuditLogPut): string {
-	if (!next.enabled) return "Turned audit logging off";
+auditLog.post("/test", async (context) => {
+	const guild = guildOf(context);
+	const { id: askedBy } = actorOf(context);
+	const verdict = checkAuditTest(guild.id, askedBy);
+	if (!verdict.allowed) throw tooManyRequests(Math.ceil(verdict.retryAfterMs / SECOND_MS));
+
+	const sent = await sendAuditLogTest(context.get("client"), guild, askedBy);
+	const arrived = sent.results.filter(({ delivered }) => delivered).length;
+	await auditChange(context, {
+		action: "audit-log.test",
+		summary: `Sent an audit log test, which reached ${String(arrived)} of ${String(sent.results.length)} channels`,
+		after: { reached: arrived, of: sent.results.length },
+	});
+
+	return context.json({
+		results: sent.results.map((one) => ({ ...one, reason: one.reason === null ? null : withoutMarks(one.reason) })),
+	} satisfies AuditLogTestResult);
+});
+
+function kept({ enabled, channelId, events, routes }: AuditLogConfigResponse): Record<string, unknown> {
+	return { enabled, channelId, events: events.length, routes };
+}
+
+function summarise(before: AuditLogConfigResponse, after: AuditLogConfigResponse): string {
+	if (!after.enabled) return "Turned audit logging off";
 	if (!before.enabled) return "Turned audit logging on";
 
 	const parts: string[] = [];
-	if (before.channelId !== next.channelId) parts.push("Moved the log channel");
-	if (before.events.length !== next.events.length) parts.push(`Now logging ${String(next.events.length)} events`);
+	if (before.channelId !== after.channelId) parts.push("Moved the log channel");
+	if (JSON.stringify(before.routes) !== JSON.stringify(after.routes))
+		parts.push("Changed which channel each log goes to");
+	if (JSON.stringify(before.events) !== JSON.stringify(after.events))
+		parts.push(`Now logging ${counted(after.events.length, "event")}`);
 
 	return parts.length === 0 ? "Changed the audit log settings" : parts.join(", ");
 }

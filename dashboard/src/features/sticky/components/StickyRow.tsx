@@ -1,13 +1,15 @@
 import { STICKY_LIMITS, type ChannelSummary, type StickyEntry, type StickyPut } from "@testify/shared";
 import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeaveGuard } from "@/app/LeaveGuard";
-import { Field, FIELD, Refusal, Warning } from "@/components/form";
+import { Field, FIELD, fieldProblem, NumberInput, Refusal, Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
+import { CAP_RANGE, capAllowed } from "@/features/sticky/sticky.utils";
+import { useDraft } from "@/hooks/useDraft";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
-import { markupWarning } from "@/lib/sanitise";
+import { markupWarning, textChanged } from "@/lib/sanitise";
 
 export function StickyRow({
 	entry,
@@ -20,28 +22,22 @@ export function StickyRow({
 	entry: StickyEntry;
 	channels: ChannelSummary[];
 	saving: boolean;
-	/** Why this row's last save was refused, or null. */
 	failure: Error | null;
 	onSave: (next: StickyPut) => void;
 	onRemove: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [message, setMessage] = useState(entry.message);
-	const [cap, setCap] = useState(entry.cap);
-
-	useEffect(() => {
-		setMessage(entry.message);
-		setCap(entry.cap);
-	}, [entry.message, entry.cap]);
+	const [{ message, cap }, setDraft] = useDraft({ message: entry.message, cap: entry.cap });
 
 	const name = channelLabel(channels, entry.channelId, t);
-	const dirty = message !== entry.message || cap !== entry.cap;
+	const dirty = textChanged(message, entry.message) || cap !== entry.cap;
+	const box = useFocusAcross(dirty, { quietly: true });
 	const blocked = markupWarning(message);
 
 	return (
-		<li className={cardClass("compact", "flex flex-col gap-3")}>
+		<li ref={box} className={cardClass("compact", "flex flex-col gap-3")}>
+			<LeaveGuard when={dirty && !saving} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<LeaveGuard when={dirty && !saving} />
 				<h3 className="min-w-0 text-sm font-medium wrap-anywhere">
 					{channelLabel(channels, entry.channelId, t, "title")}
 				</h3>
@@ -57,31 +53,30 @@ export function StickyRow({
 					value={message}
 					maxLength={STICKY_LIMITS.maxMessage}
 					onChange={(event) => {
-						setMessage(event.target.value);
+						setDraft({ message: event.target.value, cap });
 					}}
+					{...fieldProblem(`sticky-${entry.channelId}`, blocked !== null)}
 					className={cn(FIELD, "resize-y")}
 				/>
+				{blocked !== null && <Warning id={`sticky-${entry.channelId}-problem`}>{blocked}</Warning>}
 			</Field>
 
 			<div className="flex flex-wrap items-end gap-3">
 				<Field label={t("sticky.repostAfter")} htmlFor={`cap-${entry.channelId}`} className="w-28">
-					<input
+					<NumberInput
 						id={`cap-${entry.channelId}`}
-						type="number"
-						inputMode="numeric"
-						min={STICKY_LIMITS.minCap}
-						max={STICKY_LIMITS.maxCap}
+						{...CAP_RANGE}
 						value={cap}
-						onChange={(event) => {
-							setCap(Number(event.target.value));
+						onChange={(next) => {
+							setDraft({ message, cap: next });
 						}}
-						className={FIELD}
+						{...fieldProblem(`cap-${entry.channelId}`, !capAllowed(cap))}
 					/>
 				</Field>
 
 				{dirty && (
 					<Button
-						disabled={saving || blocked !== null || message.trim() === ""}
+						disabled={saving || blocked !== null || !capAllowed(cap) || message.trim() === ""}
 						onClick={() => {
 							onSave({ channelId: entry.channelId, message, cap });
 						}}
@@ -95,12 +90,13 @@ export function StickyRow({
 					aria-label={t("sticky.removeIn", { channel: name })}
 					onClick={onRemove}
 					disabled={saving}
+					className="ml-auto"
 				>
 					<Trash2 size={16} aria-hidden="true" />
 				</Button>
 			</div>
 
-			{blocked !== null && <Warning>{blocked}</Warning>}
+			{!capAllowed(cap) && <Warning id={`cap-${entry.channelId}-problem`}>{t("common.outOfRange", CAP_RANGE)}</Warning>}
 			{!entry.canSend && <Warning>{t("sticky.cannotPost", { channel: name })}</Warning>}
 			<Refusal error={failure} />
 		</li>

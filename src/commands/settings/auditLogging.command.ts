@@ -1,10 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
-import { dashboardHint } from "@lib/bot";
 import { reply } from "@lib/discord";
-import { auditPanel } from "@lib/moderation";
-import { auditIgnoredOf } from "@testify/shared";
+import { auditPanel, auditViewFor, readAuditLogOverview } from "@lib/moderation";
 
 export default defineCommand({
 	name: "audit-logging",
@@ -18,19 +15,7 @@ export default defineCommand({
 
 	async run(interaction, client) {
 		const guild = inGuild(interaction);
-		const config = await getAuditLogConfig(guild.id);
 
-		await reply(
-			interaction,
-			auditPanel(
-				{
-					channelId: config?.channelId ?? null,
-					enabled: config?.enabledLogs ?? [],
-					ignored: auditIgnoredOf(config?.ignoredChannelIds),
-					hint: dashboardHint(client.env, `/guilds/${guild.id}/audit-log`),
-				},
-				interaction.user.id,
-			),
-		);
+		await reply(interaction, auditPanel(await readAuditLogOverview(guild), await auditViewFor(client, interaction)));
 	},
 });

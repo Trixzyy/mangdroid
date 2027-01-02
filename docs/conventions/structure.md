@@ -5,7 +5,7 @@ Grouped by **technical role first, then domain**. One feature is spread across l
 ```
 src/
 ├── index.ts              Entry point. One async main() that awaits each step in order.
-├── core/                 The framework. 21 files, no domain logic.
+├── core/                 The framework, no domain logic.
 │   ├── client.ts         TestifyClient — subclasses discord.js Client, declares its own fields
 │   ├── loader.ts         Finds and registers everything from disk. Globs live here.
 │   ├── command.ts        Command + CommandInput contract, defineCommand, asSubcommand
@@ -17,8 +17,17 @@ src/
 │   ├── event.ts          defineEvent
 │   ├── message.ts        Message-handler contract (automod, counting, levelling XP …)
 │   ├── checks.ts         Gates: permissions, cooldowns, guildOnly, ownerOnly, nsfw
+│   ├── answered.ts       When a command first answered, which is where its time stops
+│   ├── rateLimiter.ts    So many a minute for one key, for the API and anything a press sends
 │   ├── errors.ts         UserFacingError, toError, runCommand wrapper
-│   ├── logger.ts         pino transport
+│   ├── errorThrottle.ts  The first of a repeated failure, then one summary a minute
+│   ├── logger.ts         pino: JSON for a host, or a drawn line for a person
+│   ├── logLine.ts        How a person reads a line: tag, commands, ids and times in colour
+│   ├── resilience.ts     Where every unhandled failure lands, logged once and then summarised
+│   ├── databaseDown.ts, storageFull.ts   One warning for an outage or a full database, however much it breaks
+│   ├── logRing.ts        This run's log lines in memory, redacted, for the owner console
+│   ├── terminal.ts       Colour, boxes and step lines for what a person reads in a terminal
+│   ├── brand.ts          The bot's display name, for code with no client to ask
 │   ├── shutdown.ts       Graceful shutdown + signal handlers
 │   ├── paths.ts          Path resolution from __dirname (never the CWD)
 │   └── index.ts          Barrel
@@ -26,7 +35,9 @@ src/
 │   ├── env.ts            EVERYTHING from process.env, zod-validated. Nothing else reads env.
 │   ├── categories.ts     The category union — single source of truth
 │   ├── constants.ts      Fixed operational values (ECONOMY, cooldowns …)
-│   ├── theme.ts          Colours, emoji, repo URL
+│   ├── instance.ts       testify.config.json: links, operator, default prefix, brand colours
+│   ├── settingProblem.ts What a wrong setting says to the person fixing it
+│   ├── theme.ts          Colours and emoji
 │   ├── languages.ts      The bot's eight languages and the Discord locales each answers
 │   ├── replies.ts        The refusals and apology every command shares, in each language
 │   ├── permissionNames.ts What each language calls the permissions a refusal names
@@ -55,7 +66,7 @@ src/
 │                         scheduled messages, join-to-create channels, birthdays, music download folders)
 └── api/                  The website's and the dashboard's HTTP API — see dashboard/
 
-tests/                    Mirrors src/. 411 suites; the dashboard's 203 sit beside its code.
+tests/                    Mirrors src/. The dashboard's sit beside its code.
 └── helpers/              mocks.ts, mongo.ts, containers.ts (shared harness — not tests)
 scripts/                  One-off tooling. `no-console` is off here. `scripts/database/` is behind the `db:*` commands.
 shared/                   npm workspace @testify/shared — types and zod both surfaces import
@@ -133,16 +144,9 @@ Image cards are the other half of the UI: `canvas.util.ts` holds the primitives,
 layout maths in pure exported functions (`rankCardText`, `barFill`, `boardHeight`) so the parts that can be
 wrong are tested without a canvas or a network. `drawAvatarOrInitial` falls back to a lettered circle, so a card
 still renders when Discord's CDN is unreachable.
+`native.util.ts` is the only file that loads `@napi-rs/canvas`, at the first card, since the library and its fonts take
+about 35 MB; everything else imports its types.
 
-**Two panels, two different answers about when to write.** Copy whichever fits:
-
-- **Save-button panels** (`auditPanel`) batch edits into a draft carried in the custom ID and write once. Use
-  this when the settings are one decision — the audit picker is "which events, where", and half of it applied is
-  not a state anyone wants.
-- **Apply-immediately panels** (`levelPanel`, `settingsPanel`) write on every press and re-read before each one.
-  Use this when each control is independent, which is most config: there is nothing to batch, and a Save button
-  would just be a step between the admin and the thing they already decided.
-
-One exception worth knowing: `buttons/treasure.ts` keeps its `treasurePanel` and `settingsOf` in the handler file
-rather than a separate renderer (it composes `settingsPanel.util.ts` instead). It is fine; new panels should prefer
-the split.
+**A panel writes on every press** (`levelPanel`, `settingsScreen`, `auditPanel`): it re-reads the record, changes only
+what was pressed and redraws. There is no Save button in Discord, because a draft held in a message writes back what
+somebody else changed since it was opened.

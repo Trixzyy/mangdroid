@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { actionEmbed, DEFAULT_REASON, moderatorOf, unbanUser } from "@lib/moderation";
+import { DEFAULT_REASON, unbanAndSay } from "@lib/moderation";
 
 const SNOWFLAKE = /^\d{17,20}$/;
 
@@ -24,21 +24,10 @@ export default defineCommand({
 		const userId = interaction.options.getString("user-id", true).replace(/\D/g, "");
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
-		if (!SNOWFLAKE.test(userId)) throw new UserFacingError("That is not a valid user ID.");
+		if (!SNOWFLAKE.test(userId))
+			throw new UserFacingError("That is not a user ID. One is 17 to 20 digits long, like `123456789012345678`.");
 
-		const unbanned = await unbanUser(guild, userId, moderatorOf(interaction.user), reason);
-
-		await reply(interaction, {
-			embeds: [
-				actionEmbed({
-					action: "User unbanned",
-					icon: "check",
-					guild,
-					target: unbanned,
-					moderator: interaction.user,
-					reason,
-				}),
-			],
-		});
+		const answer = await unbanAndSay(guild, userId, interaction.user, reason);
+		await reply(interaction, { embeds: [answer] });
 	},
 });

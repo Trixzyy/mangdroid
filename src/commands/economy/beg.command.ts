@@ -1,12 +1,7 @@
 import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import {
-	adjustWallet,
-	claimCooldown,
-	getOrCreateAccount,
-	incrementCounters,
-} from "@database/repositories/economyRepository";
+import { claimCooldown, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { begPay, cooldownOf } from "@lib/economy";
@@ -33,14 +28,12 @@ export default defineCommand({
 			}
 		}
 
-		if (!(await claimCooldown(guild.id, interaction.user.id, "beg", account.lastBegged, new Date(now)))) {
-			throw new UserFacingError("You only just asked. Give it a few minutes.");
-		}
-
 		const wealthy = account.wallet + account.bank >= ECONOMY.begWealthLine;
 		const amount = begPay(account.wallet + account.bank, Math.random(), tuning.payRate);
-		if (amount > 0) await adjustWallet(guild.id, interaction.user.id, amount, "beg");
-		await incrementCounters(guild.id, interaction.user.id, { begged: 1 });
+		const earned = { pay: { beg: amount }, counts: { begged: 1 } };
+		if (!(await claimCooldown(guild.id, interaction.user.id, "beg", account.lastBegged, new Date(now), earned))) {
+			throw new UserFacingError("You only just asked. Give it a few minutes.");
+		}
 
 		await reply(interaction, {
 			embeds: [

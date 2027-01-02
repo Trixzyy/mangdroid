@@ -21,7 +21,7 @@ import { bagScreen, scoutScreen } from "@lib/economy/gatherScreen.util";
 import { inventoryScreen } from "@lib/economy/inventoryScreen.util";
 import { luckOf } from "@lib/economy/luck.util";
 import { findShopItem } from "@lib/economy/shop.util";
-import { buttonsOf, customIdsOf, textOf } from "@tests/helpers/containers";
+import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 
@@ -99,7 +99,7 @@ describe("the bag", () => {
 	it("puts a Sell beside each kind and keeps the page and owner in every button", () => {
 		const bag = Array.from({ length: 7 }, (_unused, index) => ({ itemId: CATCHES[index]!.id, quantity: 1 }));
 		const screen = bagScreen(bag, 100, OWNER, 1, "Sold.", 3);
-		const ids = customIdsOf(screen);
+		const ids = idsOf(screen);
 
 		expect(ids.filter((id) => id.startsWith("gather:sell:"))).toHaveLength(2);
 		expect(ids.every((id) => id.endsWith(`:${OWNER}`))).toBe(true);
@@ -155,7 +155,7 @@ describe("scouting", () => {
 
 	it("carries the offer's time in each Go, so a trip pays once", () => {
 		const offeredAt = new Date(1_800_000_000_000);
-		const ids = customIdsOf(scoutScreen(SCOUT_PLACES.slice(0, 3), offeredAt, OWNER));
+		const ids = idsOf(scoutScreen(SCOUT_PLACES.slice(0, 3), offeredAt, OWNER));
 		expect(ids).toEqual(SCOUT_PLACES.slice(0, 3).map((place) => `gather:go:${place.id}:1800000000000:${OWNER}`));
 	});
 });
@@ -239,7 +239,7 @@ describe("the collection", () => {
 		expect(shown).toContain("**Tuna** ×4 · biggest 210 cm");
 		expect(shown).toContain("**???** · legendary");
 		expect(shown).not.toContain("Golden Koi");
-		expect(customIdsOf(screen)).toEqual([`gather:bag:${OWNER}`]);
+		expect(idsOf(screen)).toEqual([`gather:bag:${OWNER}`]);
 	});
 
 	it("adds a drink to the lasting luck while it works", () => {

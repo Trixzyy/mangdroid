@@ -35,7 +35,7 @@ export default defineButton({
 
 		// Every other control was made for one member, whose id rides last.
 		if (context.args.at(-1) !== presser.id) {
-			throw new UserFacingError("That is not yours to press.");
+			throw new UserFacingError("Only the member this was sent to can use it.");
 		}
 
 		if (context.action === "close-own" && interaction.isButton()) {
@@ -43,8 +43,9 @@ export default defineButton({
 			const open = await openConversationOf(presser.id);
 			if (open?.id !== conversationId) throw new UserFacingError("That conversation is already closed.");
 
+			await interaction.deferUpdate();
 			await closeModmail(client, open.guildId, open.id, { id: presser.id, name: presser.username }, "member");
-			await interaction.update(closedNotice());
+			await interaction.editReply(closedNotice());
 			return;
 		}
 

@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { auditChange, auditSettings } from "@api/audit";
+import { auditChange, auditSettings, counted } from "@api/audit";
 import { type ApiBindings, guildIdOf, guildOf, readerOf } from "@api/context";
 import { badRequest } from "@api/errors";
 import { requireGrantable, requirePermission } from "@api/middleware/reach";
@@ -58,7 +58,7 @@ levelling.put("/boosts", async (context) => {
 
 	await auditChange(context, {
 		action: "levelling.boosts.update",
-		summary: `Set ${count(boosts.length, "boost role")}`,
+		summary: `Set ${counted(boosts.length, "boost role")}`,
 		before: { boosts: before.boosts },
 		after: { boosts },
 	});
@@ -80,7 +80,7 @@ levelling.put("/rewards", requirePermission(PermissionFlagsBits.ManageRoles), as
 
 	await auditChange(context, {
 		action: "levelling.rewards.update",
-		summary: `Set ${count(rewards.length, "role reward")}`,
+		summary: `Set ${counted(rewards.length, "role reward")}`,
 		before: { rewards: before.rewards },
 		after: { rewards },
 	});
@@ -117,7 +117,7 @@ levelling.put("/ignores", async (context) => {
 
 	await auditChange(context, {
 		action: "levelling.ignores.update",
-		summary: `Ignoring ${String(channelIds.length)} ${channelIds.length === 1 ? "channel or category" : "channels and categories"} and ${count(ignores.roleIds.length, "role")}`,
+		summary: `Ignoring ${String(channelIds.length)} ${channelIds.length === 1 ? "channel or category" : "channels and categories"} and ${counted(ignores.roleIds.length, "role")}`,
 		before: { ignoredChannelIds: before.ignoredChannelIds, ignoredRoleIds: before.ignoredRoleIds },
 		after: { ignoredChannelIds: channelIds, ignoredRoleIds: ignores.roleIds },
 	});
@@ -135,7 +135,7 @@ levelling.put("/card-roles", async (context) => {
 
 	await auditChange(context, {
 		action: "levelling.cards.update",
-		summary: `Showing the colours of ${count(cardRoleIds.length, "role")} on cards`,
+		summary: `Showing the colours of ${counted(cardRoleIds.length, "role")} on cards`,
 		before: { cardRoleIds: before.cardRoleIds },
 		after: { cardRoleIds },
 	});
@@ -160,10 +160,6 @@ levelling.delete("/", async (context) => {
 		message: "Levelling settings cleared. Nobody lost the XP they had already earned.",
 	});
 });
-
-function count(value: number, noun: string): string {
-	return `${String(value)} ${noun}${value === 1 ? "" : "s"}`;
-}
 
 function summarisePatch(patch: LevellingPatch): string {
 	const parts: string[] = [];

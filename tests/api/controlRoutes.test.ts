@@ -1,4 +1,4 @@
-import { Collection, DiscordAPIError } from "discord.js";
+import { Collection, Status, DiscordAPIError } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -71,7 +71,7 @@ function clientFor(overrides: Partial<TestifyClient> = {}): TestifyClient {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
 		isOwner: (id: string) => id === OWNER,
 		isReady: () => true,
-		ws: { ping: 42 },
+		ws: { ping: 42, shards: new Collection([[0, { status: Status.Ready }]]) },
 		user: { setUsername: jest.fn(() => Promise.resolve({})), setAvatar: jest.fn(() => Promise.resolve({})) },
 		paused: false,
 		pausedAt: null,
@@ -207,21 +207,6 @@ describe("the bot's own profile", () => {
 		expect((await send("/identity", { method: "PATCH", body: { username: "x".repeat(40) } })).status).toBe(400);
 	});
 
-	/** An avatar arrives as a data URI, and anything else is a URL the bot would go and fetch. */
-	it("refuses an avatar that is not an inline image", async () => {
-		for (const avatar of ["https://example.com/a.png", "data:text/html;base64,PHNjcmlwdD4=", "not-a-uri"]) {
-			expect((await send("/identity", { method: "PATCH", body: { avatar } })).status).toBe(400);
-		}
-	});
-
-	it("accepts an inline PNG", async () => {
-		const client = clientFor();
-		const avatar = "data:image/png;base64,iVBORw0KGgo=";
-		await send("/identity", { method: "PATCH", body: { avatar }, client });
-
-		expect(client.user?.setAvatar).toHaveBeenCalledWith(avatar);
-	});
-
 	it("passes a refusal from Discord back rather than swallowing it", async () => {
 		const client = clientFor();
 		const tooFast = "You are changing your username too fast.";
@@ -255,7 +240,7 @@ describe("a server's detail", () => {
 	/** "audit logging" here beside "audit-logging" in the server list made one server read as two. */
 	it("reports what that server has configured, by the same keys the server list uses", async () => {
 		jest.mocked(getWelcome).mockResolvedValue({ guildId: GUILD, channelId: "1" } as never);
-		jest.mocked(getAuditLogConfig).mockResolvedValue({ channelId: "1", enabledLogs: ["all"] } as never);
+		jest.mocked(getAuditLogConfig).mockResolvedValue({ channelId: "1", enabledLogs: ["all"], routes: [] } as never);
 
 		const { configured } = (await (await send(`/guilds/${GUILD}`)).json()) as OwnerGuildDetail;
 

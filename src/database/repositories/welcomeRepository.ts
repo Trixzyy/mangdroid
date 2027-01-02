@@ -21,17 +21,26 @@ function asBuffer(data: unknown): Buffer {
 	return Buffer.alloc(0);
 }
 
-/** Every read goes through here, so the rest of the bot only ever sees a real Buffer. */
+/** Every read goes through here, so the rest of the bot only ever sees a real Buffer, or none where it was not asked for. */
 function withBuffer(settings: WelcomeSettings | null): WelcomeSettings | null {
-	if (settings?.background) {
+	if (settings?.background?.data !== undefined) {
 		settings.background.data = asBuffer(settings.background.data);
 	}
 	return settings;
 }
 
-/** The greeting new members get, so null while it is off; `evenIfOff` reads the words kept for turning it on again. */
-export async function getWelcome(guildId: string, { evenIfOff = false } = {}): Promise<WelcomeSettings | null> {
-	const settings = await Welcome.findOne(evenIfOff ? { guildId } : { guildId, enabled: { $ne: false } })
+/**
+ * The greeting new members get, so null while it is off; `evenIfOff` reads the words kept for turning it on again.
+ * `picture: false` leaves the background's bytes, up to 4 MB, in the database and its name and type in the answer.
+ */
+export async function getWelcome(
+	guildId: string,
+	{ evenIfOff = false, picture = true } = {},
+): Promise<WelcomeSettings | null> {
+	const settings = await Welcome.findOne(
+		evenIfOff ? { guildId } : { guildId, enabled: { $ne: false } },
+		picture ? {} : { "background.data": 0 },
+	)
 		.lean<WelcomeSettings>()
 		.exec();
 	return withBuffer(settings);

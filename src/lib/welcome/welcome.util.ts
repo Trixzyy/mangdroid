@@ -34,6 +34,7 @@ export const PLACEHOLDER_HELP: Record<WelcomePlaceholder, string> = {
 };
 
 const CODE = /(```[\s\S]*?```|`[^`\n]+`)/;
+export const PLACEHOLDER_LINE = `Placeholders: ${WELCOME_PLACEHOLDERS.map((token) => `\`${token}\` ${PLACEHOLDER_HELP[token]}`).join(" · ")}.`;
 
 /** Fills a template for Discord with names shown as written: escaped in the text, but not in code, where an escape shows. */
 export function fillPost(template: string, context: Parameters<typeof fillTemplate>[1]): string {
@@ -48,18 +49,22 @@ export function fillPost(template: string, context: Parameters<typeof fillTempla
 		.join("");
 }
 
-type AddedLater = "style" | "background";
-export type StoredWelcomeSettings = Omit<WelcomeSettings, AddedLater> & Partial<Pick<WelcomeSettings, AddedLater>>;
+export type StoredWelcomeSettings = Omit<WelcomeSettings, "style" | "background"> & {
+	style?: WelcomeSettings["style"];
+	/** Its bytes are missing when it was read with `picture: false`. */
+	background?: Partial<NonNullable<WelcomeSettings["background"]>> | null;
+};
 
 /** Folds the old `isEmbed` flag into the three-way style, so no other file knows it existed. */
 export function normaliseWelcome(settings: StoredWelcomeSettings | null): WelcomeConfig | null {
 	if (settings === null) return null;
+	const { background = null } = settings;
 
 	return {
 		channelId: settings.channelId,
 		message: settings.message,
 		style: settings.style ?? (settings.isEmbed ? "embed" : "text"),
-		hasBackground: (settings.background?.data.byteLength ?? 0) > 0,
+		hasBackground: background !== null && background.data?.byteLength !== 0,
 	};
 }
 

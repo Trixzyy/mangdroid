@@ -17,9 +17,11 @@ import { type Category } from "@config/categories";
 import { categoryColour } from "@config/theme";
 import { resolvedTheme } from "@core/theme";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { clip } from "@lib/format/format.util";
+import { clip, truncate } from "@lib/format/format.util";
 
 const MAX_COMPONENTS = 40;
+
+export const MAX_ALT_TEXT = 1_024;
 
 /** What Discord counts: the component, everything inside it, and the button or picture beside a section. */
 function componentCount(component: APIMessageComponent): number {
@@ -60,13 +62,10 @@ export function sectionWithButton(markdown: string, accessory: ButtonBuilder): S
 /** Text with a small image on the right, for album art and avatars. */
 export function sectionWithThumbnail(markdown: string, imageUrl: string, description?: string): SectionBuilder {
 	const thumbnail = new ThumbnailBuilder().setURL(imageUrl);
-	if (description !== undefined) thumbnail.setDescription(description);
+	if (description !== undefined) thumbnail.setDescription(truncate(description, MAX_ALT_TEXT));
 
 	return new SectionBuilder().addTextDisplayComponents(text(markdown)).setThumbnailAccessory(thumbnail);
 }
-
-/** Discord's cap on what an image is described as. */
-export const MAX_ALT_TEXT = 1_024;
 
 /** One full-width image, for a drawn card; the description is what a screen reader says instead. */
 export function gallery(imageUrl: string, description?: string): MediaGalleryBuilder {

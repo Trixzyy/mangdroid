@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown, ExternalLink, Languages } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, NavLink, useLocation, useParams } from "react-router";
 import { Card, CARD_HEADING, SectionHeading, PAGE_TITLE, Skeleton } from "@/components/primitives";
@@ -69,10 +69,22 @@ export function DocsPage(): React.JSX.Element {
 
 function DocsNav({ current }: { current: string | undefined }): React.JSX.Element {
 	const { t } = useTranslation();
+	const list = useRef<HTMLElement>(null);
+
+	// The list scrolls on its own on a wide screen, and opened at its top it hid the page being read.
+	useEffect(() => {
+		const nav = list.current;
+		const link = nav?.querySelector<HTMLElement>(":scope > div [aria-current=page]");
+		if (nav === null || link === null || link === undefined) return;
+		const bottom = link.offsetTop + link.offsetHeight;
+		if (link.offsetTop < nav.scrollTop || bottom > nav.scrollTop + nav.clientHeight) {
+			nav.scrollTop = link.offsetTop - nav.clientHeight / 2;
+		}
+	}, [current]);
 
 	const groups = DOC_GROUPS.map((group) => (
 		<div key={group} className="flex flex-col gap-1">
-			<SectionHeading as="h2">{t(GROUP_LABELS[group])}</SectionHeading>
+			<SectionHeading>{t(GROUP_LABELS[group])}</SectionHeading>
 			<ul className="flex flex-col">
 				{DOC_PAGES.filter((page) => page.group === group).map((page) => (
 					<li key={page.slug}>

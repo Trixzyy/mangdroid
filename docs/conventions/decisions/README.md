@@ -52,6 +52,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [feature-switches.md](feature-switches.md)         | `DISABLED_FEATURES` and `BOT_FEATURES`                                                   |
 | [giveaways.md](giveaways.md)                       | Entering in a rush, who can enter, the counted post, a fair draw, older giveaways        |
 | [gifts.md](gifts.md)                               | What staff and giveaways hand out, who may, and a prize that arrives once                |
+| [audit-log.md](audit-log.md)                       | A channel per group or event, who did it, the post's limits and its buttons              |
 | [audit-ignores.md](audit-ignores.md)               | Channels the audit log leaves out: what is still logged, and what a write may not drop   |
 | [levelling-ignores.md](levelling-ignores.md)       | Channels, categories and roles that earn no XP, in text or voice                         |
 | [analytics.md](analytics.md)                       | Shardlens: the collector, audit mode, what leaves the bot, the three keys                |

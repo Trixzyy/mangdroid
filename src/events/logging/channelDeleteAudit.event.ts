@@ -1,23 +1,12 @@
-import { ChannelType, type DMChannel, Events, type GuildChannel } from "discord.js";
-import { type TestifyClient } from "@core/client";
+import { Events } from "discord.js";
 import { defineEvent } from "@core/event";
-import { writeAuditLog } from "@lib/moderation";
+import { channelDeleted, writeAuditLog } from "@lib/moderation";
 
 export default defineEvent({
 	name: Events.ChannelDelete,
-	async run(client: TestifyClient, channel: DMChannel | GuildChannel) {
-		if (!("guild" in channel)) return;
+	async run(client, channel) {
+		if (channel.isDMBased()) return;
 
-		await writeAuditLog(client, channel.guild, {
-			event: "channelDelete",
-			title: "Channel deleted",
-			tone: "deleted",
-			// Its category only: an ignored channel being deleted is a change to the server, not something said in it.
-			channelIds: [channel.parentId],
-			fields: [
-				{ name: "Channel", value: `\`${channel.name}\``, inline: true },
-				{ name: "Type", value: ChannelType[channel.type], inline: true },
-			],
-		});
+		await writeAuditLog(client, channel.guild, channelDeleted(channel));
 	},
 });

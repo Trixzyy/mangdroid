@@ -102,6 +102,8 @@ const NOT_A_PERSON = new Set([
 	"threadId",
 	"ticketId",
 	"transcriptChannelId",
+	"warningChannelId",
+	"warningMessageId",
 	"warnId",
 ]);
 

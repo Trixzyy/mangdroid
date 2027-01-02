@@ -3,14 +3,15 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
-import { FIELD, Field, Refusal, savesOnLeave, SELECT, Warning } from "@/components/form";
+import { FIELD, Field, fieldProblem, Refusal, savesOnLeave, SELECT, Warning } from "@/components/form";
 import { RoleSwatch } from "@/components/form/RoleSwatch";
 import { Button, Card, DividedList, SectionHeading, Skeleton } from "@/components/primitives";
 import { useRemoveShopRole, useSellShopRole, useShopRoles } from "@/features/economy/useShopRoles";
 import { useRoles } from "@/features/levelling/useLevelling";
-import { numberIn } from "@/features/raid-protection/raid.utils";
+import { useDraft } from "@/hooks/useDraft";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
+import { numberIn } from "@/lib/numberIn";
 
 /** Roles members can buy in the shop: nothing that moderates, nothing the bot cannot give, at most ten. */
 export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.Element {
@@ -28,7 +29,11 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 		(role) => role.id !== guildId && !role.managed && !role.powerful && role.assignableByBot && !listed.has(role.id),
 	);
 	const amount = numberIn(price, SHOP_ROLE_LIMITS.minPrice, SHOP_ROLE_LIMITS.maxPrice);
+	const failed = shop.isLoadingError ? shop : roles.isLoadingError ? roles : null;
 	const full = (shop.data?.roles.length ?? 0) >= SHOP_ROLE_LIMITS.max;
+	const removedLast = remove.submittedAt > sell.submittedAt;
+	const refused = removedLast ? remove.error : sell.error;
+	const refusedRole = removedLast ? remove.variables : sell.variables?.roleId;
 
 	return (
 		<section aria-labelledby="shop-roles" className="flex flex-col gap-3">
@@ -37,9 +42,9 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 			</SectionHeading>
 			<p className="text-muted-foreground text-sm">{t("economy.shopRolesBody")}</p>
 
-			{shop.isError ? (
-				<ErrorState as="h2" error={shop.error} onRetry={() => void shop.refetch()} />
-			) : shop.isPending ? (
+			{failed !== null ? (
+				<ErrorState as="h2" error={failed.error} onRetry={() => void failed.refetch()} />
+			) : shop.data === undefined || roles.isPending ? (
 				<Skeleton className="h-24 w-full" />
 			) : (
 				shop.data.roles.length > 0 && (
@@ -51,6 +56,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 									entry={entry}
 									canManage={canManage}
 									busy={sell.isPending || remove.isPending}
+									failure={refusedRole === entry.roleId ? refused : null}
 									onPrice={(next) => {
 										sell.mutate({ roleId: entry.roleId, price: next });
 									}}
@@ -64,7 +70,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 				)
 			)}
 
-			{shop.data === undefined ? null : !canManage ? (
+			{failed !== null || shop.data === undefined || roles.isPending ? null : !canManage ? (
 				<Warning>{t("economy.shopRolesNeedManageRoles")}</Warning>
 			) : full ? (
 				<Warning>{t("economy.shopRolesFull", { max: SHOP_ROLE_LIMITS.max })}</Warning>
@@ -120,8 +126,21 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 					</Button>
 				</form>
 			)}
-			<Refusal error={sell.error ?? remove.error} />
+			{(refusedRole === undefined || !listed.has(refusedRole)) && <Refusal error={refused} />}
 		</section>
+	);
+}
+
+function PriceRange({ id }: { id: string }): React.JSX.Element {
+	const { t } = useTranslation();
+
+	return (
+		<Warning id={id}>
+			{t("common.outOfRange", {
+				min: formatNumber(SHOP_ROLE_LIMITS.minPrice),
+				max: formatNumber(SHOP_ROLE_LIMITS.maxPrice),
+			})}
+		</Warning>
 	);
 }
 
@@ -129,17 +148,19 @@ function ShopRoleRow({
 	entry,
 	canManage,
 	busy,
+	failure,
 	onPrice,
 	onRemove,
 }: {
 	entry: ShopRole;
 	canManage: boolean;
 	busy: boolean;
+	failure: Error | null;
 	onPrice: (price: number) => void;
 	onRemove: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [text, setText] = useState(String(entry.price));
+	const [text, setText] = useDraft(String(entry.price));
 	const amount = numberIn(text, SHOP_ROLE_LIMITS.minPrice, SHOP_ROLE_LIMITS.maxPrice);
 	const name = entry.name ?? t("economy.deletedRole");
 	const id = `shop-price-${entry.roleId}`;
@@ -166,11 +187,11 @@ function ShopRoleRow({
 						id={id}
 						inputMode="numeric"
 						value={text}
-						aria-invalid={amount === null}
+						{...fieldProblem(id, amount === null)}
 						onChange={(event) => {
 							setText(event.target.value);
 						}}
-						className={cn(FIELD, "max-w-32 font-mono tabular-nums", amount === null && "border-destructive")}
+						className={cn(FIELD, "max-w-32 font-mono tabular-nums")}
 					/>
 					<Button
 						variant="secondary"
@@ -182,6 +203,8 @@ function ShopRoleRow({
 					</Button>
 				</>
 			)}
+			{amount === null && <PriceRange id={`${id}-problem`} />}
+			<Refusal error={failure} />
 		</li>
 	);
 }
