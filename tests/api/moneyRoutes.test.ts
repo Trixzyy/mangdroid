@@ -77,12 +77,15 @@ describe("GET /money", () => {
 		expect(jest.mocked(moneyRecordEnds).mock.calls.every(([guildId]) => guildId === MINE)).toBe(true);
 	});
 
-	it("needs Manage Server or a grant of this very screen", async () => {
+	it("needs Manage Server or a grant of the Live economy screen it is part of", async () => {
 		expect((await ask(MEMBER, `${MINE}/money`)).status).toBe(403);
 		given(["economy", "lottery"]);
 		expect((await ask(MEMBER, `${MINE}/money`)).status).toBe(403);
 		expect(days).not.toHaveBeenCalled();
-		given(["money"]);
+		// What a grant of the Money screen still holds from before it became part of that one.
+		given(["money" as AccessArea]);
+		expect((await ask(MEMBER, `${MINE}/money`)).status).toBe(403);
+		given(["live-economy"]);
 		expect((await ask(MEMBER, `${MINE}/money`)).status).toBe(200);
 	});
 

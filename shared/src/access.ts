@@ -37,7 +37,6 @@ export const ACCESS_AREAS = [
 	"bot-stats",
 	"economy",
 	"live-economy",
-	"money",
 	"treasure",
 	"lottery",
 	"music",

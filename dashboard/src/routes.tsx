@@ -1,5 +1,5 @@
 import { type ComponentType, lazy, type LazyExoticComponent, Suspense } from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, type LoaderFunctionArgs, redirect } from "react-router";
 import { AppShell } from "@/app/AppShell";
 import { OwnerRouteError } from "@/app/OwnerRouteError";
 import { ReaderShell } from "@/app/ReaderShell";
@@ -82,7 +82,6 @@ const BotStatsPage = page(async () => import("@/features/bot-stats/BotStatsPage"
 const MemberCountPage = page(async () => import("@/features/member-count/MemberCountPage"), "MemberCountPage");
 const GiveawaysPage = page(async () => import("@/features/giveaways/GiveawaysPage"), "GiveawaysPage");
 const LiveEconomyPage = page(async () => import("@/features/live-economy/LiveEconomyPage"), "LiveEconomyPage");
-const MoneyPage = page(async () => import("@/features/money/MoneyPage"), "MoneyPage");
 const LotteryPage = page(async () => import("@/features/lottery/LotteryPage"), "LotteryPage");
 const MembersPage = page(async () => import("@/features/members/MembersPage"), "MembersPage");
 const MemberDetailPage = page(async () => import("@/features/members/MemberDetailPage"), "MemberDetailPage");
@@ -163,6 +162,11 @@ export const routes = [
 						children: [
 							{ path: "/guilds", element: lazily(<GuildPickerPage />) },
 							{ path: "/guilds/compare", element: lazily(<ComparePage />) },
+							// The Money screen became part of this one, and links to it are still about.
+							{
+								path: "/guilds/:guildId/money",
+								loader: ({ params }: LoaderFunctionArgs) => redirect(`/guilds/${params.guildId ?? ""}/live-economy`),
+							},
 							{
 								element: <RequireGuild />,
 								children: [
@@ -211,7 +215,7 @@ export const routes = [
 									{ path: "/guilds/:guildId/bot-stats", element: lazily(<BotStatsPage />) },
 									{ path: "/guilds/:guildId/member-count", element: lazily(<MemberCountPage />) },
 									{ path: "/guilds/:guildId/live-economy", element: lazily(<LiveEconomyPage />) },
-									{ path: "/guilds/:guildId/money", element: lazily(<MoneyPage />) },
+
 									{ path: "/guilds/:guildId/lottery", element: lazily(<LotteryPage />) },
 									{ path: "/guilds/:guildId/giveaways", element: lazily(<GiveawaysPage />) },
 									{ path: "/guilds/:guildId/members", element: lazily(<MembersPage />) },

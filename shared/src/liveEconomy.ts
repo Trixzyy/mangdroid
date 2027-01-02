@@ -83,6 +83,12 @@ export interface LiveRecord {
 	heists: { won: number; lost: number };
 }
 
+/** What one source paid out or took in a day, always above zero unless a correction outweighed it. */
+export interface LiveSource {
+	source: string;
+	amount: number;
+}
+
 /** One finished UTC day's money, added up for the whole server. */
 export interface LiveDay {
 	day: string;
@@ -92,6 +98,9 @@ export interface LiveDay {
 	spent: number;
 	/** Mesos that went from one member to another. */
 	between: number;
+	/** What `earned` and `spent` are made of, largest first; both empty in a server with too few accounts. */
+	earnedFrom: LiveSource[];
+	spentOn: LiveSource[];
 }
 
 export interface LiveEconomy {
