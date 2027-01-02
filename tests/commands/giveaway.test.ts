@@ -1,3 +1,4 @@
+import { PermissionsBitField } from "discord.js";
 import giveaway from "@commands/giveaway/giveaway.command";
 import { UserFacingError } from "@core/errors";
 import { findGiveaway, findGiveawayByMessage } from "@database/repositories/giveawayRepository";
@@ -5,6 +6,7 @@ import { endGiveaway, listGiveaways, rerollGiveaway, startGiveaway } from "@lib/
 import { type GiveawayRow, type GiveawayStatus } from "@testify/shared";
 import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
 
+jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/giveaways", () => ({
 	...jest.requireActual<object>("@lib/giveaways"),
 	listGiveaways: jest.fn(),
@@ -143,4 +145,60 @@ it("offers what was typed before anything to hand over, and only an administrato
 		{ name: "Title: Big Spender · I hand it over", value: "gift:title:big_spender:1" },
 	]);
 	expect(await offered(false)).toEqual([typed]);
+});
+
+describe("the prize as it was sent", () => {
+	const start = async (prize: string, administrator = true) => {
+		const posted = { id: ID, prize, status: "running", endAt: new Date(), winnerCount: 1 };
+		jest.mocked(startGiveaway).mockResolvedValue(posted as never);
+		const interaction = createMockInteraction({
+			subcommand: "start",
+			options: { prize, duration: "1h" },
+			overrides: { memberPermissions: new PermissionsBitField(administrator ? "Administrator" : "ManageGuild") },
+		});
+		await giveaway.subcommands?.find(({ name }) => name === "start")?.run(interaction, createMockClient());
+		return { made: jest.mocked(startGiveaway).mock.lastCall?.[2], said: JSON.stringify(interaction.sent.at(-1)) };
+	};
+	const bob = { kind: "pet", id: "hedgehog", amount: 1 };
+
+	/** A giveaway for `bob` was once only a word, so its winner had a pet coming that nobody was going to give them. */
+	it("hands over the pet a prize names in full, and says so", async () => {
+		const { made, said } = await start("bob");
+		expect(made).toMatchObject({ prize: "Bob", gift: bob });
+		expect(said).toContain("from me by itself");
+	});
+
+	it("says staff hand over anything else, and how to have the bot do it where it could", async () => {
+		const mug = await start("A mug");
+		expect(mug.made).toMatchObject({ prize: "A mug", gift: null });
+		expect(mug.said).toContain("You hand this prize over yourself.");
+		expect(mug.said).not.toContain("For me to");
+
+		const laptop = await start("laptop");
+		expect(laptop.made).toMatchObject({ gift: null });
+		expect(laptop.said).toContain("pick it from the list");
+	});
+
+	it("keeps words picked as words, and never hands over for somebody who may not give", async () => {
+		expect((await start("words:bob")).made).toMatchObject({ prize: "bob", gift: null });
+
+		const manager = await start("bob", false);
+		expect(manager.made).toMatchObject({ prize: "bob", gift: null });
+		expect(manager.said).toContain("an administrator has to start the giveaway");
+	});
+});
+
+it("offers the pet first once it is named in full, with the words as the other choice", async () => {
+	const respond = jest.fn((_choices: { name: string; value: string }[]) => Promise.resolve());
+	const interaction = {
+		guildId: "900000000000000001",
+		memberPermissions: { has: () => true },
+		options: { getSubcommand: () => "start", getFocused: () => "bob" },
+		respond,
+	};
+	await giveaway.autocomplete?.(interaction as never, createMockClient());
+	expect(respond.mock.calls[0]?.[0]).toEqual([
+		{ name: "Pet: Bob · I hand it over", value: "gift:pet:hedgehog:1" },
+		{ name: "bob · you hand it over", value: "words:bob" },
+	]);
 });

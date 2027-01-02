@@ -49,6 +49,9 @@ export function GiveawayFields({
 	takesRequirements?: boolean;
 }): React.JSX.Element {
 	const { t } = useTranslation();
+	const worded = value.prize.trim().toLowerCase();
+	// A prize typed as a word is only a word, which cost a winner their pet when nobody was told.
+	const nameable = value.byBot ? undefined : gifts?.find(({ name }) => name.toLowerCase() === worded);
 	const startTime = (
 		<input
 			id={`${id}-start`}
@@ -103,7 +106,11 @@ export function GiveawayFields({
 				/>
 			)}
 
-			<Field htmlFor={`${id}-prize`} label={t("giveaways.prize")}>
+			<Field
+				htmlFor={`${id}-prize`}
+				label={t("giveaways.prize")}
+				hint={nameable === undefined ? undefined : t("giveaways.couldHandOver", { name: nameable.name })}
+			>
 				<input
 					id={`${id}-prize`}
 					value={value.prize}

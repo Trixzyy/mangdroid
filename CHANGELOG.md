@@ -8,6 +8,9 @@ What changed in each release of mangdroid. The newest release is first.
   role, time in the server, invites, a `/daily` streak or the answer to a question, and whether everyone needs all of them or
   any one. Use the new options on `/giveaway start`, **Who can enter** in `/giveaway edit`, or the dashboard. Giveaways already
   running stay as they are.
+- **A giveaway for a pet really gives the pet.** Type a pet, a title or a colour by its name and I hand it over; before, only
+  picking it from the list did. The answer to `/giveaway start` now says who hands the prize over.
+- **`/give prize` works for somebody who already has a pet.** They get a **Collect** button and choose which one to keep.
 
 ## 3.4.0
 

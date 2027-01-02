@@ -15,7 +15,7 @@ import { button, modalForm, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { giftIcon, giftPrice, giftWords } from "@lib/economy/gifts.util";
-import { findPet, petLook } from "@lib/economy/pets.util";
+import { petSwapCard } from "@lib/economy/petOffer.util";
 import { discordTime, escapeMarkdown, formatMesos, formatNumber } from "@lib/format/format.util";
 import { type HandedOut, type PetChoice } from "@lib/giveaways/giveawayPrizes.util";
 import { type RequirementProgress } from "@lib/giveaways/giveawayRequirements.util";
@@ -238,62 +238,16 @@ function prizeControls(
 	];
 }
 
-/** Only the winner sees it: the pet they won, the one they would give up, and what that pays. */
+/** Only the winner sees it. */
 export function petChoiceCard({ giveaway, won, current, refund }: PetChoice): QuietMessage {
-	const kind = findPet(won);
-	const name = `${kind?.emoji ?? ""} **${kind?.name ?? "your pet"}**`;
-	const mine = current === null ? "" : `${petLook(current).emoji} **${escapeMarkdown(petLook(current).name)}**`;
-	const onTrip = current?.trip?.welcomed === false;
-	return withoutPings(
-		card({
-			category: "giveaway",
-			icon: "gift",
-			title: "The pet you won",
-			headline: [
-				current === null
-					? `${name} is ready to come home with you.`
-					: `You can look after one pet at a time. Swap ${mine} for ${name}?`,
-			],
-			sections: [
-				{
-					lines: [
-						iconFact("chart", "Raises your pay by", kind === undefined ? null : `${String(kind.boost)}%`),
-						onTrip && `${icon("clock")} It is on a trip, and what it brings is lost if you swap now.`,
-						current !== null &&
-							iconFact(
-								"home",
-								"Rehoming yours",
-								refund === 0
-									? "pays nothing, since it was a gift"
-									: `pays ${formatMesos(refund, { bold: true })}, half of what it costs`,
-							),
-					],
-				},
-			],
-			hint: current !== null && "A pet that was rehomed cannot come back. Not sure? The one you won waits for you.",
-			controls: [
-				row(
-					button({
-						id: customId(GIVEAWAY_ID, "take", giveaway.id, current?.petId ?? ""),
-						label: current === null ? "Bring it home" : "Swap them",
-						style: current === null ? ButtonStyle.Success : ButtonStyle.Danger,
-					}),
-				),
-			],
-		}),
-	);
-}
-
-export function petHomeCard(won: string): QuietMessage {
-	const kind = findPet(won);
-	return withoutPings(
-		card({
-			category: "giveaway",
-			icon: "check",
-			title: `${kind?.name ?? "Your pet"} is home`,
-			headline: ["`/pet view` shows what it does for you, and `/pet feed` and `/pet walk` keep it happy."],
-		}),
-	);
+	return petSwapCard({
+		category: "giveaway",
+		title: "The pet you won",
+		pet: won,
+		current,
+		refund,
+		takeId: customId(GIVEAWAY_ID, "take", giveaway.id, current?.petId ?? ""),
+	});
 }
 
 /** What only the person who pressed sees. */

@@ -4,32 +4,23 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { adjustBank, adjustWallet } from "@database/repositories/economyRepository";
 import { addXp } from "@database/repositories/levelRepository";
-import { reply, successEmbed } from "@lib/discord";
+import { embed, reply, successEmbed } from "@lib/discord";
 import {
 	giftFrom,
 	giftLabel,
-	giftName,
+	giftNamed,
 	giftSuggestions,
 	giftValue,
 	giftWords,
 	giveByHand,
+	petOfferRow,
 	wearGiftRow,
 } from "@lib/economy";
 import { formatMesos, formatNumber } from "@lib/format";
 import { recordStaffChange } from "@lib/settings";
-import { type Gift } from "@testify/shared";
 
 /** Everything but money, which `/give currency` does. */
 const KINDS = ["title", "colour", "pet", "item"] as const;
-
-/** For a prefix command, where nothing is offered: the name typed in full. */
-function onlyMatch(typed: string): Gift | null {
-	const wanted = typed.trim().toLowerCase();
-	const matches = giftSuggestions(typed, KINDS).filter(
-		(gift) => giftName(gift)?.toLowerCase() === wanted || giftLabel(gift).toLowerCase() === wanted,
-	);
-	return matches.length === 1 ? (matches[0] ?? null) : null;
-}
 
 export default defineCommand({
 	name: "give",
@@ -100,14 +91,30 @@ export default defineCommand({
 				if (target.bot) throw new UserFacingError(strings.economy.botTarget);
 
 				const typed = interaction.options.getString("prize", true);
-				const gift = giftFrom(typed) ?? onlyMatch(typed);
+				const gift = giftFrom(typed) ?? giftNamed(typed, KINDS);
 				if (gift === null) throw new UserFacingError("Pick what to give from the list that appears as you type.");
 
-				await giveByHand(guild.id, target.id, gift);
+				const waits = (await giveByHand(guild.id, target.id, gift, { canOffer: true })) === "waiting";
 				await recordStaffChange(guild, interaction.user, {
 					action: "member.gift",
-					summary: `Gave ${target.username} ${giftLabel(gift)}`,
+					summary: `${waits ? "Offered" : "Gave"} ${target.username} ${giftLabel(gift)}`,
 				});
+				if (waits) {
+					await reply(interaction, {
+						content: `<@${target.id}>`,
+						embeds: [
+							embed({
+								category: "economy",
+								icon: "gift",
+								title: "A pet is waiting for you",
+								description: `${giftWords(gift)} is yours, but you already have one. Press **Collect** to swap them, or keep the one you have.`,
+							}),
+						],
+						components: [petOfferRow(gift.id, target.id)],
+						allowedMentions: { parse: [], users: [target.id] },
+					});
+					return;
+				}
 				await reply(interaction, {
 					embeds: [successEmbed(`Gave ${giftWords(gift)} to ${target}.`)],
 					components: wearGiftRow(gift, target.id),

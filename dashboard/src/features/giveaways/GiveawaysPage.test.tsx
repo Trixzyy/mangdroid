@@ -87,6 +87,19 @@ describe("the giveaways page", () => {
 		expect(sent[0]).toMatchObject({ prize: "Kitsune the fox", gift: { kind: "pet", id: "phoenix", amount: 1 } });
 	});
 
+	it("says the bot could hand over a prize typed by name, until it is the one doing so", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		const hint = /can hand over Kitsune itself/;
+
+		await user.type(await screen.findByLabelText("Prize"), "kitsun");
+		expect(screen.queryByText(hint)).toBeNull();
+		await user.type(screen.getByLabelText("Prize"), "e");
+		expect(screen.getByText(hint)).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Testify" }));
+		expect(screen.queryByText(hint)).toBeNull();
+	});
+
 	it("offers nothing to hand over to somebody who may not give it out", async () => {
 		server.use(http.get("/api/guilds/:guildId/giveaways", () => HttpResponse.json({ ...giveawayList, gifts: null })));
 		renderPage();

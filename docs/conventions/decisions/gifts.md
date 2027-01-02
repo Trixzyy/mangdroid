@@ -11,6 +11,12 @@ mesos. `gifts.util.ts` holds the list, `giftActions.util.ts` hands over, and `gi
   changing how many win and drawing again all take `mayGive`. It has no default, so a new caller cannot forget it.
 - **Every one is recorded** under Changes, from Discord too.
 - **A given pet has `gift` set and rehoming it pays nothing** (`petRefund`), or a free Phoenix would be half a million mesos.
+- **Somebody who has a pet is offered the new one by `/give prize`**, which posts a **Collect** button for them alone. The button
+  carries a receipt, which the account keeps as it does a giveaway's id, so one offer is one pet. The dashboard has no
+  message to put a button on, so it refuses.
+- **A prize typed in full as a pet, a title, a colour or an amount of mesos is that thing** (`giftNamed`). On 2 January 2027 a
+  giveaway for `bob` was only a word, and no winner got the pet. An item is not taken so, because a laptop can be a
+  real one. The answer to `/giveaway start` always says who hands the prize over.
 - **Nothing is put on for them.** What somebody wears is their choice, so they get a button.
 
 **A prize that is won**

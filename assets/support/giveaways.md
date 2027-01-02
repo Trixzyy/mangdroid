@@ -25,7 +25,7 @@ Ask for up to {fact:giveaway.maxRequirements} things, such as a level, messages 
 Somebody who cannot enter yet is told what is missing. A role, a boost or the server tag is checked again at the draw.
 
 ### Prizes I hand over myself
-Type the prize in `/giveaway start` and pick a title, a colour, a pet, an item or mesos from the list. The winners then get it from me as they are drawn. On the dashboard, pick me under **Who hands it over**. Starting one like that asks for Administrator, as `/give` does. Somebody who already has a pet gets a **Collect** button and chooses which to keep.
+Type the prize in `/giveaway start` and pick a title, a colour, a pet, an item or mesos from the list. The winners then get it from me as they are drawn. On the dashboard, pick me under **Who hands it over**. If you type a pet, a title or a colour by its full name, I hand it over too. My answer says who hands over the prize. Starting one like that asks for Administrator, as `/give` does. Somebody who already has a pet gets a **Collect** button and chooses which to keep.
 
 A giveaway runs from {fact:giveaway.minDuration} to {fact:giveaway.maxDuration}, with up to {fact:giveaway.maxWinners} winners. A server can have {fact:giveaway.maxOpen} running or scheduled at once.
 

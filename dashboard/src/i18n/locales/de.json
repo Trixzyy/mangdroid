@@ -1353,6 +1353,7 @@
 		"handedByHint": "Einen Titel, eine Farbe, ein Haustier, einen Gegenstand oder Mesos kann {{bot}} den Gewinnern selbst geben.",
 		"byStaff": "Dein Team",
 		"byBot": "{{bot}}",
+		"couldHandOver": "{{bot}} kann {{name}} selbst übergeben. Wähle oben {{bot}} und dann {{name}}.",
 		"handsOver": "Übergibt {{bot}}",
 		"toCollect": "Noch abzuholen",
 		"giftKept": "Wer neu gewinnt, bekommt den Preis ebenfalls, und wer ihn schon hat, behält ihn.",
