@@ -2,7 +2,7 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
-## Unreleased
+## 3.5.0
 
 - **A Live economy page on the dashboard.** What everybody has right now, which jobs, pets and houses there are, what was
   earned and spent each day, and a line of how the economy grows, refreshed twice a minute.
