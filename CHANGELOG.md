@@ -7,7 +7,7 @@ What changed in each release of mangdroid. The newest release is first.
 - **Staff levels count everywhere.** Closing mod mail, the word filter, raid protection, the link filter and the dashboard's Members,
   Bans, Warnings, Cases and Channel tools screens now accept a staff level in place of Discord's own permission, as the
   moderation commands already did.
-- **Mod mail threads have a readable name.** New ones start with an envelope instead of the raw code of my icon.
+- **Mod mail threads have a readable name.** New ones are named after the member, without the raw code of my icon in front.
 
 ## 3.7.1
 

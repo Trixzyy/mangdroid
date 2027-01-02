@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { icon, plainIcon } from "@core/emoji";
+import { icon } from "@core/emoji";
 import { type StoredConversation } from "@database/repositories/modmailRepository";
 import { button, channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
@@ -10,9 +10,9 @@ import { MODMAIL_ID, MODMAIL_SETTINGS_ID } from "@lib/modmail/modmail.constants"
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { MODMAIL_NOTE_PREFIX, type ModmailSettings } from "@testify/shared";
 
-/** The thread's name in the staff channel, inside Discord's 100 characters. */
+/** The thread's name, inside Discord's 100 characters; it carries no icon, since Discord draws none in a name. */
 export function threadName(username: string): string {
-	return `${plainIcon("mail")} ${username}`.slice(0, 100);
+	return username.slice(0, 100);
 }
 
 /** The first post in a conversation's thread, carrying what the member wrote and the Close button. */

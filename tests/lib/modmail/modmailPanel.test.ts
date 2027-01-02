@@ -8,8 +8,7 @@ describe("threadName", () => {
 	it("keeps the uploaded icon's code out of the name", () => {
 		rememberIcons([{ id: "123456789012345678", name: emojiName("mail"), animated: false }]);
 
-		expect(threadName("mango")).toMatch(/ mango$/);
-		expect(threadName("mango")).not.toContain("<");
+		expect(threadName("mango")).toBe("mango");
 		expect(threadName("m".repeat(200))).toHaveLength(100);
 	});
 });
