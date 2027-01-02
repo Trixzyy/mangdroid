@@ -9,7 +9,7 @@ related: dashboard-members
 ---
 These need **Administrator**.
 
-- `/give prize` gives a member a title, a profile colour, a pet or an item. Start typing and pick it from the list. A member's page on the dashboard does the same, and both ask for Administrator.
+- `/give prize` gives a member a title, a profile colour, a pet or an item. Start typing and pick it from the list. Somebody who already has a pet gets a **Collect** button and chooses which to keep. A member's page on the dashboard does the same, and both ask for Administrator.
 - `/give currency` adds money to a member's wallet or bank, and `/give xp` adds XP.
 - `/reset user` wipes one member's economy account.
 - `/reset server` wipes every economy account in the server.

@@ -1353,6 +1353,7 @@
 		"handedByHint": "Een titel, een kleur, een huisdier, een voorwerp of mesos kan {{bot}} zelf aan de winnaars geven.",
 		"byStaff": "Je team",
 		"byBot": "{{bot}}",
+		"couldHandOver": "{{bot}} kan {{name}} zelf overhandigen. Kies hierboven {{bot}} en dan {{name}}.",
 		"handsOver": "Overhandigd door {{bot}}",
 		"toCollect": "Nog op te halen",
 		"giftKept": "De nieuwe winnaar krijgt de prijs ook, en wie hem al had, houdt hem.",

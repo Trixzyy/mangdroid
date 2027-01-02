@@ -1391,6 +1391,7 @@
 		"handedByHint": "Pour un titre, une couleur, un animal, un objet ou des mesos, {{bot}} peut le donner lui-même aux gagnants.",
 		"byStaff": "Votre équipe",
 		"byBot": "{{bot}}",
+		"couldHandOver": "{{bot}} peut remettre {{name}} lui-même. Choisissez {{bot}} ci-dessus, puis {{name}}.",
 		"handsOver": "Remis par {{bot}}",
 		"toCollect": "À récupérer",
 		"giftKept": "La personne tirée reçoit aussi le lot, et celle qui l’avait déjà le garde.",

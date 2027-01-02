@@ -1315,6 +1315,7 @@
 		"handedByHint": "称号、カラー、ペット、アイテム、メソなら、{{bot}} が当選者に直接渡せます。",
 		"byStaff": "スタッフ",
 		"byBot": "{{bot}}",
+		"couldHandOver": "{{name}}は{{bot}}が自動で渡せます。上で{{bot}}を選び、次に{{name}}を選んでください。",
 		"handsOver": "{{bot}} が渡す賞品",
 		"toCollect": "未受け取り",
 		"giftKept": "新しい当選者も賞品を受け取り、すでに受け取った人はそのまま持ち続けます。",

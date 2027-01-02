@@ -1353,6 +1353,7 @@
 		"handedByHint": "For a title, a colour, a pet, an item or mesos, {{bot}} can give it to the winners itself.",
 		"byStaff": "Your team",
 		"byBot": "{{bot}}",
+		"couldHandOver": "{{bot}} can hand over {{name}} itself. Choose {{bot}} above, then {{name}}.",
 		"handsOver": "Handed over by {{bot}}",
 		"toCollect": "Still to collect",
 		"giftKept": "The new winner gets the prize too, and whoever was already given it keeps it.",

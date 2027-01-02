@@ -1391,6 +1391,7 @@
 		"handedByHint": "Se è un titolo, un colore, un animale, un oggetto o dei mesos, {{bot}} può darlo direttamente ai vincitori.",
 		"byStaff": "Il tuo team",
 		"byBot": "{{bot}}",
+		"couldHandOver": "{{bot}} può consegnare {{name}} da solo. Scegli {{bot}} qui sopra, poi {{name}}.",
 		"handsOver": "Consegnato da {{bot}}",
 		"toCollect": "Da ritirare",
 		"giftKept": "Anche chi viene estratto ora riceve il premio, e chi l’aveva già lo tiene.",

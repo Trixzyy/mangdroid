@@ -4,6 +4,7 @@ import { checkOpenControl, refusalText } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { successEmbed } from "@lib/discord";
+import { petHomeCard } from "@lib/economy";
 import {
 	collectPet,
 	enteredCard,
@@ -15,7 +16,6 @@ import {
 	notYetCard,
 	petChoice,
 	petChoiceCard,
-	petHomeCard,
 	questionForm,
 	wearPrize,
 } from "@lib/giveaways";
@@ -108,7 +108,7 @@ export default defineButton({
 		}
 		if (context.action === "take") {
 			const { won } = await collectPet(guild.id, id, interaction.user.id, context.args[1] ?? "");
-			await interaction.update(petHomeCard(won));
+			await interaction.update(petHomeCard(won, "giveaway"));
 			return;
 		}
 		if (context.action !== "enter" && context.action !== "rejoin") return;

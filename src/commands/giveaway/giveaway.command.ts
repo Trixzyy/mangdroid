@@ -4,7 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { type StoredGiveaway } from "@database/repositories/giveawayRepository";
 import { reply, requirePostable, successEmbed } from "@lib/discord";
-import { giftFrom, giftLabel, giftName, giftSuggestions, giftValue, giftWords } from "@lib/economy";
+import { giftFrom, giftLabel, giftName, giftNamed, giftSuggestions, giftValue, giftWords } from "@lib/economy";
 import { discordTime, escapeMarkdown, truncate } from "@lib/format";
 import {
 	deleteGiveaway,
@@ -22,6 +22,7 @@ import {
 import { recordStaffChange } from "@lib/settings";
 import {
 	COUNT_KINDS,
+	type Gift,
 	GIVEAWAY_LIMITS,
 	type GiveawayRequirement,
 	type GiveawayStatus,
@@ -47,14 +48,49 @@ const giverOf = (interaction: CommandInput): { mayGive: boolean } => ({
 	mayGive: interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true,
 });
 
-/** The words as typed come first, so pressing Enter on them never picks something that only looks like them. */
+/** Marks words picked as words, so a prize that shares a pet's name can still be one staff hand over. */
+const OWN_WORDS = "words:";
+
+/** The words as typed come first, so pressing Enter never picks what only looks like them, unless they name a gift in full. */
 function prizeChoices(typed: string, offered: boolean): { name: string; value: string }[] {
-	const own = typed.trim() === "" ? [] : [{ name: truncate(typed.trim(), 100), value: truncate(typed.trim(), 100) }];
-	const gifts = offered ? giftSuggestions(typed) : [];
+	const words = typed.trim();
+	const named = offered ? giftNamed(words) : null;
+	const gifts = (offered ? giftSuggestions(words) : []).map((gift) => ({
+		name: `${giftLabel(gift)} · I hand it over`,
+		value: giftValue(gift),
+	}));
+	if (words === "") return gifts.slice(0, 25);
+	if (named === null) return [{ name: truncate(words, 100), value: truncate(words, 100) }, ...gifts].slice(0, 25);
+
+	const first = { name: `${giftLabel(named)} · I hand it over`, value: giftValue(named) };
 	return [
-		...own,
-		...gifts.map((gift) => ({ name: `${giftLabel(gift)} · I hand it over`, value: giftValue(gift) })),
+		first,
+		{ name: `${truncate(words, 70)} · you hand it over`, value: `${OWN_WORDS}${truncate(words, 90)}` },
+		...gifts.filter(({ value }) => value !== first.value),
 	].slice(0, 25);
+}
+
+/**
+ * What the prize as sent stands for. Typing `bob` once gave away a word where a pet was meant, so a name in full is the
+ * thing itself. An item is not, because a laptop can also be a real one.
+ */
+function prizeFrom(sent: string, mayGive: boolean): { prize: string; gift: Gift | null; note: string } {
+	const own = sent.startsWith(OWN_WORDS);
+	const words = own ? sent.slice(OWN_WORDS.length) : sent;
+	const named = own ? null : giftNamed(words);
+	const gift = own ? null : (giftFrom(words) ?? (mayGive && named?.kind !== "item" ? named : null));
+	if (gift !== null) {
+		return {
+			prize: giftName(gift) ?? words,
+			gift,
+			note: `Whoever wins gets ${giftWords(gift)} from me by itself.`,
+		};
+	}
+	const instead =
+		named === null
+			? ""
+			: ` For me to hand over ${giftWords(named)}, ${mayGive ? "pick it from the list that appears as you type the prize" : "an administrator has to start the giveaway"}.`;
+	return { prize: words, gift, note: `You hand this prize over yourself.${instead}` };
 }
 
 /** Which ones a subcommand can act on; the rest take any. */
@@ -156,15 +192,18 @@ export default defineCommand({
 				}
 				requirePostable(channel, readerLanguage(interaction));
 
-				const typed = interaction.options.getString("prize", true);
-				const gift = giftFrom(typed);
+				const giver = giverOf(interaction);
+				const { prize, gift, note } = prizeFrom(
+					interaction.options.getString("prize", true),
+					giver.mayGive && !client.featuresOff.has("economy"),
+				);
 				const startsIn = interaction.options.getString("starts-in");
 				const giveaway = await startGiveaway(
 					client,
 					guild,
 					{
 						channelId: channel.id,
-						prize: gift === null ? typed : (giftName(gift) ?? typed),
+						prize,
 						description: interaction.options.getString("details") ?? "",
 						winnerCount: interaction.options.getInteger("winners") ?? 1,
 						durationMs: lengthFrom(interaction.options.getString("duration", true)),
@@ -174,7 +213,7 @@ export default defineCommand({
 						requirements: requirementsFrom(interaction),
 						draft: interaction.options.getBoolean("choose-entry") === true,
 					},
-					giverOf(interaction),
+					giver,
 				);
 				if (gift !== null) {
 					await recordStaffChange(guild, interaction.user, {
@@ -192,20 +231,23 @@ export default defineCommand({
 							unavailable,
 							interaction.user.id,
 							startsIn === null
-								? "It is not posted yet. Press **Back**, then **Start now**, once you are done."
-								: `It is scheduled, and posted ${discordTime(giveaway.startAt, "R")} with what you choose here.`,
+								? `It is not posted yet. Press **Back**, then **Start now**, once you are done. ${note}`
+								: `It is scheduled, and posted ${discordTime(giveaway.startAt, "R")} with what you choose here. ${note}`,
 						),
 					);
 					return;
 				}
 				if (giveaway.status !== "running" || giveaway.endAt === null) {
-					await reply(interaction, await giveawayPanel(client, giveaway, interaction.user.id, { note: "Scheduled." }));
+					await reply(
+						interaction,
+						await giveawayPanel(client, giveaway, interaction.user.id, { note: `Scheduled. ${note}` }),
+					);
 					return;
 				}
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`The giveaway for ${prizeOf(giveaway)} is up in ${channel.toString()}. It ends ${discordTime(giveaway.endAt, "R")}. Change it any time with \`/giveaway edit\`.${gift === null ? "" : `\nWhoever wins gets ${giftWords(gift)} from me by itself.`}`,
+							`The giveaway for ${prizeOf(giveaway)} is up in ${channel.toString()}. It ends ${discordTime(giveaway.endAt, "R")}. Change it any time with \`/giveaway edit\`.\n${note}`,
 						),
 					],
 				});
