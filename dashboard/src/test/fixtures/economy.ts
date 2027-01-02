@@ -1,5 +1,9 @@
 import {
 	DEFAULT_TUNING,
+	GROWTH_STEPS,
+	type GrowthWindow,
+	type LiveEconomy,
+	type LiveTally,
 	type LotterySettings,
 	type MoneyDaySummary,
 	type MoneyReport,
@@ -96,8 +100,86 @@ export function moneyReportOver(days: MoneyWindow, newest: string): MoneyReport 
 	}
 	return {
 		days,
+		openedOn: null,
 		countedSince: history[0]?.day ?? null,
 		latest: history.at(-1)?.count ?? null,
 		daily: history.slice(-days),
+	};
+}
+
+const PLAYERS = [
+	["Saffron", "Programmer", 2_400, 41_300, 25_000],
+	["Juniper", "Doctor", 1_150, 32_800, 0],
+	["Basil", "Delivery Driver", 0, 27_500, 85_000],
+	["Clover", "Programmer", 3_020, 19_400, 0],
+	["Fennel", null, 810, 9_600, 0],
+	["Sorrel", "Ranger", 95, 6_240, 0],
+	["Tansy", null, 500, 0, 0],
+] as const;
+
+export function liveEconomyOver(window: GrowthWindow): LiveEconomy {
+	const { points, hours } = GROWTH_STEPS[window];
+	const end = Date.parse("2026-12-28T15:20:00.000Z");
+	const wallet = PLAYERS.reduce((sum, player) => sum + player[2], 0);
+	const bank = PLAYERS.reduce((sum, player) => sum + player[3], 0);
+	const liquid = wallet + bank;
+	const tally = (rows: Record<string, number>): LiveTally[] =>
+		Object.entries(rows).map(([name, count]) => ({ id: name, name, count }));
+	return {
+		window,
+		openedOn: "2026-12-20",
+		now: {
+			wallet,
+			bank,
+			held: 2_200,
+			property: 110_000,
+			accounts: PLAYERS.length,
+			average: Math.round(liquid / PLAYERS.length),
+			median: 22_420,
+			topTenShare: 1,
+			activeToday: 5,
+			activeWeek: 7,
+		},
+		growth: Array.from({ length: points }, (_, index) => ({
+			at: new Date(end - (points - 1 - index) * hours * 3_600_000).toISOString(),
+			value:
+				index === 3
+					? null
+					: Math.round((liquid * (index + 6 + ((index * 5) % 4))) / (points + 5 + (((points - 1) * 5) % 4))),
+		})),
+		people: PLAYERS.map(([name, job, inWallet, inBank, property], index) => ({
+			userId: `20000000000000000${String(index)}`,
+			displayName: name,
+			avatarUrl: null,
+			inGuild: index !== 4,
+			wallet: inWallet,
+			bank: inBank,
+			property,
+			job,
+			share: (inWallet + inBank) / liquid,
+		})),
+		jobs: tally({ Programmer: 2, "Delivery Driver": 1, Doctor: 1, Ranger: 1 }),
+		jobless: 2,
+		houses: tally({ "Small Apartment": 1 }),
+		businesses: tally({ "Coffee Shop": 1 }),
+		pets: tally({ Lynx: 2, Skunk: 1 }),
+		catches: tally({ Sardine: 62, Rabbit: 41, Mackerel: 37, Grayling: 27, Salmon: 24, Tuna: 20, Deer: 18 }),
+		record: {
+			shifts: 122,
+			fishing: 229,
+			hunting: 105,
+			scouting: 240,
+			catches: 376,
+			quests: 56,
+			achievements: 30,
+			robberies: { won: 50, lost: 77 },
+			heists: { won: 102, lost: 63 },
+		},
+		daily: Array.from({ length: 8 }, (_, index) => ({
+			day: `2026-12-${String(20 + index)}`,
+			earned: 21_000 + ((index * 7) % 5) * 6_400,
+			spent: 14_000 + ((index * 3) % 5) * 5_100,
+			between: 2_000 + ((index * 2) % 5) * 1_900,
+		})),
 	};
 }

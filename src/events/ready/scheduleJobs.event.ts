@@ -3,6 +3,7 @@ import { HOUR_MS, INTERVALS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { defineEvent } from "@core/event";
 import { announceBirthdays } from "@jobs/birthdays.util";
 import { refundCasino } from "@jobs/casinoRefunds.util";
+import { countPulses } from "@jobs/economyPulse.util";
 import { writeEconomyTotals } from "@jobs/economyTotals.util";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
 import { sweepMusicScratch } from "@jobs/musicScratchSweep.util";
@@ -51,6 +52,7 @@ export default defineEvent({
 		every("birthdays", INTERVALS.birthdayCheckMs, () => announceBirthdays(client));
 		every("passive-income", INTERVALS.passiveIncomeMs, () => payPassiveIncome(client));
 		every("economy-totals", INTERVALS.economyTotalsMs, () => writeEconomyTotals(client));
+		every("economy-pulse", INTERVALS.economyPulseMs, () => countPulses());
 		every("bot-stats", INTERVALS.fixedStatsRefreshMs, () => refreshBotStats(client));
 		every("insights", INTERVALS.insightsFlushMs, () => flushActivity(client.logger));
 		every("command-log", INTERVALS.commandLogFlushMs, () => flushCommandLog(client));

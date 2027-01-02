@@ -17,6 +17,7 @@ import { purgeCommandToggles } from "@database/repositories/commandToggleReposit
 import { purgeCounting } from "@database/repositories/countingRepository";
 import { purgeDashboardAccess } from "@database/repositories/dashboardAccessRepository";
 import { purgeOpening } from "@database/repositories/economyOpeningRepository";
+import { purgePulses } from "@database/repositories/economyPulseRepository";
 import { purgeGoodbye } from "@database/repositories/goodbyeRepository";
 import { purgeHeists } from "@database/repositories/heistRepository";
 import { purgeIdeas } from "@database/repositories/ideaRepository";
@@ -55,6 +56,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeGoals(guildId),
 		purgeContracts(guildId),
 		purgeOpening(guildId),
+		purgePulses(guildId),
 		purgeAppeals(guildId),
 		purgeApplications(guildId),
 		purgeModmail(guildId),

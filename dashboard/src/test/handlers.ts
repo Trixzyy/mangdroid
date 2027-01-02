@@ -40,7 +40,14 @@ import {
 	starboardSettings,
 	welcomeConfig,
 } from "@/test/fixtures/community";
-import { lotterySettings, moneyReportOver, shopRoles, treasureSettings, tuning } from "@/test/fixtures/economy";
+import {
+	liveEconomyOver,
+	lotterySettings,
+	moneyReportOver,
+	shopRoles,
+	treasureSettings,
+	tuning,
+} from "@/test/fixtures/economy";
 import { giveawayList, musicSettings } from "@/test/fixtures/entertainment";
 import {
 	appealPage,
@@ -275,6 +282,10 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/money", ({ request }) => {
 		const days = Number(new URL(request.url).searchParams.get("days"));
 		return HttpResponse.json(moneyReportOver(days === 7 || days === 90 ? days : 30, "2026-12-28"));
+	}),
+	http.get("/api/guilds/:guildId/live-economy", ({ request }) => {
+		const window = new URL(request.url).searchParams.get("window");
+		return HttpResponse.json(liveEconomyOver(window === "day" || window === "month" ? window : "week"));
 	}),
 	http.get("/api/guilds/:guildId/insights", () => HttpResponse.json(insightsReport)),
 	http.get("/api/guilds/:guildId/warnings", () => HttpResponse.json(guildWarnings)),

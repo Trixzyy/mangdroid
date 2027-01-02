@@ -12,6 +12,9 @@ jest.mock("@database/repositories/economySnapshotRepository", () => ({
 	moneyDaysBetween: jest.fn(() => Promise.resolve([])),
 	moneyRecordEnds: jest.fn(() => Promise.resolve({ first: null, firstCounted: null, newest: null })),
 }));
+jest.mock("@database/repositories/economyOpeningRepository", () => ({
+	openedAt: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	findAccess: jest.fn(() => Promise.resolve(null)),
 	markAccessSeen: jest.fn(() => Promise.resolve()),

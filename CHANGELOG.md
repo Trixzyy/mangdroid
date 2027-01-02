@@ -4,6 +4,9 @@ What changed in each release of mangdroid. The newest release is first.
 
 ## Unreleased
 
+- **A Live economy page on the dashboard.** What everybody has right now, which jobs, pets and houses there are, what was
+  earned and spent each day, and a line of how the economy grows, refreshed twice a minute.
+- **The Money page starts at a reset.** It counted the millions from before one as part of the new economy.
 - **Giveaways can ask for something before somebody enters.** Choose up to 10 things, such as a level, messages sent lately, a
   role, time in the server, invites, a `/daily` streak or the answer to a question, and whether everyone needs all of them or
   any one. Use the new options on `/giveaway start`, **Who can enter** in `/giveaway edit`, or the dashboard. Giveaways already

@@ -42,6 +42,7 @@ export * from "./memberDetail";
 export * from "./members";
 export * from "./modmail";
 export * from "./money";
+export * from "./liveEconomy";
 export * from "./music";
 export * from "./notices";
 export * from "./places";

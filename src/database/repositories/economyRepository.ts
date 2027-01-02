@@ -325,6 +325,47 @@ export async function getLeaderboard(
 	return accounts.map((account) => ({ ...account, total: account.wallet + account.bank }));
 }
 
+/** What each open server's wallets and banks add up to, for every server with at least `least` accounts. */
+export async function liquidByServer(
+	lockedIds: readonly string[],
+	least: number,
+): Promise<{ guildId: string; liquid: number }[]> {
+	const totals = await Economy.aggregate<{ _id: string; liquid: number }>([
+		{ $match: { guildId: { $nin: [...lockedIds] } } },
+		{ $group: { _id: "$guildId", liquid: { $sum: LIQUID }, accounts: { $sum: 1 } } },
+		{ $match: { accounts: { $gte: least } } },
+	]).exec();
+	return totals.map(({ _id, liquid }) => ({ guildId: _id, liquid }));
+}
+
+export type LiveAccount = Pick<EconomyAccount, "userId" | "wallet" | "bank" | "job"> &
+	Partial<
+		Pick<
+			EconomyAccount,
+			| "house"
+			| "businesses"
+			| "pet"
+			| "worked"
+			| "robberySuccess"
+			| "robberyFailed"
+			| "heistSuccess"
+			| "heistFailed"
+			| "catchLog"
+			| "deeds"
+			| "lastActive"
+		> & { achievements: unknown[] }
+	>;
+
+/** Every account in a server, with only what the live economy page adds up. */
+export async function accountsForLive(guildId: string): Promise<LiveAccount[]> {
+	return Economy.find({ guildId })
+		.select(
+			"-_id userId wallet bank job house businesses pet.petId worked robberySuccess robberyFailed heistSuccess heistFailed catchLog deeds achievements.id lastActive",
+		)
+		.lean<LiveAccount[]>()
+		.exec();
+}
+
 export async function countAccounts(guildId: string): Promise<number> {
 	return Economy.countDocuments({ guildId }).exec();
 }
