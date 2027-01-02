@@ -3,7 +3,7 @@
 Manage Server is what opens a server's screens, or a grant from its admins one screen at a time, and neither is what
 Discord asks for most of what those screens do.
 The dashboard once let a Manage Server manager kick, ban, warn and hand out roles, because the bot has those rights
-and was doing it for them. `src/api/middleware/reach.ts` holds the rule, and six things about it are load-bearing:
+and was doing it for them. `src/api/middleware/reach.ts` holds the rule, and these things about it are load-bearing:
 
 - **An action asks what its command asks.** `requirePermission` sits on the route: Kick Members for a kick, Ban
   Members for a ban or a lifted softban, Moderate Members for warnings and the punishments they escalate to, Manage
@@ -12,6 +12,10 @@ and was doing it for them. `src/api/middleware/reach.ts` holds the rule, and six
   new write that does more than change the bot's own settings takes the permission its command already declares.
   Where the command declares `botPermissions` and nothing else checks them first, `requireBotPermission` asks the
   bot's own, so a rename or a ban of somebody who left is refused by name rather than failing halfway at Discord.
+- **Ban appeals also take a staff level in place of the permission.** `requireStaffAction(action)` passes Discord's own
+  permission or a level that reaches the action, and refuses somebody suspended; the overview's `yourActions` tells the page
+  the same. It opens no screen by itself: the reader still needs Manage Server or the screen given to them. The other
+  moderation routes still ask Discord's permission alone.
 - **An action a staff level covers takes a staff turn.** `takeStaffTurn(context, action)` goes right before the route acts,
   after the form is checked, with the number of people for a bulk one. It refuses somebody suspended and counts against
   the same ten-minute limits as the commands, so nobody gets round either by opening the dashboard. A new route that

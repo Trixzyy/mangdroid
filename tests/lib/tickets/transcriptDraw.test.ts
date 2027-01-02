@@ -1,4 +1,4 @@
-import { type AttachmentBuilder, Collection, type TextChannel } from "discord.js";
+import { type AttachmentBuilder, Collection, type Embed, type TextChannel } from "discord.js";
 import { drawFile, drawPage, tameMarkup } from "@lib/tickets/transcriptDraw.util";
 
 const DISCORD_LIMIT = 2_000;
@@ -99,6 +99,34 @@ describe("drawing a transcript", () => {
 		expect(page).not.toContain("cdn.jsdelivr.net/npm");
 	});
 
+	it("draws headings and small print, in a message and in an embed, and ends each with its line", async () => {
+		const channel = channelOf(["# Big\nplain\n-# small", "", "> ### Quoted\n> under"]);
+		const second = [...(await channel.messages.fetch({ limit: 3 })).values()][1]!;
+		const embed = { description: "## Your **ticket**\nTell us more", fields: [{ name: "Field", value: "### Inner" }] };
+		Object.assign(second, { embeds: [embed as unknown as Embed] });
+
+		for (const html of [await drawPage(channel), textOf(await drawFile(channel, "ticket-7"))]) {
+			const page = html.replace(/<!--[^>]*-->/g, "");
+			expect(page).toMatch(/<h1 [^>]*>Big<\/h1>plain<br[^>]*><div [^>]*>small<\/div>/);
+			expect(page).toMatch(/<h2 [^>]*>Your .*ticket.*<\/h2>Tell us more/);
+			expect(page).toMatch(/<h3 [^>]*>Inner<\/h3>/);
+			expect(page).toMatch(/<h3 [^>]*>Quoted<\/h3>under/);
+			expect(page).not.toMatch(/>-?#{1,3} /);
+		}
+	});
+
+	it("leaves hashes in code, escaped, mid-line or without a space as they were typed", async () => {
+		const typed = ["```\n## fenced\n```", "`\n## ticked`", String.raw`\## escaped`, "a ## b", "##tag", "\uE002forged"];
+
+		const page = textOf(await drawFile(channelOf(typed), "ticket-7"));
+
+		expect(page).not.toMatch(/<h[1-3]/);
+		expect(page).toContain("## fenced");
+		expect(page).toContain("## ticked");
+		expect(page).toContain("## escaped");
+		expect(page).not.toMatch(/[\uE001-\uE004]/);
+	});
+
 	/** Twenty of these held every server up for seconds, and a member can post hundreds in their own ticket. */
 	it.each([
 		["ticks and then blank lines", run("`", 1_000) + run("\n", 999) + "a"],
@@ -154,9 +182,12 @@ describe("drawing a transcript", () => {
 
 	/** The page carries every name inside a script, where a name could end it and start one of its own. */
 	it("lets no name out of the script that holds it", async () => {
-		const channel = channelOf(["hello"], "</script><b>x");
+		for (const name of ["</script><b>x", "\uE002</script><b>x"]) {
+			const channel = channelOf(["hello"], name);
 
-		expect(textOf(await drawFile(channel, "ticket-7"))).not.toContain("</script><b>x");
+			expect(textOf(await drawFile(channel, "ticket-7"))).not.toContain("</script><b>x");
+			expect(await drawPage(channel)).not.toContain("$discordMessage=");
+		}
 	});
 
 	/** The longest message Discord takes, all of one mark, ran the renderer out of stack. */

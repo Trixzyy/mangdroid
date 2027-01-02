@@ -3711,6 +3711,7 @@
 		"askNobody": "Le seul moyen de faire lever le blocage est de le demander au propriétaire du bot ; les modérateurs et administrateurs d’un serveur ne peuvent pas le lever."
 	},
 	"appeals": {
+		"needsLevel": "Il te faut la permission {{permission}} sur ce serveur, ou un niveau d’équipe qui peut débannir, pour utiliser ceci.",
 		"title": "Appels de bannissement",
 		"subtitle": "Les personnes bannies écrivent leur appel sur ce tableau de bord. L’équipe l’accepte ou le refuse ici ou depuis sa publication dans Discord, et l’accepter lève le bannissement.",
 		"summaryOn": "Les personnes bannies peuvent faire appel, et chaque appel est publié dans {{channel}} pour que l’équipe décide.",
@@ -4748,7 +4749,7 @@
 		"actionLock": "Verrouiller des salons",
 		"actionSlowmode": "Activer le mode lent",
 		"actionBan": "Bannir",
-		"actionUnban": "Débannir",
+		"actionUnban": "Débannir et traiter les appels",
 		"actionSoftban": "Softban",
 		"actionRoles": "Donner et retirer des rôles",
 		"aboveBot": "{{roles}} sont au niveau du rôle de {{bot}} ou au-dessus : il ne peut pas agir contre leurs détenteurs. Placez le rôle de {{bot}} au-dessus dans Paramètres du serveur → Rôles.",

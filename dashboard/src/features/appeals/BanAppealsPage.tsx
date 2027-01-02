@@ -3,7 +3,7 @@ import { Scale } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { postableChannels, Refusal, SavingIndicator, savingStateOf } from "@/components/form";
+import { postableChannels, Refusal, SavingIndicator, savingStateOf, Warning } from "@/components/form";
 import {
 	Card,
 	EmptyState,
@@ -23,9 +23,9 @@ import {
 	useDecideAppeal,
 	useSaveAppealSettings,
 } from "@/features/appeals/useAppeals";
-import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
+import { permissionLabel } from "@/features/commands/permissions.labels";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
+import { useMayAct } from "@/features/guild-overview/useLacks";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { type TranslationKey } from "@/i18n";
@@ -43,8 +43,9 @@ export function BanAppealsPage(): React.JSX.Element {
 	const page = pageFrom(params.get("page"));
 
 	const settings = useAppealSettings(guildId);
-	const blocked = useLacks(guildId)("BanMembers");
-	const list = useAppealList(guildId, filter, page, useHolds(guildId)("BanMembers"));
+	const mayDecide = useMayAct(guildId, "unban");
+	const blocked = mayDecide === false;
+	const list = useAppealList(guildId, filter, page, mayDecide === true);
 	const results = currentData(list);
 	const channels = useChannels(guildId);
 	const overview = useGuildOverview(guildId);
@@ -108,7 +109,7 @@ export function BanAppealsPage(): React.JSX.Element {
 				</div>
 
 				{blocked ? (
-					<NeedsPermission permission="BanMembers" />
+					<Warning>{t("appeals.needsLevel", { permission: permissionLabel("BanMembers", t) })}</Warning>
 				) : list.isLoadingError ? (
 					<ErrorState as="h2" error={list.error} onRetry={() => void list.refetch()} />
 				) : results === undefined ? (

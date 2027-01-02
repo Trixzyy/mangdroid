@@ -38,6 +38,8 @@ import { hostTranscript } from "@lib/tickets/transcript.util";
 import { drawFile } from "@lib/tickets/transcriptDraw.util";
 import { type TranscriptSettings } from "@testify/shared";
 
+const inWords = new Intl.ListFormat("en-GB", { type: "conjunction" });
+
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
 
 export function ticketControls() {
@@ -326,12 +328,12 @@ async function fileTranscript(
 
 /** Who may open a hosted transcript, as one sentence's subject. */
 export function readersOf(settings: Pick<TranscriptSettings, "openerCanView" | "membersCanView">): string {
-	const others = [
+	const readers = [
+		"Staff",
 		settings.openerCanView ? "the person who opened it" : null,
 		settings.membersCanView ? "people added to it" : null,
 	].filter((who) => who !== null);
-	if (others.length === 0) return "Only staff";
-	return `Staff, ${others.join(" and ")}`;
+	return readers.length === 1 ? "Only staff" : inWords.format(readers);
 }
 
 /** The transcript as a file, or none when the channel can no longer be read, which must not keep the ticket open. */

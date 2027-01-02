@@ -4,6 +4,7 @@ import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { bans } from "@api/routes/bans";
 import { channelTools } from "@api/routes/channelTools";
+import { guildAppeals } from "@api/routes/guildAppeals";
 import { members } from "@api/routes/members";
 import { warnings } from "@api/routes/warnings";
 import { type TestifyClient } from "@core/client";
@@ -31,6 +32,10 @@ jest.mock("@lib/economy", () => ({
 	readMemberDetail: jest.fn(() =>
 		Promise.resolve({ userId: "100000000000000041", username: "kit", moderationProblem: null, warnings: [] }),
 	),
+}));
+jest.mock("@lib/appeals", () => ({
+	...jest.requireActual<object>("@lib/appeals"),
+	decideOnAppeal: jest.fn(() => Promise.reject(new Error("acted"))),
 }));
 jest.mock("@lib/roles", () => ({
 	...jest.requireActual<object>("@lib/roles"),
@@ -68,6 +73,7 @@ const WARNING = "8b8a5a0e-6a0f-4a57-9d3c-0d1f0f6a1c11";
 
 const memberOf = (id: string): object => ({
 	id,
+	guild: { id: GUILD, ownerId: OWNER },
 	displayName: "Kit",
 	manageable: true,
 	setNickname: jest.fn(() => Promise.reject(new Error("acted"))),
@@ -103,6 +109,7 @@ function app(off: string[] = []): Hono<ApiBindings> {
 	withSession(instance, client, { userId: ACTOR, username: "mo" });
 	instance.route("/guilds/:guildId/members", members);
 	instance.route("/guilds/:guildId/bans", bans);
+	instance.route("/guilds/:guildId/appeals", guildAppeals);
 	instance.route("/guilds/:guildId/warnings", warnings);
 	instance.route("/guilds/:guildId/channel-tools", channelTools);
 	answerLikeTheApp(instance);
@@ -123,6 +130,7 @@ const ACTIONS: [string, string, string, unknown?][] = [
 	["bulk kick", "POST", "members/bulk/kick", { userIds: four, confirm: "4", reason: "spam" }],
 	["bulk ban", "POST", "members/bulk/ban", { userIds: four, confirm: "4", reason: "spam", deleteDays: 0 }],
 	["unban", "POST", `bans/${TARGET}/unban`, { reason: "sorry" }],
+	["appeal decided", "POST", `appeals/${"6".repeat(24)}/decision`, { status: "refused", reason: "spam" }],
 	["warn", "POST", "warnings", { userId: TARGET, reason: "spam" }],
 	["warning edited", "PATCH", `warnings/${TARGET}/${WARNING}`, { reason: "spam" }],
 	["warning removed", "DELETE", `warnings/${TARGET}/${WARNING}`],

@@ -75,6 +75,19 @@ it("logs what people wrote, and nothing of a bot's or of a direct message", asyn
 	expect(written.mock.calls.map(([, , entry]) => entry?.event)).toEqual(["messageDelete", "messageUpdate"]);
 });
 
+/** Every private prefix command left a "Message deleted" post behind it, though nobody had deleted anything. */
+it("leaves out a command the bot tidied away itself, and logs the next message deleted", async () => {
+	const client = createMockClient();
+	client.tidied.add("100000000000000100");
+
+	await deleted.run(client, message("t?balance"));
+	expect(written).not.toHaveBeenCalled();
+	expect(client.tidied.size).toBe(0);
+
+	await deleted.run(client, message("hello", [], { id: "100000000000000101" }));
+	expect(written).toHaveBeenCalledTimes(1);
+});
+
 /** Discord refuses a field with no text, so a deleted or edited picture-only message was never logged. */
 describe("the message audit entries", () => {
 	it("says when a deleted message was not cached, and names its channel for the ignored ones", async () => {

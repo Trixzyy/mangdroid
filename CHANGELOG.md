@@ -2,6 +2,14 @@
 
 What changed in each release of mangdroid. The newest release is first.
 
+## 3.7.1
+
+- **Ban appeals follow your staff levels.** Whoever may unban, by staff level or Ban Members, can accept or refuse an appeal, in
+  Discord and on the dashboard.
+- **Ticket transcripts show headings and small print** as Discord does, instead of the `##` and `-#` they are typed with.
+- **The ticket log says "Staff and the person who opened it"** can open a transcript, which was missing its "and".
+- **A quieter audit log.** A command I tidy away myself is no longer posted as a deleted message.
+
 ## 3.7.0
 
 - **One economy page instead of two.** The Money page is now part of Live economy: live figures first, and the daily books folded

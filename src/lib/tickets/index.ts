@@ -5,4 +5,5 @@ export * from "./ticketMembers.util";
 export * from "./tickets.constants";
 export * from "./transcript.util";
 export * from "./transcriptDraw.util";
+export * from "./transcriptHeadings.util";
 export * from "./transcriptLinks.util";

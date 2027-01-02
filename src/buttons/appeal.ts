@@ -1,9 +1,10 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
-import { APPEAL_COMMAND, APPEAL_ID, decideOnAppeal } from "@lib/appeals";
+import { readerLanguage, say } from "@core/language";
+import { APPEAL_ACTION, APPEAL_COMMAND, APPEAL_ID, decideOnAppeal } from "@lib/appeals";
 import { modalForm } from "@lib/discord";
+import { staffStanding } from "@lib/staff";
 import { APPEAL_LIMITS, appealDecision } from "@testify/shared";
 
 const DECISIONS = { accept: "accepted", refuse: "refused" } as const;
@@ -12,8 +13,8 @@ export default defineButton({
 	id: APPEAL_ID,
 
 	async run(interaction, context) {
-		const guild = interaction.guild;
-		if (guild === null) return;
+		if (!interaction.inCachedGuild()) return;
+		const { guild } = interaction;
 
 		const refused = await checkOpenControl(
 			context.client,
@@ -27,8 +28,10 @@ export default defineButton({
 		if (action !== "accept" && action !== "refuse") return;
 
 		// Checked on the press and again on the form, since a role can change while the form is open.
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.BanMembers) !== true) {
-			throw new UserFacingError("Only staff with the Ban Members permission can decide on appeals.");
+		const standing = await staffStanding(context.client, interaction.member, APPEAL_ACTION);
+		if (standing === "suspended") throw new UserFacingError(say(readerLanguage(interaction), "staffSuspended"));
+		if (standing === "lacks") {
+			throw new UserFacingError("Only staff who can unban members can decide on appeals.");
 		}
 
 		if (interaction.isButton()) {

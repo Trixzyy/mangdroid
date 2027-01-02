@@ -19,11 +19,13 @@ import { escapeMarkdown } from "@lib/format/format.util";
 import { staffActionFor, readStaffSettings } from "@lib/staff/staffAccess.util";
 import { staffRequestPost, suspensionPost } from "@lib/staff/staffRequestPost.util";
 import {
+	DEFAULT_STAFF,
 	isLimitedAction,
 	type LimitedAction,
 	levelReaches,
 	type StaffAction,
 	STAFF_ACTION_PERMISSION,
+	STAFF_ACTIONS,
 	STAFF_LIMITS,
 	staffLevelOf,
 	type StaffSettings,
@@ -74,11 +76,33 @@ export function limitFor(settings: StaffSettings, action: LimitedAction, admin: 
 }
 
 /** Whether this member could take the action at all: Discord's own permission, or a staff level that reaches it. */
-export function mayTake(member: GuildMember, settings: StaffSettings, action: LimitedAction): boolean {
+export function mayTake(member: GuildMember, settings: StaffSettings, action: StaffAction): boolean {
 	if (member.permissions.has(STAFF_ACTION_PERMISSION[action] as PermissionsString)) return true;
 
 	const held = staffLevelOf(roleIdsOf(member), settings.levels);
 	return settings.enabled && held !== null && levelReaches(held, settings.actions[action]);
+}
+
+/** What this member may do here: no level counts where the host switched anti-nuke off, which levels belong to. */
+export async function actionsFor(client: TestifyClient, member: GuildMember): Promise<StaffAction[]> {
+	const settings = client.featuresOff.has("anti-nuke") ? DEFAULT_STAFF : await readStaffSettings(member.guild.id);
+	return STAFF_ACTIONS.filter((action) => mayTake(member, settings, action));
+}
+
+export type StaffStanding = "may" | "lacks" | "suspended";
+
+/** Whether this member may take an action outside its command, asked as the command would ask it. */
+export async function staffStanding(
+	client: TestifyClient,
+	member: GuildMember,
+	action: StaffAction,
+): Promise<StaffStanding> {
+	if (client.featuresOff.has("anti-nuke")) return mayTake(member, DEFAULT_STAFF, action) ? "may" : "lacks";
+
+	const settings = await readStaffSettings(member.guild.id);
+	if (!mayTake(member, settings, action)) return "lacks";
+	if (!settings.enabled || member.guild.ownerId === member.id) return "may";
+	return (await findSuspension(member.guild.id, member.id)) === null ? "may" : "suspended";
 }
 
 /** Another member of staff, at the requester's level or above and able to take the action themselves. */
