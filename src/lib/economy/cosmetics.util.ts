@@ -41,9 +41,11 @@ export type Cosmetic = Title | Style;
 export const GOAL_TITLE = "team_player";
 /** Granted for digging up Mango's Stash, or after enough scouting trips. */
 export const STASH_TITLE = "stash_finder";
+/** Granted for reaching the plantation, however the visit ends. Secret: nothing says it exists until somebody has it. */
+export const VISIT_TITLE = "uninvited_guest";
 
 /** Titles given for one moment, which nothing else on the account shows; a reset gives them back. */
-export const MOMENT_TITLES: readonly string[] = [GOAL_TITLE, STASH_TITLE];
+export const MOMENT_TITLES: readonly string[] = [GOAL_TITLE, STASH_TITLE, VISIT_TITLE];
 
 /** The title each finished set earns, by the set's id. */
 export const SET_TITLES: Readonly<Record<string, string>> = {
@@ -125,7 +127,15 @@ const TITLES: readonly Omit<Title, "slot">[] = [
 		name: "Stash Finder",
 		description: "You dug up what Mango thought was safe.",
 		icon: "search",
-		how: `find something Mango hid, or go scouting ${String(PLANTATION.titleTrips)} times`,
+		how: `go on ${String(PLANTATION.titleTrips)} scouting trips, or dig up Mango's hidden stash on one of them`,
+	},
+	{
+		id: VISIT_TITLE,
+		name: "Uninvited Guest",
+		description: "There is no such place, and you were never there. Mango will deny everything.",
+		icon: "lock",
+		how: "be somewhere you should not have been",
+		hidden: true,
 	},
 	{
 		id: "fish_whisperer",

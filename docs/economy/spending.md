@@ -162,15 +162,15 @@ Some are for sale. The others have to be earned, and money cannot buy them.
 | Ember               | Colour |  75,000 |
 | Gilded              | Colour | 500,000 |
 
-| Title you earn  | How                                               |
-| --------------- | ------------------------------------------------- |
-| Team Player     | Claim a share of a weekly goal in `/quests`       |
-| Stash Finder    | Find something Mango hid, or go scouting 50 times |
-| Fish Whisperer  | Finish the Fishing collection                     |
-| Trail Legend    | Finish the Hunting collection                     |
-| Master Angler   | Finish the Angler's collection                    |
-| Bin Inspector   | Finish the Junk collection                        |
-| Started Over    | Reach prestige 1                                  |
-| Ten Times Round | Reach prestige 10                                 |
+| Title you earn  | How                                                                    |
+| --------------- | ---------------------------------------------------------------------- |
+| Team Player     | Claim a share of a weekly goal in `/quests`                            |
+| Stash Finder    | Go on 50 scouting trips, or dig up Mango's hidden stash on one of them |
+| Fish Whisperer  | Finish the Fishing collection                                          |
+| Trail Legend    | Finish the Hunting collection                                          |
+| Master Angler   | Finish the Angler's collection                                         |
+| Bin Inspector   | Finish the Junk collection                                             |
+| Started Over    | Reach prestige 1                                                       |
+| Ten Times Round | Reach prestige 10                                                      |
 
 Every [job](earning.md#jobs) has three titles of its own as well.
