@@ -48,7 +48,11 @@ describe("the changes page", () => {
 		renderPage();
 
 		expect(await screen.findByText(/You need the View Audit Log permission/)).toBeInTheDocument();
-		expect(screen.getByText(/You need the Timeout Members permission to see the warnings/)).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				/You need the Timeout Members permission, or a staff level that can read cases, to see the warnings/,
+			),
+		).toBeInTheDocument();
 		expect(screen.queryByText(/Give the bot View Audit Log/)).not.toBeInTheDocument();
 	});
 

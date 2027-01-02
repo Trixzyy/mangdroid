@@ -40,7 +40,7 @@ import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useLacks } from "@/features/guild-overview/useLacks";
+import { useLacksSetting } from "@/features/guild-overview/useLacks";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { useUpdateWordFilter, useWordFilter } from "@/features/word-filter/useWordFilter";
 import {
@@ -72,7 +72,7 @@ export function WordFilterPage(): React.JSX.Element {
 	const roles = useRoles(guildId);
 	const overview = useGuildOverview(guildId);
 	const save = useUpdateWordFilter(guildId);
-	const blocked = useLacks(guildId)("ModerateMembers");
+	const blocked = useLacksSetting(guildId)("timeout");
 
 	usePageTitle(t("wordFilter.title"), overview.data?.name);
 

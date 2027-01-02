@@ -1,7 +1,7 @@
 import { type Guild, type GuildMember, type Role } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { roleColour } from "@lib/discord/colours.util";
-import { grantProblem } from "@lib/roles/roleReach.util";
+import { handOutProblem } from "@lib/roles/roleReach.util";
 import { type MemberRoles } from "@testify/shared";
 
 /** A member's roles as the person reading may change them: only what they could hand out themselves in Discord. */
@@ -9,7 +9,7 @@ import { type MemberRoles } from "@testify/shared";
 /** Highest first; no reader means a bot owner, who is held only to what the bot can give. */
 export function grantableRoles(guild: Guild, reader: GuildMember | undefined): Role[] {
 	return [...guild.roles.cache.values()]
-		.filter((role) => grantProblem(reader, role.id, guild) === null)
+		.filter((role) => handOutProblem(reader, role.id, guild) === null)
 		.sort((a, b) => b.position - a.position);
 }
 
@@ -33,7 +33,7 @@ export async function setMemberRoles(
 	by: string,
 ): Promise<{ added: string[]; removed: string[]; member: GuildMember }> {
 	for (const roleId of wanted) {
-		const problem = grantProblem(reader, roleId, guild);
+		const problem = handOutProblem(reader, roleId, guild);
 		if (problem !== null) throw new UserFacingError(problem);
 	}
 

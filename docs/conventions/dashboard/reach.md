@@ -12,10 +12,14 @@ and was doing it for them. `src/api/middleware/reach.ts` holds the rule, and the
   new write that does more than change the bot's own settings takes the permission its command already declares.
   Where the command declares `botPermissions` and nothing else checks them first, `requireBotPermission` asks the
   bot's own, so a rename or a ban of somebody who left is refused by name rather than failing halfway at Discord.
-- **Ban appeals also take a staff level in place of the permission.** `requireStaffAction(action)` passes Discord's own
+- **Where the command follows staff levels, so does the route.** `requireStaffAction(action)` passes Discord's own
   permission or a level that reaches the action, and refuses somebody suspended; the overview's `yourActions` tells the page
-  the same. It opens no screen by itself: the reader still needs Manage Server or the screen given to them. The other
-  moderation routes still ask Discord's permission alone.
+  the same. Members, bans, warnings, cases, channel tools, appeals and closing mod mail use it, and a new route for a command
+  in `STAFF_COMMANDS` does too. `requirePermission` is for what no level stands in for. A level opens no screen by
+  itself: the reader still needs Manage Server or the screen given to them.
+- **Set-up that punishes people later takes a level only beside Manage Server** (`requireStaffSetting`: the warning
+  punishments, the word filter, raid protection). Otherwise a helper given that one screen could have the bot ban for them.
+- **Whoever gives roles by level alone never gives or takes one that moderates** (`handOutProblem`), as `/role` refuses it.
 - **An action a staff level covers takes a staff turn.** `takeStaffTurn(context, action)` goes right before the route acts,
   after the form is checked, with the number of people for a bulk one. It refuses somebody suspended and counts against
   the same ten-minute limits as the commands, so nobody gets round either by opening the dashboard. A new route that
@@ -46,8 +50,8 @@ and was doing it for them. `src/api/middleware/reach.ts` holds the rule, and the
   even for the bot's owner. Boost roles, ignore lists and DJ roles are never handed out, so they only need to exist.
 
 - **The page says so before the server has to.** The overview carries `yourPermissions`, which of
-  `READER_PERMISSIONS` its reader holds, from the same `holdsPermission` the routes ask, so the two cannot disagree.
-  A screen asks `useLacks` and draws `NeedsPermission` — "You need the Ban Members permission in this server to use
+  `READER_PERMISSIONS` its reader holds, and `yourActions`, from the same checks the routes ask, so the two cannot disagree.
+  A screen asks `useLacks`, or `useLacksAction` where a level counts, and draws `NeedsPermission` — "You need the Ban Members permission in this server to use
   this." — where the control would be, and a read that asks a permission waits on `useHolds`, so nothing is sent only
   to be refused. The member directory names each action it leaves out and the permission it needs
   (`withheldActions`), and the server picker says which servers are listed and why. The routes are still the boundary;

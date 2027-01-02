@@ -10,7 +10,7 @@ related: automod
 {bot} has one filter for slurs, swear words and words you choose, and one set of rules for what happens to them. Slurs are checked in every server from the start; everything else is off until you turn it on.
 
 ### What you can switch on
-Run `/word-filter`, or open **Word filter** on the dashboard. You need **Manage Server** and **Moderate Members**, because the filter can time members out.
+Run `/word-filter`, or open **Word filter** on the dashboard. You need **Manage Server**, and **Moderate Members** or a staff level that can time out, because the filter can time members out.
 - **Slurs:** on by default.
 - **Profanity:** swear words. Off by default.
 - **Custom words:** your own words and phrases, one per line. Off until you add some and turn it on.

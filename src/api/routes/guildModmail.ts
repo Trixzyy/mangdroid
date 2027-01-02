@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { type ApiBindings, actorOf, guildOf, readerOf, sessionOf } from "@api/context";
 import { forbidden } from "@api/errors";
-import { holdsPermission, requirePermission } from "@api/middleware/reach";
+import { holdsPermission, requireStaffAction } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { listOpenConversations } from "@database/repositories/modmailRepository";
@@ -51,23 +51,19 @@ guildModmail.get("/conversations", async (context) => {
 	return context.json<ModmailConversations>({ visible: true, items: open.map(toConversationRow) });
 });
 
-guildModmail.post(
-	"/conversations/:conversationId/close",
-	requirePermission(PermissionFlagsBits.ManageMessages),
-	async (context) => {
-		const guild = guildOf(context);
-		const { conversationId } = parseParams(context, modmailParams);
-		const actor = actorOf(context);
-		if (!(await seesConversations(context))) {
-			throw forbidden("missing_permission", "You need to be able to see the mod mail channel to close a conversation.");
-		}
+guildModmail.post("/conversations/:conversationId/close", requireStaffAction("purge"), async (context) => {
+	const guild = guildOf(context);
+	const { conversationId } = parseParams(context, modmailParams);
+	const actor = actorOf(context);
+	if (!(await seesConversations(context))) {
+		throw forbidden("missing_permission", "You need to be able to see the mod mail channel to close a conversation.");
+	}
 
-		const closed = await closeModmail(context.get("client"), guild.id, conversationId, actor, "staff");
-		await auditChange(context, {
-			action: "modmail.close",
-			summary: `Closed ${closed.username}'s mod mail`,
-		});
+	const closed = await closeModmail(context.get("client"), guild.id, conversationId, actor, "staff");
+	await auditChange(context, {
+		action: "modmail.close",
+		summary: `Closed ${closed.username}'s mod mail`,
+	});
 
-		return context.json(toConversationRow(closed));
-	},
-);
+	return context.json(toConversationRow(closed));
+});

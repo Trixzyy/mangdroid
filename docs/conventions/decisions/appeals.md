@@ -22,7 +22,7 @@ appeal; banned members write theirs on the dashboard's `/appeals` page, which th
   `appealDecision`.
 - **Whoever may unban decides, everywhere.** That is Ban Members or, with staff levels on, a level that reaches **Unban**
   (`APPEAL_ACTION`), and never somebody suspended. It once asked Ban Members alone, so staff who could run `/unban` by
-  their level could not answer an appeal. The post's buttons ask `staffStanding` on the press and again on the form, and
+  their level could not answer an appeal. The post's buttons ask `requireStaffPress` on the press and again on the form, and
   the dashboard's list and decision routes ask it through `requireStaffAction` and sit in `ASKS_MORE`; the page reads the
   same answer from `yourActions`. The settings ask Manage Server.
 - **Every post goes out with `allowedMentions: { parse: [] }`**, because it quotes what a banned person typed. A post

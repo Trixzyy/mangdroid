@@ -1,4 +1,4 @@
-import { Collection, type Guild, type GuildMember } from "discord.js";
+import { Collection, type Guild, type GuildMember, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { grantableRoles, setMemberRoles } from "@lib/roles/memberRoles.util";
 
@@ -10,7 +10,7 @@ const HIGH = "300000000000000003";
 const role = (id: string, name: string, position: number, managed = false) =>
 	[id, { id, name, position, managed, hexColor: "#000000" }] as const;
 
-function scene(held: string[]) {
+function scene(held: string[], holds: bigint[] = [PermissionFlagsBits.ManageRoles]) {
 	const add = jest.fn(() => Promise.resolve(member));
 	const remove = jest.fn(() => Promise.resolve(member));
 	const member = {
@@ -31,7 +31,11 @@ function scene(held: string[]) {
 			]),
 		},
 	} as unknown as Guild;
-	const reader = { id: "100000000000000001", roles: { highest: { position: 10 } } } as unknown as GuildMember;
+	const reader = {
+		id: "100000000000000001",
+		permissions: new PermissionsBitField(holds),
+		roles: { highest: { position: 10 } },
+	} as unknown as GuildMember;
 	return { guild, member, reader, add, remove };
 }
 

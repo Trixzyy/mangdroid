@@ -9,7 +9,7 @@ related: missing-permissions, bot-permissions
 Changing how {bot} works in a server needs the **Manage Server** permission, in Discord and on the dashboard alike.
 
 - The dashboard checks it again on every request, so somebody who loses the permission loses access on their next click.
-- Moderation commands need the matching Discord permission: `/ban` needs **Ban Members**, `/kick` needs **Kick Members** and `/mute` needs **Moderate Members**.
+- Moderation commands need the matching Discord permission: `/ban` needs **Ban Members**, `/kick` needs **Kick Members** and `/mute` needs **Moderate Members**. Where staff levels are on, a level that covers the action is enough.
 - A few economy admin commands, such as `/give` and `/reset`, need **Administrator**.
 
 When you run a command you cannot use, the reply names the permission you are missing.

@@ -5,12 +5,18 @@ import { type ApiBindings } from "@api/context";
 import { guildModmail } from "@api/routes/guildModmail";
 import { type TestifyClient } from "@core/client";
 import { listOpenConversations } from "@database/repositories/modmailRepository";
+import { getStaffSettings } from "@database/repositories/staffRepository";
 import { closeModmail } from "@lib/modmail/modmailActions.util";
+import { DEFAULT_STAFF } from "@testify/shared";
 
 jest.mock("@database/repositories/modmailRepository", () => ({
 	listOpenConversations: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
+jest.mock("@database/repositories/staffRepository", () => ({ getStaffSettings: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@lib/modmail/modmailActions.util", () => ({
 	...jest.requireActual<object>("@lib/modmail/modmailActions.util"),
 	closeModmail: jest.fn(),
@@ -24,9 +30,14 @@ const CHANNEL = "400000000000000001";
 const MANAGER = "100000000000000001";
 
 /** A manager holding Manage Server, who may or may not be able to see the mod mail channel. */
-function app(seesChannel: boolean, extra: bigint[] = []): Hono<ApiBindings> {
+function app(seesChannel: boolean, extra: bigint[] = [], roleIds: string[] = []): Hono<ApiBindings> {
 	const permissions = new PermissionsBitField([PermissionsBitField.Flags.ManageGuild, ...extra]);
-	const member = { id: MANAGER, permissions, roles: { highest: { position: 1 } } };
+	const member = {
+		id: MANAGER,
+		guild: { id: GUILD, ownerId: "1" },
+		permissions,
+		roles: { highest: { position: 1 }, cache: new Collection(roleIds.map((id) => [id, { id }])) },
+	};
 	const channel = {
 		id: CHANNEL,
 		permissionsFor: () => new PermissionsBitField(seesChannel ? [PermissionsBitField.Flags.ViewChannel] : []),
@@ -40,6 +51,7 @@ function app(seesChannel: boolean, extra: bigint[] = []): Hono<ApiBindings> {
 	};
 	const client = {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
+		featuresOff: new Set(),
 		isOwner: () => false,
 		logger: { error: jest.fn() },
 	} as unknown as TestifyClient;
@@ -66,7 +78,7 @@ describe("the mod mail routes", () => {
 		expect(await shown.json()).toEqual({ visible: true, items: [] });
 	});
 
-	it("closes a conversation as the person signed in, only with Manage Messages and the channel in sight", async () => {
+	it("closes a conversation as the person signed in, only with Manage Messages or a level and the channel in sight", async () => {
 		jest.mocked(closeModmail).mockResolvedValue({
 			id: "c".repeat(24),
 			guildId: GUILD,
@@ -86,6 +98,16 @@ describe("the mod mail routes", () => {
 		const unseen = app(false, [PermissionsBitField.Flags.ManageMessages]);
 		expect((await unseen.request(path, { method: "POST" })).status).toBe(403);
 		expect(closeModmail).not.toHaveBeenCalled();
+
+		const STAFF = "300000000000000003";
+		jest.mocked(getStaffSettings).mockResolvedValue({
+			...DEFAULT_STAFF,
+			enabled: true,
+			levels: { ...DEFAULT_STAFF.levels, moderator: [STAFF] },
+		});
+		expect((await app(true, [], [STAFF]).request(path, { method: "POST" })).status).toBe(200);
+		expect((await app(false, [], [STAFF]).request(path, { method: "POST" })).status).toBe(403);
+		jest.mocked(getStaffSettings).mockResolvedValue(null);
 
 		const closed = await app(true, [PermissionsBitField.Flags.ManageMessages]).request(path, { method: "POST" });
 		expect(closed.status).toBe(200);

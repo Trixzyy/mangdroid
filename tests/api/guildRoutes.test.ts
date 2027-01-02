@@ -59,6 +59,9 @@ jest.mock("@database/repositories/antiNukeRepository", () => ({
 jest.mock("@database/repositories/staffRepository", () => ({
 	getStaffSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/staffRequestRepository", () => ({
+	findSuspension: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/wordFilterRepository", () => ({
 	getWordFilter: jest.fn(() => Promise.resolve(jest.requireActual("@testify/shared").WORD_FILTER_DEFAULTS)),
 }));

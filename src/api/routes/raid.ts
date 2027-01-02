@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
 import { type ApiBindings, guildOf, sessionOf } from "@api/context";
-import { holdsPermission, requirePermission } from "@api/middleware/reach";
+import { holdsPermission, requireStaffSetting } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { applyRaidSettings, readRaidOverview } from "@lib/raid";
@@ -26,7 +26,7 @@ function summarise(patch: RaidPatch): string {
 raid.get("/", async (context) => context.json(await readRaidOverview(guildOf(context))));
 
 // A hold is a timeout, so changing what holds people back asks what `/mute` asks.
-raid.patch("/", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
+raid.patch("/", requireStaffSetting("timeout"), async (context) => {
 	const guild = guildOf(context);
 	const patch = await parseBody(context, raidPatch);
 	const before = await readRaidOverview(guild);

@@ -21,6 +21,9 @@ While staff levels are on, each person may only ban, remove members, softban, ti
 ### Showing the commands to staff
 Discord hides a slash command from anybody without its permission. Open **Server Settings → Integrations**, pick {bot}, and add your staff roles to each moderation command they should see. Prefix commands such as `{prefix}ban` work straight away.
 
+### Where a level counts
+A level stands in for the Discord permission in the commands, the right-click actions, the buttons on ban appeals and mod mail, and the moderation screens on the dashboard. Somebody without Manage Server still has to be given a dashboard screen before they can open it. Changing the warning punishments, the word filter or raid protection also needs Manage Server.
+
 ### What still applies
 - Owners and administrators always pass.
 - A staff member still cannot act on somebody whose highest role is at or above theirs, or above {bot}'s.

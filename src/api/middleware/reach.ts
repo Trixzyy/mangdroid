@@ -1,4 +1,4 @@
-import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { PermissionFlagsBits, PermissionsBitField, type PermissionsString } from "discord.js";
 import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { type ApiBindings, guildOf, readerOf } from "@api/context";
@@ -7,7 +7,7 @@ import { botName } from "@core/brand";
 import { say } from "@core/language";
 import { humanisePermission } from "@lib/format";
 import { grantProblem } from "@lib/roles";
-import { staffStanding, takeStaffTurn as countStaffTurn } from "@lib/staff";
+import { type StaffRights, staffRights, takeStaffTurn as countStaffTurn } from "@lib/staff";
 import { STAFF_ACTION_PERMISSION, STAFF_LIMITS, type StaffAction } from "@testify/shared";
 
 /** Nothing on the web may reach further than its person could in Discord itself, whatever a request says. */
@@ -34,18 +34,56 @@ export function requirePermission(...flags: bigint[]): ReturnType<typeof createM
 	});
 }
 
-/** What the matching command asks when a staff level can stand in for its permission: either one, and no suspension. */
-export function requireStaffAction(action: StaffAction): ReturnType<typeof createMiddleware<ApiBindings>> {
+/** What the reader may do by permission or staff level, read once a request; a bot owner may do everything. */
+export async function readerRights(context: Context<ApiBindings>): Promise<StaffRights> {
+	const known = context.get("rights");
+	if (known !== undefined) return known;
+
+	const member = readerOf(context);
+	const standing = context.get("isOwner") === true ? "may" : "lacks";
+	const rights =
+		member === undefined
+			? { standing: () => standing, byLevel: () => false }
+			: await staffRights(context.get("client"), member);
+	context.set("rights", rights);
+	return rights;
+}
+
+export async function mayAct(context: Context<ApiBindings>, action: StaffAction): Promise<boolean> {
+	return (await readerRights(context)).standing(action) === "may";
+}
+
+/** What the matching command asks, where a staff level can stand in for its permission; any one of several is enough. */
+export async function demandStaffAction(context: Context<ApiBindings>, ...actions: StaffAction[]): Promise<void> {
+	const { standing } = await readerRights(context);
+	const found = actions.map((action) => standing(action));
+	if (found.includes("may")) return;
+	if (found.includes("suspended")) throw forbidden("staff_suspended", say("en", "staffSuspended"));
+
+	const names = [...new Set(actions.map((action) => humanisePermission(STAFF_ACTION_PERMISSION[action])))].join(" or ");
+	throw forbidden(
+		"missing_permission",
+		`You need the ${names} permission in that server, or a staff level that covers it, to do that.`,
+	);
+}
+
+export function requireStaffAction(...actions: StaffAction[]): ReturnType<typeof createMiddleware<ApiBindings>> {
 	return createMiddleware<ApiBindings>(async (context, next) => {
-		const member = readerOf(context);
-		const standing = member === undefined ? null : await staffStanding(context.get("client"), member, action);
-		if (standing === "suspended") throw forbidden("staff_suspended", say("en", "staffSuspended"));
-		if (standing === "lacks" || (standing === null && context.get("isOwner") !== true)) {
-			const name = humanisePermission(STAFF_ACTION_PERMISSION[action]);
-			throw forbidden(
-				"missing_permission",
-				`You need the ${name} permission in that server, or a staff level that covers it, to do that.`,
-			);
+		await demandStaffAction(context, ...actions);
+		await next();
+	});
+}
+
+/**
+ * Set-up that punishes members later. A level counts here only beside Manage Server, as in Discord: otherwise a helper
+ * given the screen could have the bot time out, kick or ban for them.
+ */
+export function requireStaffSetting(action: StaffAction): ReturnType<typeof createMiddleware<ApiBindings>> {
+	return createMiddleware<ApiBindings>(async (context, next) => {
+		await demandStaffAction(context, action);
+		const name = STAFF_ACTION_PERMISSION[action] as PermissionsString;
+		if (!holdsPermission(context, PermissionFlagsBits[name])) {
+			demandPermission(context, PermissionFlagsBits.ManageGuild);
 		}
 		await next();
 	});

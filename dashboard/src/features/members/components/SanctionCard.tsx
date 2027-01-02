@@ -1,4 +1,4 @@
-import { type MemberDetail, type ReaderPermission, warningProblem } from "@testify/shared";
+import { type MemberDetail, warningProblem } from "@testify/shared";
 import { Ban, DoorOpen } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,8 +22,8 @@ export function SanctionCard({
 }: {
 	detail: MemberDetail;
 	busy: boolean;
-	/** The reader's own permissions this card asks for and they do not hold. */
-	missing: ReaderPermission[];
+	/** What this card offers and the reader may not do, by permission or staff level. */
+	missing: Sanction[];
 	onKick: (reason: string, confirm: string, done: () => void) => void;
 	onBan: (reason: string, confirm: string, deleteDays: number, done: () => void) => void;
 }): React.JSX.Element {
@@ -35,8 +35,8 @@ export function SanctionCard({
 	const box = useFocusAcross(chosen);
 
 	const canKick = detail.moderationProblem === null;
-	const mayKick = canKick && !missing.includes("KickMembers");
-	const mayBan = !missing.includes("BanMembers");
+	const mayKick = canKick && !missing.includes("kick");
+	const mayBan = !missing.includes("ban");
 	const problem = problemText(warningProblem(reason), t);
 	const ready = problem === null && clearConfirmed(typed, detail) && !busy;
 
@@ -81,8 +81,8 @@ export function SanctionCard({
 							)}
 						</RowActions>
 					)}
-					{canKick && missing.includes("KickMembers") && <NeedsPermission permission="KickMembers" />}
-					{missing.includes("BanMembers") && <NeedsPermission permission="BanMembers" />}
+					{canKick && missing.includes("kick") && <NeedsPermission permission="KickMembers" orLevel />}
+					{missing.includes("ban") && <NeedsPermission permission="BanMembers" orLevel />}
 				</>
 			) : (
 				<>

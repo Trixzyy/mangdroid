@@ -4,6 +4,8 @@
 		"scrollTabsForward": "Tabs nach rechts scrollen",
 		"actionNeedsPermission": "{{action}}: Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“.",
 		"youNeedPermission": "Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“.",
+		"actionNeedsPermissionOrLevel": "{{action}}: Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“ oder eine Teamstufe, die sie abdeckt.",
+		"youNeedPermissionOrLevel": "Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“ oder eine Teamstufe, die sie abdeckt.",
 		"preview": "Vorschau",
 		"previewEmpty": "Hier erscheint deine Nachricht.",
 		"markupRefused": "HTML ist hier nicht erlaubt. Entferne die Tags vor dem Speichern.",
@@ -3167,7 +3169,7 @@
 		"verbBotAdded": "Bot hinzugefügt",
 		"verbOther": "Geändert",
 		"discordWithheld": "Du brauchst auf diesem Server die Berechtigung „{{permission}}“, um in Discord vorgenommene Änderungen zu sehen. Es werden nur Dashboard-Änderungen angezeigt.",
-		"moderationWithheld": "Du brauchst die Berechtigung „{{permission}}“, um hier vergebene Verwarnungen, Timeouts, Kicks und Banns zu sehen."
+		"moderationWithheld": "Du brauchst die Berechtigung „{{permission}}“ oder eine Teamstufe, die Fälle lesen darf, um hier vergebene Verwarnungen, Timeouts, Kicks und Banns zu sehen."
 	},
 	"restore": {
 		"putBack": "Zurücksetzen",
@@ -3617,7 +3619,6 @@
 		"askNobody": "Die Sperre aufheben lassen kannst du nur, indem du den Inhaber des Bots darum bittest; Moderatoren und Admins eines Servers können sie nicht aufheben."
 	},
 	"appeals": {
-		"needsLevel": "Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“ oder eine Teamstufe, die entbannen darf.",
 		"title": "Einsprüche gegen Banns",
 		"subtitle": "Gebannte schreiben ihren Einspruch auf diesem Dashboard. Das Team nimmt ihn hier oder über seinen Post in Discord an oder lehnt ihn ab, und eine Annahme hebt den Bann auf.",
 		"summaryOn": "Gebannte können Einspruch einlegen, und jeder Einspruch wird in {{channel}} gepostet, damit das Team entscheidet.",
@@ -4626,7 +4627,7 @@
 		"actionWarn": "Verwarnen",
 		"actionTimeout": "Timeout geben",
 		"actionCases": "Fälle lesen",
-		"actionPurge": "Nachrichten löschen",
+		"actionPurge": "Nachrichten verwalten und Modmail schließen",
 		"actionNickname": "Spitznamen ändern",
 		"actionKick": "Kicken",
 		"actionLock": "Kanäle sperren",

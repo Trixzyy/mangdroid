@@ -21,7 +21,7 @@ import {
 import { useBans, useUnban } from "@/features/bans/useBans";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
+import { useMayAct } from "@/features/guild-overview/useLacks";
 import { useDebounced } from "@/hooks/useDebounced";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { dateAndTime } from "@/lib/datetime";
@@ -33,8 +33,9 @@ export function BansPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { guildId = "" } = useParams();
 	const overview = useGuildOverview(guildId);
-	const blocked = useLacks(guildId)("BanMembers");
-	const mayRead = useHolds(guildId)("BanMembers");
+	const may = useMayAct(guildId, "unban");
+	const blocked = may === false;
+	const mayRead = may === true;
 
 	const [query, setQuery] = useState("");
 	const [page, setPage] = useState(1);
@@ -58,7 +59,7 @@ export function BansPage(): React.JSX.Element {
 						<h2 id="bans-heading" className={CARD_HEADING}>
 							{t("bans.list")}
 						</h2>
-						{blocked && <NeedsPermission permission="BanMembers" />}
+						{blocked && <NeedsPermission permission="BanMembers" orLevel />}
 						{results?.readable === true && (
 							<p className="text-muted-foreground text-sm" aria-live="polite">
 								{t("bans.count", { count: results.total })}

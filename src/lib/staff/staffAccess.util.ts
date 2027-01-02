@@ -53,6 +53,21 @@ export function staffActionFor(command: string, subcommand?: string | null): Sta
 	return own ?? STAFF_COMMANDS[command] ?? null;
 }
 
+/** Whether a staff level, whatever Discord's own permissions say, lets these roles take an action. */
+export function levelAllows(settings: StaffSettings, roleIds: readonly string[], action: StaffAction): boolean {
+	const held = staffLevelOf(roleIds, settings.levels);
+	return settings.enabled && held !== null && levelReaches(held, settings.actions[action]);
+}
+
+/** Whether a level stands in for this permission, for a rule that asks a permission rather than an action. */
+export async function levelHolds(guildId: string, roleIds: readonly string[], permission: string): Promise<boolean> {
+	const actions = STAFF_ACTIONS.filter((action) => STAFF_ACTION_PERMISSION[action] === permission);
+	if (actions.length === 0) return false;
+
+	const settings = await readStaffSettings(guildId);
+	return actions.some((action) => levelAllows(settings, roleIds, action));
+}
+
 /** What is still missing once a staff level stands in for the one permission its action covers. */
 export function stillMissing(
 	settings: StaffSettings,
@@ -60,10 +75,7 @@ export function stillMissing(
 	action: StaffAction | null,
 	missing: readonly string[],
 ): string[] {
-	if (!settings.enabled || action === null) return [...missing];
-
-	const held = staffLevelOf(roleIds, settings.levels);
-	if (held === null || !levelReaches(held, settings.actions[action])) return [...missing];
+	if (action === null || !levelAllows(settings, roleIds, action)) return [...missing];
 
 	return missing.filter((permission) => permission !== STAFF_ACTION_PERMISSION[action]);
 }

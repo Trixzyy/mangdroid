@@ -1,9 +1,17 @@
-import { type Guild, type GuildMember, PermissionFlagsBits, type PermissionsString } from "discord.js";
+import {
+	type BaseInteraction,
+	type Guild,
+	type GuildMember,
+	PermissionFlagsBits,
+	type PermissionsBitField,
+	type PermissionsString,
+} from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, dispatch, givenOptions } from "@core/command";
 import { icon } from "@core/emoji";
 import { toError, UserFacingError } from "@core/errors";
+import { readerLanguage, say } from "@core/language";
 import { type RequestArgs } from "@database/models/staffRequest.schema";
 import {
 	countStrikes,
@@ -16,7 +24,8 @@ import {
 } from "@database/repositories/staffRequestRepository";
 import { DashboardInteraction, optionsFor, serialiseReply } from "@lib/bot/commandRunner.util";
 import { escapeMarkdown } from "@lib/format/format.util";
-import { staffActionFor, readStaffSettings } from "@lib/staff/staffAccess.util";
+import { STAFF_SETTINGS } from "@lib/staff/staff.constants";
+import { levelAllows, readStaffSettings, staffActionFor } from "@lib/staff/staffAccess.util";
 import { staffRequestPost, suspensionPost } from "@lib/staff/staffRequestPost.util";
 import {
 	DEFAULT_STAFF,
@@ -25,7 +34,6 @@ import {
 	levelReaches,
 	type StaffAction,
 	STAFF_ACTION_PERMISSION,
-	STAFF_ACTIONS,
 	STAFF_LIMITS,
 	staffLevelOf,
 	type StaffSettings,
@@ -78,31 +86,46 @@ export function limitFor(settings: StaffSettings, action: LimitedAction, admin: 
 /** Whether this member could take the action at all: Discord's own permission, or a staff level that reaches it. */
 export function mayTake(member: GuildMember, settings: StaffSettings, action: StaffAction): boolean {
 	if (member.permissions.has(STAFF_ACTION_PERMISSION[action] as PermissionsString)) return true;
-
-	const held = staffLevelOf(roleIdsOf(member), settings.levels);
-	return settings.enabled && held !== null && levelReaches(held, settings.actions[action]);
-}
-
-/** What this member may do here: no level counts where the host switched anti-nuke off, which levels belong to. */
-export async function actionsFor(client: TestifyClient, member: GuildMember): Promise<StaffAction[]> {
-	const settings = client.featuresOff.has("anti-nuke") ? DEFAULT_STAFF : await readStaffSettings(member.guild.id);
-	return STAFF_ACTIONS.filter((action) => mayTake(member, settings, action));
+	return levelAllows(settings, roleIdsOf(member), action);
 }
 
 export type StaffStanding = "may" | "lacks" | "suspended";
 
-/** Whether this member may take an action outside its command, asked as the command would ask it. */
-export async function staffStanding(
-	client: TestifyClient,
-	member: GuildMember,
-	action: StaffAction,
-): Promise<StaffStanding> {
-	if (client.featuresOff.has("anti-nuke")) return mayTake(member, DEFAULT_STAFF, action) ? "may" : "lacks";
+/** What a member may do outside the commands, read once and asked as the commands would ask it. */
+export interface StaffRights {
+	/** `here` is what they hold in the channel, for a control inside one. */
+	standing: (action: StaffAction, here?: Readonly<PermissionsBitField>) => StaffStanding;
+	/** Whether a staff level allows it, leaving Discord's own permissions out; never while suspended. */
+	byLevel: (action: StaffAction) => boolean;
+}
 
-	const settings = await readStaffSettings(member.guild.id);
-	if (!mayTake(member, settings, action)) return "lacks";
-	if (!settings.enabled || member.guild.ownerId === member.id) return "may";
-	return (await findSuspension(member.guild.id, member.id)) === null ? "may" : "suspended";
+/** No level counts where the host switched anti-nuke off, which levels belong to. */
+export async function staffRights(client: TestifyClient, member: GuildMember): Promise<StaffRights> {
+	const { guild } = member;
+	const settings = client.featuresOff.has("anti-nuke") ? DEFAULT_STAFF : await readStaffSettings(guild.id);
+	const suspended =
+		settings.enabled && guild.ownerId !== member.id && (await findSuspension(guild.id, member.id)) !== null;
+
+	return {
+		standing(action, here) {
+			const held = here?.has(STAFF_ACTION_PERMISSION[action] as PermissionsString) === true;
+			if (!held && !mayTake(member, settings, action)) return "lacks";
+			return suspended ? "suspended" : "may";
+		},
+		byLevel: (action) => !suspended && levelAllows(settings, roleIdsOf(member), action),
+	};
+}
+
+/** Refuses a press by somebody who could not run the command it stands for; `refusal` is for whoever never could. */
+export async function requireStaffPress(
+	client: TestifyClient,
+	interaction: Pick<BaseInteraction<"cached">, "member" | "memberPermissions" | "locale">,
+	action: StaffAction,
+	refusal: string,
+): Promise<void> {
+	const standing = (await staffRights(client, interaction.member)).standing(action, interaction.memberPermissions);
+	if (standing === "suspended") throw new UserFacingError(say(readerLanguage(interaction), "staffSuspended"));
+	if (standing === "lacks") throw new UserFacingError(refusal);
 }
 
 /** Another member of staff, at the requester's level or above and able to take the action themselves. */
@@ -205,7 +228,8 @@ export async function judgeStaffAction(options: {
 	if (action === null) return { kind: "ok" };
 
 	const now = options.now ?? Date.now();
-	const turn = await takeStaffTurn({ guild, member, action, now });
+	const times = Object.hasOwn(STAFF_SETTINGS, command.name) ? 0 : 1;
+	const turn = await takeStaffTurn({ guild, member, action, times, now });
 	if (turn.kind !== "full") return turn;
 	if (!isLimitedAction(action)) return { kind: "wait" };
 

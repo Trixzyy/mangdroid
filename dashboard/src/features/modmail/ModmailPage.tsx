@@ -28,7 +28,7 @@ import {
 } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { useLacks } from "@/features/guild-overview/useLacks";
+import { useLacksAction } from "@/features/guild-overview/useLacks";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { modmailSummary } from "@/features/modmail/modmail.utils";
 import {
@@ -140,7 +140,7 @@ function Conversations({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const conversations = useModmailConversations(guildId);
 	const close = useCloseConversation(guildId);
-	const mayClose = !useLacks(guildId)("ManageMessages");
+	const mayClose = !useLacksAction(guildId)("purge");
 
 	return (
 		<section aria-labelledby="modmail-open" className="flex flex-col gap-3">
@@ -176,7 +176,7 @@ function Conversations({ guildId }: { guildId: string }): React.JSX.Element {
 				</Card>
 			)}
 			{!mayClose && conversations.data?.visible === true && conversations.data.items.length > 0 && (
-				<NeedsPermission permission="ManageMessages" action={t("modmail.close")} />
+				<NeedsPermission permission="ManageMessages" orLevel action={t("modmail.close")} />
 			)}
 			<Refusal error={close.error} />
 		</section>

@@ -7,17 +7,23 @@ import { permissionLabel } from "@/features/commands/permissions.labels";
 export function NeedsPermission({
 	permission,
 	action,
+	orLevel = false,
 }: {
 	permission: ReaderPermission;
 	action?: string;
+	/** Whether a staff level can stand in for the permission here. */
+	orLevel?: boolean;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const name = permissionLabel(permission, t);
 	return (
 		<Warning>
 			{action === undefined
-				? t("common.youNeedPermission", { permission: name })
-				: t("common.actionNeedsPermission", { action, permission: name })}
+				? t(orLevel ? "common.youNeedPermissionOrLevel" : "common.youNeedPermission", { permission: name })
+				: t(orLevel ? "common.actionNeedsPermissionOrLevel" : "common.actionNeedsPermission", {
+						action,
+						permission: name,
+					})}
 		</Warning>
 	);
 }
@@ -26,13 +32,15 @@ export function NeedsPermission({
 export function NeedsPermissionPanel({
 	title,
 	permission,
+	orLevel = false,
 }: {
 	title: string;
 	permission: ReaderPermission;
+	orLevel?: boolean;
 }): React.JSX.Element {
 	return (
 		<SettingRows title={title}>
-			<NeedsPermission permission={permission} />
+			<NeedsPermission permission={permission} orLevel={orLevel} />
 		</SettingRows>
 	);
 }
