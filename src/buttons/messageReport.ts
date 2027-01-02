@@ -1,7 +1,8 @@
 import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkContextMenu } from "@core/checks";
-import { refusalEmbed, successEmbed } from "@lib/discord";
+import { checkContextMenu, refusalText } from "@core/checks";
+import { UserFacingError } from "@core/errors";
+import { successEmbed } from "@lib/discord";
 import { REPORT_FORM_ID, REPORT_MENU, sendReport } from "@lib/modmail";
 
 export default defineButton({
@@ -14,15 +15,13 @@ export default defineButton({
 		if (channelId === undefined || messageId === undefined) return;
 
 		const refusal = await checkContextMenu(client, interaction, REPORT_MENU);
-		if (refusal !== null) {
-			await interaction.reply({ embeds: [refusalEmbed(refusal)], flags: MessageFlags.Ephemeral });
-			return;
-		}
+		if (refusal !== null) throw new UserFacingError(refusalText(refusal));
 
+		// Reading the message and posting to the staff can outlast the three seconds Discord waits for an answer.
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		await sendReport(interaction.member, channelId, messageId, interaction.fields.getTextInputValue("reason").trim());
-		await interaction.reply({
+		await interaction.editReply({
 			embeds: [successEmbed("Thank you. The moderators have been sent the message and what you said about it.")],
-			flags: MessageFlags.Ephemeral,
 		});
 	},
 });

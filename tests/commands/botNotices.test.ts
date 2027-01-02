@@ -16,7 +16,7 @@ const USER = "100000000000000002";
 
 function ran(owner: boolean): { input: CommandInput; reply: jest.Mock; client: TestifyClient } {
 	const reply = jest.fn((_options: unknown) => Promise.resolve());
-	const input = { user: { id: USER }, deferred: false, replied: false, reply } as unknown as CommandInput;
+	const input = { user: { id: USER }, options: {}, deferred: false, replied: false, reply } as unknown as CommandInput;
 	return { input, reply, client: { isOwner: () => owner } as unknown as TestifyClient };
 }
 

@@ -202,6 +202,14 @@ export async function setCooldown(
 	await Economy.updateOne({ guildId, userId }, { $set: { [COOLDOWN_FIELDS[key]]: at } }).exec();
 }
 
+/** What a claim earns, paid and counted in the update that makes it, so a restart in between cannot keep it. */
+export interface Earned {
+	pay: MoneyParts;
+	counts: Partial<Record<Counter | `careers.${string}`, number>>;
+}
+
+const NOTHING_EARNED: Earned = { pay: {}, counts: {} };
+
 /** Moves a cooldown on only from the value it was read at, so two runs racing cannot both be paid. */
 export async function claimCooldown(
 	guildId: string,
@@ -209,10 +217,10 @@ export async function claimCooldown(
 	key: EconomyCooldownKey,
 	readAt: Date | null,
 	at: Date,
+	{ pay, counts }: Earned = NOTHING_EARNED,
 ): Promise<boolean> {
 	const field = COOLDOWN_FIELDS[key];
-	const result = await Economy.updateOne({ guildId, userId, [field]: readAt }, { $set: { [field]: at } }).exec();
-	return result.modifiedCount === 1;
+	return movedWith({ guildId, userId }, { [field]: readAt }, pay, { $set: { [field]: at }, $inc: counts });
 }
 
 /** Starts a shift before its time, once: the break, the wait and the Coffee Shop all have to be as they were read. */
@@ -221,18 +229,18 @@ export async function claimEarlyShift(
 	userId: string,
 	read: { lastWorked: Date | null; earlyShift: Date | null; facility: number },
 	at: Date,
+	{ pay, counts }: Earned = NOTHING_EARNED,
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
+	return movedWith(
+		{ guildId, userId },
 		{
-			guildId,
-			userId,
 			lastWorked: read.lastWorked,
 			earlyShift: read.earlyShift,
 			businesses: { $elemMatch: { businessId: "coffee_shop", facility: read.facility } },
 		},
-		{ $set: { lastWorked: at, earlyShift: at } },
-	).exec();
-	return result.modifiedCount === 1;
+		pay,
+		{ $set: { lastWorked: at, earlyShift: at }, $inc: counts },
+	);
 }
 
 /** Opens a try at getting stolen money back. */
@@ -586,14 +594,6 @@ export async function leaveJob(guildId: string, userId: string, without: string)
 	await Economy.updateOne({ guildId, userId }, { $set: { job: without } }).exec();
 }
 
-/** Counts a shift, and one more in the profession it was worked in. */
-export async function countShift(guildId: string, userId: string, jobId: string | undefined): Promise<void> {
-	await Economy.updateOne(
-		{ guildId, userId },
-		{ $inc: { worked: 1, hoursWorked: 1, ...(jobId === undefined ? {} : { [`careers.${jobId}`]: 1 }) } },
-	).exec();
-}
-
 /** Gives a Mechanic a repair kit, unless they already hold as many as they can. */
 export async function giveKit(guildId: string, userId: string, held: number): Promise<boolean> {
 	const result = await Economy.updateOne(
@@ -813,19 +813,20 @@ export async function removeBusiness(
 	);
 }
 
-/** Moves `lastDaily` on only from the value it was read at, so two claims racing cannot both be paid. */
+/** Moves `lastDaily` on only from the value it was read at, so two claims racing cannot both be paid, and pays the one. */
 export async function claimDailySlot(
 	guildId: string,
 	userId: string,
 	readAt: Date | null,
 	at: Date,
-	streak: number,
+	{ streak, reward }: { streak: number; reward: number },
 ): Promise<boolean> {
-	const result = await Economy.updateOne(
-		{ guildId, userId, lastDaily: readAt },
+	return movedWith(
+		{ guildId, userId },
+		{ lastDaily: readAt },
+		{ daily: reward },
 		{ $set: { lastDaily: at, dailyStreak: streak } },
-	).exec();
-	return result.modifiedCount === 1;
+	);
 }
 
 export async function resetGuild(guildId: string): Promise<number> {

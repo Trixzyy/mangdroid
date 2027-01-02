@@ -8,8 +8,10 @@ if (!lottery) throw new UserFacingError("No lottery is set up in this server.");
 
 - **`UserFacingError`** — the message is shown to the user verbatim. Use it for anything they did wrong or can
   fix. Write it as advice, not an accusation.
-- **Any other throw** is a bug: caught by `runCommand`, logged with its stack, and the user gets a generic
-  apology.
+  Discord's bold and code marks are fine in it: the API takes them off (`withoutMarks` in `@lib/format`), since
+  the dashboard shows a message as plain text.
+- **Any other throw** is a bug: caught by `runCommand`, logged with its stack and with who ran it, where and how long it
+  took as fields, and the user gets a generic apology.
 - **Never interpolate a raw error into a user-visible embed.** It leaks internal paths and can exceed the
   4096-character description limit.
 - **Never swallow an error into a `.catch()` that only logs** and then continue on a possibly-undefined value.
@@ -80,9 +82,11 @@ Four things follow, and they are what keep this from being the anti-pattern it l
   says nothing is still wrong — `TimerRegistry` reports every failure under `JOB_<NAME>`. The one exception is a
   gateway handshake Discord answers with a 5xx (`gatewayRefusal`): that is Discord's outage, discord.js reconnects
   on its own, so it is one `warn` saying so, throttled like the rest. A 4xx stays an error, because it is ours.
-- **Repeats collapse.** A broken gateway handler can throw hundreds of times a second, and the same line that
-  often buries the cause. `ErrorThrottle` logs the first occurrence, then one summary a minute carrying how many
-  were swallowed. It is bounded, so a message embedding a unique id cannot grow it forever.
+- **Repeats collapse.** A broken gateway handler can throw hundreds of times a second, and the same line that often
+  buries the cause. `ErrorThrottle` (`src/core/errorThrottle.ts`) logs the first occurrence, then a summary carrying how
+  many were swallowed: after a minute, then two, then four, up to an hour, since a job that failed every minute wrote
+  the same line 1,440 times a day. An hour without it starts it again. It is bounded, so a message embedding a unique id
+  cannot grow it forever.
 - **Startup is the exception.** `main().catch()` in `src/index.ts` still exits. A bot that never connected has
   nothing to keep alive, and a process that stays up looks healthy to a supervisor while answering nobody.
 - **Optional things retry rather than give up.** A busy port takes the dashboard down for one restart, not for

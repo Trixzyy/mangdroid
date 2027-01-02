@@ -1,5 +1,5 @@
 import { type Env } from "@config/env";
-import { addressProblems, addressProblemText, dashboardUrl, publicSite } from "@lib/bot/dashboard.util";
+import { addressProblems, addressProblemText, dashboardLink, dashboardUrl, publicSite } from "@lib/bot/dashboard.util";
 
 function envFor(overrides: Partial<Env> = {}): Env {
 	return { DASHBOARD_ENABLED: true, DASHBOARD_BIND: "127.0.0.1", DASHBOARD_PORT: 3_000, ...overrides } as Env;
@@ -24,6 +24,17 @@ describe("publicSite", () => {
 		const off = { DASHBOARD_ENABLED: false, SITE_ENABLED: false, DASHBOARD_BASE_URL: "https://bot.example.com" };
 		expect(publicSite(envFor(off))).toBeNull();
 	});
+});
+
+it("gives a link button only an address other machines could open", () => {
+	const linked = (DASHBOARD_BASE_URL: string): string | null => dashboardLink(envFor({ DASHBOARD_BASE_URL }), "/x");
+
+	expect(linked("https://testify.example")).toBe("https://testify.example/x");
+	expect(linked("https://testify.example/")).toBe("https://testify.example/x");
+	for (const local of ["http://localhost:3000", "http://127.0.0.1:3000", "http://0.0.0.0:3000", "http://nas:3000"]) {
+		expect(linked(local)).toBeNull();
+	}
+	expect(dashboardLink(envFor({ DASHBOARD_ENABLED: false }), "/x")).toBeNull();
 });
 
 /** Discord sends a sign-in back to DASHBOARD_BASE_URL, so an address people cannot reach there breaks every sign-in. */

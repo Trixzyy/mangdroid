@@ -139,14 +139,21 @@ describeWithMongo("economyRepository", () => {
 	it("lets only one of two runs racing claim a cooldown", async () => {
 		const account = await getOrCreateAccount(GUILD, ALICE);
 		const at = new Date();
+		const earned = { pay: { beg: 30 }, counts: { begged: 1, "careers.chef": 1 } };
 
 		const claims = await Promise.all([
-			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at),
-			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at),
+			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at, earned),
+			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at, earned),
 		]);
 
 		expect(claims.filter(Boolean)).toHaveLength(1);
-		expect((await findAccount(GUILD, ALICE))?.lastBegged).toEqual(at);
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({
+			lastBegged: at,
+			wallet: 530,
+			begged: 1,
+			careers: { chef: 1 },
+		});
+		expect(await claimCooldown(GUILD, ALICE, "rob", null, at)).toBe(true);
 	});
 
 	/** Pressing Sell twice refunded the house twice, and buying two houses at once kept one and charged for both. */

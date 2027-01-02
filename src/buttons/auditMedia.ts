@@ -6,8 +6,10 @@ import { redrawPanel } from "@lib/discord";
 import {
 	applyAuditMedia,
 	AUDIT_MEDIA_PANEL_ID,
-	auditHomePanel,
 	auditMediaPanel,
+	auditPanel,
+	auditViewFor,
+	readAuditLogOverview,
 	readAuditMedia,
 } from "@lib/moderation";
 import {
@@ -45,16 +47,17 @@ export default defineButton({
 	ownerOnly: true,
 
 	async run(interaction, context) {
-		if (interaction.guild === null || !interaction.isMessageComponent()) return;
+		if (!interaction.inCachedGuild() || !interaction.isMessageComponent()) return;
 		const guild = interaction.guild;
 		const userId = interaction.user.id;
 		// Re-posting members' files where staff can read them is a Manage Server decision, asked on every press.
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
+		if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
 			throw new UserFacingError("You need the Manage Server permission to change media copies.");
 		}
 
 		if (context.action === "back") {
-			await redrawPanel(interaction, auditHomePanel(await getAuditLogConfig(guild.id), userId));
+			const view = await auditViewFor(context.client, interaction);
+			await redrawPanel(interaction, auditPanel(await readAuditLogOverview(guild), view));
 			return;
 		}
 

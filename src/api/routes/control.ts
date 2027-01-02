@@ -1,7 +1,7 @@
 import { DiscordAPIError, type Guild, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, sessionOf } from "@api/context";
 import { badRequest, notFound, notInGuild } from "@api/errors";
 import { requireOwner } from "@api/middleware/session";
 import { configuredIn } from "@api/routes/owner";
@@ -66,7 +66,6 @@ control.post("/shutdown", async (context) => {
 		after: { gateway: "stopped" },
 	});
 
-	client.logger.warn("[CONTROL] Shutting down at the request of the dashboard. Only the host can start it again.");
 	setTimeout(() => void shutdown(client, "dashboard"), 100).unref();
 
 	return context.json({ stopping: true });
@@ -126,7 +125,7 @@ control.get("/music", async (context) => context.json(await readMusicSourceSetti
 control.put("/music", async (context) => {
 	const { sources } = await parseBody(context, musicSourcesPatch);
 	const before = await readMusicSources();
-	const setting = await applyMusicSources(sources, context.get("session")?.userId ?? null);
+	const setting = await applyMusicSources(sources, sessionOf(context).userId);
 
 	await auditChange(context, {
 		action: "bot.musicSources",
@@ -203,7 +202,10 @@ control.post("/guilds/:guildId/leave", async (context) => {
 	try {
 		await guild.leave();
 	} catch (error) {
-		client.logger.error({ err: toError(error), guildId }, "[CONTROL_ERROR] Could not leave the server");
+		client.logger.error(
+			{ err: toError(error), guildId },
+			"[CONTROL_ERROR] Discord refused to take the bot out of a server. Try again in a moment.",
+		);
 		throw badRequest("Discord refused to remove the bot from that server. Try again in a moment.");
 	}
 

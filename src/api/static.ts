@@ -8,6 +8,7 @@ import { type ApiBindings } from "@api/context";
 import { signedInOwner } from "@api/middleware/session";
 import { TimedCache } from "@lib/infra";
 import { type LinkPreview, withPreview } from "@lib/site";
+import { SCREEN_ROUTES } from "@testify/shared";
 
 const TYPES: Record<string, string> = {
 	".html": "text/html; charset=utf-8",
@@ -27,20 +28,23 @@ const TYPES: Record<string, string> = {
 /** The types gzip shrinks; a picture or a font is compressed already. */
 const SHRINKS = /^(?:text\/|application\/(?!octet-stream)|image\/svg)/;
 
+/** Drawn for anybody, so none is in the list of dashboard screens. */
+const SITE_PAGES = ["", "docs", "privacy", "sign-in", "source-code", "status", "terms"];
+
 const gzipped = promisify(gzip);
 
 /** Marks the answer as gzip when the caller takes it, as every browser does, and says so to a cache in between. */
 function asGzip(context: Context<ApiBindings>): boolean {
-	context.header("Vary", "Accept-Encoding");
+	context.header("Vary", "Accept-Encoding", { append: true });
 	if (context.req.header("Accept-Encoding")?.includes("gzip") !== true) return false;
 	context.header("Content-Encoding", "gzip");
 	return true;
 }
 
-async function sendPage(context: Context<ApiBindings>, html: string): Promise<Response> {
-	if (!asGzip(context)) return context.html(html);
+async function sendPage(context: Context<ApiBindings>, html: string, status: 200 | 404 = 200): Promise<Response> {
+	if (!asGzip(context)) return context.html(html, status);
 	context.header("Content-Type", TYPES[".html"]);
-	return context.body(new Uint8Array(await gzipped(html)));
+	return context.body(new Uint8Array(await gzipped(html)), status);
 }
 
 /** Two levels above `__dirname` in both `src/api` and `dist/api`, never the working directory. */
@@ -110,6 +114,11 @@ function missing(context: Context<ApiBindings>): Response | Promise<Response> {
 	return context.notFound();
 }
 
+const firstPart = (path: string): string => path.split("/")[1] ?? "";
+
+/** The first part of every address the app draws; a website page has no screen of its own in the list. */
+const APP_PAGES = new Set([...SCREEN_ROUTES.map(firstPart), ...SITE_PAGES]);
+
 export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
@@ -161,9 +170,13 @@ export function serveDashboard(
 
 		// A missing file is a 404: answering `/favicon.ico` with the page hands a home-screen icon an HTML document. The
 		// source browser's addresses are the repository's own paths, so a `.ts` under it is a page rather than an asset.
-		if (extname(context.req.path) !== "" && !context.req.path.startsWith("/source-code/")) return missing(context);
+		// `extname` finds nothing in `/.env` or `/.git/config`, so a dot file or folder is looked for by itself.
+		const isFile = context.req.path.includes("/.") || extname(context.req.path) !== "";
+		if (isFile && !context.req.path.startsWith("/source-code/")) return missing(context);
 
 		context.header("Cache-Control", "no-cache");
-		return sendPage(context, await previewed(index, context.req.path, preview));
+		// The app draws its own not-found here, and a search engine is told the address is not a page.
+		const status = APP_PAGES.has(firstPart(context.req.path)) ? 200 : 404;
+		return sendPage(context, await previewed(index, context.req.path, preview), status);
 	});
 }

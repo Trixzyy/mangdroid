@@ -2,9 +2,9 @@ import { PermissionFlagsBits } from "discord.js";
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { reply, successEmbed } from "@lib/discord";
+import { personText, reply, successEmbed } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
-import { assertModeratable, containsProfanity } from "@lib/moderation";
+import { assertModeratable, containsProfanity, memberIn } from "@lib/moderation";
 
 export default defineCommand({
 	name: "nickname",
@@ -32,7 +32,7 @@ export default defineCommand({
 
 		if (nickname !== null && containsProfanity(nickname)) throw new UserFacingError(strings.generic.profanity);
 
-		const member = await guild.members.fetch(target.id).catch(() => null);
+		const member = await memberIn(guild, target.id);
 		if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
 		// Renaming yourself is what Discord's own Change Nickname allows, so only somebody else is checked against you.
 		if (member.id !== interaction.user.id) assertModeratable(interaction, member);
@@ -44,8 +44,8 @@ export default defineCommand({
 			embeds: [
 				successEmbed(
 					nickname === null
-						? `Cleared ${target}'s nickname.`
-						: `${target}'s nickname is now **${escapeMarkdown(nickname)}**.`,
+						? `Cleared the nickname of ${personText(target)}.`
+						: `The nickname of ${personText(target)} is now **${escapeMarkdown(nickname)}**.`,
 				),
 			],
 		});

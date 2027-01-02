@@ -2,9 +2,13 @@ import { ChannelType, Collection, PermissionFlagsBits, PermissionsBitField } fro
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
+import { requireReach } from "@api/middleware/reach";
+import { requireGuild } from "@api/middleware/session";
 import { auditLog } from "@api/routes/auditLog";
 import { type TestifyClient } from "@core/client";
+import { type AuditLogSettings } from "@database/models/auditLog.schema";
 import {
+	changeAuditLog,
 	getAuditIgnored,
 	getAuditLogConfig,
 	getAuditMedia,
@@ -18,10 +22,13 @@ import {
 	AUDIT_EVENTS,
 	AUDIT_MEDIA_DEFAULTS,
 	type AuditLogConfigResponse,
+	type AuditLogTestResult,
 	type AuditMediaResponse,
 } from "@testify/shared";
+import { createMockChannel } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({
+	changeAuditLog: jest.fn(() => Promise.resolve(true)),
 	disableAuditLog: jest.fn(() => Promise.resolve(true)),
 	getAuditLogConfig: jest.fn(() => Promise.resolve(null)),
 	setAuditLogConfig: jest.fn(() => Promise.resolve({})),
@@ -34,63 +41,89 @@ jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudi
 
 const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
+const MANAGER = "100000000000000002";
 const CHANNEL = "400000000000000001";
+const READ_ONLY = "400000000000000002";
+const HIDDEN = "400000000000000003";
+const DELETED = "400000000000000009";
 
 const stored = jest.mocked(getAuditLogConfig);
 const saved = jest.mocked(setAuditLogConfig);
+const changed = jest.mocked(changeAuditLog);
 const audited = jest.mocked(recordAudit);
 const media = new MediaCache(1_000, 1_000);
-const GONE = "400000000000000099";
-const listed = new Collection<string, unknown>([
-	[CHANNEL, { id: CHANNEL, name: "general", type: ChannelType.GuildText, parentId: null, position: 0 }],
-]);
+const sent = jest.fn((_channelId: string) => Promise.resolve({}));
 let botHolds: bigint = PermissionsBitField.All;
 
-function app(): Hono<ApiBindings> {
-	const guild = {
+/** The bot can post everywhere; the manager posts only in #log, reads #logs and cannot see #secret. */
+function fakeGuild(): unknown {
+	const channels = new Collection(
+		Object.entries({ [CHANNEL]: "log", [READ_ONLY]: "logs", [HIDDEN]: "secret" }).map(([id, name]) => [
+			id,
+			createMockChannel({
+				id,
+				name,
+				type: ChannelType.GuildText,
+				permissionsFor: () => new PermissionsBitField(botHolds),
+				send: () => sent(id),
+			} as never),
+		]),
+	);
+	const manager = {
+		id: MANAGER,
+		permissions: new PermissionsBitField(PermissionFlagsBits.ManageGuild),
+		permissionsIn: ({ id }: { id: string }) => ({
+			has: (flag: bigint) => id === CHANNEL || (id === READ_ONLY && flag === PermissionFlagsBits.ViewChannel),
+		}),
+	};
+	return {
 		id: GUILD,
 		name: "Test Server",
 		premiumTier: 2,
-		members: { me: {} },
-		channels: { cache: listed, fetch: () => Promise.resolve(channel) },
+		channels: { cache: channels, fetch: (id: string) => Promise.resolve(channels.get(id) ?? null) },
+		members: {
+			me: { permissions: new PermissionsBitField(PermissionsBitField.All) },
+			fetch: () => Promise.resolve(manager),
+		},
 	};
-	const channel = {
-		guild,
-		isSendable: () => true,
-		isTextBased: () => true,
-		isThread: () => false,
-		permissionsFor: () => new PermissionsBitField(botHolds),
-		toString: () => `<#${CHANNEL}>`,
-	};
+}
+
+function app(who: string): Hono<ApiBindings> {
 	const client = {
 		auditMedia: media,
-		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
+		users: { cache: new Map() },
+		guilds: { cache: new Collection<string, unknown>([[GUILD, fakeGuild()]]) },
 		isOwner: (id: string) => id === OWNER,
-		logger: { error: jest.fn() },
+		logger: { error: jest.fn(), warn: jest.fn() },
 	} as unknown as TestifyClient;
 
 	const instance = new Hono<ApiBindings>();
-	withSession(instance, client, { userId: OWNER, username: "someone" });
+	withSession(instance, client, { userId: who, username: "someone" });
+	instance.use("/guilds/:guildId/*", requireGuild, requireReach);
 	instance.route("/guilds/:guildId/audit-log", auditLog);
 	answerLikeTheApp(instance);
 
 	return instance;
 }
 
-async function send(method: string, body?: unknown, path = ""): Promise<Response> {
-	return app().request(`/guilds/${GUILD}/audit-log${path}`, {
+async function send(method: string, body?: unknown, { path = "", who = OWNER } = {}): Promise<Response> {
+	return app(who).request(`/guilds/${GUILD}/audit-log${path}`, {
 		method,
 		headers: { "content-type": "application/json" },
 		...(body === undefined ? {} : { body: JSON.stringify(body) }),
 	});
 }
 
-async function bodyOf(response: Response): Promise<AuditLogConfigResponse> {
-	return (await response.json()) as AuditLogConfigResponse;
+async function bodyOf<T = AuditLogConfigResponse>(response: Response): Promise<T> {
+	return (await response.json()) as T;
 }
 
-function configured(enabledLogs: string[] = ["all"]): void {
-	stored.mockResolvedValue({ guildId: GUILD, channelId: CHANNEL, enabledLogs } as never);
+async function messageOf(response: Response): Promise<string> {
+	return (await bodyOf<{ error: { message: string } }>(response)).error.message;
+}
+
+function configured({ enabledLogs = ["all"], channelId = CHANNEL, routes = [] }: Partial<AuditLogSettings> = {}): void {
+	stored.mockResolvedValue({ guildId: GUILD, channelId, enabledLogs, routes } as never);
 }
 
 beforeEach(() => {
@@ -110,70 +143,102 @@ describe("reading the configuration", () => {
 
 	/** `all` is a shorthand for every event; a checklist has to tick them individually. */
 	it("expands the all shorthand into every event", async () => {
-		configured(["all"]);
+		configured();
 
 		const config = await bodyOf(await send("GET"));
 
-		expect(config).toMatchObject({ enabled: true, channelId: CHANNEL, all: true });
+		expect(config).toMatchObject({ enabled: true, channelId: CHANNEL, all: true, problems: [] });
 		expect(config.events).toEqual([...AUDIT_EVENTS]);
 	});
 
 	/** A stored event the bot no longer has does not reach the browser. */
 	it("drops an event the bot no longer has", async () => {
-		configured(["banAdd", "somethingRemoved"]);
+		configured({ enabledLogs: ["banAdd", "somethingRemoved"] });
 
 		expect((await bodyOf(await send("GET"))).events).toEqual(["banAdd"]);
+	});
+
+	it("reports a channel that has been deleted", async () => {
+		configured({ routes: [{ scope: "Members", channelId: DELETED }] });
+
+		expect((await bodyOf(await send("GET"))).problems).toEqual([{ channelId: DELETED, gone: true, missing: [] }]);
 	});
 });
 
 describe("saving the configuration", () => {
-	/** Storing every name would freeze the guild at today's list; `all` keeps it opted in to later ones. */
-	it("collapses a full selection back to the all shorthand", async () => {
-		await send("PUT", { enabled: true, channelId: CHANNEL, events: [...AUDIT_EVENTS] });
+	it("turns on with every event unless some are chosen, and refuses without a channel", async () => {
+		await send("PATCH", { enabled: true, channelId: CHANNEL });
+		expect(saved).toHaveBeenLastCalledWith(GUILD, CHANNEL, ["all"], []);
 
-		expect(saved).toHaveBeenCalledWith(GUILD, CHANNEL, ["all"]);
+		const events = Object.fromEntries(AUDIT_EVENTS.map((event) => [event, event === "banAdd"]));
+		await send("PATCH", { enabled: true, channelId: CHANNEL, events });
+		expect(saved).toHaveBeenLastCalledWith(GUILD, CHANNEL, ["banAdd"], []);
+
+		expect((await send("PATCH", { enabled: true })).status).toBe(400);
+		expect(saved).toHaveBeenCalledTimes(2);
 	});
 
 	/** The log is embeds, so without Embed Links it looked saved and then posted nothing. */
 	it("refuses a channel the bot cannot post an embed in", async () => {
 		botHolds = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;
 		try {
-			expect((await send("PUT", { enabled: true, channelId: CHANNEL, events: [...AUDIT_EVENTS] })).status).toBe(400);
+			expect((await send("PATCH", { enabled: true, channelId: CHANNEL })).status).toBe(400);
 			expect(saved).not.toHaveBeenCalled();
 		} finally {
 			botHolds = PermissionsBitField.All;
 		}
 	});
 
-	/** The stored record requires a channel, and a log with nowhere to post is not a configuration. */
-	it("refuses to turn logging on before a channel is chosen", async () => {
-		const response = await send("PUT", { enabled: true, channelId: null, events: ["banAdd"] });
+	it("changes what is there instead when somebody else turned it on a moment before", async () => {
+		saved.mockResolvedValueOnce(false);
+		const routes = [{ scope: "Members", channelId: CHANNEL }];
+
+		expect((await send("PATCH", { enabled: true, channelId: CHANNEL, routes })).status).toBe(200);
+		expect(changed).toHaveBeenCalledWith(GUILD, { channelId: CHANNEL, events: {}, routes });
+	});
+
+	it("refuses a change to a log that was turned off since, in words", async () => {
+		const response = await send("PATCH", { events: { banAdd: true } });
 
 		expect(response.status).toBe(400);
-		expect(saved).not.toHaveBeenCalled();
+		expect(await messageOf(response)).toContain("Audit logging is off");
+
+		configured();
+		changed.mockResolvedValueOnce(false);
+		expect(await messageOf(await send("PATCH", { events: { banAdd: true } }))).toContain("Audit logging is off");
 	});
 
-	it("rejects an event name the bot cannot log", async () => {
-		const response = await send("PUT", { enabled: true, channelId: CHANNEL, events: ["dropDatabase"] });
+	it("rejects an event the bot cannot log and a channel that is not a snowflake", async () => {
+		configured();
 
-		expect(response.status).toBe(400);
-		expect(saved).not.toHaveBeenCalled();
+		expect((await send("PATCH", { events: { dropDatabase: true } })).status).toBe(400);
+		expect((await send("PATCH", { channelId: "../../etc/passwd" })).status).toBe(400);
+		expect(changed).not.toHaveBeenCalled();
 	});
 
-	it("rejects a channel id that is not a snowflake", async () => {
-		expect((await send("PUT", { enabled: true, channelId: "../../etc/passwd", events: [] })).status).toBe(400);
-	});
+	it("lets a manager who can only read the log's channel change its events, and not point a group at it", async () => {
+		configured({ channelId: READ_ONLY, routes: [{ scope: "Roles", channelId: DELETED }] });
 
-	/** A partial body would let one field's absence mean "leave it", which is not what a whole-list PUT means. */
-	it("rejects a body that omits a field", async () => {
-		expect((await send("PUT", { enabled: true })).status).toBe(400);
+		expect((await send("PATCH", { events: { banAdd: true } }, { who: MANAGER })).status).toBe(200);
+		expect(changed).toHaveBeenCalledTimes(1);
+
+		const toReadOnly = await send("PATCH", { routes: [{ scope: "Members", channelId: READ_ONLY }] }, { who: MANAGER });
+		expect(toReadOnly.status).toBe(403);
+		expect(await messageOf(toReadOnly)).toContain("#logs");
+
+		const toHidden = await send("PATCH", { routes: [{ scope: "Members", channelId: HIDDEN }] }, { who: MANAGER });
+		expect(toHidden.status).toBe(403);
+		expect(await messageOf(toHidden)).not.toContain("secret");
+		expect(changed).toHaveBeenCalledTimes(1);
 	});
 
 	/** Every mutation is recorded, and the summary is what the overview's recent-changes card reads. */
 	it("writes an audit record saying what changed", async () => {
 		configured();
+		stored.mockResolvedValueOnce({ guildId: GUILD, channelId: CHANNEL, enabledLogs: ["all"], routes: [] } as never);
+		stored.mockResolvedValue(null);
 
-		await send("PUT", { enabled: false, channelId: CHANNEL, events: [] });
+		await send("PATCH", { enabled: false });
 
 		expect(audited).toHaveBeenCalledWith(
 			expect.objectContaining({ action: "audit-log.update", summary: "Turned audit logging off" }),
@@ -185,13 +250,13 @@ describe("media copies", () => {
 	const on = { ...AUDIT_MEDIA_DEFAULTS, enabled: true };
 
 	it("says copies need an audit log first, and what the server can post", async () => {
-		const answer = (await (await send("GET", undefined, "/media")).json()) as AuditMediaResponse;
+		const answer = (await (await send("GET", undefined, { path: "/media" })).json()) as AuditMediaResponse;
 
 		expect(answer).toEqual({ available: false, media: AUDIT_MEDIA_DEFAULTS, uploadMb: 50, hostAllows: true });
 	});
 
 	it("refuses to turn copies on in a server with no audit log", async () => {
-		const response = await send("PUT", on, "/media");
+		const response = await send("PUT", on, { path: "/media" });
 
 		expect(response.status).toBe(400);
 		expect(setAuditMedia).not.toHaveBeenCalled();
@@ -201,7 +266,7 @@ describe("media copies", () => {
 		jest.mocked(getAuditMedia).mockResolvedValueOnce(AUDIT_MEDIA_DEFAULTS).mockResolvedValueOnce(on);
 		jest.mocked(setAuditMedia).mockResolvedValue(on);
 
-		const response = await send("PUT", { ...on, kinds: ["image", "image"] }, "/media");
+		const response = await send("PUT", { ...on, kinds: ["image", "image"] }, { path: "/media" });
 
 		expect(response.status).toBe(200);
 		expect(setAuditMedia).toHaveBeenCalledWith(GUILD, { ...on, kinds: ["image"] });
@@ -214,10 +279,10 @@ describe("media copies", () => {
 	it("refuses a size or a time no list offers, and a field it does not know", async () => {
 		jest.mocked(getAuditMedia).mockResolvedValue(AUDIT_MEDIA_DEFAULTS);
 
-		expect((await send("PUT", { ...on, maxMb: 500 }, "/media")).status).toBe(400);
-		expect((await send("PUT", { ...on, keepMinutes: 10_000 }, "/media")).status).toBe(400);
-		expect((await send("PUT", { ...on, kinds: [] }, "/media")).status).toBe(400);
-		expect((await send("PUT", { ...on, extra: true }, "/media")).status).toBe(400);
+		expect((await send("PUT", { ...on, maxMb: 500 }, { path: "/media" })).status).toBe(400);
+		expect((await send("PUT", { ...on, keepMinutes: 10_000 }, { path: "/media" })).status).toBe(400);
+		expect((await send("PUT", { ...on, kinds: [] }, { path: "/media" })).status).toBe(400);
+		expect((await send("PUT", { ...on, extra: true }, { path: "/media" })).status).toBe(400);
 		expect(setAuditMedia).not.toHaveBeenCalled();
 	});
 
@@ -231,7 +296,7 @@ describe("media copies", () => {
 			expiresAt: Date.now() + 60_000,
 		});
 
-		await send("PUT", { enabled: false, channelId: null, events: [] });
+		await send("PATCH", { enabled: false });
 
 		expect(media.take("1")).toBeNull();
 	});
@@ -239,14 +304,14 @@ describe("media copies", () => {
 
 describe("ignored channels", () => {
 	it("refuses while the server has no audit log", async () => {
-		expect((await send("PUT", { channelIds: [CHANNEL] }, "/ignored")).status).toBe(400);
+		expect((await send("PUT", { channelIds: [CHANNEL] }, { path: "/ignored" })).status).toBe(400);
 		expect(setAuditIgnored).not.toHaveBeenCalled();
 	});
 
 	it("saves the list, drops a channel deleted since, and records who changed it", async () => {
-		jest.mocked(getAuditIgnored).mockResolvedValue([GONE]);
+		jest.mocked(getAuditIgnored).mockResolvedValue([DELETED]);
 
-		const response = await send("PUT", { channelIds: [CHANNEL] }, "/ignored");
+		const response = await send("PUT", { channelIds: [CHANNEL] }, { path: "/ignored" });
 
 		expect(response.status).toBe(200);
 		expect(setAuditIgnored).toHaveBeenCalledWith(GUILD, [CHANNEL]);
@@ -262,8 +327,40 @@ describe("ignored channels", () => {
 		jest.mocked(getAuditIgnored).mockResolvedValue([]);
 		const many = Array.from({ length: 26 }, (_, index) => `4000000000000000${String(index + 10)}`);
 
-		expect((await send("PUT", { channelIds: many }, "/ignored")).status).toBe(400);
-		expect((await send("PUT", { channelIds: [], extra: true }, "/ignored")).status).toBe(400);
+		expect((await send("PUT", { channelIds: many }, { path: "/ignored" })).status).toBe(400);
+		expect((await send("PUT", { channelIds: [], extra: true }, { path: "/ignored" })).status).toBe(400);
 		expect(setAuditIgnored).not.toHaveBeenCalled();
+	});
+});
+
+describe("sending a test", () => {
+	const test = (who = OWNER): Promise<Response> => send("POST", undefined, { path: "/test", who });
+
+	it("posts in every channel in use and says of each whether it arrived", async () => {
+		configured({
+			routes: [
+				{ scope: "Members", channelId: READ_ONLY },
+				{ scope: "Roles", channelId: DELETED },
+			],
+		});
+
+		const { results } = await bodyOf<AuditLogTestResult>(await test());
+
+		expect(sent.mock.calls.flat().toSorted()).toEqual([CHANNEL, READ_ONLY]);
+		expect(results).toHaveLength(3);
+		expect(results.filter(({ delivered }) => !delivered)).toEqual([
+			{ channelId: DELETED, delivered: false, reason: null },
+		]);
+		expect(audited).toHaveBeenCalledWith(expect.objectContaining({ action: "audit-log.test" }));
+	});
+
+	it("is refused while the log is off, and when one person asks too often", async () => {
+		expect((await test()).status).toBe(400);
+
+		configured();
+		await test();
+		await test();
+		expect((await test()).status).toBe(429);
+		expect((await test(MANAGER)).status).toBe(200);
 	});
 });

@@ -12,7 +12,10 @@ import {
 import { AUDIT_MEDIA_DEFAULTS, type AuditMediaResponse } from "@testify/shared";
 import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
 
-jest.mock("@database/repositories/auditLogRepository", () => ({ getAuditLogConfig: jest.fn() }));
+jest.mock("@database/repositories/auditLogRepository", () => ({
+	getAuditIgnored: jest.fn(() => Promise.resolve([])),
+	getAuditLogConfig: jest.fn(),
+}));
 jest.mock("@lib/moderation", () => ({
 	...jest.requireActual<object>("@lib/moderation"),
 	applyAuditMedia: jest.fn(),
@@ -92,9 +95,10 @@ describe("the media copies panel", () => {
 
 function pressed(kind: "button" | "select", values: string[] = [], permissions = [PermissionFlagsBits.ManageGuild]) {
 	return {
-		guild: { id: "900000000000000001" },
+		guild: { id: "900000000000000001", members: { me: null }, channels: { cache: new Map() } },
 		user: { id: OWNER },
 		memberPermissions: new PermissionsBitField(permissions),
+		inCachedGuild: () => true,
 		isMessageComponent: () => true,
 		isAnySelectMenu: () => kind === "select",
 		isModalSubmit: () => false,
@@ -103,13 +107,13 @@ function pressed(kind: "button" | "select", values: string[] = [], permissions =
 	};
 }
 
-const context = (action: string) => ({ client: {} as never, action, args: [OWNER] });
+const context = (action: string) => ({ client: { env: { DASHBOARD_ENABLED: false } } as never, action, args: [OWNER] });
 
 describe("pressing the media copies panel", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.mocked(readAuditMedia).mockResolvedValue(CURRENT);
-		jest.mocked(getAuditLogConfig).mockResolvedValue({ channelId: LOG, enabledLogs: ["all"] } as never);
+		jest.mocked(getAuditLogConfig).mockResolvedValue({ channelId: LOG, enabledLogs: ["all"], routes: [] } as never);
 	});
 
 	it("refuses anybody without Manage Server, before anything changes", async () => {
@@ -123,11 +127,11 @@ describe("pressing the media copies panel", () => {
 		await auditMedia.run(pressed("button") as never, context("toggle"));
 		await auditMedia.run(pressed("select", ["1440"]) as never, context("keep"));
 
-		expect(applyAuditMedia).toHaveBeenNthCalledWith(1, {}, "900000000000000001", {
+		expect(applyAuditMedia).toHaveBeenNthCalledWith(1, expect.anything(), "900000000000000001", {
 			...AUDIT_MEDIA_DEFAULTS,
 			enabled: true,
 		});
-		expect(applyAuditMedia).toHaveBeenNthCalledWith(2, {}, "900000000000000001", {
+		expect(applyAuditMedia).toHaveBeenNthCalledWith(2, expect.anything(), "900000000000000001", {
 			...AUDIT_MEDIA_DEFAULTS,
 			keepMinutes: 1_440,
 		});
@@ -149,7 +153,7 @@ describe("pressing the media copies panel", () => {
 		jest.mocked(getAuditLogConfig).mockResolvedValueOnce(null);
 		await auditMedia.run(press as never, context("back"));
 
-		expect(textOf(press.update.mock.calls[0]?.[0] as never)).toContain("Audit logging is active");
-		expect(textOf(press.update.mock.calls[1]?.[0] as never)).toContain("Pick a channel below");
+		expect(textOf(press.update.mock.calls[0]?.[0] as never)).toContain("Posting in <#");
+		expect(textOf(press.update.mock.calls[1]?.[0] as never)).toContain("This is off. Choose a channel");
 	});
 });

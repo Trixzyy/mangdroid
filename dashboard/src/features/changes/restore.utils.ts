@@ -6,7 +6,7 @@ import { FREQUENCY_LABELS } from "@/features/lottery/lottery.labels";
 import { STYLE_LABELS } from "@/features/welcome/welcome.utils";
 import { type TranslationKey } from "@/i18n";
 import { channelLabel } from "@/lib/channels";
-import { formatNumber, formatUnit } from "@/lib/intl";
+import { formatLength, formatNumber, formatUnit } from "@/lib/intl";
 
 interface Lookups {
 	channels: readonly ChannelSummary[];
@@ -33,10 +33,11 @@ export function describeValue(field: string, value: unknown, { channels, roles, 
 		if (field === "frequency" && value in FREQUENCY_LABELS) {
 			return t(FREQUENCY_LABELS[value as keyof typeof FREQUENCY_LABELS]);
 		}
-		if (field === "bypassPermission") return permissionLabel(value, t);
+		if (field === "bypassPermission" || field === "exemptPermission") return permissionLabel(value, t);
 		return value;
 	}
 	if (typeof value === "number") {
+		if (field.endsWith("Hours")) return formatLength(value * 3_600_000);
 		return field.endsWith("Ms") ? formatUnit(value / 60_000, "minute", { display: "long" }) : formatNumber(value);
 	}
 

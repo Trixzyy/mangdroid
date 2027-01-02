@@ -1,5 +1,5 @@
 import { model, Schema } from "mongoose";
-import { type AuditMediaSettings } from "@testify/shared";
+import { type AuditMediaSettings, type AuditRoute } from "@testify/shared";
 
 export interface AuditLogSettings {
 	guildId: string;
@@ -9,6 +9,8 @@ export interface AuditLogSettings {
 	media?: Partial<AuditMediaSettings>;
 	/** Channels and categories the log leaves out. Added later; read through `auditIgnoredOf`. */
 	ignoredChannelIds?: string[];
+	/** The groups and events with a channel of their own, instead of `channelId`. */
+	routes: AuditRoute[];
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -33,6 +35,15 @@ const auditLogSchema = new Schema<AuditLogSettings>(
 			required: false,
 		},
 		ignoredChannelIds: { type: [String], default: undefined },
+		routes: {
+			type: [
+				new Schema(
+					{ scope: { type: String, required: true }, channelId: { type: String, required: true } },
+					{ _id: false },
+				),
+			],
+			default: [],
+		},
 	},
 	{ timestamps: true },
 );

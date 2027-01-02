@@ -33,7 +33,10 @@ async function explainPrivately(client: TestifyClient, message: Message): Promis
 	const reason = say(language, "cannotAnswerIn", { channel: channel.toString(), permissions });
 	await told.get(`${channel.id}:${author.id}`, () =>
 		author.send({ embeds: [refusalEmbed(reason)] }).catch((error: unknown) => {
-			client.logger.debug({ err: toError(error) }, "[PREFIX] Could not say why a command did not run.");
+			client.logger.debug(
+				{ err: toError(error) },
+				"[PREFIX] Could not say in a direct message why a command did not run. Theirs may be closed.",
+			);
 		}),
 	);
 }
@@ -75,7 +78,7 @@ export default defineMessageHandler({
 		const command = client.commands.get(name);
 		if (!command) return;
 
-		client.logger.debug({ command: command.name, user: message.author.id }, "[PREFIX] Running a prefix command.");
+		client.logger.debug({ command: command.name, userId: message.author.id }, "[PREFIX] Running a prefix command.");
 
 		if (databaseLost()) {
 			const refusal = say(readerLanguage({ guild: message.guild }), "databaseDown");
@@ -103,13 +106,12 @@ export default defineMessageHandler({
 			return true;
 		}
 
-		const started = Date.now();
-		const { ok, error } = await runCommand(interaction, command, client);
-		const durationMs = Date.now() - started;
+		const { ok, error, reference, durationMs } = await runCommand(interaction, command, client);
 		recordCommandTime(durationMs, ok || error instanceof UserFacingError);
 		logCommandUse(client, interaction, command, {
 			surface: "prefix",
 			ok,
+			reference,
 			durationMs,
 			channelId: message.guild === null ? null : message.channelId,
 			prefix,

@@ -2,7 +2,7 @@ import { DiscordAPIError, type Message, RESTJSONErrorCodes } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
-import { ErrorThrottle } from "@core/resilience";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { withGuildTheme } from "@core/theme";
 import { databaseBack } from "@database/connection";
 
@@ -67,12 +67,15 @@ export async function runMessageHandlers(message: Message, client: TestifyClient
 			if (refused) {
 				client.logger.warn(
 					context,
-					"[MESSAGE_HANDLER] Discord refused a message handler. The bot is missing a permission there.",
+					"[MESSAGE_HANDLER] Discord refused what the bot tried to do with a message. It is missing a permission in that channel.",
 				);
 				continue;
 			}
 
-			client.logger.error(context, "[MESSAGE_HANDLER_ERROR] A message handler failed.");
+			client.logger.error(
+				context,
+				"[MESSAGE_HANDLER_ERROR] Something the bot does with a message failed. The handler field says which.",
+			);
 		}
 	}
 }

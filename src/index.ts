@@ -8,6 +8,7 @@ import { loadEverything, publishCommands, publishScope } from "@core/loader";
 import { createLogger } from "@core/logger";
 import { hideInLogs } from "@core/logRing";
 import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
+import { readByAPerson } from "@core/terminal";
 import { setWebsite } from "@core/website";
 import { connectDatabase } from "@database/connection";
 import { buildIndexes } from "@database/indexes.util";
@@ -22,24 +23,26 @@ import {
 	logArchive,
 	MINIMUM_NODE,
 	nodeTooOld,
-	printStartupFailure,
 	publicSite,
+	reportStartupFailure,
 	shardlensLine,
 	SHARDLENS_WAIT_MS,
 	startShardlensWithin,
 	websiteLine,
 } from "@lib/bot";
-import { cardFontStatus, missingFontsNote } from "@lib/canvas";
 import { BOT_FEATURE_KEYS, BOT_FEATURES, switchedOff } from "@testify/shared";
+
+/** Known once the settings load, and what decides whether a failure before that is drawn or logged. */
+let mode: string | undefined;
 
 async function main(): Promise<void> {
 	const env = loadEnv();
+	mode = env.NODE_ENV;
 	hideInLogs(secretValues(env));
 	const instance = instanceFile(env);
 	loadInstance(env);
+	const logger = createLogger(env.LOG_LEVEL, readByAPerson(mode));
 	setWebsite(publicSite(env));
-	// A development bot always prints readable lines, even through `npm run dev:all`'s pipe.
-	const logger = createLogger(env.LOG_LEVEL, process.stdout.isTTY === true || env.NODE_ENV === "development");
 
 	const client = new TestifyClient(env, logger);
 	handleProcessSignals(client);
@@ -95,9 +98,6 @@ async function main(): Promise<void> {
 		() => "ready",
 	);
 
-	const fonts = missingFontsNote(cardFontStatus());
-	if (fonts !== null) report.note("warning", "Card fonts", fonts);
-
 	await report.step(
 		"Commands",
 		() => publishCommands(client),
@@ -134,6 +134,6 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
 	// A reload or Ctrl+C partway through: shutdown() is already exiting, and whatever failed was its doing.
 	if (isShuttingDown()) return;
-	printStartupFailure(error);
+	reportStartupFailure(error, mode);
 	process.exit(1);
 });

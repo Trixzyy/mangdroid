@@ -2,7 +2,9 @@ import { PermissionFlagsBits } from "discord.js";
 import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild, roleOption, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { reply, successEmbed } from "@lib/discord";
+import { personText, reply, successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
+import { memberIn } from "@lib/moderation";
 import { isPowerful } from "@lib/roles";
 
 export default defineCommand({
@@ -59,17 +61,24 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 		throw new UserFacingError("That role is higher than mine, so I cannot assign it.");
 	}
 
-	const member = await guild.members.fetch(target.id).catch(() => null);
+	const member = await memberIn(guild, target.id);
 	if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
 
 	const hasRole = member.roles.cache.has(role.id);
-	if (mode === "add" && hasRole) throw new UserFacingError(`${target} already has ${role}.`);
-	if (mode === "remove" && !hasRole) throw new UserFacingError(`${target} does not have ${role}.`);
+	// Named rather than mentioned, so the refusal still reads where Discord is not there to draw a mention.
+	const named = `the **${escapeMarkdown(role.name)}** role`;
+	const who = escapeMarkdown(target.username);
+	if (mode === "add" && hasRole) throw new UserFacingError(`${who} already has ${named}.`);
+	if (mode === "remove" && !hasRole) throw new UserFacingError(`${who} does not have ${named}.`);
 
 	if (mode === "add") await member.roles.add(role, `Added by ${interaction.user.username}`);
 	else await member.roles.remove(role, `Removed by ${interaction.user.username}`);
 
 	await reply(interaction, {
-		embeds: [successEmbed(mode === "add" ? `Added ${role} to ${target}.` : `Removed ${role} from ${target}.`)],
+		embeds: [
+			successEmbed(
+				mode === "add" ? `Added ${role} to ${personText(target)}.` : `Removed ${role} from ${personText(target)}.`,
+			),
+		],
 	});
 }

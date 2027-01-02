@@ -1,10 +1,11 @@
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import { Skeleton } from "@/components/primitives";
-import { BlockedPage } from "@/features/account/BlockedPage";
 import { useMe } from "@/features/auth/useMe";
 import { ApiError } from "@/lib/api";
+
+const BlockedPage = lazy(async () => ({ default: (await import("@/features/account/BlockedPage")).BlockedPage }));
 
 /** Not access control: the API refuses too. */
 export function RequireAuth(): React.JSX.Element {
@@ -38,7 +39,13 @@ export function RequireAuth(): React.JSX.Element {
 	}
 
 	// The API refuses a blocked account everything else, so every signed-in address shows it this one page.
-	if (me.data.blacklist !== null) return <BlockedPage user={me.data.user} notice={me.data.blacklist} />;
+	if (me.data.blacklist) {
+		return (
+			<Suspense fallback={<Skeleton className="h-64 w-full" />}>
+				<BlockedPage user={me.data.user} notice={me.data.blacklist} />
+			</Suspense>
+		);
+	}
 
 	return <Outlet />;
 }

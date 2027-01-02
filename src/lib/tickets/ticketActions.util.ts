@@ -94,7 +94,7 @@ export async function publishTicketPanel(
 	settings: TicketSettings,
 	existingMessageId: string | null = null,
 ): Promise<string> {
-	if (settings.panelChannelId === null) throw new UserFacingError("Choose a channel first.");
+	if (settings.panelChannelId === null) throw new UserFacingError("Choose a channel for the ticket panel first.");
 
 	const channel = await requireSendable(guild, settings.panelChannelId, "en", [PermissionFlagsBits.EmbedLinks]);
 

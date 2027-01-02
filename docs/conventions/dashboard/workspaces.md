@@ -12,8 +12,8 @@ Inside `dashboard/src`, the same rule as the bot: technical role first, then dom
 app/            AppShell, RequireAuth, ErrorState, and layout/ for the sidebar
 components/
   brand/        BotMark and BotBanner — the bot's own picture and banner, FlagIcon
-  primitives/   Button, Card, Badge, Skeleton, StatTile, EmptyState, PageHeader, GuildIcon, TabBar,
-                SegmentedControl, DataList/Figure, Tooltip
+  primitives/   Button, Card, Badge, Skeleton, StatTile, EmptyState, PageHeader, TabBar, SegmentedControl,
+                DataList/Figure, Tooltip
   form/         ChannelPicker, RoleChecklist, CheckList, Toggle, SavingIndicator, Warning, Refusal, ConfirmField,
                 FIELD/LABEL
   ui/           reserved for shadcn's CLI — excluded from coverage, so keep your own out of it
@@ -35,9 +35,10 @@ four tabs, three shared components and two testable modules.
 | Route                             | Screen                                                                                      |
 | --------------------------------- | ------------------------------------------------------------------------------------------- |
 | `/`                               | The landing page; signing in is its main button. Public                                     |
+| `/docs/guides/:articleId`         | One help desk article as a page of its own. Public                                          |
 | `/docs`, `/docs/:slug`            | The docs, read out of the repository's Markdown at build time. Public                       |
 | `/source-code/*`                  | The repository at the running release, its numbers and traffic. Public                      |
-| `/sign-in`                        | One button; also the setup screen for a half-install                                        |
+| `/sign-in`                        | One button, and what the bot asks Discord for                                               |
 | `/guilds`                         | Picker, with an invite card for guilds without the bot                                      |
 | `/guilds/compare`                 | Two to four servers side by side, feature by feature, each read through its own overview    |
 | `/guilds/:id`                     | Stat tiles, a setup checklist, feature grid, permission warnings, changes                   |
@@ -52,7 +53,7 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/levelling`           | Four tabs, optimistic writes, hierarchy warnings                                            |
 | `/guilds/:id/welcome`             | Greeting and goodbye templates, live previews, saved on blur                                |
 | `/guilds/:id/birthdays`           | Where birthdays are posted and in what words, and whose come next                           |
-| `/guilds/:id/audit-log`           | Grouped event checklist held as a draft until Save                                          |
+| `/guilds/:id/audit-log`           | Events by group, a channel for any group or event, a test; a draft until Save               |
 | `/guilds/:id/warnings`            | The five latest warnings and a search, the steps, warning a member by name                  |
 | `/guilds/:id/cases`               | Every numbered case, searched and filtered, and where new ones are posted                   |
 | `/guilds/:id/bans`                | Everybody banned, searched, with Unban beside each                                          |
@@ -76,6 +77,7 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/treasure`            | Random money drops; ranges validated as pairs                                               |
 | `/guilds/:id/music`               | The music kill switch and the DJ roles                                                      |
 | `/guilds/:id/tickets`             | Destinations, panel wording, explicit publish, and every open ticket                        |
+| `…/transcripts/:transcriptId`     | One closed ticket's conversation, for whoever may read it                                   |
 | `/guilds/:id/bot-stats`           | The self-updating statistics message: post, move, remove                                    |
 | `/guilds/:id/member-count`        | People, bots and recent joins, counted at most once a minute                                |
 | `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                  |
@@ -104,7 +106,7 @@ four tabs, three shared components and two testable modules.
 | `npm run dashboard:dev`      | Just Vite                                                        |
 | `npm run dashboard:fixtures` | Vite on fixture data, signed in as an owner — see the guide's §3 |
 | `npm run build`              | shared → bot → dashboard, in that order                          |
-| `npm run build:shared`       | Only needed by hand after editing `shared/src`                   |
+| `npm run build:shared`       | By hand only after editing `shared/src`, before the built bot    |
 | `npm run test:coverage`      | Both projects, each against its own thresholds                   |
 
 In development Vite proxies `/api` to the bot, so the browser only ever talks to one origin and session cookies

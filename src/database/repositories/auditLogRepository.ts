@@ -1,97 +1,144 @@
 import { AuditLogConfig, type AuditLogSettings } from "@database/models/auditLog.schema";
 import { ReadCache } from "@database/readCache.util";
-import { auditIgnoredOf, auditMediaOf, type AuditMediaSettings } from "@testify/shared";
+import {
+	AUDIT_EVENTS,
+	type AuditEvent,
+	auditIgnoredOf,
+	auditMediaOf,
+	type AuditMediaSettings,
+	type AuditRoute,
+	type AuditScope,
+	isAuditEvent,
+	isAuditScope,
+} from "@testify/shared";
 
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+/** Asked on every message with media, deletion, edit and voice move, so the answer is cached and replaced on every write. */
+const cache = new ReadCache<AuditLogSettings | null>();
 
-interface CopySettings {
-	media: AuditMediaSettings;
-	ignored: string[];
-}
+type OnDisk = Omit<AuditLogSettings, "routes"> & Partial<Pick<AuditLogSettings, "routes">>;
 
-/** Read on every message that carries media, so it is kept like the prefix. */
-const mediaCache = new ReadCache<CopySettings | null>();
-
-function copySettingsOf(config: AuditLogSettings): CopySettings {
-	return { media: auditMediaOf(config.media), ignored: auditIgnoredOf(config.ignoredChannelIds) };
-}
-
-async function cachedSettings(guildId: string): Promise<CopySettings | null> {
-	return mediaCache.read(guildId, async () => {
-		const config = await getAuditLogConfig(guildId);
-		return config === null ? null : copySettingsOf(config);
-	});
+/** A record from before channels of their own has no routes, and one for an event since renamed is left out. */
+function normalise(stored: OnDisk | null): AuditLogSettings | null {
+	return stored === null
+		? null
+		: { ...stored, routes: (stored.routes ?? []).filter(({ scope }) => isAuditScope(scope)) };
 }
 
 export async function getAuditLogConfig(guildId: string): Promise<AuditLogSettings | null> {
-	return AuditLogConfig.findOne({ guildId }).lean<AuditLogSettings>().exec();
+	return cache.read(guildId, async () => normalise(await AuditLogConfig.findOne({ guildId }).lean<OnDisk>().exec()));
 }
 
+/** False, writing nothing, when it is already on. */
 export async function setAuditLogConfig(
 	guildId: string,
 	channelId: string,
 	enabledLogs: string[],
-): Promise<AuditLogSettings> {
-	const saved = (await AuditLogConfig.findOneAndUpdate(
-		{ guildId },
-		{ $set: { channelId, enabledLogs } },
-		UPSERT,
-	).exec()) as AuditLogSettings;
-	// A server that had no log until now was cached as copying nothing.
-	mediaCache.forget(guildId);
-	return saved;
+	routes: AuditRoute[] = [],
+): Promise<boolean> {
+	try {
+		const made = await AuditLogConfig.updateOne(
+			{ guildId },
+			{ $setOnInsert: { channelId, enabledLogs, routes } },
+			{ upsert: true },
+		).exec();
+		return made.upsertedCount > 0;
+	} finally {
+		cache.forget(guildId);
+	}
+}
+
+export interface AuditLogChanges {
+	channelId?: string | undefined;
+	events?: Partial<Record<AuditEvent, boolean>> | undefined;
+	/** Null takes a scope's own channel away. */
+	routes?: { scope: AuditScope; channelId: string | null }[] | undefined;
+}
+
+/** One write, so two managers changing different things both keep theirs; false when the log is off. */
+export async function changeAuditLog(guildId: string, changes: AuditLogChanges): Promise<boolean> {
+	const { channelId, events = {}, routes = [] } = changes;
+	const switched = Object.keys(events).filter(isAuditEvent);
+	const touched = routes.map(({ scope }) => scope);
+	const chosen = routes.filter((route): route is AuditRoute => route.channelId !== null);
+
+	const stored = { $cond: [{ $in: ["all", "$enabledLogs"] }, [...AUDIT_EVENTS], "$enabledLogs"] };
+	const others = { $filter: { input: stored, cond: { $not: [{ $in: ["$$this", switched] }] } } };
+	const otherRoutes = {
+		$filter: { input: { $ifNull: ["$routes", []] }, cond: { $not: [{ $in: ["$$this.scope", touched] }] } },
+	};
+	const everything = { $setIsSubset: [[...AUDIT_EVENTS], "$enabledLogs"] };
+
+	try {
+		const written = await AuditLogConfig.updateOne(
+			{ guildId },
+			[
+				{
+					$set: {
+						...(channelId === undefined ? {} : { channelId }),
+						enabledLogs: { $concatArrays: [others, switched.filter((event) => events[event] === true)] },
+						routes: { $concatArrays: [otherRoutes, chosen] },
+					},
+				},
+				{ $set: { enabledLogs: { $cond: [everything, ["all"], "$enabledLogs"] } } },
+			],
+			{ updatePipeline: true },
+		).exec();
+		return written.matchedCount > 0;
+	} finally {
+		cache.forget(guildId);
+	}
 }
 
 /** A server's media copy settings, or null while it has no audit log, which is when nothing is copied. */
 export async function getAuditMedia(guildId: string): Promise<AuditMediaSettings | null> {
-	return (await cachedSettings(guildId))?.media ?? null;
+	const config = await getAuditLogConfig(guildId);
+	return config === null ? null : auditMediaOf(config.media);
 }
 
 /** The channels and categories a server's log leaves out, or null while it has no audit log. */
 export async function getAuditIgnored(guildId: string): Promise<string[] | null> {
-	return (await cachedSettings(guildId))?.ignored ?? null;
+	const config = await getAuditLogConfig(guildId);
+	return config === null ? null : auditIgnoredOf(config.ignoredChannelIds);
 }
 
 /** Null when the server has no audit log to copy media into. */
 export async function setAuditMedia(guildId: string, media: AuditMediaSettings): Promise<AuditMediaSettings | null> {
-	return (await updateExisting(guildId, { media }))?.media ?? null;
+	const updated = await updateExisting(guildId, { media });
+	return updated === null ? null : auditMediaOf(updated.media);
 }
 
 /** Null when the server has no audit log to leave channels out of. */
 export async function setAuditIgnored(guildId: string, channelIds: string[]): Promise<string[] | null> {
-	return (await updateExisting(guildId, { ignoredChannelIds: auditIgnoredOf(channelIds) }))?.ignored ?? null;
+	const updated = await updateExisting(guildId, { ignoredChannelIds: auditIgnoredOf(channelIds) });
+	return updated === null ? null : auditIgnoredOf(updated.ignoredChannelIds);
 }
 
 async function updateExisting(
 	guildId: string,
 	change: Partial<Pick<AuditLogSettings, "media" | "ignoredChannelIds">>,
-): Promise<CopySettings | null> {
-	const updated = await AuditLogConfig.findOneAndUpdate({ guildId }, { $set: change }, { returnDocument: "after" })
-		.lean<AuditLogSettings>()
-		.exec();
-	if (updated === null) {
-		mediaCache.forget(guildId);
-		return null;
+): Promise<OnDisk | null> {
+	try {
+		return await AuditLogConfig.findOneAndUpdate({ guildId }, { $set: change }, { returnDocument: "after" })
+			.lean<OnDisk>()
+			.exec();
+	} finally {
+		cache.forget(guildId);
 	}
-	return mediaCache.set(guildId, copySettingsOf(updated));
 }
 
 export async function disableAuditLog(guildId: string): Promise<boolean> {
-	const deleted = (await AuditLogConfig.deleteOne({ guildId }).exec()).deletedCount > 0;
-	mediaCache.forget(guildId);
-	return deleted;
+	try {
+		return (await AuditLogConfig.deleteOne({ guildId }).exec()).deletedCount > 0;
+	} finally {
+		cache.forget(guildId);
+	}
 }
 
 export async function purgeAuditLog(guildId: string): Promise<void> {
 	await AuditLogConfig.deleteMany({ guildId }).exec();
-	mediaCache.forget(guildId);
+	cache.forget(guildId);
 }
 
-export function clearAuditMediaCache(): void {
-	mediaCache.clear();
+export function clearAuditLogCache(): void {
+	cache.clear();
 }

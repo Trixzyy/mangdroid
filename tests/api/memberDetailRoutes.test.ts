@@ -1,6 +1,13 @@
-import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
+import {
+	Collection,
+	DiscordAPIError,
+	type Guild,
+	type GuildMember,
+	PermissionFlagsBits,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
+import { answerLikeTheApp, unknownMember, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { members } from "@api/routes/members";
 import { type TestifyClient } from "@core/client";
@@ -133,11 +140,13 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 			displayAvatarURL: () => `https://cdn.example.test/${id}.png`,
 		}) as unknown as GuildMember;
 
+	const { UnknownBan } = RESTJSONErrorCodes;
+	const notBanned = new DiscordAPIError({ code: UnknownBan, message: "" }, UnknownBan, 404, "GET", "", {});
 	const guild = {
 		id: GUILD,
 		name: "Test Server",
 		ownerId: guildOwnerId,
-		bans: { remove: jest.fn(() => Promise.resolve({})), fetch: jest.fn(() => Promise.reject(new Error("none"))) },
+		bans: { remove: jest.fn(() => Promise.resolve({})), fetch: jest.fn(() => Promise.reject(notBanned)) },
 	} as unknown as Guild;
 
 	const me = member(BOT, botPosition, "Testify");
@@ -189,7 +198,7 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 			const id = typeof query === "string" ? query : query.user;
 			if (id === ACTOR) return Promise.resolve(actor);
 			if (id === TARGET && !targetMissing) return Promise.resolve(target);
-			return Promise.reject(new Error("Unknown Member"));
+			return Promise.reject(unknownMember());
 		}),
 	};
 	(target as { guild: unknown }).guild = guild;

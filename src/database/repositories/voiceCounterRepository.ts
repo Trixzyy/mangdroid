@@ -1,4 +1,5 @@
 import { VoiceCounter, type VoiceCounterSettings } from "@database/models/voiceCounter.schema";
+import { type VoiceStatsPatch } from "@testify/shared";
 
 const UPSERT = {
 	upsert: true as const,
@@ -11,10 +12,7 @@ export async function getVoiceCounter(guildId: string): Promise<VoiceCounterSett
 	return VoiceCounter.findOne({ guildId }).lean<VoiceCounterSettings>().exec();
 }
 
-export async function setVoiceCounter(
-	guildId: string,
-	fields: Partial<Pick<VoiceCounterSettings, "memberChannelId" | "botChannelId">>,
-): Promise<VoiceCounterSettings> {
+export async function setVoiceCounter(guildId: string, fields: VoiceStatsPatch): Promise<VoiceCounterSettings> {
 	return VoiceCounter.findOneAndUpdate({ guildId }, { $set: fields }, UPSERT).exec() as Promise<VoiceCounterSettings>;
 }
 

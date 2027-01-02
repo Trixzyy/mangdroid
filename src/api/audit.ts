@@ -1,5 +1,6 @@
 import { type Context } from "hono";
 import { type ApiBindings } from "@api/context";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { LENS_EVENTS, recordEvent } from "@lib/bot";
@@ -46,22 +47,33 @@ async function write(
 ): Promise<void> {
 	const session = context.get("session");
 	if (session === undefined) return;
+	const guildId = context.get("guild")?.id ?? null;
 
 	try {
 		await recordAudit({
 			actorId: session.userId,
 			actorTag: session.username,
-			guildId: context.get("guild")?.id ?? null,
+			guildId,
 			action: entry.action,
 			summary: entry.summary,
 			...(entry.before === undefined ? {} : { before: entry.before }),
 			...(entry.after === undefined ? {} : { after: entry.after }),
 		});
 	} catch (error) {
-		context.get("client").logger.error({ err: toError(error) }, "[API] Could not write a dashboard audit record");
+		const { logger } = context.get("client");
+		if (!reportDatabaseTrouble(logger, "AUDIT", error)) {
+			logger.error(
+				{ err: toError(error), action: entry.action, guildId, userId: session.userId },
+				"[API_ERROR] A change made on the dashboard was saved, but its audit record was not.",
+			);
+		}
 	}
 
 	countChange(context, entry.action);
+}
+
+export function counted(value: number, noun: string): string {
+	return `${String(value)} ${noun}${value === 1 ? "" : "s"}`;
 }
 
 /** Routes written to from a screen named otherwise, by the first part of their path after the server. */
@@ -73,8 +85,8 @@ const WRITTEN_FROM: Record<string, string> = {
 	setup: "",
 };
 
-/** Not changes to a server: a test post sends something, and the backup page's program check blocks an account. */
-const NOT_CHANGES = new Set(["test.send", "blacklist.add"]);
+/** A test post sends something and changes nothing. */
+const NOT_CHANGES = new Set(["test.send", "audit-log.test"]);
 
 /** The screen a server's write came from, as its route pattern. */
 export function changedScreen(path: string): string | null {

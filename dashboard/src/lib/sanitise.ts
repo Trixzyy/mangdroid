@@ -1,4 +1,4 @@
-import { containsMarkup, discordTokens } from "@testify/shared";
+import { containsMarkup, discordTokens, sanitiseText } from "@testify/shared";
 import DOMPurify from "dompurify";
 import { i18next } from "@/i18n";
 
@@ -46,4 +46,9 @@ function strip(value: string): string {
 /** In the page's language, looked up on every call, which each caller makes while rendering. */
 export function markupWarning(value: string): string | null {
 	return containsMarkup(value) ? i18next.t("common.markupRefused") : null;
+}
+
+/** False for a space at an end, which the API takes off: the field would still read as unsaved after its save. */
+export function textChanged(draft: string, saved: string): boolean {
+	return sanitiseText(draft) !== sanitiseText(saved);
 }

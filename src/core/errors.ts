@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { isNativeError } from "node:util/types";
 import {
 	type ContextMenuCommandInteraction,
 	DiscordAPIError,
@@ -8,18 +9,23 @@ import {
 	RESTJSONErrorCodes,
 } from "discord.js";
 import { theme } from "@config/theme";
+import { answeredAfter } from "@core/answered";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, chosenSubcommand, dispatch, givenOptions } from "@core/command";
 import { databaseDown, reportDatabaseDown } from "@core/databaseDown";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { readerLanguage, say } from "@core/language";
 import { scrubSecrets } from "@core/logRing";
 import { reportStorageFull } from "@core/storageFull";
+import { formatMs } from "@core/terminal";
 import { withGuildTheme } from "@core/theme";
 import { triageRow } from "@lib/bot/errorTriage.util";
-import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
+import { postToLogChannel } from "@lib/bot/logChannel.util";
+import { codeBlock, logAuthor, loggedOptionsText, loggedUser, whoAndWhere } from "@lib/bot/logFields.util";
 import { measured } from "@lib/bot/shardlens.util";
 import { embed } from "@lib/discord/embeds.util";
+import { STATUS_LIMITS } from "@testify/shared";
 
 /** Anything the bot can answer privately: a command on either surface, a button or form, a right-click action. */
 type Answerable = CommandInput | ComponentInteraction | ContextMenuCommandInteraction;
@@ -59,7 +65,8 @@ export class SetupError extends Error {
 
 /** Never throws itself, since it runs inside the handlers that catch everything else. */
 export function toError(value: unknown): Error {
-	if (value instanceof Error) return value;
+	// `isNativeError` knows one thrown inside `/eval`'s own context, whose `Error` is another class.
+	if (value instanceof Error || isNativeError(value)) return value;
 	if (typeof value !== "object" || value === null) return new Error(String(value));
 
 	try {
@@ -124,6 +131,8 @@ interface RunOutcome {
 	reference: string | null;
 	/** What the command threw, undefined when it finished. */
 	error: unknown;
+	/** How long the reader waited for the first answer. */
+	durationMs: number;
 }
 
 /** Runs a command so the user always gets an answer, and says whether it finished cleanly. */
@@ -132,14 +141,18 @@ export async function runCommand(
 	command: Command,
 	client: TestifyClient,
 ): Promise<RunOutcome> {
+	const started = Date.now();
 	try {
 		await measured(client, interaction, () =>
 			withGuildTheme(interaction.guildId, () => dispatch(interaction, command, client)),
 		);
-		return { ok: true, reference: null, error: undefined };
+		const durationMs = answeredAfter(interaction, started);
+		noteSlow(client, interaction, command, durationMs);
+		return { ok: true, reference: null, error: undefined, durationMs };
 	} catch (error) {
-		const reference = await reportFailure(interaction, error, client, command.name, `\`/${command.name}\``, command);
-		return { ok: false, reference, error };
+		const durationMs = answeredAfter(interaction, started);
+		const reference = await reportFailure(interaction, error, client, { label: command.name, command, durationMs });
+		return { ok: false, reference, error, durationMs };
 	}
 }
 
@@ -151,7 +164,7 @@ export async function answerFailure(
 	label: string,
 	command?: Command,
 ): Promise<void> {
-	await reportFailure(interaction, error, client, label, command === undefined ? null : `\`/${label}\``, command);
+	await reportFailure(interaction, error, client, { label, command });
 }
 
 export async function runButton(
@@ -160,32 +173,92 @@ export async function runButton(
 	client: TestifyClient,
 	label: string,
 ): Promise<void> {
+	const started = Date.now();
 	try {
 		await measured(client, interaction, () => withGuildTheme(interaction.guildId, handler));
 	} catch (error) {
-		await reportFailure(interaction, error, client, label, null);
+		await reportFailure(interaction, error, client, { label, durationMs: Date.now() - started });
 	}
+}
+
+interface Attempt {
+	/** The command's name, a button's id or a right-click action's name. */
+	label: string;
+	command?: Command | undefined;
+	durationMs?: number;
+}
+
+/** The command with the subcommand that was picked, such as `ticket setup`. */
+function fullName(input: CommandInput, command: Command): string {
+	const subcommand = chosenSubcommand(input, command);
+	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
+}
+
+function surfaceOf(interaction: Answerable): "slash" | "prefix" | "button" | "menu" {
+	if ("replyBriefly" in interaction) return "prefix";
+	if ("customId" in interaction) return "button";
+	return "targetId" in interaction ? "menu" : "slash";
+}
+
+/** Who ran what, where and for how long, as fields, so a search of the log finds every line about one of them. */
+function attemptFields(interaction: Answerable, { label, command, durationMs }: Attempt) {
+	return {
+		// Only a command's own input is ever handed over with a command.
+		command: command === undefined ? label : fullName(interaction as CommandInput, command),
+		surface: surfaceOf(interaction),
+		userId: interaction.user.id,
+		guildId: interaction.guildId,
+		channelId: interaction.channel?.id ?? null,
+		...(durationMs === undefined ? {} : { durationMs }),
+	};
+}
+
+const slow = new ErrorThrottle();
+
+function noteSlow(client: TestifyClient, interaction: CommandInput, command: Command, durationMs: number): void {
+	if (durationMs < STATUS_LIMITS.commandSlowMs) return;
+	const repeated = slow.repeats(command.name);
+	if (repeated === null) return;
+
+	const fields = attemptFields(interaction, { label: command.name, command, durationMs });
+	client.logger.warn(
+		{ ...fields, ...repeated },
+		`[COMMAND] /${fields.command} took ${formatMs(durationMs)} to answer.`,
+	);
 }
 
 async function reportFailure(
 	interaction: Answerable,
 	error: unknown,
 	client: TestifyClient,
-	label: string,
-	what: string | null,
-	command?: Command,
+	attempt: Attempt,
 ): Promise<string | null> {
+	const { label, command } = attempt;
+	const fields = attemptFields(interaction, attempt);
+
 	if (error instanceof UserFacingError || error instanceof SetupError) {
 		if (error instanceof SetupError)
-			client.logger.warn({ err: error, command: label }, "[SETUP] A command needs a setting this bot does not have.");
+			client.logger.warn(
+				{ ...fields, err: error },
+				"[SETUP] Something could not run because a setting is missing or wrong. The error says which one.",
+			);
 		await tell(interaction, failureEmbed(error.message));
 		return null;
 	}
 
 	if (error instanceof ServiceError) {
-		const context = { err: error, command: label, status: error.status };
-		if (error.theirs) client.logger.warn(context, "[SERVICE] An outside service did not answer, so a command failed.");
-		else client.logger.error(context, "[SERVICE_ERROR] An outside service refused a request, or its answer changed.");
+		const context = { ...fields, service: error.service, status: error.status, err: error };
+		if (error.theirs) {
+			client.logger.warn(
+				context,
+				"[SERVICE] An outside service did not answer, so what needed it failed. It usually comes back on its own.",
+			);
+		} else {
+			client.logger.error(
+				context,
+				"[SERVICE_ERROR] An outside service refused a request, or its answer changed. Check its API key, then its API.",
+			);
+		}
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
 		return null;
 	}
@@ -210,16 +283,26 @@ async function reportFailure(
 
 	const reference = errorReference();
 	client.logger.error(
-		{ err: toError(error), command: label, reference, user: interaction.user.id, guild: interaction.guildId },
-		"[COMMAND_ERROR] A command failed.",
+		{ reference, ...fields, err: toError(error) },
+		`[COMMAND_ERROR] ${command === undefined ? `The ${label} ${fields.surface}` : `/${fields.command}`} failed. Its reference is ${reference}.`,
 	);
-	await postToErrorChannel(client, { label, reference, interaction, error: toError(error), command });
 	const language = readerLanguage(interaction);
-	const doing = what === null ? say(language, "failureDoing") : say(language, "failureRunning", { command: what });
+	const doing =
+		command === undefined
+			? say(language, "failureDoing")
+			: say(language, "failureRunning", { command: `\`/${label}\`` });
 	await tell(
 		interaction,
 		failureEmbed(say(language, "failure", { what: doing, reference }), say(language, "failureTitle")),
 	);
+	// After the answer, since a channel at Discord's rate limit would hold this up past the three seconds a reply has.
+	const channelId = client.env.CHANNEL_ERROR_LOG;
+	if (channelId !== undefined) {
+		await postToLogChannel(client, channelId, {
+			embeds: [errorLogEmbed({ ...attempt, reference, interaction, error: toError(error) })],
+			components: [triageRow(null)],
+		});
+	}
 	return reference;
 }
 
@@ -244,12 +327,16 @@ export async function tell(interaction: Answerable, embed: EmbedBuilder): Promis
 	}
 }
 
-interface FailureReport {
-	label: string;
+interface FailureReport extends Attempt {
 	reference: string;
 	interaction: Answerable;
 	error: Error;
-	command: Command | undefined;
+}
+
+/** The stack without the lines inside libraries, which filled the field before one of the bot's own was reached. */
+function ownFrames(error: Error): string {
+	const lines = (error.stack ?? error.message).split("\n");
+	return lines.filter((line) => !/^\s+at .*(?:node_modules|node:)/.test(line)).join("\n");
 }
 
 /** What the operator's error channel shows for one failure: what ran, for whom, where, and the stack. */
@@ -260,15 +347,14 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 	let title = `Button failed · ${report.label}`;
 	const fields = [
 		{ name: "Reference", value: `\`${report.reference}\``, inline: true },
-		{ name: "User", value: loggedUserText(user), inline: true },
-		...placeFields(interaction),
+		...(report.durationMs === undefined ? [] : [{ name: "Took", value: formatMs(report.durationMs), inline: true }]),
+		...whoAndWhere(interaction),
 	];
 
 	// Only `runCommand` passes a command, and it only ever has a command's input.
 	if (command !== undefined) {
 		const input = interaction as CommandInput;
-		const subcommand = chosenSubcommand(input, command);
-		title = `Command failed · /${command.name}${subcommand === null ? "" : ` ${subcommand}`}`;
+		title = `Command failed · /${fullName(input, command)}`;
 
 		const options = givenOptions(input, command);
 		if (options.length > 0) fields.push({ name: "Options", value: loggedOptionsText(options), inline: false });
@@ -278,11 +364,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 		fields.push({ name: "Custom ID", value: `\`${interaction.customId}\``, inline: false });
 	}
 
-	fields.push({
-		name: "Stack",
-		value: `\`\`\`\n${scrubSecrets(error.stack ?? error.message).slice(0, 1_000)}\n\`\`\``,
-		inline: false,
-	});
+	fields.push({ name: "Stack", value: codeBlock(ownFrames(error), 1_000), inline: false });
 
 	return embed({
 		colour: theme.colours.error,
@@ -294,25 +376,4 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 		thumbnail: user.avatarUrl,
 		footer: `Reference ${report.reference}`,
 	});
-}
-
-async function postToErrorChannel(client: TestifyClient, report: FailureReport): Promise<void> {
-	const channelId = client.env.CHANNEL_ERROR_LOG;
-	if (!channelId) return;
-
-	try {
-		const channel = await client.channels.fetch(channelId);
-		if (!channel?.isTextBased() || !channel.isSendable()) return;
-
-		await channel.send({
-			embeds: [errorLogEmbed(report)],
-			components: [triageRow(null)],
-			allowedMentions: { parse: [] },
-		});
-	} catch (reportError) {
-		client.logger.warn(
-			{ err: toError(reportError) },
-			"[ERROR_CHANNEL] Could not post to the error channel. Check the bot can send messages and embeds there.",
-		);
-	}
 }

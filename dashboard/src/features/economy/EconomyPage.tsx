@@ -1,17 +1,14 @@
 import { TUNING_LIMITS } from "@testify/shared";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { FIELD, Field, Refusal, SavingIndicator, savingStateOf, SettingRows, Toggle, Warning } from "@/components/form";
+import { Refusal, SavingIndicator, savingStateOf, SettingRows, Toggle, SavedNumberField } from "@/components/form";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { RateSelect } from "@/features/economy/components/RateSelect";
 import { ShopRolesSection } from "@/features/economy/components/ShopRolesSection";
 import { useSaveTuning, useTuning } from "@/features/economy/useTuning";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { numberIn } from "@/features/raid-protection/raid.utils";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { cn } from "@/lib/cn";
 import { formatNumber, formatPercent } from "@/lib/intl";
 
 export function EconomyPage(): React.JSX.Element {
@@ -105,24 +102,25 @@ export function EconomyPage(): React.JSX.Element {
 						save.mutate({ questRate });
 					}}
 				/>
-				<AmountField
-					key={`wallet-${String(current.startingWallet)}`}
+				<SavedNumberField
 					id="starting-wallet"
 					label={t("economy.startingWallet")}
 					hint={t("economy.startingWalletHint")}
-					max={TUNING_LIMITS.maxStartingWallet}
 					stored={current.startingWallet}
+					min={0}
+					max={TUNING_LIMITS.maxStartingWallet}
 					onSave={(startingWallet) => {
 						save.mutate({ startingWallet });
 					}}
 				/>
-				<AmountField
+				<SavedNumberField
 					key={`send-${String(current.newAccountSend)}`}
 					id="new-account-send"
 					label={t("economy.newAccountSend")}
 					hint={t("economy.newAccountSendHint")}
-					max={TUNING_LIMITS.maxNewAccountSend}
 					stored={current.newAccountSend}
+					min={0}
+					max={TUNING_LIMITS.maxNewAccountSend}
 					onSave={(newAccountSend) => {
 						save.mutate({ newAccountSend });
 					}}
@@ -150,44 +148,5 @@ export function EconomyPage(): React.JSX.Element {
 
 			<ShopRolesSection guildId={guildId} />
 		</>
-	);
-}
-
-function AmountField({
-	id,
-	label,
-	hint,
-	max,
-	stored,
-	onSave,
-}: {
-	id: string;
-	label: string;
-	hint: string;
-	max: number;
-	stored: number;
-	onSave: (value: number) => void;
-}): React.JSX.Element {
-	const { t } = useTranslation();
-	const [text, setText] = useState(String(stored));
-	const value = numberIn(text, 0, max);
-
-	return (
-		<Field label={label} htmlFor={id} hint={hint}>
-			<input
-				id={id}
-				inputMode="numeric"
-				value={text}
-				aria-invalid={value === null}
-				onChange={(event) => {
-					setText(event.target.value);
-				}}
-				onBlur={() => {
-					if (value !== null && value !== stored) onSave(value);
-				}}
-				className={cn(FIELD, "max-w-40 font-mono tabular-nums", value === null && "border-destructive")}
-			/>
-			{value === null && <Warning>{t("economy.walletRange", { max: formatNumber(max) })}</Warning>}
-		</Field>
 	);
 }

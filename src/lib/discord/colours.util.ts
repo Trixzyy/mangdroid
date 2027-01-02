@@ -1,3 +1,4 @@
+import { type Role } from "discord.js";
 import { EMBED_COLOURS } from "@testify/shared";
 
 /** The colour palette offered by `/announce`, `/create embed` and the dashboard's composer alike. */
@@ -8,4 +9,9 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export function resolveColour(input: string | null, fallback = "#7289da"): `#${string}` {
 	if (input !== null && HEX.test(input)) return input.toLowerCase() as `#${string}`;
 	return fallback as `#${string}`;
+}
+
+/** Null for a role with no colour of its own, which Discord gives as black. */
+export function roleColour({ hexColor }: Role): string | null {
+	return hexColor === "#000000" ? null : hexColor;
 }

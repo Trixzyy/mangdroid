@@ -33,28 +33,21 @@ function useTicketMutation<Body>(
 	return useDocumentMutation(keys.guild(guildId).tickets(), send, [keys.guild(guildId).overview()]);
 }
 
-export function useOpenTickets(guildId: string, enabled: boolean): UseQueryResult<OpenTicketList> {
+export function useOpenTickets(guildId: string): UseQueryResult<OpenTicketList> {
 	return useQuery({
 		queryKey: keys.guild(guildId).openTickets(),
 		queryFn: () => api.get<OpenTicketList>(`/guilds/${guildId}/tickets/open`),
-		enabled,
 	});
 }
 
 export function useCloseTicket(guildId: string): UseMutationResult<OpenTicketList, Error, string> {
-	const client = useQueryClient();
+	const { openTickets, tickets, allTranscripts, inbox } = keys.guild(guildId);
 
-	return useMutation({
-		mutationFn: (channelId: string) => api.post<OpenTicketList>(`/guilds/${guildId}/tickets/open/${channelId}/close`),
-		onSuccess: (list) => {
-			client.setQueryData(keys.guild(guildId).openTickets(), list);
-		},
-		onSettled: () => {
-			void client.invalidateQueries({ queryKey: keys.guild(guildId).tickets() });
-			void client.invalidateQueries({ queryKey: keys.guild(guildId).allTranscripts() });
-			void client.invalidateQueries({ queryKey: keys.guild(guildId).inbox() });
-		},
-	});
+	return useDocumentMutation(
+		openTickets(),
+		(channelId) => api.post<OpenTicketList>(`/guilds/${guildId}/tickets/open/${channelId}/close`),
+		[tickets(), allTranscripts(), inbox()],
+	);
 }
 
 export function useTranscripts(guildId: string, search: string, page: number): UseQueryResult<TranscriptList> {

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { NICKNAME_MAX, type GuildNickname, type NicknamePatch } from "@testify/shared";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import { LeaveGuard } from "@/app/LeaveGuard";
@@ -9,11 +8,13 @@ import { Button } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { Section } from "@/features/settings/components/Section";
+import { useDraft } from "@/hooks/useDraft";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { currentBotName } from "@/i18n";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { keys } from "@/lib/queries";
-import { sanitiseInput } from "@/lib/sanitise";
+import { sanitiseInput, textChanged } from "@/lib/sanitise";
 
 function useNickname(guildId: string): UseQueryResult<GuildNickname> {
 	return useQuery({
@@ -22,7 +23,6 @@ function useNickname(guildId: string): UseQueryResult<GuildNickname> {
 	});
 }
 
-/** Discord has no per-server avatar for bots, so the nickname is all a manager may change. */
 export function NicknameSection({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const client = useQueryClient();
@@ -34,16 +34,13 @@ export function NicknameSection({ guildId }: { guildId: string }): React.JSX.Ele
 		},
 	});
 
-	const [draft, setDraft] = useState("");
-
-	useEffect(() => {
-		setDraft(current.data?.nickname ?? "");
-	}, [current.data?.nickname]);
+	const saved = current.data?.nickname ?? "";
+	const [draft, setDraft] = useDraft(saved);
 
 	const blocked = useLacks(guildId)("ManageNicknames");
-	const saved = current.data?.nickname ?? "";
 	const allowed = (current.data?.canChange ?? false) && !blocked;
-	const dirty = draft !== saved;
+	const dirty = textChanged(draft, saved);
+	const box = useFocusAcross(dirty, { quietly: true });
 
 	return (
 		<Section
@@ -55,7 +52,7 @@ export function NicknameSection({ guildId }: { guildId: string }): React.JSX.Ele
 			<LeaveGuard when={dirty && allowed && !save.isPending} />
 			{current.isLoadingError && <ErrorState as="h2" error={current.error} onRetry={() => void current.refetch()} />}
 			<Field label={t("settings.nickLabel")} htmlFor="nickname">
-				<div className="flex flex-wrap items-center gap-2">
+				<div ref={box} className="flex flex-wrap items-center gap-2">
 					<input
 						id="nickname"
 						value={draft}

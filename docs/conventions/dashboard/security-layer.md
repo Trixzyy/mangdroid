@@ -3,18 +3,19 @@
 Built before the first screen, deliberately: retrofitting a guard into fifteen routes is much harder than
 writing it once. Every piece has a test proven able to fail.
 
-| Where                     | What it does                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| `middleware/security.ts`  | CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `no-store`, HSTS                  |
-| `middleware/csrf.ts`      | Double-submit on every mutating verb, compared with `timingSafeEqual`                      |
-| `middleware/host.ts`      | A public name other than `DASHBOARD_BASE_URL`'s is refused, so DNS rebinding reads nothing |
-| `middleware/rateLimit.ts` | Fixed window per session, falling back to address. Bounded, so it cannot leak              |
-| `middleware/reach.ts`     | The command's own permission, and every channel and role kept within reach                 |
-| `middleware/blacklist.ts` | A blacklisted session reaches only who it is, signing out and Delete my data               |
-| `validate.ts`             | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues             |
-| `cookies.ts`              | The only place a cookie is set, so none can be written without its flags                   |
-| `errors.ts`               | `ApiProblem` — a status and a stable `code`, never a stack                                 |
-| `lib/secretBox.util.ts`   | AES-256-GCM over the OAuth tokens, keyed by HKDF from the session secret                   |
+| Where                         | What it does                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `middleware/security.ts`      | CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `no-store`, HSTS                  |
+| `middleware/csrf.ts`          | Double-submit on every mutating verb, compared with `timingSafeEqual`                      |
+| `middleware/host.ts`          | A public name other than `DASHBOARD_BASE_URL`'s is refused, so DNS rebinding reads nothing |
+| `middleware/rateLimit.ts`     | Fixed window per session, falling back to address. Bounded, so it cannot leak              |
+| `middleware/scanners.ts`      | A guess at `/.env`, a backup or WordPress is a 404 at once, and over ten close `/api`      |
+| `middleware/reach.ts`         | The command's own permission, and every channel and role kept within reach                 |
+| `middleware/blacklist.ts`     | A blacklisted session reaches only who it is, signing out and Delete my data               |
+| `validate.ts`                 | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues             |
+| `cookies.ts`                  | The only place a cookie is set, so none can be written without its flags                   |
+| `errors.ts`                   | `ApiProblem` — a status and a stable `code`, never a stack                                 |
+| `lib/infra/secretBox.util.ts` | AES-256-GCM over the OAuth tokens, keyed by HKDF from the session secret                   |
 
 Rules that are easy to break and silent when broken:
 
@@ -46,9 +47,39 @@ Rules that are easy to break and silent when broken:
   rate-limit bucket.
 - **Rotating `DASHBOARD_SESSION_SECRET` signs everybody out**, because the sealed tokens no longer open. That
   is the intended behaviour after a leak, and `npm run secret -- --write` is the whole procedure.
+- **What was turned away is told once a day** (`RefusalTally`), as `[API_REFUSED]` with a count for each code a 401,
+  403 or 429 answered with, and `sign_in_state` or `sign_in_failed` for a sign-in that did not finish. A day, because
+  scanners never leave a public address alone and an hourly line was most of a quiet log; within the hour once one has
+  been blocked, and at shutdown, so a deploy does not lose the count. `spanMs` says how long the counts cover. Each
+  refusal is its own line only at `debug`, and no address is written down. Discord or GitHub failing is a warning that
+  `ErrorThrottle` bounds and a count in the same line, since every open page goes on asking. Many `sign_in_state`
+  usually means the site is opened at another address than `DASHBOARD_BASE_URL`. A bug (`[API_ERROR]`) is always logged
+  in full.
+- **A scanner is blocked for what it asks for, not how fast** (`refuseScanners`), since one never reaches the general
+  limit. `isProbe` knows what this site never has: dotfiles other than `/.well-known/`, `.sql`, `.bak`, `.php` and the
+  like, and WordPress. Each is a 404 before the session or the database is asked, and an address that asks for more than
+  ten in fifteen minutes gets 429 for `/api` until they end. A new address on the site that looks like one belongs in
+  the test's list of real ones, since it would answer 404.
+- **A block costs nobody who is not scanning anything.** The website and `/api/health` stay open to a blocked address,
+  so posting bad links cannot hide the site from a crawler, a link preview or an uptime monitor. A request with
+  `Sec-Fetch-Site`, which current browsers send over HTTPS and most scanning tools leave out, is neither counted nor
+  refused, so the dashboard works beside a scanner on one office, phone or VPN address; one that forges it still gets
+  its 404s and the general limit. Only the single public address a trusted proxy names is ever blocked, never the
+  socket's, not behind a CDN that sends `CDN-Loop`, and not on a site whose `DASHBOARD_BASE_URL` is plain HTTP. A guess
+  whose address could not be told is counted as `scanner_unplaced`, which is how a host learns that nothing is blocked.
+- **`visitorHeader` is the one place that says which header names a visitor**, for every limiter and the block. On
+  Railway, known by the `RAILWAY_PROJECT_ID` it sets, that is `X-Real-IP`: 2.10.7 read the last forwarded address there
+  and never blocked a scan.
+- **The same line says what scanners looked for** (`lookedFor`), never whose address: the privacy notice says
+  addresses are not stored, and that one is held only as long as its limit, which is why `RateLimiter` sweeps.
+- **The app's pages and scripts are counted apart from the API**, 300 a minute each. They shared one count, so seven
+  full loads of a screen within fifteen seconds spent it, and every page address then showed the limit as raw JSON.
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
   cookie and hashes it. The cookie was once the document's `_id`, so anybody holding a copy of the database could
   sign in as anybody, an owner included; every other session function takes the stored id a found session carries.
+- **A sign-in ends when it has been idle for `DASHBOARD_SESSION_TTL_DAYS`**, so `loadSession` moves the document's end
+  and both cookies' on together. The cookies once kept the end set at sign-in, and signed out somebody who used the
+  dashboard every day. It is done at most every five minutes, since each time is a write.
 - **A sign-in's callback clears only its own pending flow** (`clearOauthCookie`). Any site can send a browser to a
   callback that fails, so clearing every auth cookie there signed people out on somebody else's say-so; a callback
   that succeeds deletes the session the browser held before it, so a copy of the old cookie signs nobody in.
@@ -59,4 +90,4 @@ Rules that are easy to break and silent when broken:
   from any route become `bot_missing_permission`, logged as a refusal, never with Discord's path or wording: the
   server's roles are what is wrong, and a 500 told its managers the bot was broken. A route that can check first still
   does (`requireBotPermission`), so nobody is told something happened halfway. Something Discord says is gone is a 404,
-  and a 5xx from Discord is a 502 logged as its outage.
+  and a 5xx from Discord, or a connection to it that fails, is a 502 logged as its outage.

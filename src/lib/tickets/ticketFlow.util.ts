@@ -29,6 +29,7 @@ import { linesOf } from "@lib/discord/card.util";
 import { createChannelIn, requirePostable } from "@lib/discord/channels.util";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { personById, personText } from "@lib/discord/people.util";
 import { escapeMarkdown } from "@lib/format/format.util";
 import { transcriptDelivery, transcriptSettingsOf } from "@lib/tickets/ticketActions.util";
 import { addedTo } from "@lib/tickets/ticketMembers.util";
@@ -122,6 +123,9 @@ async function createTicketChannel(guild: Guild, setup: TicketSetupRecord, owner
 		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
 			throw new UserFacingError(strings.ticket.cannotCreate);
 		}
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MaximumNumberOfGuildChannelsReached) {
+			throw new UserFacingError(strings.ticket.noRoom);
+		}
 		throw error;
 	}
 }
@@ -137,24 +141,25 @@ async function openTicketChannel(guild: Guild, setup: TicketSetupRecord, owner: 
 
 	const channel = await createTicketChannel(guild, setup, owner);
 
-	// A channel with no record is one nothing can close, so it goes again if the record cannot be written.
-	await createTicket({ guildId: guild.id, ownerId: owner.id, channelId: channel.id }).catch(async (error: unknown) => {
-		await channel.delete("The ticket could not be recorded").catch(() => undefined);
+	try {
+		await createTicket({ guildId: guild.id, ownerId: owner.id, channelId: channel.id });
+		await channel.send({
+			content: `${owner.toString()} <@&${setup.handlerRoleId}>`,
+			allowedMentions: { users: [owner.id], roles: [setup.handlerRoleId] },
+			embeds: [
+				embed({
+					category: "tickets",
+					title: strings.ticket.welcomeTitle,
+					description: strings.ticket.welcomeDescription,
+				}),
+			],
+			components: [ticketControls()],
+		});
+	} catch (error) {
+		// Without its record or its buttons nothing could ever close it, and it would hold back the next one.
+		await Promise.allSettled([deleteTicket(channel.id), channel.delete("The ticket could not be opened")]);
 		throw error;
-	});
-	await channel.send({
-		content: `${owner.toString()} <@&${setup.handlerRoleId}>`,
-		allowedMentions: { users: [owner.id], roles: [setup.handlerRoleId] },
-		embeds: [
-			embed({
-				category: "tickets",
-				title: strings.ticket.welcomeTitle,
-				description: strings.ticket.welcomeDescription,
-			}),
-		],
-		components: [ticketControls()],
-	});
-
+	}
 	return channel;
 }
 
@@ -273,7 +278,13 @@ async function fileTranscript(
 	}
 
 	const destination = await client.channels.fetch(setup.transcriptChannelId).catch(() => null);
-	if (destination?.isTextBased() !== true || !destination.isSendable()) return;
+	if (destination?.isTextBased() !== true || !destination.isSendable()) {
+		client.logger.warn(
+			{ guildId: channel.guild.id, channelId: setup.transcriptChannelId },
+			"[TICKETS] A ticket was closed with no transcript posted, because the bot could not post in the transcript channel. Check it is still there, or pick another with /ticket setup.",
+		);
+		return;
+	}
 
 	const attach = delivery.file || link === null;
 	const files = attach ? await fileCopy(client, channel, ticket) : [];
@@ -284,13 +295,13 @@ async function fileTranscript(
 				category: "tickets",
 				title: `Ticket ${ticket.ticketId} closed`,
 				fields: [
-					{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
+					{ name: strings.ticket.transcriptMember, value: personById(client, ticket.ownerId), inline: true },
 					{
 						name: strings.ticket.transcriptClaimed,
-						value: ticket.claimedById === null ? "Nobody" : `<@${ticket.claimedById}>`,
+						value: ticket.claimedById === null ? "Nobody" : personById(client, ticket.claimedById),
 						inline: true,
 					},
-					{ name: strings.ticket.transcriptModerator, value: closedBy.toString(), inline: true },
+					{ name: strings.ticket.transcriptModerator, value: personText(closedBy), inline: true },
 				],
 				description: linesOf(
 					link !== null &&
@@ -303,6 +314,7 @@ async function fileTranscript(
 		],
 		components: link === null ? [] : [row(linkButton("View transcript", link))],
 		files,
+		allowedMentions: { parse: [] },
 	};
 	await destination.send(post).catch((error: unknown) => {
 		client.logger.error(
@@ -364,6 +376,12 @@ export async function closeTicket(
 	}
 
 	client.timers.after(`ticket:${channel.id}`, TICKET.closeDelayMs, async () => {
-		await channel.delete(`Ticket closed by ${closedBy.username}`).catch(() => null);
+		await channel.delete(`Ticket closed by ${closedBy.username}`).catch((error: unknown) => {
+			if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownChannel) return;
+			client.logger.warn(
+				{ err: toError(error), guildId: channel.guild.id, channelId: channel.id },
+				"[TICKETS] A closed ticket's channel could not be deleted. Give the bot Manage Channels, and delete the channel by hand.",
+			);
+		});
 	});
 }

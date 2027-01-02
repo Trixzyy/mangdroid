@@ -2,10 +2,9 @@ import { type EmbedBuilder, embedLength } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { chosenSubcommand, type Command, type CommandInput, type GivenOption, givenOptions } from "@core/command";
+import { formatMs } from "@core/terminal";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
 import {
-	loggedChannelText,
-	loggedGuildText,
 	logAuthor,
 	type LoggedGuild,
 	loggedChannel,
@@ -14,9 +13,10 @@ import {
 	type LoggedUser,
 	loggedUser,
 	loggedOptionsText,
-	loggedUserText,
+	personFields,
 } from "@lib/bot/logFields.util";
 import { embed } from "@lib/discord/embeds.util";
+import { inlineCode } from "@lib/format/format.util";
 
 /** Every command run, gathered in memory and posted a batch at a time: slash and prefix each to their own channel. */
 
@@ -35,6 +35,8 @@ export interface CommandLogEntry {
 	guild: LoggedGuild | null;
 	channel: LoggedPlace | null;
 	ok: boolean;
+	/** What an unexpected failure is filed under in the log. */
+	reference: string | null;
 	durationMs: number;
 	at: number;
 }
@@ -43,6 +45,7 @@ export interface CommandLogEntry {
 export interface CommandRun {
 	surface: CommandSurface;
 	ok: boolean;
+	reference?: string | null;
 	durationMs: number;
 	/** A slash interaction can arrive from a channel the cache does not hold. */
 	channelId: string | null;
@@ -80,24 +83,26 @@ export function commandLogEntry(
 		guild: loggedGuild(input.guild),
 		channel: input.guild === null ? null : loggedChannel(input.channel, run.channelId),
 		ok: run.ok,
+		reference: run.reference ?? null,
 		durationMs: run.durationMs,
 		at,
 	};
 }
 
+function resultText({ ok, reference }: CommandLogEntry): string {
+	if (ok) return "Worked";
+	return reference === null ? "Not done · they were told why" : `Failed · reference \`${reference}\``;
+}
+
 export function commandLogEmbed(entry: CommandLogEntry): EmbedBuilder {
-	const fields = [
-		{ name: "User", value: loggedUserText(entry.user), inline: true },
-		{ name: "Server", value: loggedGuildText(entry.guild), inline: true },
-		{ name: "Channel", value: loggedChannelText(entry.channel), inline: true },
-	];
+	const fields = personFields(entry.user, entry.guild, entry.channel);
 	if (entry.options.length > 0)
 		fields.push({ name: "Options", value: loggedOptionsText(entry.options), inline: false });
 	fields.push(
-		{ name: "Result", value: entry.ok ? "Worked" : "Failed · see the error log", inline: true },
-		{ name: "Took", value: `${String(Math.round(entry.durationMs))} ms`, inline: true },
+		{ name: "Result", value: resultText(entry), inline: true },
+		{ name: "Took", value: formatMs(entry.durationMs), inline: true },
 	);
-	if (entry.typed !== null) fields.push({ name: "Typed as", value: `\`${entry.typed}\``, inline: true });
+	if (entry.typed !== null) fields.push({ name: "Typed as", value: inlineCode(entry.typed), inline: true });
 
 	return embed({
 		colour: entry.ok ? theme.colours.success : theme.colours.error,
@@ -195,9 +200,8 @@ export async function flushCommandLog(client: TestifyClient, logs: CommandLogs =
 					? { content: `-# ${String(dropped)} more were dropped while the log was backed up.` }
 					: {}),
 				embeds,
-				allowedMentions: { parse: [] },
 			});
-			if (!landed) break;
+			if (landed === null) break;
 		}
 	}
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
@@ -49,7 +49,9 @@ describe("one person's dashboard access", () => {
 		await user.click(screen.getByRole("checkbox", { name: "Warnings" }));
 		await user.click(screen.getByRole("button", { name: /save 1 screen/i }));
 
-		expect(sent).toEqual({ areas: ["bans"] });
+		await waitFor(() => {
+			expect(sent).toEqual({ areas: ["bans"] });
+		});
 	});
 
 	/** Taking access away waits for Undo, so a slip of the mouse costs nobody their access. */

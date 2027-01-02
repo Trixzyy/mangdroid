@@ -1,4 +1,13 @@
-import { type Guild, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
+import {
+	DiscordAPIError,
+	type Guild,
+	LabelBuilder,
+	MessageFlags,
+	ModalBuilder,
+	RESTJSONErrorCodes,
+	TextInputBuilder,
+	TextInputStyle,
+} from "discord.js";
 import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
@@ -29,7 +38,12 @@ async function grant(guild: Guild, roleId: string, userId: string, reason: strin
 	if (problem !== null)
 		throw new UserFacingError(`${escapeMarkdown(problem)} Ask the staff to choose another role for verifying.`);
 
-	await member.roles.add(roleId, reason);
+	await member.roles.add(roleId, reason).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
+			throw new UserFacingError(strings.verification.cannotGiveRole);
+		}
+		throw error;
+	});
 }
 
 export default defineButton({

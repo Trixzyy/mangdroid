@@ -6,6 +6,7 @@ import { UserFacingError } from "@core/errors";
 import { say } from "@core/language";
 import { storageFull } from "@core/storageFull";
 import { readerSees } from "@lib/discord";
+import { spelledOut, withoutMarks } from "@lib/format";
 import { type ApiErrorBody } from "@testify/shared";
 
 export interface ApiIssue {
@@ -80,11 +81,11 @@ export const badRequest = (message: string, issues: ApiIssue[] = []): ApiProblem
 	new ApiProblem(400, "invalid", message, issues);
 
 export const unauthorised = (): ApiProblem =>
-	new ApiProblem(401, "unauthenticated", "You are not signed in, or your session has expired.");
+	new ApiProblem(401, "unauthenticated", "You are not signed in, or your session has expired. Sign in again.");
 
 export const forbidden = (code: string, message: string): ApiProblem => new ApiProblem(403, code, message);
 
-export const notFound = (code = "not_found", message = "No such endpoint."): ApiProblem =>
+export const notFound = (code = "not_found", message = "There is nothing at that address."): ApiProblem =>
 	new ApiProblem(404, code, message);
 
 /** A switched-off feature's routes answer as missing rather than as refused, whoever asks. */
@@ -92,10 +93,10 @@ export const featureOff = (): ApiProblem => notFound("feature_off", "That part o
 
 export const notInGuild = (): ApiProblem => notFound("guild_not_found", `${botName()} is not in that server.`);
 
-export const tooManyRequests = (retryAfterSeconds: number): ApiProblem =>
+export const tooManyRequests = (retryAfterSeconds: number, code = "rate_limited"): ApiProblem =>
 	new ApiProblem(
 		429,
-		"rate_limited",
+		code,
 		`Too many requests. Try again in ${String(retryAfterSeconds)} second${retryAfterSeconds === 1 ? "" : "s"}.`,
 		[],
 		{ "Retry-After": String(retryAfterSeconds) },
@@ -109,15 +110,6 @@ export const databaseAway = (): ApiProblem =>
 	);
 
 const databaseFull = (): ApiProblem => new ApiProblem(503, "database_full", say("en", "storageFull"));
-
-/** A command may mention a channel, which Discord draws as its name only to somebody who can see it. */
-function namingChannels(message: string, guild: Guild | undefined, reader: GuildMember | undefined): string {
-	return message.replace(/<#(\d+)>/g, (mention, id: string) => {
-		const channel = guild?.channels.cache.get(id);
-		if (channel === undefined) return mention;
-		return readerSees(channel, reader) ? `#${channel.name}` : "a channel you cannot see";
-	});
-}
 
 /** Discord turning the bot away in a server is the server's to fix, not a bug, whatever route ran into it. */
 const REFUSED_THE_BOT = new Set<number | string>([
@@ -133,13 +125,34 @@ const GONE = new Set<number | string>([
 	RESTJSONErrorCodes.UnknownRole,
 ]);
 
+const discordAway = (status: number): UpstreamProblem =>
+	new UpstreamProblem(status, "Discord is not answering right now. Try again in a moment.");
+
+/** The connection failed or timed out before any answer; the database's own such errors are read before this. */
+function unanswered(error: unknown): boolean {
+	if (!(error instanceof Error)) return false;
+	const code = "code" in error ? String(error.code) : "";
+	return error.name === "AbortError" || /^(?:UND_ERR_|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|E\w+UNREACH$)/.test(code);
+}
+
+/** A command may mention a channel, which Discord draws as its name only to somebody who can see it. */
+function namingChannels(message: string, guild: Guild | undefined, reader: GuildMember | undefined): string {
+	return spelledOut(message, (kind, id) => {
+		const channel = kind === "channel" ? guild?.channels.cache.get(id) : undefined;
+		if (channel === undefined) return null;
+		return readerSees(channel, reader) ? `#${channel.name}` : "a channel you cannot see";
+	});
+}
+
 /**
  * A refusal keeps its status and wording, a `UserFacingError` is a 400, Discord's own trouble is said to be Discord's,
  * and anything else is a bug the caller learns nothing about.
  */
 export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): ApiProblem {
 	if (error instanceof ApiProblem) return error;
-	if (error instanceof UserFacingError) return badRequest(namingChannels(error.message, guild, reader));
+	if (error instanceof UserFacingError) {
+		return badRequest(namingChannels(withoutMarks(error.message), guild, reader));
+	}
 	if (error instanceof DiscordAPIError && REFUSED_THE_BOT.has(error.code)) {
 		return forbidden(
 			"bot_missing_permission",
@@ -149,11 +162,14 @@ export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): 
 	if (error instanceof DiscordAPIError && GONE.has(error.code)) {
 		return notFound("gone_from_discord", "Discord says that is no longer there. Reload the page and try again.");
 	}
-	if (error instanceof HTTPError && error.status >= 500) {
-		return new UpstreamProblem(error.status, "Discord is not answering right now. Try again in a moment.");
-	}
 	if (databaseDown(error)) return databaseAway();
 	if (storageFull(error) !== null) return databaseFull();
+	if (error instanceof HTTPError && error.status >= 500) return discordAway(error.status);
+	if (unanswered(error)) return discordAway(0);
 
-	return new ApiProblem(500, "internal", "Something went wrong on our side.");
+	return new ApiProblem(
+		500,
+		"internal",
+		"Something went wrong in the bot. Try again, and report it if it keeps happening.",
+	);
 }

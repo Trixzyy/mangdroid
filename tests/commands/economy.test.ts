@@ -54,7 +54,6 @@ jest.mock("@database/repositories/economyRepository", () => ({
 		return record === null ? { outcome: "refused" } : { outcome: "placed", record };
 	}),
 	incrementCounters: jest.fn(() => Promise.resolve()),
-	countShift: jest.fn(() => Promise.resolve()),
 	saveTask: jest.fn(() => Promise.resolve()),
 	giveUpPet: jest.fn(() => Promise.resolve(false)),
 	updatePet: jest.fn(() => Promise.resolve(false)),

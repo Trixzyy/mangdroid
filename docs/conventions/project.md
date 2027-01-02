@@ -8,23 +8,9 @@ original had two near-duplicate implementations of every command; here a command
 `CommandInput` contract, and `src/core/prefix.ts` is the only file that knows prefix commands exist. Keep it
 that way — it is the reason the rewrite exists.
 
-Current size (verify with the commands in [verifying.md](verifying.md) rather than trusting these
-numbers, which drift):
-
-| Thing                | Count                             |
-| -------------------- | --------------------------------- |
-| Commands             | 98, across 14 categories          |
-| Command files        | 119 (incl. folded-in subcommands) |
-| Subcommands          | 158                               |
-| Prefix aliases       | 107                               |
-| Button handlers      | 53                                |
-| Right-click actions  | 4                                 |
-| Events               | 36, in 6 groups                   |
-| `src/lib` helpers    | 253, in 34 domain folders         |
-| Schemas/repositories | 51 / 52                           |
-| Scheduled jobs       | 11                                |
-| Switchable features  | 17                                |
-| Tests                | 4,718 across 671 suites           |
+**How big it is** is counted, not written down: `dist-check.cjs` (in the `testify-verify` skill) prints how many commands,
+buttons, actions, events and aliases load from a build, and `docs/commands.md` lists them. The number to watch is
+top-level commands, because Discord refuses the whole set past 100.
 
 **The music system was removed and later rebuilt** on a different architecture — see
 [decisions/](decisions/README.md) before changing it.

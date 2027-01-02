@@ -3,7 +3,7 @@ import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { actionEmbed, assertModeratable, banUser, DEFAULT_REASON, dmOutcomeText, moderatorOf } from "@lib/moderation";
+import { actionEmbed, assertModeratable, banUser, DEFAULT_REASON, memberIn, moderatorOf } from "@lib/moderation";
 
 export default defineCommand({
 	name: "ban",
@@ -34,31 +34,30 @@ export default defineCommand({
 		if (target.id === client.user?.id) throw new UserFacingError(strings.moderation.botTarget);
 		if (target.id === interaction.user.id) throw new UserFacingError(strings.moderation.selfTarget);
 
-		const member = await guild.members.fetch(target.id).catch(() => null);
+		const member = await memberIn(guild, target.id);
 		if (member) assertModeratable(interaction, member);
 
-		const { dm } = await banUser(guild, target, member, moderatorOf(interaction.user), reason, deleteDays);
+		const { dm, caseNumber } = await banUser(guild, target, member, moderatorOf(interaction.user), reason, deleteDays);
 
 		await reply(interaction, {
 			embeds: [
 				actionEmbed({
 					action: "User banned",
 					icon: "shield",
-					guild,
 					target,
 					moderator: interaction.user,
 					reason,
-					extra: [
-						...(deleteDays === 0
+					caseNumber,
+					dm,
+					extra:
+						deleteDays === 0
 							? []
 							: [
 									{
 										name: "Messages deleted",
 										value: `The last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
 									},
-								]),
-						{ name: "Told by DM", value: dmOutcomeText(dm) },
-					],
+								],
 				}),
 			],
 		});

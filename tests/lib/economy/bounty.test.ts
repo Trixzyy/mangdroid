@@ -90,7 +90,7 @@ describe("what bounties show", () => {
 
 	it("posts who is wanted and for how much, with a button that opens a raid", () => {
 		const message = bountyPoster(GUILD, TARGET, 5000, 20_000);
-		expect(idsOf({ components: message.components } as never)).toEqual([`bounty:open:${GUILD}:${TARGET}`]);
+		expect(idsOf({ components: message.components })).toEqual([`bounty:open:${GUILD}:${TARGET}`]);
 		const text = JSON.stringify(message);
 		expect(text).toContain("20,000");
 		expect(text).toContain("just added **5,000");
@@ -122,7 +122,7 @@ describe("what bounties show", () => {
 		);
 		expect(view.pot).toBe(20_000);
 		const message = raidForming(view);
-		expect(idsOf({ components: message.components } as never)).toEqual([
+		expect(idsOf({ components: message.components })).toEqual([
 			`bounty:join:${GUILD}:${TARGET}`,
 			`bounty:lock:${GUILD}:${TARGET}`,
 			`bounty:start:${GUILD}:${TARGET}:${LEADER}`,

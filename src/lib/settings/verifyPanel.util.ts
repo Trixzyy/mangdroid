@@ -1,7 +1,7 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
-import { type VerifySettings } from "@database/models/verification.schema";
+import { type StoredVerifyConfig } from "@database/repositories/verificationRepository";
 import { button, channelSelect, roleSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
@@ -15,8 +15,8 @@ import { VERIFY_LIMITS } from "@testify/shared";
 export const DEFAULT_VERIFY_MESSAGE = "Press the button below to verify yourself and unlock the rest of the server.";
 
 type NotAlwaysStored = "message" | "channelId" | "roleId" | "messageId";
-export type StoredVerifySettings = Omit<VerifySettings, NotAlwaysStored> &
-	Partial<Pick<VerifySettings, NotAlwaysStored>>;
+export type StoredVerifySettings = Omit<StoredVerifyConfig, NotAlwaysStored> &
+	Partial<Pick<StoredVerifyConfig, NotAlwaysStored>>;
 
 export function normaliseVerify(settings: StoredVerifySettings | null): VerifyConfig {
 	if (settings === null) {
@@ -36,7 +36,7 @@ export function normaliseVerify(settings: StoredVerifySettings | null): VerifyCo
 		messageId: settings.messageId ?? null,
 		// `?? ""` would render an empty panel, so a blank stored value falls back too.
 		message: settings.message === undefined || settings.message === "" ? DEFAULT_VERIFY_MESSAGE : settings.message,
-		verifiedCount: settings.verifiedIds.length,
+		verifiedCount: settings.verifiedCount,
 		rejoin: settings.rejoin ?? "again",
 	};
 }

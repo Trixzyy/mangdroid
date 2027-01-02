@@ -1,11 +1,9 @@
 import { RAID_LIMITS, type RaidPatch } from "@testify/shared";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import {
 	ChannelPicker,
-	FIELD,
 	Field,
 	postableChannels,
 	Refusal,
@@ -15,6 +13,7 @@ import {
 	SettingRows,
 	Toggle,
 	Warning,
+	SavedNumberField,
 } from "@/components/form";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
@@ -22,11 +21,10 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { AgeField } from "@/features/raid-protection/components/AgeField";
-import { hasWork, numberIn, raidSummary } from "@/features/raid-protection/raid.utils";
+import { hasWork, raidSummary } from "@/features/raid-protection/raid.utils";
 import { useRaid, useUpdateRaid } from "@/features/raid-protection/useRaid";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
-import { cn } from "@/lib/cn";
 
 export function RaidPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -51,6 +49,8 @@ export function RaidPage(): React.JSX.Element {
 	const write = (patch: RaidPatch): void => {
 		save.mutate(patch);
 	};
+	const refusalOf = (...fields: (keyof RaidPatch)[]): Error | null =>
+		fields.some((field) => save.variables?.[field] !== undefined) ? save.error : null;
 
 	return (
 		<>
@@ -78,6 +78,7 @@ export function RaidPage(): React.JSX.Element {
 								write({ enabled });
 							}}
 						/>
+						<Refusal error={refusalOf("enabled")} />
 					</SettingRows>
 
 					<SettingRows title={t("raid.hold")} description={t("raid.holdBody")}>
@@ -88,6 +89,7 @@ export function RaidPage(): React.JSX.Element {
 								write({ minAccountAgeMinutes });
 							}}
 						/>
+						<Refusal error={refusalOf("minAccountAgeMinutes")} />
 						{settings.minAccountAgeMinutes > 0 && !settings.canHold && <Warning>{t("raid.cannotHold")}</Warning>}
 					</SettingRows>
 
@@ -102,9 +104,6 @@ export function RaidPage(): React.JSX.Element {
 								write({ alertChannelId });
 							}}
 						/>
-						{settings.alertChannelId !== null && !settings.canSend && (
-							<Warning>{t("common.cannotPostIn", { channel })}</Warning>
-						)}
 
 						<Field label={t("raid.ping")} hint={t("raid.pingHint")}>
 							<select
@@ -125,8 +124,7 @@ export function RaidPage(): React.JSX.Element {
 						</Field>
 						{!settings.canPing && <Warning>{t("raid.cannotPing")}</Warning>}
 
-						<NumberField
-							key={`joins-${String(settings.spikeJoins)}`}
+						<SavedNumberField
 							id="raid-joins"
 							label={t("raid.joins")}
 							hint={t("raid.range", { min: RAID_LIMITS.minSpikeJoins, max: RAID_LIMITS.maxSpikeJoins })}
@@ -137,8 +135,7 @@ export function RaidPage(): React.JSX.Element {
 								write({ spikeJoins });
 							}}
 						/>
-						<NumberField
-							key={`minutes-${String(settings.spikeMinutes)}`}
+						<SavedNumberField
 							id="raid-minutes"
 							label={t("raid.minutes")}
 							hint={t("raid.range", { min: RAID_LIMITS.minSpikeMinutes, max: RAID_LIMITS.maxSpikeMinutes })}
@@ -149,54 +146,12 @@ export function RaidPage(): React.JSX.Element {
 								write({ spikeMinutes });
 							}}
 						/>
+						<Refusal error={refusalOf("alertChannelId", "pingRoleId", "spikeJoins", "spikeMinutes")} />
 					</SettingRows>
 				</>
 			)}
 
-			<Refusal error={save.error} />
 			<p className="text-muted-foreground text-sm">{t("raid.memory", { minutes: RAID_LIMITS.alertEveryMinutes })}</p>
 		</>
-	);
-}
-
-/** Keyed by the stored value, so a save that lands resets the box. */
-function NumberField({
-	id,
-	label,
-	hint,
-	stored,
-	min,
-	max,
-	onSave,
-}: {
-	id: string;
-	label: string;
-	hint: string;
-	stored: number;
-	min: number;
-	max: number;
-	onSave: (value: number) => void;
-}): React.JSX.Element {
-	const { t } = useTranslation();
-	const [text, setText] = useState(String(stored));
-	const value = numberIn(text, min, max);
-
-	return (
-		<Field label={label} htmlFor={id} hint={hint}>
-			<input
-				id={id}
-				inputMode="numeric"
-				value={text}
-				aria-invalid={value === null}
-				onChange={(event) => {
-					setText(event.target.value);
-				}}
-				onBlur={() => {
-					if (value !== null && value !== stored) onSave(value);
-				}}
-				className={cn(FIELD, "max-w-40 font-mono tabular-nums", value === null && "border-destructive")}
-			/>
-			{value === null && <Warning>{t("raid.outOfRange", { min, max })}</Warning>}
-		</Field>
 	);
 }

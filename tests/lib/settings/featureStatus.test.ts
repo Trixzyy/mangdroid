@@ -38,7 +38,7 @@ jest.mock("@database/repositories/auditLogRepository", () => ({
 	getAuditLogConfig: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/scheduledMessageRepository", () => ({
-	listSchedules: jest.fn(() => Promise.resolve([])),
+	listSchedules: jest.fn(),
 }));
 jest.mock("@database/repositories/autoResponderRepository", () => ({
 	listAutoResponders: jest.fn(() => Promise.resolve([])),
@@ -72,7 +72,7 @@ jest.mock("@database/repositories/botStatsRepository", () => ({
 	getFixedStats: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@database/repositories/voiceCounterRepository", () => ({
-	getVoiceCounter: jest.fn(() => Promise.resolve(null)),
+	getVoiceCounter: jest.fn(),
 }));
 jest.mock("@database/repositories/goodbyeRepository", () => ({ getGoodbyeSettings: jest.fn() }));
 jest.mock("@database/repositories/welcomeRepository", () => ({
@@ -91,7 +91,7 @@ jest.mock("@lib/economy/treasureActions.util", () => ({
 	readTreasure: jest.fn(() => Promise.resolve({ enabled: false, configured: false, minAmount: 0, maxAmount: 0 })),
 }));
 jest.mock("@lib/tickets/ticketActions.util", () => ({
-	readTickets: jest.fn(() => Promise.resolve({ enabled: false, openTickets: 0 })),
+	readTickets: jest.fn(),
 }));
 
 const guild = { id: "900000000000000001" } as Guild;
@@ -105,6 +105,9 @@ function fresh(): void {
 	jest.mocked(getRaidSettings).mockResolvedValue(null);
 	jest.mocked(getStarboardSettings).mockResolvedValue(null);
 	jest.mocked(getTempVoiceSettings).mockResolvedValue(null);
+	jest.mocked(getVoiceCounter).mockResolvedValue(null);
+	jest.mocked(listSchedules).mockResolvedValue([]);
+	jest.mocked(readTickets).mockResolvedValue({ enabled: false, openTickets: 0 } as never);
 	jest.mocked(readLottery).mockResolvedValue({ enabled: false, frozen: false, ticketsSold: 0 } as never);
 }
 
@@ -157,7 +160,7 @@ describe("featuresOf", () => {
 	/** A frozen lottery takes no tickets, so the overview must not call it running. */
 	/** Recording everything is stored as one word, and the overview called it one event. */
 	it("counts every event when the audit log records them all", async () => {
-		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"] } as never);
+		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"], routes: [] } as never);
 
 		const audit = (await byKey()).get("audit-logging");
 

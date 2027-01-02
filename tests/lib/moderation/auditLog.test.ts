@@ -1,87 +1,147 @@
-import { type TestifyClient } from "@core/client";
-import { AUDIT_EVENTS, entryFiles, writeAuditLog } from "@lib/moderation/auditLog.util";
+import { Collection, PermissionsBitField } from "discord.js";
+import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { type AuditAct, actFor } from "@lib/moderation/auditActs.util";
+import { entryFiles, writeAuditLog } from "@lib/moderation/auditLog.util";
+import { type AuditEntry } from "@lib/moderation/auditPost.util";
 import { type HeldMessage } from "@lib/moderation/mediaCache.util";
-import { createMockClient, createMockGuild } from "@tests/helpers/mocks";
+import { type AuditRoute } from "@testify/shared";
+import { buttonsOf } from "@tests/helpers/containers";
+import { createMockChannel, createMockClient, createMockGuild } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({ getAuditLogConfig: jest.fn() }));
+jest.mock("@lib/moderation/auditActs.util", () => ({ actFor: jest.fn() }));
 
-const { getAuditLogConfig } = jest.requireMock("@database/repositories/auditLogRepository");
+const MAIN = "400000000000000001";
+const MEMBERS = "400000000000000002";
+const DELETED = "400000000000000009";
 
-type SendMock = jest.Mock<Promise<unknown>, [{ embeds: { toJSON(): Record<string, unknown> }[] }]>;
+const stored = jest.mocked(getAuditLogConfig);
+const sent = jest.fn((_channelId: string, _message: never) => Promise.resolve({}));
 
-function clientWith(send: SendMock, channel: Record<string, unknown> | null = null): TestifyClient {
-	return createMockClient({
-		logger: { warn: jest.fn() },
-		channels: {
-			fetch: jest.fn(() =>
-				Promise.resolve(channel ?? { isTextBased: () => true, isThread: () => false, isSendable: () => true, send }),
-			),
-		},
-	} as never);
+function guildWhere(closed: string[] = []) {
+	const channels = [MAIN, MEMBERS].map((id) => {
+		const allowed = closed.includes(id) ? 0n : PermissionsBitField.All;
+		return createMockChannel({
+			id,
+			send: (message: never) => sent(id, message),
+			permissionsFor: () => new PermissionsBitField(allowed),
+		} as never);
+	});
+	return createMockGuild({ channels: { cache: new Collection(channels.map((one) => [one.id, one])) } as never });
 }
 
-const entry = { event: "messageDelete", title: "Message deleted" } as const;
+function configured(routes: AuditRoute[] = [], enabledLogs = ["all"]): void {
+	stored.mockResolvedValue({ guildId: "1", channelId: MAIN, enabledLogs, routes } as never);
+}
 
-describe("AUDIT_EVENTS", () => {
-	/** The list feeds a Discord choice list, which caps at 25. */
-	it("fits in a Discord choice list", () => {
-		expect(AUDIT_EVENTS.length).toBeLessThanOrEqual(25);
-	});
+const entry = (event: AuditEntry["event"], more: Partial<AuditEntry> = {}): AuditEntry => ({
+	event,
+	icon: "clipboard",
+	title: "Something",
+	tone: "plain",
+	lines: [],
+	...more,
+});
+
+const channelsSentTo = (): string[] => sent.mock.calls.map(([channelId]) => channelId);
+
+beforeEach(() => {
+	jest.clearAllMocks();
+	jest.mocked(actFor).mockResolvedValue(null);
 });
 
 describe("writeAuditLog", () => {
-	it("passes description, fields and thumbnail through when given", async () => {
-		const send: SendMock = jest.fn((_payload) => Promise.resolve({}));
-		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"] });
+	it("posts in the channel its group was given, and in the main one otherwise", async () => {
+		configured([{ scope: "Members", channelId: MEMBERS }]);
 
-		await writeAuditLog(clientWith(send), createMockGuild(), {
-			...entry,
-			description: "the body",
-			fields: [{ name: "Author", value: "alice" }],
-			thumbnail: "https://cdn.discord/x.png",
-		});
+		await writeAuditLog(createMockClient(), guildWhere(), entry("memberJoin"));
+		await writeAuditLog(createMockClient(), guildWhere(), entry("roleCreate"));
 
-		const rendered = JSON.stringify(send.mock.calls[0]?.[0].embeds[0]?.toJSON());
-
-		expect(rendered).toContain("the body");
-		expect(rendered).toContain("alice");
-		expect(rendered).toContain("x.png");
+		expect(channelsSentTo()).toEqual([MEMBERS, MAIN]);
 	});
 
-	it("skips a channel it cannot send to", async () => {
-		const send: SendMock = jest.fn();
-		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"] });
+	it("posts nowhere when that channel was deleted or refuses the bot", async () => {
+		configured([{ scope: "Members", channelId: DELETED }]);
+		await writeAuditLog(createMockClient(), guildWhere(), entry("memberJoin"));
 
-		await writeAuditLog(
-			clientWith(send, { isTextBased: () => true, isThread: () => false, isSendable: () => false, send }),
-			createMockGuild(),
-			entry,
-		);
+		configured([{ scope: "Members", channelId: MEMBERS }]);
+		await writeAuditLog(createMockClient(), guildWhere([MEMBERS]), entry("memberJoin"));
 
-		expect(send).not.toHaveBeenCalled();
+		expect(sent).not.toHaveBeenCalled();
+	});
+
+	it("leaves out an event that is off", async () => {
+		configured([], ["banAdd"]);
+
+		await writeAuditLog(createMockClient(), guildWhere(), entry("memberJoin"));
+
+		expect(sent).not.toHaveBeenCalled();
+	});
+
+	it("posts nothing when nobody can say what changed", async () => {
+		configured();
+		const unsure = entry("memberUpdate", { needsAct: true, source: { actions: [] } });
+		await writeAuditLog(createMockClient(), guildWhere(), unsure);
+		expect(sent).not.toHaveBeenCalled();
+
+		jest.mocked(actFor).mockResolvedValue({ by: null, reason: null, rule: null } as AuditAct);
+		await writeAuditLog(createMockClient(), guildWhere(), unsure);
+		expect(sent).toHaveBeenCalledTimes(1);
+	});
+
+	it("names a moderator the bot had not met", async () => {
+		configured();
+		const client = createMockClient({ users: { fetch: () => Promise.resolve({ username: "mandy" }) } } as never);
+		jest.mocked(actFor).mockResolvedValue({ by: { id: "2", name: null }, reason: null, rule: null } as AuditAct);
+
+		await writeAuditLog(client, guildWhere(), entry("banAdd", { source: { actions: [] } }));
+
+		expect(JSON.stringify(sent.mock.calls[0]?.[1])).toContain("[@mandy](https://discord.com/users/2)");
+	});
+
+	it("links to the dashboard only where Discord would take the link", async () => {
+		configured();
+		const linked = async (DASHBOARD_BASE_URL: string): Promise<unknown[]> => {
+			const env = { DASHBOARD_ENABLED: true, DASHBOARD_BASE_URL };
+			const client = createMockClient({ env } as never);
+			await writeAuditLog(client, guildWhere(), entry("memberJoin", { screen: "/members/1" }));
+			return buttonsOf(sent.mock.calls.at(-1)![1]).map(({ url }) => url);
+		};
+
+		expect(await linked("http://localhost:3000")).toEqual([]);
+		expect(await linked("https://testify.example.com")).toEqual([
+			"https://testify.example.com/guilds/400000000000000004/members/1",
+		]);
 	});
 
 	it("leaves out an entry from an ignored channel, and still logs the rest", async () => {
-		const send: SendMock = jest.fn((_payload) => Promise.resolve({}));
-		const ignored = "400000000000000001";
-		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"], ignoredChannelIds: [ignored] });
-		const guild = { id: "9", channels: { cache: new Map() } } as never;
+		const ignoredChannelIds = ["400000000000000005"];
+		stored.mockResolvedValue({ channelId: MAIN, enabledLogs: ["all"], routes: [], ignoredChannelIds } as never);
 
-		await writeAuditLog(clientWith(send), guild, { ...entry, channelIds: [ignored] });
-		expect(send).not.toHaveBeenCalled();
+		await writeAuditLog(createMockClient(), guildWhere(), entry("messageDelete", { channelIds: ignoredChannelIds }));
+		expect(sent).not.toHaveBeenCalled();
 
-		await writeAuditLog(clientWith(send), guild, { ...entry, channelIds: ["400000000000000002"] });
-		await writeAuditLog(clientWith(send), guild, { ...entry, event: "banAdd" });
-		expect(send).toHaveBeenCalledTimes(2);
+		await writeAuditLog(createMockClient(), guildWhere(), entry("messageDelete", { channelIds: [MEMBERS] }));
+		await writeAuditLog(createMockClient(), guildWhere(), entry("banAdd"));
+		expect(sent).toHaveBeenCalledTimes(2);
 	});
 
 	/** Audit logging is a side effect; it must never take the originating action down. */
-	it("warns rather than throwing when the lookup fails", async () => {
-		getAuditLogConfig.mockRejectedValue(new Error("mongo down"));
-		const client = clientWith(jest.fn() as SendMock);
+	it("warns rather than throwing when a post fails, unless the bot has left that server", async () => {
+		configured();
+		const guild = guildWhere();
+		const warningsIn = async (servers: string[]): Promise<number> => {
+			sent.mockRejectedValueOnce(new Error("Missing Access"));
+			const client = createMockClient({
+				guilds: { cache: new Collection(servers.map((id) => [id, guild])) },
+				logger: { warn: jest.fn() },
+			} as never);
+			await expect(writeAuditLog(client, guild, entry("roleDelete"))).resolves.toBeUndefined();
+			return jest.mocked(client.logger.warn).mock.calls.length;
+		};
 
-		await expect(writeAuditLog(client, createMockGuild(), entry)).resolves.toBeUndefined();
-		expect(client.logger.warn).toHaveBeenCalled();
+		expect(await warningsIn([guild.id])).toBe(1);
+		expect(await warningsIn([])).toBe(0);
 	});
 });
 
@@ -115,22 +175,23 @@ describe("re-posted copies", () => {
 	it("holds back copies from an age-restricted channel unless the log is age-restricted too", () => {
 		expect(entryFiles({ media: copy(true) }, false)).toMatchObject({
 			files: [],
-			heldBack: { name: "Copies held back" },
+			heldBack: expect.stringContaining("age-restricted") as string,
 		});
 		expect(entryFiles({ media: copy(true) }, true).files).toHaveLength(1);
 		expect(entryFiles({ media: null }, false)).toEqual({ files: [], heldBack: null });
 	});
 
-	it("sends the copies and the held-back note with the entry", async () => {
-		const send = jest.fn((_payload: unknown) => Promise.resolve({}));
-		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"] });
-		const channel = { isTextBased: () => true, isThread: () => false, isSendable: () => true, nsfw: false, send };
+	/** A post made of components shows no player for a voice message, so the files answer it. */
+	it("answers the entry with the copies, and says in it when they were held back", async () => {
+		configured();
+		const reply = jest.fn((_message: unknown) => Promise.resolve({}));
+		sent.mockResolvedValue({ reply });
 
-		await writeAuditLog(clientWith(send as never, channel), createMockGuild(), { ...entry, media: copy(false) });
-		await writeAuditLog(clientWith(send as never, channel), createMockGuild(), { ...entry, media: copy(true) });
+		await writeAuditLog(createMockClient(), guildWhere(), entry("messageDelete", { media: copy(false) }));
+		await writeAuditLog(createMockClient(), guildWhere(), entry("messageDelete", { media: copy(true) }));
 
-		expect(send.mock.calls[0]?.[0]).toMatchObject({ files: [{ name: "SPOILER_0.png" }] });
-		expect(send.mock.calls[1]?.[0]).not.toHaveProperty("files");
-		expect(JSON.stringify(send.mock.calls[1])).toContain("Copies held back");
+		expect(reply).toHaveBeenCalledTimes(1);
+		expect(reply.mock.calls[0]?.[0]).toMatchObject({ files: [{ name: "SPOILER_0.png" }] });
+		expect(JSON.stringify(sent.mock.calls[1])).toContain("Copies held back");
 	});
 });

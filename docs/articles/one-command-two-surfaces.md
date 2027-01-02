@@ -1,4 +1,4 @@
-# One command, two surfaces
+# Slash and prefix commands from the same code
 
 Discord gives a bot two ways to be spoken to. Slash commands are the modern one: Discord draws a menu, checks the
 options' types and limits, and hands the bot a structured interaction. Prefix commands are the old one, `!ban
@@ -9,7 +9,7 @@ Most bots that support both end up writing every command twice. mangdroid's firs
 a slash file and a prefix file, kept in step by hand, and they drifted. A fix landed in one and not the other, a
 permission check existed on one surface only, and every new command was two pieces of work.
 
-The TypeScript rewrite was built around not doing that. There are 91 commands and 150 subcommands, and each is
+The TypeScript rewrite was built around not doing that. There are over 90 commands and 150 subcommands, and each is
 written once.
 
 ## A command is written against a contract, not against Discord
@@ -53,13 +53,13 @@ export interface CommandInput {
 A real slash interaction already has this shape, so it is passed through as it is. The prefix surface builds an
 object with the same shape out of a message.
 
-## Only one file knows prefix commands exist
+## One file turns a message into a command
 
-That object is built in [`src/core/prefix.ts`](../../src/core/prefix.ts), and nothing else in the codebase
-mentions prefixes. It does three things:
+That object is built in [`src/core/prefix.ts`](../../src/core/prefix.ts), and a command rarely needs
+to know which of the two ran it. It does three things:
 
 1. **Finds the command.** The prefix is matched in any case, so `T?help`, which is what a phone's
-   auto-capitalisation types, still runs `t?help`. A command's name or any of its 107 aliases resolve to it.
+   auto-capitalisation types, still runs `t?help`. A command's name or any of its aliases resolve to it.
 2. **Reads the options from text, against the command's own declaration.** `t?ban @someone spamming` is split up
    according to the options `/ban` declares, so `options.getUser("user")` and `options.getString("reason")` answer
    the same way on both surfaces. Anybody given as an ID or a mention who is not in the cache is fetched first, so

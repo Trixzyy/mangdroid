@@ -110,15 +110,36 @@ export function formatBytes(bytes: number): string {
 
 type TimestampStyle = "t" | "T" | "d" | "D" | "f" | "F" | "R";
 
+/** Discord renders these in each viewer's own locale and timezone, and keeps them live. */
+export function discordTime(date: Date | number, style: TimestampStyle = "f"): string {
+	const seconds = Math.floor((date instanceof Date ? date.getTime() : date) / 1_000);
+	return `<t:${seconds}:${style}>`;
+}
+
 /** A mention, or the placeholder name for somebody who deleted their data, whose id would render as nobody. */
 export function mentionOf(userId: string): string {
 	return userId === DELETED_USER_ID ? DELETED_USER_NAME : `<@${userId}>`;
 }
 
-/** Discord renders these in each viewer's own locale and timezone, and keeps them live. */
-export function discordTime(date: Date | number, style: TimestampStyle = "f"): string {
-	const seconds = Math.floor((date instanceof Date ? date.getTime() : date) / 1_000);
-	return `<t:${seconds}:${style}>`;
+export function discordMoment(at: Date | number): string {
+	return `${discordTime(at, "f")} (${discordTime(at, "R")})`;
+}
+
+/**
+ * The username as a link to the profile, then the name they show: a mention nobody is pinged by reads "@unknown-user"
+ * wherever the reader's app has not met them. Without a username there is only the mention. A bot's or an old account's
+ * name can hold a bracket, so it is not a link.
+ */
+export function profileLink(userId: string, username: string | null, displayName = username): string {
+	if (userId === DELETED_USER_ID) return DELETED_USER_NAME;
+	if (username === null) return `<@${userId}>`;
+	const handle = `@${escapeMarkdown(username)}`;
+	const link = /^[\w.]+$/.test(username) ? `[${handle}](https://discord.com/users/${userId})` : handle;
+	return displayName === null || displayName === username ? link : `${inlineCode(displayName)} (${link})`;
+}
+
+export function channelUrl(guildId: string, channelId: string, messageId?: string): string {
+	return `https://discord.com/channels/${guildId}/${channelId}${messageId === undefined ? "" : `/${messageId}`}`;
 }
 
 /** Quotes every line, so a `#` or a list in somebody's text cannot turn into the bot's own heading. */
@@ -143,17 +164,53 @@ export function truncate(text: string, max: number): string {
 
 /**
  * discord.js leaves headings and lists alone by default, and a name can be either. Its own link escape marks only the
- * first of two links on a line, so every bracket is escaped here instead: no link can start at an escaped one.
+ * first of two links on a line, so every bracket is escaped here instead: no link can start at an escaped one. It does
+ * not know small print at all.
  */
 export function escapeMarkdown(text: string): string {
-	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true }).replaceAll("[", "\\[");
+	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true })
+		.replaceAll("[", "\\[")
+		.replaceAll(/^(\s*)-#/gm, "$1\\-#");
 }
 
-/** Fenced so that a backtick in the text does not end the code early. */
+/** Discord draws a message's bold and code marks; a page shows words as they come, so it is sent them without. */
+export function withoutMarks(message: string): string {
+	return message.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+}
+
+const IN_UTC = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" });
+
+const MENTION_KINDS = { "@": "user", "@!": "user", "@&": "role", "#": "channel" } as const;
+
+type MentionKind = (typeof MENTION_KINDS)[keyof typeof MENTION_KINDS];
+
+/**
+ * What only Discord draws, in words for a page or a record: a mention as `nameOf` says, or as it came when that is null,
+ * a time in UTC whatever its style, since "in 5 minutes" is wrong by the time it is read, a command and an emoji.
+ */
+export function spelledOut(message: string, nameOf: (kind: MentionKind, id: string) => string | null): string {
+	return message
+		.replace(
+			/<(@!?|@&|#)(\d+)>/g,
+			(mention, mark: keyof typeof MENTION_KINDS, id: string) => nameOf(MENTION_KINDS[mark], id) ?? mention,
+		)
+		.replace(/<t:(-?\d{1,11})(?::[a-zA-Z])?>/g, (_, seconds: string) => {
+			return `${IN_UTC.format(Number(seconds) * SECOND_MS)} UTC`;
+		})
+		.replace(/<(\/[^:<>]+):\d+>/g, "$1")
+		.replace(/<a?(:\w+:)\d+>/g, "$1");
+}
+
+/** Somebody else's words as one line of the bot's own text: flattened, cut and escaped. */
+export function oneLine(text: string, max: number): string {
+	return escapeMarkdown(truncate(text.replace(/\s+/g, " ").trim(), max));
+}
+
+/** Fenced so that a backtick in the text does not end the code early; two together are split when both fences are in it. */
 export function inlineCode(text: string): string {
 	if (!text.includes("`")) return `\`${text}\``;
-	const fence = /(?<!`)`(?!`)/.test(text) ? "``" : "`";
-	return `${fence} ${text} ${fence}`;
+	if (!/(?<!`)`(?!`)/.test(text)) return `\` ${text} \``;
+	return `\`\` ${text.replaceAll(/(?<!`)``(?!`)/g, "`\u200b`")} \`\``;
 }
 
 export function capitalise(text: string): string {
@@ -188,11 +245,17 @@ const PERMISSION_NAMES: Partial<Record<string, string>> = {
 export function humanisePermission(flag: string): string {
 	const named = PERMISSION_NAMES[flag];
 	if (named !== undefined) return named;
-	return flag
+	// discord.js still lists the same bit under the name it had before Discord renamed it.
+	return (flag === "ManageEmojisAndStickers" ? "ManageGuildExpressions" : flag)
 		.replace(/_/g, " ")
-		.replace(/([a-z])([A-Z])/g, "$1 $2")
+		.replace(/([a-z])([A-Z])|([A-Z])([A-Z][a-z])/g, "$1$3 $2$4")
 		.toLowerCase()
 		.trim();
+}
+
+/** Each permission once, though discord.js names one of them twice. */
+export function permissionNames(flags: readonly string[]): string[] {
+	return [...new Set(flags.map(humanisePermission))];
 }
 
 export function progressBar(value: number, total: number, size = 20): string {

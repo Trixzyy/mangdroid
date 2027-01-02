@@ -8,12 +8,10 @@ import { RequireGuild } from "@/app/RequireGuild";
 import { RequireOwner } from "@/app/RequireOwner";
 import { RouteError } from "@/app/RouteError";
 import { ScrollMemory } from "@/app/ScrollMemory";
-import { Skeleton } from "@/components/primitives";
-import { SignInPage } from "@/features/auth/SignInPage";
-import { PRIVACY, TERMS } from "@/features/legal/legal.content";
-// Eager: the route error screen already needs it, so a chunk of its own would save nothing.
+import { Skeleton } from "@/components/primitives"; // Eager: the route error screen already needs it, so a chunk of its own would save nothing.
 import { NotFoundPage } from "@/features/not-found/NotFoundPage";
 import { SiteShell } from "@/features/site/SiteShell";
+import { loadWords } from "@/i18n";
 import { followTrails } from "@/lib/trail";
 
 const GuildPickerPage = page(async () => import("@/features/guilds/GuildPickerPage"), "GuildPickerPage");
@@ -22,7 +20,9 @@ const GuildOverviewPage = page(async () => import("@/features/guild-overview/Gui
 const LevellingPage = page(async () => import("@/features/levelling/LevellingPage"), "LevellingPage");
 const WelcomePage = page(async () => import("@/features/welcome/WelcomePage"), "WelcomePage");
 const AuditLogPage = page(async () => import("@/features/audit-log/AuditLogPage"), "AuditLogPage");
-const LegalPage = page(async () => import("@/features/legal/LegalPage"), "LegalPage");
+const TermsPage = legalPage("TERMS");
+const PrivacyPage = legalPage("PRIVACY");
+const SignInPage = page(async () => import("@/features/auth/SignInPage"), "SignInPage");
 const SettingsPage = page(async () => import("@/features/settings/SettingsPage"), "SettingsPage");
 const AutomodPage = page(async () => import("@/features/automod/AutomodPage"), "AutomodPage");
 const WordFilterPage = page(async () => import("@/features/word-filter/WordFilterPage"), "WordFilterPage");
@@ -87,7 +87,10 @@ const LotteryPage = page(async () => import("@/features/lottery/LotteryPage"), "
 const MembersPage = page(async () => import("@/features/members/MembersPage"), "MembersPage");
 const MemberDetailPage = page(async () => import("@/features/members/MemberDetailPage"), "MemberDetailPage");
 const CommandsPage = page(async () => import("@/features/commands/CommandsPage"), "CommandsPage");
-const OwnerPage = page(async () => import("@/features/owner/OwnerPage"), "OwnerPage");
+const OwnerPage = page(
+	async () => (await Promise.all([import("@/features/owner/OwnerPage"), loadWords("owner")]))[0],
+	"OwnerPage",
+);
 const HelpPage = page(async () => import("@/features/help/HelpPage"), "HelpPage");
 const StatusPage = page(async () => import("@/features/status/StatusPage"), "StatusPage");
 const NotificationsPage = page(async () => import("@/features/notices/NotificationsPage"), "NotificationsPage");
@@ -102,6 +105,17 @@ function page<Name extends string, Props extends object>(
 	name: Name,
 ): LazyExoticComponent<ComponentType<Props>> {
 	return lazy<ComponentType<Props>>(async () => ({ default: (await load())[name] }));
+}
+
+function legalPage(name: "PRIVACY" | "TERMS"): LazyExoticComponent<ComponentType> {
+	return lazy(async () => {
+		const [{ LegalPage }, documents] = await Promise.all([
+			import("@/features/legal/LegalPage"),
+			import("@/features/legal/legal.content"),
+			loadWords("legal"),
+		]);
+		return { default: () => <LegalPage document={documents[name]} /> };
+	});
 }
 
 function Loading(): React.JSX.Element {
@@ -135,9 +149,9 @@ export const routes = [
 			},
 		],
 	},
-	{ path: "/sign-in", element: <SignInPage /> },
-	{ path: "/terms", element: lazily(<LegalPage document={TERMS} />) },
-	{ path: "/privacy", element: lazily(<LegalPage document={PRIVACY} />) },
+	{ path: "/sign-in", element: lazily(<SignInPage />) },
+	{ path: "/terms", element: lazily(<TermsPage />) },
+	{ path: "/privacy", element: lazily(<PrivacyPage />) },
 	{
 		element: <RequireAuth />,
 		children: [

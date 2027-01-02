@@ -43,7 +43,9 @@ export default defineCommand({
 					{ id: interaction.user.id, name: interaction.user.username },
 					"staff",
 				);
-				await reply(interaction, { embeds: [successEmbed(`${icon("lock")} Closed. They have been told.`)] });
+				await reply(interaction, {
+					embeds: [successEmbed(`${icon("lock")} Closed. They get a direct message saying so, if they take them.`)],
+				});
 			},
 		},
 		{

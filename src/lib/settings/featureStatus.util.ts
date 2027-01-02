@@ -1,4 +1,5 @@
 import { type Guild } from "discord.js";
+import { type AuditLogSettings } from "@database/models/auditLog.schema";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import { getAntiNukeSettings } from "@database/repositories/antiNukeRepository";
 import { getAppealSettings } from "@database/repositories/appealRepository";
@@ -35,6 +36,7 @@ import { isReady, normaliseVerify } from "@lib/settings/verifyPanel.util";
 import { normaliseStaff } from "@lib/staff/staffAccess.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
 import {
+	auditChannelsInUse,
 	type BotFeature,
 	FEATURE_PLACES,
 	type FeatureCount,
@@ -69,6 +71,12 @@ function at(role: PlaceRole, ...ids: (string | null | undefined)[]): Place[] {
 	return ids.filter((id): id is string => typeof id === "string").map((channelId) => ({ channelId, role }));
 }
 
+/** The main channel first, then any a group or an event has of its own. */
+function logChannels(audit: AuditLogSettings | null): string[] {
+	if (audit === null) return [];
+	return [...new Set([audit.channelId, ...auditChannelsInUse(audit, resolveEnabled(audit.enabledLogs))])];
+}
+
 export const FEATURE_SOURCES: readonly FeatureSource[] = [
 	{
 		key: "levelling",
@@ -92,7 +100,7 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 			return {
 				enabled: audit !== null && audit.enabledLogs.length > 0,
 				detail: audit === null ? null : counted("events", resolveEnabled(audit.enabledLogs).length),
-				places: at("logs", audit?.channelId),
+				places: at("logs", ...logChannels(audit)),
 			};
 		},
 	},
@@ -100,7 +108,7 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 		key: "welcome",
 		label: "Welcome messages",
 		async read(guild) {
-			const channelId = (await getWelcome(guild.id))?.channelId ?? null;
+			const channelId = (await getWelcome(guild.id, { picture: false }))?.channelId ?? null;
 			return {
 				enabled: channelId !== null,
 				detail: channelId === null ? null : posting(channelId),

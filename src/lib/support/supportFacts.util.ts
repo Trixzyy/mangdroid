@@ -27,7 +27,7 @@ import { BAG_STACKS, BAIT_PER_FIND, CATCHES, findTool } from "@lib/economy/gathe
 import { ALL_PETS } from "@lib/economy/pets.util";
 import { ACHIEVEMENTS } from "@lib/economy/quests.util";
 import { styleOdds } from "@lib/economy/robbery.util";
-import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
+import { formatDurationLong, formatNumber, permissionNames } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
 import { SCHEDULE_TIMING } from "@lib/scheduledMessages/scheduledMessages.constants";
@@ -62,10 +62,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 		return instanceConfig().defaultPrefix;
 	},
 	"prefix.maxLength": formatNumber(SETTINGS_LIMITS.maxPrefix),
-	"invite.permissions": new PermissionsBitField(BigInt(INVITE_PERMISSIONS))
-		.toArray()
-		.map((name) => humanisePermission(name))
-		.join(", "),
+	"invite.permissions": permissionNames(new PermissionsBitField(BigInt(INVITE_PERMISSIONS)).toArray()).join(", "),
 
 	"economy.startingWallet": formatNumber(ECONOMY.startingWallet),
 	"economy.dailyBase": formatNumber(ECONOMY.dailyBase),

@@ -1,5 +1,4 @@
-import { setTimeout as sleep } from "node:timers/promises";
-import { AuditLogEvent, type Guild, type Message, type PartialMessage, PermissionFlagsBits } from "discord.js";
+import { type Message, type PartialMessage } from "discord.js";
 import { shownIn } from "@lib/discord/forwards.util";
 import { escapeMarkdown, formatBytes, formatClock, truncate } from "@lib/format/format.util";
 
@@ -68,8 +67,6 @@ const KIND_LABEL: Record<AttachmentKind, string> = {
 
 /** Discord caps an embed field at 1,024 characters. */
 const FIELD_MAX = 1_000;
-
-export const NOT_CACHED = "*Not cached: it was sent before the bot last started, or too far back in a busy channel.*";
 
 // One fixed host label at most before the domain, so this stays one pass over whatever somebody typed.
 const GIF_LINK = /https?:\/\/(?:[a-z0-9-]+\.)?(?:tenor\.com|giphy\.com)\/\S+/giu;
@@ -156,12 +153,6 @@ export function removedAttachments(before: LoggedAttachment[], after: LoggedAtta
 	return before.filter((attachment) => !kept.has(attachment.id));
 }
 
-/** The text of a field showing a message's words, which Discord refuses empty. */
-export function shownContent(content: string | null, max: number): string {
-	if (content === null) return NOT_CACHED;
-	return content === "" ? "*No text.*" : truncate(content, max);
-}
-
 export interface ExportedMessage {
 	id: string;
 	at: number;
@@ -200,40 +191,4 @@ export function bulkExport(channelName: string, messages: ExportedMessage[], del
 		}
 	}
 	return `${lines.join("\n")}\n`;
-}
-
-/** Discord writes the audit entry a moment after the delete reaches the bot. */
-const BULK_RETRY_MS = 2_000;
-/** An entry older than this is an earlier bulk delete in the same channel. */
-const BULK_FRESH_MS = 30_000;
-
-export type BulkDeleter = { kind: "known"; userId: string } | { kind: "unknown" } | { kind: "noAccess" };
-
-interface DeleterOptions {
-	wait?: (ms: number) => Promise<unknown>;
-	now?: () => number;
-}
-
-/** Who deleted the messages, from the audit log, which needs View Audit Log. */
-export async function findBulkDeleter(
-	guild: Guild,
-	channelId: string,
-	{ wait = sleep, now = Date.now }: DeleterOptions = {},
-): Promise<BulkDeleter> {
-	if (guild.members.me?.permissions.has(PermissionFlagsBits.ViewAuditLog) !== true) return { kind: "noAccess" };
-
-	for (const delay of [0, BULK_RETRY_MS]) {
-		if (delay > 0) await wait(delay);
-		const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.MessageBulkDelete, limit: 5 }).catch(() => null);
-		const entry = logs?.entries.find(
-			(item) => item.targetId === channelId && now() - item.createdTimestamp < BULK_FRESH_MS,
-		);
-		if (entry?.executorId) return { kind: "known", userId: entry.executorId };
-	}
-	return { kind: "unknown" };
-}
-
-export function deleterText(deleter: BulkDeleter): string {
-	if (deleter.kind === "known") return `<@${deleter.userId}>`;
-	return deleter.kind === "noAccess" ? "Unknown (the bot needs View Audit Log to tell)" : "Unknown";
 }

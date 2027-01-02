@@ -1,4 +1,4 @@
-import { defineCommand, roleOption } from "@core/command";
+import { defineCommand, inGuild, roleOption } from "@core/command";
 import { inlineIcon } from "@core/emoji";
 import { UserFacingError } from "@core/errors";
 import { card, iconFact, reply, withoutPings } from "@lib/discord";
@@ -17,6 +17,13 @@ export default defineCommand({
 		const role = roleOption(interaction, "role");
 		if (role.name === "@everyone") throw new UserFacingError("The `@everyone` role has no useful information.");
 
+		await interaction.deferReply();
+		// The role's own list holds only the members the bot has met since it started.
+		const holders = await inGuild(interaction)
+			.roles.fetchMemberCounts()
+			.then((counts) => counts.get(role.id) ?? 0)
+			.catch(() => role.members.size);
+
 		await reply(
 			interaction,
 			withoutPings(
@@ -26,7 +33,7 @@ export default defineCommand({
 					icon: "tag",
 					title: escapeMarkdown(role.name),
 					headline: [
-						`**${formatNumber(role.members.size)}** ${role.members.size === 1 ? "member has" : "members have"} ${role.toString()}`,
+						`**${formatNumber(holders)}** ${holders === 1 ? "member has" : "members have"} ${role.toString()}`,
 					],
 					sections: [
 						{

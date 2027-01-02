@@ -1,19 +1,15 @@
-import { AuditLogEvent, Collection, PermissionFlagsBits } from "discord.js";
+import { Collection } from "discord.js";
 import {
 	attachmentKind,
 	bulkExport,
-	deleterText,
 	describeAttachment,
-	findBulkDeleter,
 	gifLinks,
 	listField,
 	type LoggedAttachment,
 	type LoggedMessage,
 	loggedMessage,
 	mediaFields,
-	NOT_CACHED,
 	removedAttachments,
-	shownContent,
 } from "@lib/moderation/messageMedia.util";
 
 function file(overrides: Partial<LoggedAttachment> = {}): LoggedAttachment {
@@ -103,12 +99,6 @@ describe("what a log says about a message's media", () => {
 	});
 
 	/** "Not cached" used to read as a fault; it now says why Discord sent nothing. */
-	it("says why a message was not cached, and never leaves a field empty", () => {
-		expect(shownContent(null, 10)).toBe(NOT_CACHED);
-		expect(shownContent("", 10)).toBe("*No text.*");
-		expect(shownContent("a".repeat(20), 10).length).toBeLessThanOrEqual(10);
-	});
-
 	it("reads a discord.js message, and treats a partial one as holding no text", () => {
 		const collection = <T>(items: T[]): { map: <U>(fn: (item: T) => U) => U[] } => ({
 			map: (fn) => items.map(fn),
@@ -184,57 +174,5 @@ describe("the bulk delete export", () => {
 				"",
 			].join("\n"),
 		);
-	});
-});
-
-describe("who deleted the messages", () => {
-	function guild(
-		canRead: boolean,
-		entries: { targetId: string; executorId: string | null; createdTimestamp: number }[][],
-	) {
-		const fetchAuditLogs = jest.fn();
-		for (const page of entries) fetchAuditLogs.mockResolvedValueOnce({ entries: { find: page.find.bind(page) } });
-		return {
-			fetchAuditLogs,
-			members: { me: { permissions: { has: (bit: bigint) => canRead && bit === PermissionFlagsBits.ViewAuditLog } } },
-		} as unknown;
-	}
-
-	it("says the bot cannot tell without View Audit Log, and asks Discord nothing", async () => {
-		const target = guild(false, []) as { fetchAuditLogs: jest.Mock };
-
-		expect(await findBulkDeleter(target as never, "5")).toEqual({ kind: "noAccess" });
-		expect(target.fetchAuditLogs).not.toHaveBeenCalled();
-	});
-
-	/** Discord writes the entry a moment after the delete arrives, so the first read can miss it. */
-	it("asks again once, and takes only a fresh entry for this channel", async () => {
-		const now = 1_000_000;
-		const target = guild(true, [
-			[{ targetId: "5", executorId: "7", createdTimestamp: now - 60_000 }],
-			[
-				{ targetId: "6", executorId: "8", createdTimestamp: now },
-				{ targetId: "5", executorId: "9", createdTimestamp: now - 1_000 },
-			],
-		]) as { fetchAuditLogs: jest.Mock };
-		const wait = jest.fn().mockResolvedValue(undefined);
-
-		expect(await findBulkDeleter(target as never, "5", { wait, now: () => now })).toEqual({
-			kind: "known",
-			userId: "9",
-		});
-		expect(wait).toHaveBeenCalledTimes(1);
-		expect(target.fetchAuditLogs).toHaveBeenCalledWith({ type: AuditLogEvent.MessageBulkDelete, limit: 5 });
-	});
-
-	it("gives up as unknown when neither read finds it", async () => {
-		const target = guild(true, [[], []]);
-
-		expect(await findBulkDeleter(target as never, "5", { wait: () => Promise.resolve() })).toEqual({ kind: "unknown" });
-		expect([
-			deleterText({ kind: "known", userId: "9" }),
-			deleterText({ kind: "unknown" }),
-			deleterText({ kind: "noAccess" }),
-		]).toEqual(["<@9>", "Unknown", "Unknown (the bot needs View Audit Log to tell)"]);
 	});
 });

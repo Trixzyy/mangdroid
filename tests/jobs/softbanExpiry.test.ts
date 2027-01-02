@@ -1,12 +1,16 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
-import { claimExpiredSoftban, finishSoftban } from "@database/repositories/moderationRepository";
+import { claimExpiredSoftban, finishSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { processExpiredSoftbans } from "@jobs/softbanExpiry.util";
+import { tellSoftbanStuck } from "@lib/moderation/softbanStuck.util";
 import { createMockClient, GUILD_ID, mockCollection, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/moderationRepository", () => ({
 	claimExpiredSoftban: jest.fn(),
 	finishSoftban: jest.fn(() => Promise.resolve()),
+	getActiveSoftban: jest.fn(),
 }));
+
+jest.mock("@lib/moderation/softbanStuck.util", () => ({ tellSoftbanStuck: jest.fn(() => Promise.resolve()) }));
 
 const claimed = jest.mocked(claimExpiredSoftban);
 const finished = jest.mocked(finishSoftban);
@@ -27,21 +31,35 @@ function discordError(code: number): DiscordAPIError {
 	return new DiscordAPIError({ message: "refused", code }, code, 403, "DELETE", "u", {});
 }
 
-async function expire(unban: jest.Mock): Promise<void> {
+async function expire(unban: jest.Mock, entry = softban, reason: string | null = null): Promise<jest.Mock> {
+	const warn = jest.fn();
 	claimed.mockReset();
-	claimed.mockResolvedValueOnce(softban).mockResolvedValue(null);
-	const guild = { id: GUILD_ID, bans: { remove: unban } };
-	await processExpiredSoftbans(createMockClient({ guilds: { cache: mockCollection([[GUILD_ID, guild]]) } } as never));
+	claimed.mockResolvedValueOnce(entry).mockResolvedValue(null);
+	const guild = { id: GUILD_ID, bans: { remove: unban, fetch: jest.fn(() => Promise.resolve({ reason })) } };
+	await processExpiredSoftbans(
+		createMockClient({
+			guilds: { cache: mockCollection([[GUILD_ID, guild]]) },
+			logger: { info: jest.fn(), warn },
+		} as never),
+	);
+	return warn;
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+	jest.clearAllMocks();
+	jest.mocked(getActiveSoftban).mockResolvedValue(softban);
+});
 
 describe("lifting expired softbans", () => {
-	it("leaves one Discord refused active, to be tried again later", async () => {
-		await expire(jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.MissingPermissions))));
+	/** It is tried every ten minutes for as long as Discord refuses, and each try was a line. */
+	it("leaves one Discord refused active, to be tried again later, and tells a moderator and the log once", async () => {
+		const refused = jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.MissingPermissions)));
+		expect(await expire(refused)).toHaveBeenCalledTimes(1);
+		expect(await expire(refused)).not.toHaveBeenCalled();
 
 		expect(claimed.mock.calls[0]?.[0].getTime()).toBeGreaterThan(Date.now());
 		expect(finished).not.toHaveBeenCalled();
+		expect(tellSoftbanStuck).toHaveBeenCalledTimes(2);
 	});
 
 	/** A reason Discord refuses as too long would be refused again every ten minutes, so the member stayed banned. */
@@ -61,5 +79,16 @@ describe("lifting expired softbans", () => {
 		await expire(jest.fn(() => Promise.resolve()));
 
 		expect(finished).toHaveBeenCalledTimes(2);
+		expect(tellSoftbanStuck).not.toHaveBeenCalled();
+	});
+
+	it("leaves a ban that a command changed after this softban ran out", async () => {
+		const unban = jest.fn(() => Promise.resolve());
+		jest.mocked(getActiveSoftban).mockResolvedValue(null);
+		await expire(unban);
+		jest.mocked(getActiveSoftban).mockResolvedValue({ ...softban, expiresAt: new Date("2027-01-01T00:00:00.000Z") });
+		await expire(unban);
+
+		expect(unban).not.toHaveBeenCalled();
 	});
 });

@@ -1,7 +1,6 @@
-import { PermissionFlagsBits } from "discord.js";
 import { type ComponentInteraction, defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import {
 	changeSchedule,
 	nextRepeat,
@@ -28,9 +27,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (guild === null) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change scheduled messages.");
-		}
+		requireManageServer(interaction, "change scheduled messages");
 
 		const ownerId = interaction.user.id;
 		const [id = ""] = context.args;

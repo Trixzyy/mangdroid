@@ -1,5 +1,5 @@
-import { Field, FIELD } from "@/components/form";
-import { cn } from "@/lib/cn";
+import { Field, fieldProblem, NumberInput } from "@/components/form";
+import { outOfRange } from "@/features/treasure/treasure.utils";
 
 export function NumberField({
 	id,
@@ -20,17 +20,14 @@ export function NumberField({
 }): React.JSX.Element {
 	return (
 		<Field label={label} htmlFor={id} {...(hint === undefined ? {} : { hint })}>
-			<input
+			<NumberInput
 				id={id}
-				type="number"
-				inputMode="numeric"
 				min={min}
 				max={max}
 				value={value}
-				onChange={(event) => {
-					onChange(Number(event.target.value));
-				}}
-				className={cn(FIELD, "max-w-40 tabular-nums")}
+				onChange={onChange}
+				{...fieldProblem("treasure", outOfRange(value, min, max))}
+				className="max-w-40"
 			/>
 		</Field>
 	);

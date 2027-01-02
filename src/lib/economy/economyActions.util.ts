@@ -1,5 +1,5 @@
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
-import { adjustWallet, claimDailySlot, getOrCreateAccount } from "@database/repositories/economyRepository";
+import { claimDailySlot, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { petEffects } from "@lib/economy/petEffects.util";
 import { progressNote, recordProgress } from "@lib/economy/questActions.util";
@@ -40,11 +40,9 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 	const extra = pet === null ? 0 : Math.floor(base * pet.generousShare);
 	const reward = base + extra + Math.floor(base * prestigeShare(account.prestige));
 
-	// The claim is taken before the money moves, so a second press that read the same day is the one refused.
-	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak))) {
+	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), { streak, reward }))) {
 		return alreadyClaimed(now + wait, now);
 	}
-	await adjustWallet(guildId, userId, reward, "daily");
 	const note = progressNote(await recordProgress(guildId, userId, "daily", 1, now));
 
 	return {
