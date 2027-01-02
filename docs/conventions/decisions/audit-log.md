@@ -44,6 +44,8 @@ groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the 
 - **An unknown is said, not guessed.** A message the bot never saw arrives as a partial, and its post says so.
   An edit the bot did not see the start of counts only within a minute of Discord's edit time, because Discord sends the
   same event when a link's preview loads or a message is pinned.
+- **A command the bot tidies away is not a deleted message.** `client.tidied` holds its id while that happens. One that
+  somebody else deletes first is logged as usual.
 
 ## Who did it
 

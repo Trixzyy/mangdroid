@@ -404,9 +404,10 @@ describe("replying to a message", () => {
 	it("deletes a private command's reply and the message that ran it, and says when", async () => {
 		const after = jest.fn();
 		const deleted: string[] = [];
+		const tidied = new Set<string>();
 		const message = {
 			...fakeMessage(),
-			client: { timers: { after } },
+			client: { timers: { after }, tidied },
 			deletable: true,
 			delete: jest.fn(() => {
 				deleted.push("command");
@@ -437,8 +438,33 @@ describe("replying to a message", () => {
 			expect(waitMs).toBeLessThanOrEqual(20_000);
 		}
 
-		for (const [, , run] of after.mock.calls as [string, number, () => Promise<void>][]) await run();
+		for (const [, , run] of [...after.mock.calls] as [string, number, () => Promise<void>][]) await run();
 		expect(deleted.sort()).toEqual(["command", "reply"]);
+		expect([...tidied]).toContain(message.id);
+	});
+
+	it("leaves a command it could not delete to be logged when somebody else deletes it", async () => {
+		const after = jest.fn();
+		const tidied = new Set<string>();
+		const message = {
+			...fakeMessage(),
+			client: { timers: { after }, tidied },
+			deletable: true,
+			delete: jest.fn(() => Promise.reject(new Error("Missing Permissions"))),
+		} as unknown as Message;
+		const input = new PrefixInteraction(message, ping, []);
+
+		input.tidyAway();
+		await input.reply({ content: "Collected 500." });
+		const [, , run] = after.mock.calls.find(([name]) => name === `tidy:${message.id}`) as [
+			string,
+			number,
+			() => Promise<void>,
+		];
+		await run();
+
+		expect(message.delete).toHaveBeenCalled();
+		expect(tidied.size).toBe(0);
 	});
 
 	it("turns deferReply into a typing indicator", async () => {

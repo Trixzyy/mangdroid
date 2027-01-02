@@ -3,6 +3,7 @@ import { type ExportReturnType } from "discord-html-transcripts";
 import { AttachmentBuilder, type Message, type TextChannel } from "discord.js";
 import { SECOND_MS } from "@config/constants";
 import { shownIn } from "@lib/discord/forwards.util";
+import { drawHeadings, markEmbed, markHeadings } from "@lib/tickets/transcriptHeadings.util";
 import { withSafeLinks } from "@lib/tickets/transcriptLinks.util";
 
 const PAGE = 100;
@@ -47,9 +48,9 @@ async function readMessages(channel: TextChannel): Promise<Message[]> {
 function tamed(message: Message): Message {
 	const { content, attachments, embeds, components, stickers } = shownIn(message);
 	return Object.create(message, {
-		content: { value: tameMarkup(content) },
+		content: { value: markHeadings(tameMarkup(content)) },
 		attachments: { value: attachments },
-		embeds: { value: embeds },
+		embeds: { value: embeds.map(markEmbed) },
 		components: { value: components },
 		stickers: { value: stickers },
 	}) as Message;
@@ -78,8 +79,12 @@ async function draw(messages: readonly Message[], channel: TextChannel): Promise
 	});
 
 	const written = JSON.stringify(await buildProfiles(views));
-	const profiles = written.replaceAll("<", String.raw`\u003c`);
-	return { html: html.replace(profilesScript(written), () => profilesScript(profiles)), profiles };
+	// A name is kept as it is written: nothing in it may end the script, nor be taken for a heading's mark.
+	const profiles = written.replace(
+		/[<\uE001-\uE004]/g,
+		(char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+	);
+	return { html: drawHeadings(html.replace(profilesScript(written), () => profilesScript(profiles))), profiles };
 }
 
 /** Runs as a program of its own, so it is written in plain JavaScript and finds the library from the bot's own file. */

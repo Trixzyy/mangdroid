@@ -72,6 +72,8 @@ export class TestifyClient extends Client {
 	readonly timers: TimerRegistry;
 	/** Copies of media posted where a server asked for them, so the audit log can show them once deleted. */
 	readonly auditMedia: MediaCache;
+	/** Commands being tidied away by the bot itself, by message id, which the audit log leaves out. */
+	readonly tidied = new Set<string>();
 	readonly startedAt = Date.now();
 	/** The username read over REST while the gateway is still connecting, so the bot is named from the start. */
 	restName: string | undefined;

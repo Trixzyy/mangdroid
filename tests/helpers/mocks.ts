@@ -164,6 +164,7 @@ export function createMockClient(overrides: Overrides<TestifyClient> = {}): Test
 			env: { DISCORD_OWNER_IDS: [OWNER_ID], DISABLED_FEATURES: [] },
 			featuresOff: new Set(),
 			auditMedia: new MediaCache(512 * MEGABYTE, 100 * MEGABYTE),
+			tidied: new Set(),
 			shardlens: null,
 			isOwner: jest.fn((id: string) => id === OWNER_ID),
 			user: {

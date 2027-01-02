@@ -15,6 +15,7 @@ import {
 	type TextBasedChannel,
 	type User,
 } from "discord.js";
+import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import {
 	type Command,
@@ -466,7 +467,10 @@ export class PrefixInteraction implements CommandInput {
 
 		const client = this.message.client as TestifyClient;
 		client.timers.after(`tidy:${message.id}`, Math.max(0, this.deadline - Date.now()), async () => {
-			await message.delete().catch(() => null);
+			client.tidied.add(message.id);
+			await message.delete().catch(() => client.tidied.delete(message.id));
+			// Discord's own word of it comes within moments, or never, when the audit log is switched off.
+			client.timers.after(`tidied:${message.id}`, MINUTE_MS, () => void client.tidied.delete(message.id));
 		});
 	}
 

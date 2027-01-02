@@ -1,7 +1,7 @@
 # Ticket transcripts
 
 `transcriptDraw.util.ts` draws a closed ticket, as the page the dashboard hosts or as a file. Anybody who may open a
-ticket writes what it draws, so four things about it are load-bearing:
+ticket writes what it draws, so five things about it are load-bearing:
 
 - **A ticket always closes.** A page that cannot be hosted becomes a file, a file that cannot be drawn becomes its words
   as text, and a transcript that cannot be read or posted is logged and left out. A failure here once kept the ticket
@@ -13,6 +13,8 @@ ticket writes what it draws, so four things about it are load-bearing:
   a size. The worker is plain JavaScript in a string, so it runs the same from `tsx`, Jest and `dist/`.
 - **Names are escaped in the page's script.** The library writes them as JSON inside a `<script>`, where a name can end
   the script early.
+- **Headings and small print are the bot's own** (`transcriptHeadings.util.ts`), since the library leaves them as
+  typed. They are marked in the words and drawn in the finished page, so a `##` in code or escaped stays a `##`.
 
 ## Opening, closing and turning off
 

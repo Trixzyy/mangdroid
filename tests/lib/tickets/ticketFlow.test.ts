@@ -388,6 +388,8 @@ describe("closeTicket", () => {
 describe("readersOf", () => {
 	it("names everybody who may open a hosted transcript", () => {
 		expect(readersOf({ openerCanView: false, membersCanView: false })).toBe("Only staff");
+		expect(readersOf({ openerCanView: true, membersCanView: false })).toBe("Staff and the person who opened it");
+		expect(readersOf({ openerCanView: false, membersCanView: true })).toBe("Staff and people added to it");
 		expect(readersOf({ openerCanView: true, membersCanView: true })).toBe(
 			"Staff, the person who opened it and people added to it",
 		);
