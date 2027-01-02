@@ -18,7 +18,7 @@ Every day you get {fact:quests.perDay} small tasks, such as working two shifts, 
 
 ### The weekly server goal
 Everybody's fishing, hunting and scouting counts towards one number, one for each trip. The **Server goal** tab, or `/quests goal`, shows how far along the server is.
-- When the server gets there, everybody who made at least {fact:goal.minTrips} trips that week can press **Claim** for {fact:goal.reward} mesos and the title Team Player.
+- When the server gets there, everybody who made at least {fact:goal.minTrips} trips that week can press **Claim** for {fact:goal.reward} mesos. Your first share also gives you the title Team Player.
 - You can claim until the end of the week after. A new goal starts every Monday at midnight UTC, and asks for a little more than the server managed the week before.
 
 ### Town contracts

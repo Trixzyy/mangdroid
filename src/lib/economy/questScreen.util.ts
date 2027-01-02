@@ -66,6 +66,7 @@ type QuestAccount = Pick<
 	| "wallet"
 	| "bank"
 	| "house"
+	| "cosmetics"
 >;
 
 export interface QuestView {
@@ -193,11 +194,12 @@ function claimPart(goal: GoalWeek, label: string, reward: string, ownerId: strin
 
 const GOAL_BAR = 14;
 
-function goalParts({ goal, questRate }: QuestView, ownerId: string): ContainerPart[] {
+function goalParts({ goal, questRate, account }: QuestView, ownerId: string): ContainerPart[] {
 	if (goal === undefined) return [];
 	const { current, last } = goal;
 	const reached = current.trips >= current.target;
-	const reward = `${formatMesos(atRate(GOAL.reward, questRate))} and the title **${findCosmetic(GOAL_TITLE)?.name ?? ""}**`;
+	const title = account.cosmetics?.includes(GOAL_TITLE) === true ? undefined : findCosmetic(GOAL_TITLE)?.name;
+	const reward = `${formatMesos(atRate(GOAL.reward, questRate))}${title === undefined ? "" : ` and the title **${title}**`}`;
 	const head = [
 		`## ${icon("flag")} This week's server goal`,
 		`**${formatNumber(current.trips)} of ${formatNumber(current.target)} trips**${reached ? ", so it is reached!" : ""}`,
