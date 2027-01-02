@@ -335,7 +335,7 @@ describe("Mango's Plantation", () => {
 			const result = await visit([kind]);
 			expect(result.titles).toEqual(["uninvited_guest"]);
 			expect(repo.grantCosmetic.mock.calls).toEqual([[GUILD, ALICE, "uninvited_guest"]]);
-			expect(scoutText(result)).toContain("The title **Uninvited Guest** is yours.");
+			expect(scoutText(result)).toContain("The title **Trespasser** is yours.");
 		}
 		expect((await finishScout(GUILD, ALICE, "park", new Date(NOW), () => 0.5)).titles).toBeUndefined();
 	});
