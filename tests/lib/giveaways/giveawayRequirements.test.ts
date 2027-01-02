@@ -242,7 +242,8 @@ describeWithMongo("a giveaway with requirements", () => {
 
 		expect((await enter(giveaway.id, ANN)).kind).toBe("ask");
 		expect((await enter(giveaway.id, ANN, [], "papaya")).kind).toBe("wrong");
-		expect((await enter(giveaway.id, ANN, [], "mango")).kind).toBe("wrong");
+		expect((await enter(giveaway.id, ANN, [], "mango")).kind).toBe("wait");
+		expect((await enter(giveaway.id, ANN, [])).kind).toBe("wait");
 		expect((await enter(giveaway.id, BEN, [], "mango!")).kind).toBe("entered");
 		expect(saidIn(discord.send.mock.calls[0])).not.toMatch(/code word/);
 	});

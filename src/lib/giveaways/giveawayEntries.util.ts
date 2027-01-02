@@ -47,6 +47,8 @@ type EntryOutcome =
 	/** Only the answer to its question is missing. */
 	| { kind: "ask"; giveaway: StoredGiveaway; question: QuestionRequirement }
 	| { kind: "wrong" }
+	/** Answered wrongly a moment ago, so this try was not looked at. */
+	| { kind: "wait" }
 	| { kind: "already" | "left"; giveaway: StoredGiveaway }
 	| { kind: "entered"; giveaway: StoredGiveaway; held: EntryHeld | null };
 
@@ -113,7 +115,7 @@ async function checkRequirements(
 	if (verdict === "in" || question === undefined) return { held: heldTo(progress, giveaway.anyRequirement) };
 
 	const guess = `${giveaway.guildId}:${giveaway.id}:${userId}`;
-	if (wrongAnswers.has(guess)) return { refused: { kind: "wrong" } };
+	if (wrongAnswers.has(guess)) return { refused: { kind: "wait" } };
 	if (answer === undefined) return { refused: { kind: "ask", giveaway, question } };
 	if (!isRightAnswer(question, answer)) {
 		await wrongAnswers.get(guess, () => Promise.resolve(true));
