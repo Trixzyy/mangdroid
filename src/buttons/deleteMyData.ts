@@ -35,7 +35,8 @@ export default defineButton({
 
 				const typed = interaction.fields.getTextInputValue(ERASE_CONFIRM_FIELD);
 				if (!confirmsName(typed, interaction.user.username, userId)) {
-					await interaction.update(erasePanel(userId, "That was not your username, so nothing was deleted."));
+					const refused = "That was not your username, so nothing was deleted.";
+					await interaction.update(erasePanel(userId, refused));
 					return;
 				}
 

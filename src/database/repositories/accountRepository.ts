@@ -58,6 +58,7 @@ import { HELD } from "@database/moneyHeld.util";
 import { dropBountiesOn } from "@database/repositories/bountyRepository";
 import { eraseAccounts } from "@database/repositories/moneyRepository";
 import { eraseRetiredCasino } from "@database/repositories/retiredCasinoRepository";
+import { clearTreasureCache } from "@database/repositories/treasureRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** `delete` drops the record, `remove` takes the id off a list, `anonymise` swaps it for `DELETED_USER_ID` or null. */
@@ -403,6 +404,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		WordFilterConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ShopRoleEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 	]);
+	clearTreasureCache();
 
 	// Again, for a payout or an account that a game finishing meanwhile made for them.
 	await eraseAccounts(userId);

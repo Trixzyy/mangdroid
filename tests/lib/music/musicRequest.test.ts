@@ -9,7 +9,9 @@ jest.mock("@lib/music/musicSource.util", () => ({
 	MusicProblemError: jest.requireActual<typeof Source>("@lib/music/musicSource.util").MusicProblemError,
 	resolveTracks: jest.fn(),
 }));
-jest.mock("@lib/music/musicBinaries.util", () => ({ findBinaries: () => ({ ytDlp: "/bin/yt-dlp", ffmpeg: null }) }));
+jest.mock("@lib/music/musicBinaries.util", () => ({
+	findBinaries: () => Promise.resolve({ ytDlp: "/bin/yt-dlp", ffmpeg: null }),
+}));
 jest.mock("@lib/music/musicSession.util", () => ({ sessionFor: jest.fn(), findSession: jest.fn() }));
 jest.mock("@database/repositories/botSettingsRepository", () => ({ getBotSettings: jest.fn() }));
 
@@ -182,16 +184,17 @@ describe("queueRequest", () => {
 	});
 
 	/** The reader is told what happened; the host is told what to do about it, once, in the log. */
-	it("tells the host what to do when YouTube refuses it, and still refuses the reader", async () => {
+	it("tells the host once what to do when YouTube refuses it, and still refuses every reader", async () => {
 		sessionFor.mockReturnValue(fakeSession({ tracks: [], index: -1, loop: "off" }, false));
 		const { MusicProblemError } = jest.requireActual<typeof Source>("@lib/music/musicSource.util");
 		resolveTracks.mockRejectedValue(new MusicProblemError({ kind: "bot-check", advice: "YouTube asked." }));
 		const asked = request();
 
 		await expect(queueRequest(asked)).rejects.toThrow(/YouTube asked/);
-		expect((asked.client as unknown as { logger: { warn: jest.Mock } }).logger.warn).toHaveBeenCalledWith(
-			expect.stringContaining("SoundCloud only"),
-		);
+		await expect(queueRequest(asked)).rejects.toThrow(/YouTube asked/);
+		const { warn } = (asked.client as unknown as { logger: { warn: jest.Mock } }).logger;
+		expect(warn).toHaveBeenCalledWith(expect.anything(), expect.stringContaining("SoundCloud only"));
+		expect(warn).toHaveBeenCalledTimes(1);
 	});
 	/** "The page needs to be reloaded" used to escape as a crash; it is a refusal, and the host is told what fixes it. */
 	it("tells the host what to do when YouTube refuses its session, and still refuses the reader", async () => {
@@ -202,6 +205,7 @@ describe("queueRequest", () => {
 
 		await expect(queueRequest(asked)).rejects.toThrow(/YouTube stopped trusting/);
 		expect((asked.client as unknown as { logger: { warn: jest.Mock } }).logger.warn).toHaveBeenCalledWith(
+			expect.anything(),
 			expect.stringContaining("npm run music:setup"),
 		);
 	});

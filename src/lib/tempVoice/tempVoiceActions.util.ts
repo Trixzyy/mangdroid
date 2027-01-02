@@ -65,7 +65,7 @@ export async function applyTempVoiceSettings(
 	const lobbyChannelId = patch.lobbyChannelId === undefined ? current.lobbyChannelId : patch.lobbyChannelId;
 
 	if (patch.enabled === true && lobbyChannelId === null) {
-		throw new UserFacingError("Pick or make a lobby before turning this on.");
+		throw new UserFacingError("Pick or make a lobby before turning join-to-create on.");
 	}
 	if (
 		patch.lobbyChannelId !== undefined &&
@@ -128,6 +128,9 @@ export async function makeLobby(guild: Guild, updatedBy: string | null): Promise
 	}).catch((error: unknown) => {
 		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
 			throw new UserFacingError("Discord would not let me make a channel there. Check my permissions.");
+		}
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MaximumNumberOfGuildChannelsReached) {
+			throw new UserFacingError("This server has as many channels as Discord allows. Delete one, then try again.");
 		}
 		throw error;
 	});
@@ -223,17 +226,20 @@ export async function handleVoiceChange(
 	after: VoiceState,
 	now: number = Date.now(),
 ): Promise<void> {
-	const guild = after.guild;
+	// Muting, deafening and streaming are voice changes too.
+	if (before.channelId === after.channelId) return;
 
-	if (before.channelId !== null && before.channelId !== after.channelId) await closeIfEmpty(guild, before.channelId);
+	const guild = after.guild;
+	const settings = await getTempVoiceSettings(guild.id);
+	// A server that never set this up has no channel of the bot's to tidy either.
+	if (settings === null) return;
+
+	if (before.channelId !== null) await closeIfEmpty(guild, before.channelId);
 
 	// Tidying an empty channel is safe while paused; making a new one is not.
-	if (client.paused || after.channelId === null || after.channelId === before.channelId) return;
+	if (client.paused || after.channelId === null || after.channelId !== settings.lobbyChannelId) return;
 	const member = after.member;
-	if (member === null || member.user.bot) return;
-
-	const settings = await getTempVoiceSettings(guild.id);
-	if (settings?.enabled !== true || settings.lobbyChannelId !== after.channelId) return;
+	if (!settings.enabled || member === null || member.user.bot) return;
 
 	await openTempChannel(client, guild, member, settings, now);
 }

@@ -33,6 +33,9 @@ function channel(id: string, name: string, type: ChannelType, parent: { id: stri
 		position,
 		parent,
 		parentId: parent?.id ?? null,
+		isTextBased: () => type === ChannelType.GuildText,
+		guild: { members: { me: null } },
+		isThread: () => type === ChannelType.PublicThread,
 		permissionsFor: () => new PermissionsBitField(id === SECRET ? 0n : PermissionFlagsBits.ViewChannel),
 	};
 }
@@ -41,6 +44,7 @@ const staff = channel(STAFF, "Staff", ChannelType.GuildCategory, null);
 const staffChat = channel(STAFF_CHAT, "staff-chat", ChannelType.GuildText, staff, 2);
 const guild = {
 	id: "900000000000000001",
+	members: { me: null },
 	channels: {
 		cache: new Map(
 			[
@@ -123,6 +127,7 @@ describe("the ignored channels panel", () => {
 			guild,
 			user: { id: OWNER, username: "someone" },
 			memberPermissions: new PermissionsBitField(permissions),
+			inCachedGuild: () => true,
 			isMessageComponent: () => true,
 			isChannelSelectMenu: () => true,
 			isModalSubmit: () => false,
@@ -130,7 +135,11 @@ describe("the ignored channels panel", () => {
 			update: jest.fn((_panel: unknown) => Promise.resolve()),
 		};
 	}
-	const context = (action: string) => ({ client: {} as never, action, args: [OWNER] });
+	const context = (action: string) => ({
+		client: { env: { DASHBOARD_ENABLED: false } } as never,
+		action,
+		args: [OWNER],
+	});
 
 	it("refuses anybody without Manage Server, before anything changes", async () => {
 		await expect(auditIgnore.run(pressed([GENERAL], []) as never, context("channels"))).rejects.toThrow(
@@ -164,8 +173,10 @@ describe("the ignored channels panel", () => {
 		jest.mocked(getAuditLogConfig).mockResolvedValue({
 			channelId: GENERAL,
 			enabledLogs: ["all"],
+			routes: [],
 			ignoredChannelIds: [STAFF],
 		} as never);
+		ignored.mockResolvedValueOnce([STAFF]);
 		const press = pressed();
 
 		await auditIgnore.run(press as never, context("back"));

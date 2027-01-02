@@ -1,7 +1,6 @@
 import { type QueryFilter } from "mongoose";
-import { LOG_RANK } from "@core/logRing";
 import { type LogLineRecord, LogLines, type LogRunRecord, LogRuns } from "@database/models/logHistory.schema";
-import { LOG_LIMITS } from "@testify/shared";
+import { LOG_LEVEL_RANK, LOG_LIMITS, logFieldPattern } from "@testify/shared";
 
 export type LineInput = Omit<LogLineRecord, "run">;
 
@@ -30,8 +29,7 @@ function literally(text: string): RegExp {
 }
 
 function mentioning(text: string): QueryFilter<LogLineRecord> {
-	const pattern = literally(text);
-	return { $or: [{ message: pattern }, { context: pattern }] };
+	return { $or: [{ message: literally(text) }, { context: logFieldPattern(text) }] };
 }
 
 /** Records this run and deletes the oldest, so the history holds `runsKept` runs with this one among them. */
@@ -89,17 +87,16 @@ export async function listLogRuns(search?: LineSearch): Promise<RunSummary[]> {
 		.lean<LogRunRecord[]>()
 		.exec();
 
-	const pattern = search === undefined ? null : literally(search.text);
 	const finds =
-		pattern === null || search === undefined
+		search === undefined
 			? 0
 			: {
 					$and: [
 						{ $gte: ["$rank", search.minRank] },
 						{
 							$or: [
-								{ $regexMatch: { input: "$message", regex: pattern } },
-								{ $regexMatch: { input: "$context", regex: pattern } },
+								{ $regexMatch: { input: "$message", regex: literally(search.text) } },
+								{ $regexMatch: { input: "$context", regex: logFieldPattern(search.text) } },
 							],
 						},
 					],
@@ -117,8 +114,8 @@ export async function listLogRuns(search?: LineSearch): Promise<RunSummary[]> {
 			$group: {
 				_id: "$run",
 				lines: { $sum: 1 },
-				errors: { $sum: { $cond: [{ $gte: ["$rank", LOG_RANK.error] }, 1, 0] } },
-				warnings: { $sum: { $cond: [{ $eq: ["$rank", LOG_RANK.warn] }, 1, 0] } },
+				errors: { $sum: { $cond: [{ $gte: ["$rank", LOG_LEVEL_RANK.error] }, 1, 0] } },
+				warnings: { $sum: { $cond: [{ $eq: ["$rank", LOG_LEVEL_RANK.warn] }, 1, 0] } },
 				matched: { $sum: { $cond: [finds, 1, 0] } },
 			},
 		},

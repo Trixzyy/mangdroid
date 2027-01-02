@@ -1,6 +1,6 @@
 import { Collection, DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
+import { answerLikeTheApp, unknownMember, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { testPost, testPostLimiter } from "@api/routes/testPost";
 import { type TestifyClient } from "@core/client";
@@ -39,7 +39,7 @@ function app(inServer = true, delivered = true, given?: string[]) {
 	if (given !== undefined) jest.mocked(findAccess).mockResolvedValue({ areas: given } as never);
 	Object.assign(guild, {
 		members: {
-			fetch: jest.fn(() => (inServer ? Promise.resolve(member) : Promise.reject(new Error("Unknown Member")))),
+			fetch: jest.fn(() => (inServer ? Promise.resolve(member) : Promise.reject(unknownMember()))),
 		},
 	});
 	const client = {

@@ -2,6 +2,7 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
+import { DAY_MS, MINUTE_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { databaseConnected } from "@database/connection";
@@ -25,6 +26,17 @@ function readyClient(isReady = true): TestifyClient {
 }
 
 describe("the health endpoint", () => {
+	/** A search engine refused robots.txt stops reading the site altogether. */
+	it("still gives robots.txt and the sitemap to a crawler that has spent its allowance", async () => {
+		const app = apiFor(readyClient());
+		const statusOf = async (path: string): Promise<number> => (await app.request(path)).status;
+		for (let asked = 0; asked < 2_000 && (await statusOf("/docs")) !== 429; asked++);
+
+		expect(await statusOf("/docs")).toBe(429);
+		expect(await statusOf("/robots.txt")).not.toBe(429);
+		expect(await statusOf("/sitemap.xml")).not.toBe(429);
+	});
+
 	it("reports ready when Discord and the database are both up", async () => {
 		connected.mockReturnValue(true);
 
@@ -55,6 +67,8 @@ describe("the health endpoint", () => {
 });
 
 describe("the error boundary", () => {
+	afterEach(() => jest.useRealTimers());
+
 	/** Without the boundary a throwing route leaves the request hanging, with nothing to say what happened. */
 	it("turns a throwing route into a 500 rather than letting it escape", async () => {
 		const client = readyClient();
@@ -93,7 +107,41 @@ describe("the error boundary", () => {
 		);
 	});
 
-	/** The browser itself is on these addresses, and Discord failing a sign-in left it on a page of raw JSON. */
+	/** Refusals were at debug alone, and a sign-in that failed left nothing; an outage left a line for every request. */
+	it("tells the operator once a day what was turned away, and does not name an outage at every request", async () => {
+		jest.useFakeTimers({ doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
+		const client = readyClient();
+		const [info, warnings] = [jest.spyOn(client.logger, "info"), jest.spyOn(client.logger, "warn")];
+		const app = apiFor(client);
+		app.get("/api/upstream", () => {
+			throw new UpstreamProblem(answer, "Discord did not answer. Try again shortly.");
+		});
+		let answer = 0;
+		const told = (): unknown[] => info.mock.calls.map(([fields]) => fields);
+
+		for (const path of ["/api/notices", "/api/notices", "/api/auth/me", "/api/auth/callback", "/api/nope"]) {
+			await app.request(path);
+		}
+		for (let asked = 0; asked < 3; asked++) await app.request("/api/upstream");
+
+		expect(warnings).toHaveBeenCalledTimes(1);
+
+		jest.advanceTimersByTime(MINUTE_MS);
+		await app.request("/api/upstream");
+		expect(warnings).toHaveBeenCalledTimes(2);
+		answer = 401;
+		await app.request("/api/upstream");
+		expect(warnings).toHaveBeenCalledTimes(3);
+		expect(told()).toEqual([]);
+
+		jest.advanceTimersByTime(DAY_MS);
+		expect(told()).toEqual([
+			{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 5 }, spanMs: DAY_MS },
+		]);
+		jest.advanceTimersByTime(DAY_MS);
+		expect(info).toHaveBeenCalledTimes(1);
+	});
+
 	it("sends a sign-in that fails back to the page with the button on it", async () => {
 		for (const path of ["/api/auth/login", "/api/auth/callback?code=abc&state=def"]) {
 			const response = await apiFor(readyClient()).request(path);
@@ -114,6 +162,16 @@ describe("the error boundary", () => {
 
 		expect((await app.request("/api/busy")).status).toBe(503);
 		expect(errors).not.toHaveBeenCalled();
+	});
+
+	/** A packed answer's length gives away a secret in it to somebody who can add text beside it, so only these few are. */
+	it("packs the help index and leaves every other answer as it is", async () => {
+		const app = apiFor(readyClient());
+		app.get("/api/thing", (context) => context.json({ text: "a".repeat(5_000) }));
+		const packed = async (path: string): Promise<string | null> =>
+			(await app.request(path, { headers: { "accept-encoding": "gzip" } })).headers.get("content-encoding");
+
+		expect([await packed("/api/support"), await packed("/api/thing")]).toEqual(["gzip", null]);
 	});
 
 	it("answers an unknown path with the same error shape", async () => {
@@ -166,7 +224,8 @@ describe("the guild settings sub-routes", () => {
 			["GET", "/api/guilds/:guildId/temp-voice"],
 			["PATCH", "/api/guilds/:guildId/temp-voice"],
 			["GET", "/api/guilds/:guildId/audit-log"],
-			["PUT", "/api/guilds/:guildId/audit-log"],
+			["PATCH", "/api/guilds/:guildId/audit-log"],
+			["POST", "/api/guilds/:guildId/audit-log/test"],
 			["GET", "/api/guilds/:guildId/audit-log/ignored"],
 			["PUT", "/api/guilds/:guildId/audit-log/ignored"],
 			["GET", "/api/guilds/:guildId/audit-log/media"],
@@ -346,6 +405,21 @@ describe("startApi", () => {
 		}
 	});
 
+	/** The count is held for a day, so a deploy lost it. */
+	it("tells what was turned away as it closes", async () => {
+		const client = readyClient();
+		const logged = jest.spyOn(client.logger, "info");
+		const running = listen(client);
+		await fetch(`http://127.0.0.1:${String(await running.ready)}/.env`);
+
+		await running.close();
+
+		expect(logged).toHaveBeenLastCalledWith(
+			expect.objectContaining({ refused: { scanner: 1 }, lookedFor: ["/.env"] }),
+			expect.stringContaining("[API_REFUSED]"),
+		);
+	});
+
 	it("refuses a request once it has been closed", async () => {
 		const running = listen(readyClient());
 		const port = await running.ready;
@@ -401,7 +475,7 @@ describe("a port that cannot be listened on", () => {
 		try {
 			// The clash has to have happened before the port is given up, or there was nothing to retry.
 			await waitFor(() => waiting.mock.calls.length > 0);
-			expect(waiting).toHaveBeenCalledWith(expect.objectContaining({ port }), expect.stringContaining("still busy"));
+			expect(waiting).toHaveBeenCalledWith(expect.objectContaining({ port }), expect.stringContaining("still in use"));
 
 			await held.close();
 			await expect(outcome).resolves.toBe("listening");

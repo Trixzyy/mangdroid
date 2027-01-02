@@ -1,9 +1,9 @@
-import { ButtonStyle } from "discord.js";
+import { ButtonStyle, type ChannelType } from "discord.js";
 import { type Category } from "@config/categories";
 import type { IconName } from "@config/icons";
 import { customId } from "@core/button";
 import { icon } from "@core/emoji";
-import { button, row } from "@lib/discord/components.util";
+import { button, channelSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 
@@ -38,6 +38,35 @@ interface ScreenPicker {
 	/** Draws the control alone, for a long list of selects whose options already say what they set. */
 	bare?: boolean;
 	control: ContainerPart;
+}
+
+/** A channel menu under its caption, showing the one chosen; `optional` lets it be cleared again. */
+export function channelPicker(
+	id: string,
+	action: string,
+	ownerId: string,
+	picker: {
+		label: string;
+		hint: string;
+		placeholder: string;
+		channelId: string | null;
+		channelTypes?: ChannelType[];
+		optional?: boolean;
+	},
+): ScreenPicker {
+	return {
+		label: picker.label,
+		hint: picker.hint,
+		control: row(
+			channelSelect({
+				id: customId(id, action, ownerId),
+				placeholder: picker.placeholder,
+				...(picker.channelTypes === undefined ? {} : { channelTypes: picker.channelTypes }),
+				...(picker.optional === true ? { minValues: 0 } : {}),
+				...(picker.channelId === null ? {} : { defaultChannelIds: [picker.channelId] }),
+			}),
+		),
+	};
 }
 
 export interface ScreenRow {
@@ -130,6 +159,22 @@ export function settingsScreen(options: SettingsScreenOptions): ContainerMessage
 /** The on or off icon beside the word, so status reads at a glance. */
 export function statusDot(enabled: boolean): string {
 	return enabled ? `${icon("on")} On` : `${icon("off")} Off`;
+}
+
+export function postingStatus(
+	place: { enabled: boolean; channelId: string | null },
+	on: (channel: string) => string,
+	off: string,
+): string {
+	if (place.enabled) return `${statusDot(true)} — ${on(channelValue(place.channelId))}`;
+	return `${statusDot(false)} — ${place.channelId === null ? "pick a channel below, then turn it on." : off}`;
+}
+
+export function cannotPostRows(channelId: string | null, canSend: boolean, needs = "send messages"): ScreenRow[] {
+	if (channelId === null || canSend) return [];
+	return [
+		{ label: `${icon("warning")} I cannot post there`, value: `Let me ${needs} in that channel, or pick another.` },
+	];
 }
 
 /** A channel mention, or a plain "not set" — never an empty cell. */

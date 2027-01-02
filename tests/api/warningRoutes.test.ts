@@ -1,6 +1,6 @@
-import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
+import { Collection, type Guild, type GuildMember, HTTPError, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
+import { answerLikeTheApp, unknownMember, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { warnings } from "@api/routes/warnings";
 import { type TestifyClient } from "@core/client";
@@ -55,12 +55,14 @@ interface Scene {
 	actorLacks?: bigint[];
 	targetMissing?: boolean;
 	targetIsBot?: boolean;
+	/** Discord answers about the member with a fault of its own. */
+	outage?: boolean;
 }
 
 const timeout = jest.fn((_ms: number, _reason: string) => Promise.resolve());
 
 function app(options: Scene = {}): Hono<ApiBindings> {
-	const { actorPosition = 10, targetMissing = false, targetIsBot = false, actorLacks = [] } = options;
+	const { actorPosition = 10, targetMissing = false, targetIsBot = false, actorLacks = [], outage = false } = options;
 
 	const member = (id: string, position: number, name: string, bot = false): GuildMember =>
 		({
@@ -85,8 +87,9 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 		me: member(BOT, 20, "Testify"),
 		fetch: jest.fn((id: string) => {
 			if (id === ACTOR) return Promise.resolve(actor);
+			if (outage) return Promise.reject(new HTTPError(500, "Internal Server Error", "GET", "u", {}));
 			if (id === TARGET && !targetMissing) return Promise.resolve(target);
-			return Promise.reject(new Error("Unknown Member"));
+			return Promise.reject(unknownMember());
 		}),
 	};
 	(target as { guild: unknown }).guild = guild;
@@ -223,6 +226,16 @@ describe("PATCH /warnings/:userId/:warnId", () => {
 	it("refuses a moderator who sits below a member still in the server", async () => {
 		expect((await send("PATCH", `/${TARGET}/abcd1234`, { reason: "Rude" }, { actorPosition: 1 })).status).toBe(403);
 		expect(edited).not.toHaveBeenCalled();
+	});
+
+	/** Discord failing was read as the member having left, who has no roles to compare, so anybody could edit it. */
+	it("refuses rather than skipping the rank check while Discord does not answer", async () => {
+		const scene = { actorPosition: 1, outage: true };
+
+		expect((await send("PATCH", `/${TARGET}/abcd1234`, { reason: "Rude" }, scene)).status).toBe(502);
+		expect((await send("DELETE", `/${TARGET}/abcd1234`, undefined, scene)).status).toBe(502);
+		expect(edited).not.toHaveBeenCalled();
+		expect(removed).not.toHaveBeenCalled();
 	});
 });
 

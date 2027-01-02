@@ -10,7 +10,7 @@ import {
 	WORD_TIMEOUT_MINUTES,
 	type WordFilterSettings,
 } from "@testify/shared";
-import { componentCount, customIdsOf, textOf } from "@tests/helpers/containers";
+import { componentCount, idsOf, textOf } from "@tests/helpers/containers";
 
 jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
 jest.mock("@lib/wordFilter/wordFilterActions.util", () => ({
@@ -35,7 +35,7 @@ describe("wordFilterPanel", () => {
 			);
 
 			expect(componentCount(panel)).toBeLessThanOrEqual(40);
-			expect(customIdsOf(panel).filter((id) => parseCustomId(id).args.at(-1) !== OWNER)).toEqual([]);
+			expect(idsOf(panel).filter((id) => parseCustomId(id).args.at(-1) !== OWNER)).toEqual([]);
 		}
 	});
 
@@ -53,7 +53,7 @@ describe("wordFilterPanel", () => {
 
 		expect(textOf(panel)).toContain("Each list has its own rules.");
 		expect(textOf(panel)).toContain("On — deletes, warns, tells staff, checks names");
-		expect(customIdsOf(panel).some((id) => parseCustomId(id).action === "alike")).toBe(true);
+		expect(idsOf(panel).some((id) => parseCustomId(id).action === "alike")).toBe(true);
 	});
 
 	it("cycles a timeout through every length and back to none", () => {

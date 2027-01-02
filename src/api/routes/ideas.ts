@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
-import { badRequest, notFound } from "@api/errors";
+import { actorOf, type ApiBindings, guildOf, sessionOf } from "@api/context";
+import { notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { listIdeas } from "@database/repositories/ideaRepository";
@@ -19,7 +19,7 @@ ideas.patch("/", async (context) => {
 	const patch = await parseBody(context, ideaSettingsPatch);
 	const before = await readIdeaSettings(guild);
 
-	const settings = await applyIdeaSettings(guild, patch, context.get("session")?.userId ?? null);
+	const settings = await applyIdeaSettings(guild, patch, sessionOf(context).userId);
 	await auditSettings(context, {
 		action: "ideas.update",
 		before,
@@ -45,13 +45,8 @@ ideas.post("/:ideaId/decision", async (context) => {
 	const guild = guildOf(context);
 	const { ideaId } = parseParams(context, ideaParams);
 	const decision = await parseBody(context, ideaDecision);
-	const session = context.get("session");
-	if (session === undefined) throw badRequest("Sign in again to decide on an idea.");
 
-	const decided = await decideOnIdea(context.get("client"), guild, ideaId, decision, {
-		id: session.userId,
-		name: session.username,
-	});
+	const decided = await decideOnIdea(context.get("client"), guild, ideaId, decision, actorOf(context));
 	await auditChange(context, {
 		action: "ideas.decide",
 		summary: `Marked idea #${String(decided.number)} as ${decided.status}`,
@@ -65,7 +60,7 @@ ideas.delete("/:ideaId", async (context) => {
 	const { ideaId } = parseParams(context, ideaParams);
 
 	const removed = await removeIdea(guild, ideaId);
-	if (removed === null) throw notFound("idea_not_found", "There is no idea with that id in this server.");
+	if (removed === null) throw notFound("idea_not_found", "There is no idea with that ID in this server.");
 	await auditChange(context, { action: "ideas.delete", summary: `Deleted idea #${String(removed.number)}` });
 
 	return context.body(null, 204);

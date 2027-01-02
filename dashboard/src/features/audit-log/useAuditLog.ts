@@ -9,7 +9,8 @@ import {
 	type AuditIgnoredPut,
 	type AuditIgnoredResponse,
 	type AuditLogConfigResponse,
-	type AuditLogPut,
+	type AuditLogPatch,
+	type AuditLogTestResult,
 	type AuditMediaResponse,
 	type AuditMediaSettings,
 } from "@testify/shared";
@@ -24,16 +25,23 @@ export function useAuditLog(guildId: string): UseQueryResult<AuditLogConfigRespo
 	});
 }
 
-export function useSaveAuditLog(guildId: string): UseMutationResult<AuditLogConfigResponse, Error, AuditLogPut> {
+export function useSaveAuditLog(guildId: string): UseMutationResult<AuditLogConfigResponse, Error, AuditLogPatch> {
+	return useDocumentMutation(
+		keys.guild(guildId).auditLog(),
+		(patch) => api.patch<AuditLogConfigResponse>(`/guilds/${guildId}/audit-log`, patch),
+		[keys.guild(guildId).overview()],
+	);
+}
+
+/** Reads the settings again afterwards, since a channel a test could not reach is one the page should mark. */
+export function useTestAuditLog(guildId: string): UseMutationResult<AuditLogTestResult, Error, void> {
 	const client = useQueryClient();
 
 	return useMutation({
-		mutationFn: (next: AuditLogPut) => api.put<AuditLogConfigResponse>(`/guilds/${guildId}/audit-log`, next),
-		onSuccess: (config) => {
-			client.setQueryData(keys.guild(guildId).auditLog(), config);
-		},
+		mutationFn: () => api.post<AuditLogTestResult>(`/guilds/${guildId}/audit-log/test`),
 		onSettled: () => {
-			void client.invalidateQueries({ queryKey: keys.guild(guildId).overview() });
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).auditLog() });
+
 			// Turning the log on or off decides whether copies can be kept, or channels left out, at all.
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).auditMedia() });
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).auditIgnored() });

@@ -39,10 +39,12 @@ describe("normaliseWelcome", () => {
 		expect(normaliseWelcome(legacy)?.style).toBe("embed");
 	});
 
-	/** An empty buffer is not a background, and must not claim to be one. */
-	it("treats a zero-length background as none", () => {
-		const empty = stored({ background: { data: Buffer.alloc(0), contentType: "image/png", name: "b.png" } });
-		expect(normaliseWelcome(empty)?.hasBackground).toBe(false);
+	it("knows whether there is a background without needing its picture", () => {
+		const file = { contentType: "image/png", name: "b.png" };
+		const has = (background: NonNullable<StoredWelcomeSettings["background"]> | null) =>
+			normaliseWelcome({ ...stored(), background })?.hasBackground;
+
+		expect([null, { ...file, data: Buffer.alloc(0) }, file].map(has)).toEqual([false, false, true]);
 	});
 });
 

@@ -1,4 +1,12 @@
-import { Collection, type Guild, PermissionsBitField, type TextChannel, type User } from "discord.js";
+import {
+	Collection,
+	DiscordAPIError,
+	type Guild,
+	PermissionsBitField,
+	RESTJSONErrorCodes,
+	type TextChannel,
+	type User,
+} from "discord.js";
 import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
@@ -78,6 +86,7 @@ const moderator = {
 function ticketChannel() {
 	return {
 		id: CHANNEL,
+		guild: { id: GUILD },
 		viewable: true,
 		send: jest.fn(() => Promise.resolve({})),
 		delete: jest.fn(() => Promise.resolve()),
@@ -148,6 +157,14 @@ describe("openTicket", () => {
 		expect(create).not.toHaveBeenCalled();
 	});
 
+	it("says the server is full when Discord allows it no more channels", async () => {
+		const { guild, create } = guildMaking(ticketChannel());
+		const code = RESTJSONErrorCodes.MaximumNumberOfGuildChannelsReached;
+		create.mockRejectedValueOnce(new DiscordAPIError({ message: "Max", code }, code, 400, "POST", "u", {}));
+
+		await expect(openTicket(guild, setup, owner)).rejects.toThrow(strings.ticket.noRoom);
+	});
+
 	/** Pings are off unless a message names them, so the staff role has to be named or a new ticket reaches nobody. */
 	it("pings the person who opened it and the staff role, and nobody else", async () => {
 		const channel = ticketChannel();
@@ -179,6 +196,17 @@ describe("openTicket", () => {
 		await expect(openTicket(guild, setup, owner)).rejects.toThrow("database is down");
 		expect(channel.delete).toHaveBeenCalled();
 		expect(channel.send).not.toHaveBeenCalled();
+	});
+
+	/** The ticket stayed open with no buttons in it, and its owner was refused another. */
+	it("leaves no ticket behind when its first message cannot be posted", async () => {
+		const channel = ticketChannel();
+		const { guild } = guildMaking(channel);
+		jest.mocked(channel.send).mockRejectedValueOnce(new Error("Service Unavailable"));
+
+		await expect(openTicket(guild, setup, owner)).rejects.toThrow("Service Unavailable");
+		expect(channel.delete).toHaveBeenCalled();
+		expect(deleteTicket).toHaveBeenCalledWith(channel.id);
 	});
 
 	it("keeps a long username inside Discord's 100-character channel name", async () => {
@@ -288,7 +316,7 @@ describe("closeTicket", () => {
 				channels: {
 					fetch: jest.fn(() => Promise.resolve({ isTextBased: () => true, isSendable: () => true, send })),
 				},
-				users: { fetch: jest.fn(() => Promise.resolve(ownerUser)) },
+				users: { cache: new Collection(), fetch: jest.fn(() => Promise.resolve(ownerUser)) },
 			} as never);
 			Object.assign(client.env, { DASHBOARD_ENABLED: true, DASHBOARD_BASE_URL: BASE });
 			return client;

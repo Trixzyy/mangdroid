@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { unauthorised } from "@api/errors";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
@@ -30,12 +30,7 @@ guildAppeals.patch("/settings", async (context) => {
 	const guild = guildOf(context);
 	const patch = await parseBody(context, appealSettingsPatch);
 
-	const settings = await applyAppealSettings(
-		context.get("client"),
-		guild,
-		patch,
-		context.get("session")?.userId ?? null,
-	);
+	const settings = await applyAppealSettings(context.get("client"), guild, patch, sessionOf(context).userId);
 	await auditChange(context, {
 		action: "appeals.update",
 		summary:

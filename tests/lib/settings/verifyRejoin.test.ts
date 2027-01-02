@@ -1,25 +1,30 @@
 import { type GuildMember } from "discord.js";
-import { type VerifySettings } from "@database/models/verification.schema";
-import { forgetVerified, getVerifyConfig } from "@database/repositories/verificationRepository";
+import {
+	forgetVerified,
+	getVerifyConfig,
+	isVerified,
+	type StoredVerifyConfig,
+} from "@database/repositories/verificationRepository";
 import { forgetVerifiedLeaver, memberHoldsRole, regrantOnJoin, verifyStepFor } from "@lib/settings/verifyActions.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/verificationRepository", () => ({
 	forgetVerified: jest.fn(),
 	getVerifyConfig: jest.fn(),
+	isVerified: jest.fn(() => Promise.resolve(true)),
 }));
 
 const GUILD = "900000000000000001";
 const ROLE = "300000000000000001";
 const MEMBER = "100000000000000001";
 
-function record(overrides: Partial<VerifySettings> = {}): VerifySettings {
+function record(overrides: Partial<StoredVerifyConfig> = {}): StoredVerifyConfig {
 	return {
 		guildId: GUILD,
 		channelId: "400000000000000001",
 		roleId: ROLE,
 		messageId: null,
-		verifiedIds: [MEMBER],
+		verifiedCount: 1,
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		...overrides,
@@ -76,7 +81,8 @@ describe("a verified member returning", () => {
 		const { member, add } = joiner();
 		jest.mocked(getVerifyConfig).mockResolvedValueOnce(record());
 		await regrantOnJoin(createMockClient(), member);
-		jest.mocked(getVerifyConfig).mockResolvedValueOnce(record({ rejoin: "regrant", verifiedIds: [] }));
+		jest.mocked(getVerifyConfig).mockResolvedValueOnce(record({ rejoin: "regrant" }));
+		jest.mocked(isVerified).mockResolvedValueOnce(false);
 		await regrantOnJoin(createMockClient(), member);
 
 		expect(add).not.toHaveBeenCalled();

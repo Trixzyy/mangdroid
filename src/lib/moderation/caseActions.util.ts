@@ -1,6 +1,9 @@
 import { type EmbedBuilder, type Guild, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
+import { type WarnRecord } from "@database/models/moderation.schema";
 import {
 	createCase,
 	findCase,
@@ -10,19 +13,19 @@ import {
 	saveCaseSettings,
 	type StoredCase,
 } from "@database/repositories/caseRepository";
-import { listGuildWarnings } from "@database/repositories/moderationRepository";
-import { canPostIn } from "@lib/discord/channels.util";
+import { getWarnings, listGuildWarnings } from "@database/repositories/moderationRepository";
+import { canPostIn, canPostNow } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, formatDurationLong } from "@lib/format/format.util";
-import { dmOutcomeText, memberField, personText, recordFields } from "@lib/moderation/moderationActions.util";
+import { discordTime, escapeMarkdown, formatDurationLong, profileLink, truncate } from "@lib/format/format.util";
+import { dmOutcomeText, memberField, mentionedPerson, recordFields } from "@lib/moderation/moderationActions.util";
 import {
-	type CaseAction,
 	CASE_LIMITS,
-	type DmOutcome,
+	type CaseAction,
 	type CasePage,
 	type CaseSettings,
 	type CaseSource,
 	DELETED_USER_ID,
+	type DmOutcome,
 	idFromQuery,
 	type ModCase,
 } from "@testify/shared";
@@ -80,7 +83,7 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 						value:
 							modCase.moderatorId === DELETED_USER_ID
 								? modCase.moderatorName
-								: personText(modCase.moderatorId, modCase.moderatorName),
+								: mentionedPerson(modCase.moderatorId, modCase.moderatorName),
 					},
 					{ name: "When", value: discordTime(new Date(modCase.at), "f") },
 					...(modCase.dm === null ? [] : [{ name: "Told by DM", value: dmOutcomeText(modCase.dm) }]),
@@ -96,15 +99,41 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 	});
 }
 
-async function postCase(guild: Guild, modCase: ModCase): Promise<void> {
+export function caseListEmbed(page: CasePage, username: string | null): EmbedBuilder {
+	const lines = page.items.map((modCase) =>
+		[
+			`**${modCase.number === null ? "—" : `#${String(modCase.number)}`}**`,
+			CASE_ACTION_LABELS[modCase.action],
+			...(username === null ? [profileLink(modCase.userId, modCase.username)] : []),
+			truncate(modCase.reason, 60),
+			discordTime(new Date(modCase.at), "R"),
+		].join(" · "),
+	);
+
+	return embed({
+		category: "moderation",
+		icon: "shield",
+		title: username === null ? "Latest cases" : `Cases for ${escapeMarkdown(username)}`,
+		description: lines.length === 0 ? "No cases yet." : lines.join("\n"),
+		...(page.total > page.items.length
+			? {
+					footer: `The ${String(page.items.length)} newest of ${String(page.total)}. The dashboard lists them all.`,
+				}
+			: {}),
+	});
+}
+
+/** False when the server has no case log, or the bot cannot post in it now. */
+export async function postToCaseLog(guild: Guild, notice: EmbedBuilder): Promise<boolean> {
 	const channelId = (await getCaseSettings(guild.id))?.logChannelId ?? null;
-	if (channelId === null) return;
+	if (channelId === null) return false;
 
 	const channel = await guild.channels.fetch(channelId).catch(() => null);
-	if (channel?.isSendable() !== true) return;
+	if (channel?.isSendable() !== true || !canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) return false;
 
 	// The reason is whatever the moderator typed, and the mentions are there to be read, not to ping.
-	await channel.send({ embeds: [caseEmbed(modCase)], allowedMentions: { parse: [] } });
+	await channel.send({ embeds: [notice], allowedMentions: { parse: [] } });
+	return true;
 }
 
 type CaseListener = (guild: Guild, input: CaseInput) => void;
@@ -119,9 +148,12 @@ export function onCaseRecorded(listener: CaseListener): () => void {
 	};
 }
 
+const unposted = new ErrorThrottle();
+
 /** Never throws: the action it records has already happened, so a failure here is logged rather than reported as one. */
 export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCase | null> {
 	for (const listener of listeners) listener(guild, input);
+	const client = guild.client as TestifyClient;
 	try {
 		const number = await nextCaseNumber(guild.id);
 		const modCase = toModCase(
@@ -137,16 +169,21 @@ export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCas
 				source: input.source ?? "bot",
 			}),
 		);
-		await postCase(guild, modCase).catch((error: unknown) => {
-			(guild.client as TestifyClient).logger.warn(
-				{ err: toError(error), guildId: guild.id },
+		await postToCaseLog(guild, caseEmbed(modCase)).catch((error: unknown) => {
+			if (reportDatabaseTrouble(client.logger, "CASES", error)) return;
+			const err = toError(error);
+			const repeats = unposted.repeats(`${guild.id}:${err.message}`);
+			if (repeats === null) return;
+			client.logger.warn(
+				{ err, guildId: guild.id, ...repeats },
 				"[CASES] A case could not be posted to the log channel. Check the bot can still send messages there.",
 			);
 		});
 		return modCase;
 	} catch (error) {
-		(guild.client as TestifyClient).logger.error(
-			{ err: toError(error), guildId: guild.id },
+		if (reportDatabaseTrouble(client.logger, "CASES", error)) return null;
+		client.logger.error(
+			{ err: toError(error), guildId: guild.id, action: input.action },
 			"[CASES] A moderation case could not be recorded. The action itself went through.",
 		);
 		return null;
@@ -172,29 +209,32 @@ function caseMatches(modCase: ModCase, query: string): boolean {
 	);
 }
 
+async function warningRecords(guildId: string, userId?: string): Promise<WarnRecord[]> {
+	if (userId === undefined) return listGuildWarnings(guildId);
+
+	const theirs = await getWarnings(guildId, userId);
+	return theirs === null ? [] : [theirs];
+}
+
 /** Warnings stored before cases were numbered still belong in the list, so they are read as unnumbered cases. */
 async function earlierWarnings(guildId: string, userId?: string): Promise<ModCase[]> {
-	const records = await listGuildWarnings(guildId);
-
-	return records
-		.filter((record) => userId === undefined || record.userId === userId)
-		.flatMap((record) =>
-			record.warnings
-				.filter((warning) => warning.caseNumber === undefined || warning.caseNumber === null)
-				.map((warning): ModCase => ({
-					number: null,
-					action: "warn",
-					userId: record.userId,
-					username: record.userTag,
-					moderatorId: warning.executorId,
-					moderatorName: warning.executorTag,
-					reason: warning.reason,
-					durationMs: null,
-					dm: null,
-					source: "bot",
-					at: new Date(warning.timestamp).toISOString(),
-				})),
-		);
+	return (await warningRecords(guildId, userId)).flatMap((record) =>
+		record.warnings
+			.filter((warning) => warning.caseNumber === undefined || warning.caseNumber === null)
+			.map((warning): ModCase => ({
+				number: null,
+				action: "warn",
+				userId: record.userId,
+				username: record.userTag,
+				moderatorId: warning.executorId,
+				moderatorName: warning.executorTag,
+				reason: warning.reason,
+				durationMs: null,
+				dm: null,
+				source: "bot",
+				at: new Date(warning.timestamp).toISOString(),
+			})),
+	);
 }
 
 export async function readCases(

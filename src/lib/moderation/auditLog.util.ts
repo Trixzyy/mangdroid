@@ -1,43 +1,29 @@
-import { type APIEmbedField, type ColorResolvable, type Guild } from "discord.js";
-import { theme } from "@config/theme";
+import { type Guild, type GuildTextBasedChannel } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
-import { ageRestricted } from "@lib/discord/channels.util";
-import { embed } from "@lib/discord/embeds.util";
+import { dashboardLink } from "@lib/bot/dashboard.util";
+import { ageRestricted, canPostNow } from "@lib/discord/channels.util";
+import { type AuditAct, actFor } from "@lib/moderation/auditActs.util";
 import { leavesOut } from "@lib/moderation/auditIgnore.util";
-import { type HeldFile, type HeldMessage } from "@lib/moderation/mediaCache.util";
-import { AUDIT_EVENTS, AUDIT_MEDIA_LIMITS, type AuditEvent, auditIgnoredOf } from "@testify/shared";
+import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
+import { type HeldFile } from "@lib/moderation/mediaCache.util";
+import { AUDIT_LOG_NEEDS } from "@lib/moderation/moderation.constants";
+import { AUDIT_MEDIA_LIMITS, auditChannelFor, auditIgnoredOf, resolveEnabled, screenIsOff } from "@testify/shared";
 
-/** The event list lives in `@testify/shared`, so the dashboard's checklist and this dispatch cannot drift. */
-export { AUDIT_EVENTS, type AuditEvent };
+/** Never falls back to the main channel, which may be open to more people than the one chosen for this. */
+function logChannel(guild: Guild, channelId: string): GuildTextBasedChannel | null {
+	const channel = guild.channels.cache.get(channelId);
+	return channel?.isTextBased() === true && canPostNow(channel, AUDIT_LOG_NEEDS) ? channel : null;
+}
 
-/** The log's colour language: green appeared, red went, amber changed, dark red a moderator acted. */
-const TONES = {
-	created: theme.colours.success,
-	restored: theme.colours.success,
-	updated: theme.colours.warning,
-	deleted: theme.colours.error,
-	left: theme.colours.notice,
-	moderated: theme.colours.severe,
-} satisfies Record<string, ColorResolvable>;
-
-type AuditTone = keyof typeof TONES;
-
-export interface AuditEntry {
-	event: AuditEvent;
-	title: string;
-	description?: string;
-	fields?: APIEmbedField[];
-	tone?: AuditTone;
-	thumbnail?: string;
-	/** Sent with the entry, such as a bulk delete's export. */
-	files?: { name: string; data: Buffer }[];
-	/** Copies of a deleted message's files, re-posted with the entry. */
-	media?: HeldMessage | null;
-	/** Where it happened, so a server can leave a channel out; an entry with none is always logged. */
-	channelIds?: (string | null)[];
+function screenUrl(client: TestifyClient, guild: Guild, screen: string | undefined): string | null {
+	const path = `/guilds/${guild.id}${screen ?? ""}`;
+	return screen === undefined || screenIsOff(client.featuresOff, path) !== null
+		? null
+		: dashboardLink(client.env, path);
 }
 
 /** Discord shows a file as a spoiler by its name alone. */
@@ -46,64 +32,74 @@ function asPosted(file: HeldFile): { name: string; data: Buffer } {
 	return { name, data: file.data };
 }
 
-/** The files an entry carries, and a field saying why copies were held back from a log that is not age-restricted. */
+/** The files an entry carries, and why copies were held back from a log that is not age-restricted. */
 export function entryFiles(
 	entry: Pick<AuditEntry, "files" | "media">,
 	logAgeRestricted: boolean,
-): { files: { name: string; data: Buffer }[]; heldBack: APIEmbedField | null } {
+): { files: { name: string; data: Buffer }[]; heldBack: string | null } {
 	const own = entry.files ?? [];
 	const media = entry.media ?? null;
 	if (media === null) return { files: own, heldBack: null };
 	if (media.adultOnly && !logAgeRestricted) {
 		return {
 			files: own,
-			heldBack: {
-				name: "Copies held back",
-				value: `${String(media.files.length)} file(s) came from an age-restricted channel, so they are not re-posted in a log channel that is not age-restricted.`,
-			},
+			heldBack: `${String(media.files.length)} file(s) came from an age-restricted channel, so they are not re-posted in a log channel that is not age-restricted.`,
 		};
 	}
 	return { files: [...own, ...media.files.map(asPosted)].slice(0, AUDIT_MEDIA_LIMITS.filesPerEntry), heldBack: null };
 }
 
-function isEnabled(enabled: string[], event: AuditEvent): boolean {
-	return enabled.includes("all") || enabled.includes(event);
+/** Discord's entry gives only the id, so a moderator the bot has not met since it started is asked about. */
+async function withName(client: TestifyClient, act: AuditAct | null): Promise<AuditAct | null> {
+	if (act?.by?.name !== null) return act;
+	const user = await client.users.fetch(act.by.id).catch(() => null);
+	return { ...act, by: { id: act.by.id, name: user?.username ?? null } };
 }
 
-/** Posts one audit entry, silently doing nothing when the guild has not opted in or there is nothing to report. */
+/** One fault in a busy server would otherwise be a line for everything that happens there. */
+const throttle = new ErrorThrottle();
+
+/** Never rejects, so nothing fails because it could not be logged. */
 export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry | null): Promise<void> {
 	if (entry === null) return;
+	const at = Date.now();
 
 	try {
 		const config = await getAuditLogConfig(guild.id);
-		if (!config || !isEnabled(config.enabledLogs, entry.event)) return;
+		if (config === null) return;
+		if (!resolveEnabled(config.enabledLogs).includes(entry.event)) return;
 		if (leavesOut(auditIgnoredOf(config.ignoredChannelIds), guild, entry.channelIds ?? [])) return;
 
-		const channel = await client.channels.fetch(config.channelId).catch(() => null);
-		if (!channel?.isTextBased() || !channel.isSendable()) return;
+		const channel = logChannel(guild, auditChannelFor(config, entry.event));
+		if (channel === null) return;
+
+		const act = entry.source === undefined ? null : await actFor(guild, entry.event, entry.source, at);
+		if (act === null && entry.needsAct === true) return;
 
 		const { files, heldBack } = entryFiles(entry, ageRestricted(channel));
-		const fields = [...(entry.fields ?? []), ...(heldBack === null ? [] : [heldBack])];
-
-		await channel.send({
-			embeds: [
-				embed({
-					colour: entry.tone === undefined ? theme.colours.audit : TONES[entry.tone],
-					icon: "clipboard",
-					title: `${entry.title}`,
-					...(entry.description !== undefined ? { description: entry.description } : {}),
-					...(fields.length > 0 ? { fields } : {}),
-					...(entry.thumbnail !== undefined ? { thumbnail: entry.thumbnail } : {}),
-					footer: entry.event,
-				}),
-			],
-			...(files.length === 0 ? {} : { files: files.map((file) => ({ attachment: file.data, name: file.name })) }),
-		});
+		const told =
+			heldBack === null ? entry : { ...entry, lines: [...entry.lines, { label: "Copies held back", value: heldBack }] };
+		const by = await withName(client, act);
+		const post = await channel.send(
+			auditPost(told, { at, act: by, screenUrl: screenUrl(client, guild, entry.screen) }),
+		);
+		// A post made of components shows no player for a voice message, so the files answer it.
+		if (files.length > 0) {
+			await post.reply({
+				files: files.map((file) => ({ attachment: file.data, name: file.name })),
+				allowedMentions: { parse: [] },
+			});
+		}
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;
+		// Discord still reports the role deleted with the bot after it has left.
+		if (!client.guilds.cache.has(guild.id)) return;
 
+		const err = toError(error);
+		const repeats = throttle.repeats(`${guild.id}:${err.message}`);
+		if (repeats === null) return;
 		client.logger.warn(
-			{ err: toError(error), guildId: guild.id },
+			{ err, guildId: guild.id, entry: entry.event, ...repeats },
 			"[AUDIT_LOG] Could not write the audit log entry. Check the bot can post in the log channel.",
 		);
 	}

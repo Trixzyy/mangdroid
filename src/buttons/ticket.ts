@@ -29,7 +29,7 @@ export default defineButton({
 		if (!guild) throw new UserFacingError(strings.generic.guildOnly);
 
 		const setup = await getTicketSetup(guild.id, { evenIfOff: context.action !== "open" });
-		if (!setup) throw new UserFacingError("The ticket system is not configured in this server.");
+		if (!setup) throw new UserFacingError(strings.ticket.notSetUp);
 
 		// The panel button is pressed outside any ticket, so it runs before the checks every other action needs.
 		if (context.action === "open") {
@@ -53,18 +53,18 @@ export default defineButton({
 		if (!ticket) throw new UserFacingError("This is not a ticket channel.");
 
 		const channel = interaction.channel;
-		if (channel?.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.error);
+		if (channel?.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.notText);
 
 		const member = await guild.members.fetch(interaction.user.id).catch(() => null);
 		const isHandler = member?.roles.cache.has(setup.handlerRoleId) === true;
 
 		if (!isHandler && ticket.ownerId !== interaction.user.id) {
-			throw new UserFacingError(strings.ticket.noPermissions);
+			throw new UserFacingError(strings.ticket.notYours);
 		}
 
 		// Only the handler role may act on somebody else's ticket; the owner gets close and nothing more.
 		const requireHandler = (): void => {
-			if (!isHandler) throw new UserFacingError(strings.ticket.noPermissions);
+			if (!isHandler) throw new UserFacingError(strings.ticket.staffOnly);
 		};
 
 		switch (context.action) {
@@ -93,7 +93,7 @@ export default defineButton({
 			case "people": {
 				if (!interaction.isMentionableSelectMenu()) return;
 				requireHandler();
-				if (!member) throw new UserFacingError(strings.ticket.noPermissions);
+				if (!member) throw new UserFacingError(strings.ticket.staffOnly);
 
 				const change = changeFromPicks(
 					ticket,

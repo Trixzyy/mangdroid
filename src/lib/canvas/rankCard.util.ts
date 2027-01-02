@@ -1,7 +1,8 @@
 import { type AttachmentBuilder } from "discord.js";
 import { resolvedTheme } from "@core/theme";
-import { createCanvas, drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
+import { drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
 import { gradientFill, readableAsText, visibleAsShape, writableOn } from "@lib/canvas/gradient.util";
+import { createCanvas } from "@lib/canvas/native.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { titlePill } from "@lib/canvas/titlePill.util";
 import { formatNumber, ordinal } from "@lib/format/format.util";

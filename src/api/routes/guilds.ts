@@ -1,6 +1,6 @@
 import { ChannelType, type GuildBasedChannel, PermissionFlagsBits, type Role } from "discord.js";
 import { type Context, Hono } from "hono";
-import { type ApiBindings, areasOf, guildOf, readerOf } from "@api/context";
+import { type ApiBindings, areasOf, guildOf, readerOf, sessionOf } from "@api/context";
 import { holdsPermission, requireReach } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { inTurn } from "@api/middleware/turns";
@@ -143,7 +143,7 @@ guilds.get("/:guildId/overview", async (context) => {
 	const [features, recent] =
 		areas === null ? await Promise.all([featuresOf(guild), recentAudits(guild.id, 8, audienceOf(context))]) : [[], []];
 	// Every screen loads the overview first, so this is when somebody given access was last here.
-	if (areas !== null) await markAccessSeen(guild.id, context.get("session")?.userId ?? "");
+	if (areas !== null) await markAccessSeen(guild.id, sessionOf(context).userId);
 
 	const body: GuildOverview = {
 		id: guild.id,

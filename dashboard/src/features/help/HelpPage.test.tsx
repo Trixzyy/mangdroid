@@ -1,10 +1,13 @@
 import { screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { allNavItems, navigationFor } from "@/config/navigation";
 import { articlesByTopic, helpAreas } from "@/features/help/help.utils";
 import { HelpPage } from "@/features/help/HelpPage";
 import { expectNoViolations } from "@/test/axe";
 import { supportIndex } from "@/test/fixtures/bot";
+import { siteInfo } from "@/test/fixtures/site";
 import { renderWithProviders } from "@/test/renderWithProviders";
+import { server } from "@/test/setup";
 
 function renderPage() {
 	return renderWithProviders(<HelpPage />, { path: "/help", route: "/help" });
@@ -62,6 +65,13 @@ describe("HelpPage", () => {
 
 		expect(screen.queryByRole("heading", { name: "The economy" })).not.toBeInTheDocument();
 		expect(screen.queryByRole("link", { name: "The economy guide" })).not.toBeInTheDocument();
+	});
+
+	it("gives the prefix this copy of the bot starts with", async () => {
+		server.use(http.get("/api/site", () => HttpResponse.json({ ...siteInfo, defaultPrefix: "!" })));
+		renderPage();
+
+		expect(await screen.findByText(/The prefix is ! until you change it/)).toBeInTheDocument();
 	});
 
 	it("has no accessibility violations", async () => {

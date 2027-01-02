@@ -1,13 +1,19 @@
 import { type APIEmbed, DiscordAPIError, HTTPError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
 import { isCategory } from "@config/categories";
+import { noteAnswered } from "@core/answered";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
-import { discordHiccup, runButton, runCommand, toError, UserFacingError } from "@core/errors";
-import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
+import { discordHiccup, runButton, runCommand, ServiceError, toError, UserFacingError } from "@core/errors";
+import { createMockClient, createMockInteraction, GUILD_ID } from "@tests/helpers/mocks";
 import { FAKE } from "@tests/helpers/support";
 
 describe("runCommand", () => {
-	const command = (run: () => Promise<void>): Command => ({ name: "demo", description: "d", category: "info", run });
+	const command = (run: NonNullable<Command["run"]>): Command => ({
+		name: "demo",
+		description: "d",
+		category: "info",
+		run,
+	});
 
 	/** A user's own mistake is not a bug, so it must not reach the logs as one. */
 	it("does not log a UserFacingError as a failure", async () => {
@@ -38,8 +44,52 @@ describe("runCommand", () => {
 		expect(reference).toBeDefined();
 		expect(client.logger.error).toHaveBeenCalledWith(expect.objectContaining({ reference }), expect.any(String));
 		// The run log keeps the same reference, which is what links a failed run to its log lines.
-		expect(outcome).toEqual({ ok: false, reference, error: failure });
+		expect(outcome).toMatchObject({ ok: false, reference, error: failure });
 	});
+
+	it("says who ran a slow command, where and how long it took", async () => {
+		const client = createMockClient({ logger: { warn: jest.fn() } } as never);
+		const interaction = createMockInteraction();
+		const clock = jest.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValue(6_100);
+
+		await runCommand(
+			interaction,
+			command(() => Promise.resolve()),
+			client,
+		);
+		clock.mockRestore();
+
+		expect(client.logger.warn).toHaveBeenCalledWith(
+			expect.objectContaining({ command: "demo", surface: "slash", guildId: GUILD_ID, durationMs: 6_100 }),
+			expect.any(String),
+		);
+	});
+
+	/** One joke command that sleeps between its lines marked the bot slow on the public status page for an hour. */
+	it.each([
+		["one everybody sees", {}],
+		["a private one", { private: true }],
+		["one that fails while it waits", { fails: true }],
+	])(
+		"times %s by its first answer, not by how long it then waits for players",
+		async (_which, { fails, ...fields }: { fails?: boolean; private?: boolean }) => {
+			const client = createMockClient({ logger: { warn: jest.fn(), error: jest.fn() } } as never);
+			const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+			const waits = command((input) => {
+				clock.mockReturnValue(300);
+				noteAnswered(input);
+				clock.mockReturnValue(60_000);
+				noteAnswered(input);
+				return fails === true ? Promise.reject(new Error("boom")) : Promise.resolve();
+			});
+
+			const { durationMs } = await runCommand(createMockInteraction(), { ...waits, ...fields }, client);
+			clock.mockRestore();
+
+			expect(durationMs).toBe(300);
+			expect(client.logger.warn).not.toHaveBeenCalled();
+		},
+	);
 
 	/** The apology and its reference reach a French reader in French, with the reference still the one in the log. */
 	it("apologises in the reader's language", async () => {
@@ -56,6 +106,43 @@ describe("runCommand", () => {
 		expect(sent).toMatch(/pendant `\/demo`.*\*\*[0-9A-Z]{6}\*\*/);
 	});
 
+	/** A full database is no bug of the command's, and a reference per member would bury the one line that says so. */
+	it("tells the reader the database is full instead of giving a bug reference", async () => {
+		const interaction = createMockInteraction();
+		const client = createMockClient({ logger: { error: jest.fn(), warn: jest.fn() } } as never);
+		const full = new Error(
+			"you are over your space quota, using 512 MB of 512 MB. Writes are blocked on your cluster.",
+		);
+
+		const outcome = await runCommand(
+			interaction,
+			command(() => Promise.reject(full)),
+			client,
+		);
+
+		expect(JSON.stringify(interaction.sent)).toContain("database is full");
+		expect(client.logger.error).not.toHaveBeenCalled();
+		expect(outcome).toMatchObject({ ok: false, reference: null, error: full });
+	});
+
+	it.each([
+		["no answer", new ServiceError("svc", new Error("ECONNREFUSED")), "warn"],
+		["a 503", new ServiceError("svc", new Error("HTTP 503"), 503), "warn"],
+		["a refused key", new ServiceError("svc", new Error("HTTP 401"), 401), "error"],
+		["an answer in another shape", new ServiceError("svc", new Error("Unexpected response shape"), 200), "error"],
+	] as const)("logs %s from an outside service at the level its cause deserves", async (_what, failure, level) => {
+		const logger = { error: jest.fn(), warn: jest.fn() };
+
+		await runCommand(
+			createMockInteraction(),
+			command(() => Promise.reject(failure)),
+			createMockClient({ logger } as never),
+		);
+
+		expect(logger.error).toHaveBeenCalledTimes(level === "error" ? 1 : 0);
+		expect(logger.warn).toHaveBeenCalledTimes(level === "warn" ? 1 : 0);
+	});
+
 	/** A refusal is the reader's to fix and is never logged as a failure, so it has no reference to follow. */
 	it("returns no reference for a failure that was not logged as a bug", async () => {
 		const client = createMockClient({ logger: { error: jest.fn() } } as never);
@@ -67,7 +154,7 @@ describe("runCommand", () => {
 			client,
 		);
 
-		expect(outcome).toEqual({ ok: false, reference: null, error: refusal });
+		expect(outcome).toMatchObject({ ok: false, reference: null, error: refusal });
 	});
 
 	it("answers privately when nothing has been sent yet", async () => {
@@ -165,6 +252,17 @@ describe("the error channel", () => {
 		const built = (send.mock.calls[0]?.[0] as { embeds: { toJSON(): APIEmbed }[] }).embeds[0]!.toJSON();
 		expect(built.description).toMatch(/^## \S+ Button failed · shop\n/);
 		expect(JSON.stringify(built.fields)).toContain("shop:buy:1");
+	});
+
+	/** The post waited for Discord's rate limit in a burst of failures, and the reader's three seconds ran out behind it. */
+	it("answers the reader before it posts to the error channel", async () => {
+		const interaction = createMockInteraction();
+		const answeredFirst: boolean[] = [];
+		const send = jest.fn(() => Promise.resolve(void answeredFirst.push(interaction.sent.length > 0)));
+
+		await runCommand(interaction, command, clientWithChannel(send, "123"));
+
+		expect(answeredFirst).toEqual([true]);
 	});
 
 	/** The channel is read in Discord, often by more people than the owners, so a secret in an error stays out of it. */

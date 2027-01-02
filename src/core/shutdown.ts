@@ -1,7 +1,8 @@
 import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
-import { ErrorThrottle, reportSurvivable } from "@core/resilience";
+import { ErrorThrottle } from "@core/errorThrottle";
+import { reportSurvivable } from "@core/resilience";
 import { disconnectDatabase } from "@database/connection";
 import { printReloading } from "@lib/bot/banner.util";
 import { flushCommandLog } from "@lib/bot/commandLog.util";
@@ -12,6 +13,12 @@ import { flushActivity } from "@lib/info/insights.util";
 import { destroyAllSessions } from "@lib/music/musicSession.util";
 
 let stopping = false;
+
+const WHY: Record<string, string> = {
+	SIGINT: "Ctrl+C was pressed",
+	SIGTERM: "the host asked it to, as a deploy or a restart does",
+	dashboard: "an owner shut it down from the dashboard, and only the host can start it again",
+};
 
 /** Docker kills a container ten seconds after asking it to stop, so one step that hangs must not hold back the rest. */
 export const SHUTDOWN_STEP_MS = 3 * SECOND_MS;
@@ -48,7 +55,11 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 	if (stopping) return;
 	stopping = true;
 
-	client.logger.info({ reason }, "[SHUTDOWN] Shutting down.");
+	const started = Date.now();
+	client.logger.info(
+		{ reason, uptimeMs: started - client.startedAt },
+		`[SHUTDOWN] Shutting down because ${WHY[reason] ?? reason}.`,
+	);
 
 	// In this order, and each on its own, so one that fails or hangs cannot leave the database open or a log unflushed.
 	const steps: [step: string, run: () => unknown][] = [
@@ -76,10 +87,14 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 			await withinTime(run, Math.max(LATE_STEP_MS, Math.min(SHUTDOWN_STEP_MS, deadline - Date.now())));
 		} catch (error) {
 			failed = true;
-			client.logger.error({ err: toError(error), step }, "[SHUTDOWN_ERROR] Something went wrong while shutting down.");
+			client.logger.error(
+				{ err: toError(error), step },
+				"[SHUTDOWN_ERROR] One step of shutting down failed. The step field says which, and the others still run.",
+			);
 		}
 	}
 
+	client.logger.info({ reason, durationMs: Date.now() - started }, "[SHUTDOWN] Stopped.");
 	process.exit(failed && code === 0 ? 1 : code);
 }
 

@@ -1,7 +1,7 @@
 import { type AutoModerationRule, type Guild } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { ApiProblem, badRequest, notFound, UpstreamProblem } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -31,9 +31,8 @@ automod.post("/", async (context) => {
 	if (!canManageAutomod(guild)) throw badRequest(`${botName()} needs the Manage Server permission to add a rule.`);
 
 	const body = await parseBody(context, automodCreate);
-	const session = context.get("session");
 
-	const rule = await createAutomodRule(guild, body, `Added from the dashboard by ${session?.username ?? "an admin"}`);
+	const rule = await createAutomodRule(guild, body, `Added from the dashboard by ${sessionOf(context).username}`);
 	await auditChange(context, { action: "automod.create", summary: `Added the AutoMod rule ${rule.name}` });
 
 	return context.json(await rulesFor(guild, botIdOf(context)));
@@ -73,7 +72,7 @@ automod.delete("/:ruleId", async (context) => {
 	return context.json(await rulesFor(guild, botIdOf(context)));
 });
 
-const ruleGone = (): ApiProblem => notFound("rule_not_found", "There is no AutoMod rule with that id in this server.");
+const ruleGone = (): ApiProblem => notFound("rule_not_found", "There is no AutoMod rule with that ID in this server.");
 
 /** A refusal keeps Discord's code in the log, where the host can read it, and tells the reader where else to try. */
 function answerFor(
@@ -95,7 +94,7 @@ function answerFor(
 			status: change.status,
 			code: change.code,
 		},
-		`[AUTOMOD] Discord refused to ${verb} an AutoMod rule. Its code says why; the rule can still be changed in Discord.`,
+		`[AUTOMOD] Discord refused to ${verb} an AutoMod rule, and the code field is its reason. The rule can still be changed in Discord.`,
 	);
 	throw new ApiProblem(
 		409,

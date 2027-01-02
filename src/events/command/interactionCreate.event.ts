@@ -15,7 +15,9 @@ import { parseCustomId } from "@core/button";
 import { checkCommand, checkContextMenu, missingToRun } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { ackPlanOf } from "@core/command";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { answerFailure, runButton, runCommand, toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
 import { databaseBack } from "@database/connection";
@@ -89,6 +91,8 @@ async function answerContextMenu(client: TestifyClient, interaction: ContextMenu
 	);
 }
 
+const autocompleteFailures = new ErrorThrottle();
+
 /** The only `interactionCreate` listener. */
 export default defineEvent({
 	name: Events.InteractionCreate,
@@ -120,8 +124,15 @@ export default defineEvent({
 				if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
 					const ageMs = Date.now() - interaction.createdTimestamp;
 					client.logger.trace({ command, ageMs }, "[AUTOCOMPLETE] Answered an interaction that had already expired.");
-				} else {
-					client.logger.error({ err: toError(error), command }, "[AUTOCOMPLETE_ERROR] An autocomplete failed.");
+				} else if (!reportDatabaseTrouble(client.logger, "AUTOCOMPLETE", error)) {
+					// Every keystroke asks again, so one broken lookup would write a line a letter.
+					const repeated = autocompleteFailures.repeats(command);
+					if (repeated !== null) {
+						client.logger.error(
+							{ command, guildId: interaction.guildId, ...repeated, err: toError(error) },
+							`[AUTOCOMPLETE_ERROR] The suggestions for /${command} failed.`,
+						);
+					}
 				}
 			}
 			return;
@@ -197,13 +208,12 @@ async function answerCommand(
 		return;
 	}
 
-	const started = Date.now();
-	const { ok, error } = await runCommand(interaction, command, client);
-	const durationMs = Date.now() - started;
+	const { ok, error, reference, durationMs } = await runCommand(interaction, command, client);
 	recordCommandTime(durationMs, ok || error instanceof UserFacingError);
 	logCommandUse(client, interaction, command, {
 		surface: "slash",
 		ok,
+		reference,
 		durationMs,
 		channelId: interaction.channelId,
 	});

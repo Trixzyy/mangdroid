@@ -1,6 +1,5 @@
 import { TICKET_LIMITS } from "@testify/shared";
 import { Power, Send } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
@@ -36,6 +35,7 @@ import { TranscriptsCard } from "@/features/tickets/TranscriptsCard";
 import { TranscriptSettingsCard } from "@/features/tickets/TranscriptSettingsCard";
 import { useDisableTickets, useSaveTickets, useTickets } from "@/features/tickets/useTickets";
 import { PostPreview } from "@/features/welcome/components/PostPreview";
+import { useDraft } from "@/hooks/useDraft";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
@@ -55,18 +55,13 @@ export function TicketsPage(): React.JSX.Element {
 	usePageTitle(t("tickets.title"), overview.data?.name);
 
 	const settings = tickets.data;
-	const saved = settings === undefined ? null : draftOf(settings);
-	const savedKey = JSON.stringify(saved);
-	const [draft, setDraft] = useState<Draft | null>(saved);
-	const [draftFrom, setDraftFrom] = useState(savedKey);
-	// The draft starts again only when what it edits is saved differently, so closing a ticket keeps an edit.
-	if (draftFrom !== savedKey) {
-		setDraftFrom(savedKey);
-		setDraft(saved);
-	}
+	const [draft, setDraft] = useDraft<Draft>(settings === undefined ? undefined : draftOf(settings));
 
 	if (tickets.isLoadingError) return <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />;
-	if (settings === undefined || draft === null) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
+	if (settings === undefined || draft === undefined || channels.isPending || roles.isPending)
+		return <Skeleton className="h-96 w-full" />;
 
 	const problems = draftProblems(draft, t);
 	const markup = markupWarning(draft.description);
@@ -75,14 +70,14 @@ export function TicketsPage(): React.JSX.Element {
 	const blocked = incomplete || markup !== null || labelMarkup !== null;
 	const dirty = isDirty(draft, settings);
 	const busy = save.isPending || disable.isPending;
-	const roleProblem = staffRoleWarning(roles.data ?? [], draft.staffRoleId, t);
+	const roleProblem = staffRoleWarning(roles.data, draft.staffRoleId, t);
 
 	function set<K extends keyof Draft>(field: K, value: Draft[K]): void {
-		setDraft((current) => (current === null ? current : { ...current, [field]: value }));
+		setDraft((current) => ({ ...current, [field]: value }));
 	}
 
 	function patch(publish = false): void {
-		if (draft === null) return;
+		if (draft === undefined) return;
 		save.mutate({
 			panelChannelId: draft.panelChannelId ?? undefined,
 			categoryId: draft.categoryId ?? undefined,
@@ -105,7 +100,7 @@ export function TicketsPage(): React.JSX.Element {
 			/>
 
 			<Summary>
-				{ticketSummary(settings, channelLabel(postableChannels(channels.data ?? []), settings.panelChannelId, t), t)}
+				{ticketSummary(settings, channelLabel(postableChannels(channels.data), settings.panelChannelId, t), t)}
 			</Summary>
 
 			{(settings.enabled || settings.openTickets > 0) && <OpenTicketsCard guildId={guildId} />}
@@ -114,7 +109,7 @@ export function TicketsPage(): React.JSX.Element {
 				<ChannelPicker
 					label={t("tickets.panelChannel")}
 					hint={t("tickets.panelChannelHint")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={draft.panelChannelId}
 					allowNone={false}
 					onChange={(id) => {
@@ -127,7 +122,7 @@ export function TicketsPage(): React.JSX.Element {
 					label={t("tickets.category")}
 					hint={t("tickets.categoryHint")}
 					noneLabel={t("tickets.chooseCategory")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={draft.categoryId}
 					onChange={(id) => {
 						set("categoryId", id);
@@ -137,7 +132,7 @@ export function TicketsPage(): React.JSX.Element {
 				<ChannelPicker
 					label={t("tickets.transcripts")}
 					hint={t("tickets.transcriptsHint")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={draft.transcriptChannelId}
 					allowNone={false}
 					onChange={(id) => {
@@ -155,7 +150,7 @@ export function TicketsPage(): React.JSX.Element {
 						}}
 					>
 						<option value="">{t("tickets.chooseRole")}</option>
-						{(roles.data ?? []).map((role) => (
+						{roles.data.map((role) => (
 							<option key={role.id} value={role.id}>
 								{role.name}
 							</option>

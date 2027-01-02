@@ -32,7 +32,7 @@ export function MemberDetailPage(): React.JSX.Element {
 	const mayOpen = useMayOpen(guildId);
 	const featuresOff = useFeaturesOff();
 	const actions = useMemberActions(guildId, userId);
-	const { member, warn, edit, remove, clear, money, level, lift, kick, ban, busy, failure } = actions;
+	const { member, warn, edit, remove, clear, money, level, lift, kick, ban, busy, saved, refusalOf } = actions;
 	const [result, setResult] = useState<string | null>(null);
 
 	usePageTitle(member.data?.displayName ?? t("members.member"), overview.data?.name);
@@ -50,7 +50,7 @@ export function MemberDetailPage(): React.JSX.Element {
 				title={detail.displayName}
 				subtitle={`@${detail.username}`}
 				back={{ to: `/guilds/${guildId}/members`, label: t("members.backToMembers") }}
-				action={<SavingIndicator state={savingStateOf(busy, warn.isSuccess || edit.isSuccess)} />}
+				action={<SavingIndicator state={savingStateOf(busy, saved)} />}
 			/>
 
 			<Summary>
@@ -71,6 +71,7 @@ export function MemberDetailPage(): React.JSX.Element {
 					}}
 				/>
 			)}
+			<Refusal error={refusalOf(lift)} />
 
 			{canModerate &&
 				!featuresOff.has("economy") &&
@@ -85,6 +86,7 @@ export function MemberDetailPage(): React.JSX.Element {
 						}}
 					/>
 				))}
+			<Refusal error={refusalOf(money)} />
 			{canModerate && detail.gifts !== null && !lacks("Administrator") && (
 				<GiftCard
 					choices={detail.gifts}
@@ -107,6 +109,7 @@ export function MemberDetailPage(): React.JSX.Element {
 						}}
 					/>
 				))}
+			<Refusal error={refusalOf(level)} />
 
 			{/* Roles are judged role by role rather than by who outranks whom, so they stay when the rest cannot. */}
 			{canModerate ? (
@@ -123,6 +126,7 @@ export function MemberDetailPage(): React.JSX.Element {
 							}}
 						/>
 					)}
+					<Refusal error={refusalOf(actions.rename)} />
 					<RolesCard guildId={guildId} userId={userId} />
 				</>
 			) : (
@@ -160,6 +164,7 @@ export function MemberDetailPage(): React.JSX.Element {
 					}}
 				/>
 			)}
+			<Refusal error={refusalOf(warn, edit, remove, clear)} />
 
 			{canModerate && lacks("ModerateMembers") && (
 				<NeedsPermissionPanel title={t("members.timeoutTitle")} permission="ModerateMembers" />
@@ -176,6 +181,7 @@ export function MemberDetailPage(): React.JSX.Element {
 					}}
 				/>
 			)}
+			<Refusal error={refusalOf(actions.timeout, actions.liftTimeout)} />
 
 			{(canModerate || !detail.inGuild) && (
 				<SanctionCard
@@ -190,8 +196,7 @@ export function MemberDetailPage(): React.JSX.Element {
 					}}
 				/>
 			)}
-
-			<Refusal error={failure} />
+			<Refusal error={refusalOf(kick, ban)} />
 		</>
 	);
 }

@@ -5,7 +5,7 @@ import { PageHeader, TabBar, TabContent } from "@/components/primitives";
 import { CommandsPage } from "@/features/commands/CommandsPage";
 import { runFrom } from "@/features/owner/logs.utils";
 import { OWNER_TABS, ownerTabFrom } from "@/features/owner/owner.types";
-import { levelFrom, windowFrom } from "@/features/owner/owner.utils";
+import { levelFrom, searchWith, windowFrom } from "@/features/owner/owner.utils";
 import { BlacklistTab } from "@/features/owner/tabs/BlacklistTab";
 import { ControlTab } from "@/features/owner/tabs/ControlTab";
 import { LogsTab } from "@/features/owner/tabs/LogsTab";
@@ -24,15 +24,7 @@ export function OwnerPage(): React.JSX.Element {
 
 	/** `replace` is for a value that changes as it is typed — a history entry per keystroke makes Back useless. */
 	function put(key: string, value: string | null, replace = false): void {
-		setParams(
-			(current) => {
-				const merged = new URLSearchParams(current);
-				if (value === null) merged.delete(key);
-				else merged.set(key, value);
-				return merged;
-			},
-			{ replace },
-		);
+		setParams(searchWith(params, { [key]: value }), { replace });
 	}
 
 	return (
@@ -44,7 +36,8 @@ export function OwnerPage(): React.JSX.Element {
 				tabs={OWNER_TABS}
 				active={tab}
 				onSelect={(next) => {
-					put("tab", next);
+					// `q` is the search on both the Logs and the Commands tab, and one is no search of the other.
+					setParams(searchWith(params, { tab: next, q: null }));
 				}}
 			/>
 
@@ -63,6 +56,7 @@ export function OwnerPage(): React.JSX.Element {
 						run={runFrom(params.get("run"))}
 						level={levelFrom(params.get("level"))}
 						search={params.get("q") ?? ""}
+						grouped={params.get("lines") !== "all"}
 						paused={params.get("paused") === "1"}
 						onRun={(next) => {
 							put("run", next);
@@ -72,6 +66,9 @@ export function OwnerPage(): React.JSX.Element {
 						}}
 						onSearch={(next) => {
 							put("q", next, true);
+						}}
+						onGrouped={(next) => {
+							put("lines", next ? null : "all");
 						}}
 						onPause={(next) => {
 							put("paused", next ? "1" : "0");

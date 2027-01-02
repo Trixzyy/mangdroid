@@ -1,24 +1,34 @@
 import { Events, type GuildMember } from "discord.js";
+import { DAY_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { defineEvent } from "@core/event";
+import { RateLimiter } from "@core/rateLimiter";
 import { getAutoRoles } from "@database/repositories/autoRoleRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
 import { countMove } from "@lib/info";
 import { trackJoin } from "@lib/invites";
-import { writeAuditLog } from "@lib/moderation";
+import { memberJoined, writeAuditLog } from "@lib/moderation";
 import { guardJoin } from "@lib/raid";
 import { isPowerful } from "@lib/roles";
 import { regrantOnJoin, syncVoiceCounters } from "@lib/settings";
 import { greetingFor, normaliseWelcome } from "@lib/welcome";
 
+/** A role or a channel set up wrong fails for everybody who joins, so each fault is named once a day. */
+const named = new RateLimiter({ limit: 1, windowMs: DAY_MS });
+
 export default defineEvent({
 	name: Events.GuildMemberAdd,
 	async run(client: TestifyClient, member: GuildMember) {
-		const { memberCount } = member.guild;
+		const { memberCount, id: guildId } = member.guild;
+		const warnDaily = (fields: { roleId?: string; channelId?: string; err?: Error }, message: string): void => {
+			const fault = [guildId, fields.roleId ?? fields.channelId, fields.err?.message, message].join(":");
+			if (!named.check(fault).allowed) return;
+			client.logger.warn({ ...fields, guildId }, message);
+		};
 		countMove(client, member, "join");
 		// First, so the invites are read before another join can move their counts on.
-		if (!client.featuresOff.has("invites")) await trackJoin(client, member);
+		const invite = client.featuresOff.has("invites") ? null : await trackJoin(client, member);
 		await guardJoin(client, member);
 		await regrantOnJoin(client, member).catch((error: unknown) => {
 			client.logger.warn(
@@ -27,16 +37,8 @@ export default defineEvent({
 			);
 		});
 
-		await writeAuditLog(client, member.guild, {
-			event: "memberJoin",
-			title: "Member joined",
-			tone: "created",
-			fields: [
-				{ name: "Member", value: `${member} (\`${member.id}\`)`, inline: true },
-				{ name: "Member count", value: String(memberCount), inline: true },
-			],
-			thumbnail: member.user.displayAvatarURL(),
-		});
+		// Not waited for here: it may hold back a moment for who added a bot, and roles and the welcome must not.
+		const logged = writeAuditLog(client, member.guild, memberJoined(member, memberCount, invite, Date.now()));
 
 		const autoRoles = await getAutoRoles(member.guild.id);
 		if (autoRoles && autoRoles.roleIds.length > 0) {
@@ -45,17 +47,17 @@ export default defineEvent({
 					// Everybody who joins is given these, so a role given moderation powers since it was chosen is held back.
 					const role = member.guild.roles.cache.get(roleId);
 					if (role !== undefined && isPowerful(role)) {
-						client.logger.warn(
-							{ roleId, guildId: member.guild.id },
+						warnDaily(
+							{ roleId },
 							"[AUTO_ROLE] Did not give a role on join, because it now carries moderation or admin permissions. Choose another with /auto-role.",
 						);
 						return;
 					}
 
 					await member.roles.add(roleId, "Auto-role").catch((error: unknown) => {
-						client.logger.warn(
-							{ err: toError(error), roleId, guildId: member.guild.id },
-							"[AUTO_ROLE] Could not give a role on join. Check the role sits below the bot's highest role.",
+						warnDaily(
+							{ err: toError(error), roleId },
+							"[AUTO_ROLE] Could not give a role on join. Check that the role still exists and sits below the bot's highest role.",
 						);
 					});
 				}),
@@ -70,18 +72,18 @@ export default defineEvent({
 
 			if (channel?.isTextBased() === true && channel.isSendable()) {
 				const greeting = await greetingFor(member, welcome, settings, memberCount).catch((error: unknown) => {
-					client.logger.warn(
-						{ err: toError(error), guildId: member.guild.id },
-						"[WELCOME] Could not build the greeting",
+					warnDaily(
+						{ err: toError(error), channelId: channel.id },
+						"[WELCOME] Could not draw the welcome message, so a new member was not greeted.",
 					);
 					return null;
 				});
 
 				if (greeting !== null) {
 					await channel.send(greeting).catch((error: unknown) => {
-						client.logger.warn(
-							{ err: toError(error), guildId: member.guild.id },
-							"[WELCOME] Could not post the greeting. Check the bot can still send messages in that channel.",
+						warnDaily(
+							{ err: toError(error), channelId: channel.id },
+							"[WELCOME] Could not post the welcome message. Check that the bot can post and embed links in that channel.",
 						);
 					});
 				}
@@ -89,5 +91,6 @@ export default defineEvent({
 		}
 
 		await syncVoiceCounters(client, member.guild);
+		await logged;
 	},
 });

@@ -124,10 +124,24 @@ describe("the rewards tab", () => {
 	});
 
 	it("refuses to add a second reward for a level that already has one", async () => {
+		const user = userEvent.setup();
 		renderPage("rewards");
-		await screen.findByLabelText("Role");
+		const role = await screen.findByLabelText<HTMLSelectElement>("Role");
+		expect(screen.queryByText(/already has a reward/i)).toBeNull();
 
-		expect(await screen.findByText(/level 5 already has a reward/i)).toBeInTheDocument();
+		await user.selectOptions(role, role.options[1]!);
+		expect(screen.getByText(/level 5 already has a reward/i)).toBeInTheDocument();
+	});
+
+	it("says which levels can have a reward rather than sending one the bot refuses", async () => {
+		const user = userEvent.setup();
+		renderPage("rewards");
+		const role = await screen.findByLabelText<HTMLSelectElement>("Role");
+
+		await user.selectOptions(role, role.options[1]!);
+		await user.clear(screen.getByLabelText("Level"));
+		expect(screen.getByText(/whole number from 1 to 500/i)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
 	});
 });
 
@@ -209,13 +223,15 @@ describe("the ignores tab", () => {
 
 	it("drops a deleted channel and role from the next change", async () => {
 		const user = userEvent.setup();
-		const stale = { ...levelConfig, ignoredChannelIds: ["1"], ignoredRoleIds: ["1"] };
-		const sent: unknown[] = [];
+		let stored = { ...levelConfig, ignoredChannelIds: ["1"], ignoredRoleIds: ["1"] };
+		const sent: { channelIds: string[]; roleIds: string[] }[] = [];
 		server.use(
-			http.get("/api/guilds/:guildId/levelling", () => HttpResponse.json(stale)),
+			http.get("/api/guilds/:guildId/levelling", () => HttpResponse.json(stored)),
 			http.put("/api/guilds/:guildId/levelling/ignores", async ({ request }) => {
-				sent.push(await request.json());
-				return HttpResponse.json(stale);
+				const ignores = (await request.json()) as (typeof sent)[number];
+				sent.push(ignores);
+				stored = { ...stored, ignoredChannelIds: ignores.channelIds, ignoredRoleIds: ignores.roleIds };
+				return HttpResponse.json(stored);
 			}),
 		);
 		renderPage("ignores");
@@ -226,7 +242,7 @@ describe("the ignores tab", () => {
 		await waitFor(() => {
 			expect(sent).toEqual([
 				{ channelIds: [], roleIds: ["300000000000000001"] },
-				{ channelIds: ["400000000000000001"], roleIds: [] },
+				{ channelIds: ["400000000000000001"], roleIds: ["300000000000000001"] },
 			]);
 		});
 	});

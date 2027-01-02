@@ -9,9 +9,9 @@ import { localiserFor, readCommandTranslations } from "@core/commandLocales";
 import { buildContextMenu, type ContextMenu } from "@core/contextMenu";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { SetupError, toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { type AnyEvent } from "@core/event";
 import { MESSAGE_HANDLER, type MessageHandler } from "@core/message";
-import { ErrorThrottle } from "@core/resilience";
 import { type BotFeature, partIsOff } from "@testify/shared";
 
 /** `__dirname` is `src/core` while developing and `dist/core` after a build, and both trees have the same shape. */
@@ -197,7 +197,10 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 				const err = toError(error);
 				const repeats = throttle.repeats(`${handler.name}:${err.name}:${err.message}`);
 				if (repeats === null) return;
-				client.logger.error({ err, event: handler.name, ...repeats }, "[EVENT_ERROR] An event handler failed.");
+				client.logger.error(
+					{ err, event: handler.name, ...repeats },
+					"[EVENT_ERROR] Something the bot does when Discord sends an event failed. The event field says which.",
+				);
 			});
 		};
 

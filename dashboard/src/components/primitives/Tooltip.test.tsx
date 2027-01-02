@@ -4,6 +4,15 @@ import { createRef } from "react";
 import { Tooltip } from "@/components/primitives/Tooltip";
 
 describe("Tooltip", () => {
+	// The tooltip waits 350ms to open and 120ms to close, which `waitFor` runs through on fake timers.
+	beforeEach(() => {
+		jest.useFakeTimers({ advanceTimers: true });
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	/** The server switcher's Escape handed focus to a ref the tooltip had quietly replaced with its own. */
 	it("leaves the child's own ref pointing at it", () => {
 		const ref = createRef<HTMLButtonElement>();
@@ -126,15 +135,14 @@ describe("Tooltip", () => {
 			</Tooltip>,
 		);
 
-		fireEvent.touchStart(document);
-		screen.getByRole("button").focus();
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		const button = screen.getByRole("button");
+		fireEvent.pointerEnter(button, { pointerType: "touch" });
+		fireEvent.pointerLeave(button, { pointerType: "touch" });
+		fireEvent.mouseEnter(button);
+		button.focus();
+		await jest.advanceTimersByTimeAsync(500);
 
 		expect(screen.queryByText("Every server you can configure")).toBeNull();
-
-		// tippy remembers touch input module-wide until two mouse moves land close together.
-		fireEvent.mouseMove(document);
-		fireEvent.mouseMove(document);
 	});
 
 	it("opens on a tap when the tap would do nothing else", async () => {
@@ -144,13 +152,10 @@ describe("Tooltip", () => {
 			</Tooltip>,
 		);
 
-		fireEvent.touchStart(document);
+		fireEvent.pointerEnter(screen.getByText("12"), { pointerType: "touch" });
 		screen.getByText("12").focus();
 		await jest.advanceTimersByTimeAsync(500);
 
 		expect(screen.getByText("Out of every feature there is")).toBeInTheDocument();
-
-		fireEvent.mouseMove(document);
-		fireEvent.mouseMove(document);
 	});
 });

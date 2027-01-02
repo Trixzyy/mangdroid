@@ -81,6 +81,7 @@ describe("text", () => {
 	it("stops a name drawing a link, a heading or a list", () => {
 		expect(escapeMarkdown("[Verify](https://evil.example)")).toBe("\\[Verify](https://evil.example)");
 		expect(escapeMarkdown("# Big")).not.toMatch(/^# /);
+		expect(escapeMarkdown("a\n -# small")).toBe("a\n \\-# small");
 		expect(escapeMarkdown("- item")).not.toMatch(/^- /);
 		expect(escapeMarkdown("1. item")).not.toMatch(/^1\. /);
 	});
@@ -141,8 +142,10 @@ describe("humanisePermission", () => {
 		const rows = [
 			["BanMembers", "ban members"],
 			["ManageGuild", "manage server"],
+			["SendTTSMessages", "send text-to-speech messages"],
 			["MANAGE_ROLES", "manage roles"],
 			["Administrator", "administrator"],
+			["ManageEmojisAndStickers", "manage guild expressions"],
 		] as const;
 
 		expect(wrong(rows, humanisePermission)).toEqual([]);
@@ -155,6 +158,7 @@ describe("inlineCode", () => {
 			["t?help", "`t?help`"],
 			["`help", "`` `help ``"],
 			["``help", "` ``help `"],
+			["`a``b", "`` `a`\u200b`b ``"],
 		] as const;
 
 		expect(wrong(rows, inlineCode)).toEqual([]);

@@ -9,7 +9,7 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@core/errors", "resetHiccups"],
 	["@lib/discord/redrawOnce.util", "resetRedraws"],
 	["@database/repositories/afkRepository", "clearAfkCache"],
-	["@database/repositories/auditLogRepository", "clearAuditMediaCache"],
+	["@database/repositories/auditLogRepository", "clearAuditLogCache"],
 	["@database/repositories/autoResponderRepository", "clearAutoResponderCache"],
 	["@database/repositories/blacklistRepository", "clearBlacklistCache"],
 	["@database/repositories/inviteRepository", "clearInviteCache"],
@@ -34,6 +34,8 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@lib/appeals/appealActions.util", "clearListedBans"],
 	["@lib/giveaways/giveawayEntries.util", "clearRecentGiveaways"],
 	["@lib/invites/inviteTracker.util", "clearInviteSnapshots"],
+	["@lib/moderation/auditActs.util", "clearAuditActs"],
+	["@lib/moderation/auditLogActions.util", "clearAuditTests"],
 	["@lib/modmail/messageReport.util", "clearReports"],
 	["@lib/modmail/modmailActions.util", "clearModmailOffers"],
 	["@lib/notices/noticeActions.util", "clearNoticeHints"],
@@ -53,3 +55,11 @@ beforeEach(() => {
 });
 
 jest.setTimeout(20_000);
+
+/** Walking every route once asked GitHub three questions a run, so a test answers for the internet or is refused it. */
+const nodeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+	const { hostname } = new URL(input instanceof Request ? input.url : input);
+	if (["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return nodeFetch(input, init);
+	throw new TypeError(`A test tried to reach ${hostname}. Stub \`fetch\` instead.`);
+};

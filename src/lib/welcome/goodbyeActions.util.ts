@@ -1,11 +1,13 @@
 import { type Guild, type GuildMember, type MessageCreateOptions, type PartialGuildMember } from "discord.js";
-import { LIMITS } from "@config/constants";
+import { DAY_MS, LIMITS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
-import { toError, UserFacingError } from "@core/errors";
+import { toError } from "@core/errors";
+import { RateLimiter } from "@core/rateLimiter";
 import { getGoodbyeSettings, saveGoodbyeSettings } from "@database/repositories/goodbyeRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { escapeMarkdown, truncate } from "@lib/format/format.util";
+import { nextPlace } from "@lib/settings/postingPlace.util";
 import { fillPost } from "@lib/welcome/welcome.util";
 import { postNeeds } from "@lib/welcome/welcomeActions.util";
 import { DEFAULT_GOODBYE_MESSAGE, type GoodbyePatch, type GoodbyeSettings } from "@testify/shared";
@@ -26,29 +28,21 @@ export async function readGoodbye(guild: Guild): Promise<GoodbyeSettings> {
 	};
 }
 
-/** A goodbye cannot be on with nowhere to post, so clearing its channel turns it off; a channel is checked as it is chosen. */
 export async function applyGoodbye(
 	guild: Guild,
 	patch: GoodbyePatch,
 	updatedBy: string | null,
 ): Promise<GoodbyeSettings> {
 	const current = await readGoodbye(guild);
-	const channelId = patch.channelId === undefined ? current.channelId : patch.channelId;
-
-	if (patch.enabled === true && channelId === null) {
-		throw new UserFacingError("Pick a channel for the goodbye before turning it on.");
-	}
-	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId)) {
-		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
-	}
+	const style = patch.style ?? current.style;
+	const nowhere = "Pick a channel for the goodbye before turning it on.";
 
 	await saveGoodbyeSettings(
 		guild.id,
 		{
-			enabled: channelId === null ? false : (patch.enabled ?? current.enabled),
-			channelId,
+			...nextPlace(guild, current, patch, nowhere, postNeeds(style)),
 			message: patch.message ?? current.message,
-			style: patch.style ?? current.style,
+			style,
 		},
 		updatedBy,
 	);
@@ -84,6 +78,9 @@ export function farewellFor(
 	};
 }
 
+/** A channel set up wrong fails for everybody who leaves, so each fault is named once a day. */
+const named = new RateLimiter({ limit: 1, windowMs: DAY_MS });
+
 export async function sendGoodbye(client: TestifyClient, member: GuildMember | PartialGuildMember): Promise<void> {
 	const settings = await getGoodbyeSettings(member.guild.id);
 	if (settings?.enabled !== true || settings.channelId === null) return;
@@ -92,9 +89,11 @@ export async function sendGoodbye(client: TestifyClient, member: GuildMember | P
 	if (channel?.isTextBased() !== true || !channel.isSendable()) return;
 
 	await channel.send(farewellFor(member, settings)).catch((error: unknown) => {
+		const err = toError(error);
+		if (!named.check(`${channel.id}:${err.message}`).allowed) return;
 		client.logger.warn(
-			{ err: toError(error), guildId: member.guild.id },
-			"[GOODBYE] Could not post the goodbye. Check the bot can still send messages in that channel.",
+			{ err, guildId: member.guild.id, channelId: channel.id },
+			"[GOODBYE] Could not post the goodbye. Check that the bot can still send messages in that channel.",
 		);
 	});
 }

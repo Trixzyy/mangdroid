@@ -1,3 +1,4 @@
+import { type LogFeed } from "@testify/shared";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -6,7 +7,7 @@ import { commandBar, levelFrom, shortDay, windowFrom } from "@/features/owner/ow
 import { OwnerPage } from "@/features/owner/OwnerPage";
 import { i18next } from "@/i18n";
 import { expectNoViolations } from "@/test/axe";
-import { logFeed, logRuns, PAST_RUN, shardlensStatus, usageReport } from "@/test/fixtures/owner";
+import { groupsIn, logFeed, logRuns, PAST_RUN, shardlensStatus, usageReport } from "@/test/fixtures/owner";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -115,11 +116,17 @@ describe("the usage tab", () => {
 	});
 });
 
+/** The feed a few seconds on, with one more line at its top. */
+const withNewer = (message: string): LogFeed => ({
+	...logFeed,
+	lines: [{ seq: 1_000, at: "2026-08-01T12:01:00.000Z", level: "info", message, context: {} }, ...logFeed.lines],
+});
+
 describe("the logs tab", () => {
 	/** Every level is offered, so a debug line can be found. */
 	it("offers every level the bot can write", async () => {
 		renderTab("logs");
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 
 		for (const label of ["All", "Debug", "Info", "Warnings", "Errors", "Fatal"]) {
 			expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
@@ -136,7 +143,7 @@ describe("the logs tab", () => {
 	/** A run can last for days, so a line from the run going now carries its date as well as its time. */
 	it("stamps every line with its date, day first, and its time", async () => {
 		renderTab("logs");
-		const line = (await screen.findByText("[READY] Logged in")).closest("li");
+		const line = (await screen.findByText("Logged in")).closest("li");
 
 		const at = new Date("2026-08-01T11:59:00.000Z");
 		const day = [at.getDate(), at.getMonth() + 1].map((part) => String(part).padStart(2, "0")).join("/");
@@ -169,7 +176,7 @@ describe("the logs tab", () => {
 		const { search } = renderTab("logs");
 
 		await user.click(await screen.findByRole("radio", { name: /30 Jul 2026/ }));
-		const line = await screen.findByText("[COMMAND_ERROR] A command failed.");
+		const line = await screen.findByText("A command failed.");
 		await user.click(line);
 
 		expect(search()).toContain(`run=${PAST_RUN}`);
@@ -178,7 +185,7 @@ describe("the logs tab", () => {
 		expect(screen.getByText("Caused by")).toBeVisible();
 		expect(screen.getByText(/at clear\.js:61:5/)).toBeVisible();
 		expect(screen.getByText(/"code": 50035/)).toBeVisible();
-		expect(screen.getByText(/"command": "clear"/)).toBeVisible();
+		expect(line.closest("li")).toHaveTextContent("command clear");
 	});
 
 	/** A reference from an old failure is in one of six runs, and the list says which before anybody opens one. */
@@ -205,7 +212,7 @@ describe("the logs tab", () => {
 			route: "/owner?tab=logs&run=00000000-0000-4000-8000-000000000009",
 		});
 
-		expect(await screen.findByText("[READY] Logged in")).toBeInTheDocument();
+		expect(await screen.findByText("Logged in")).toBeInTheDocument();
 		expect(screen.getByRole("radio", { name: /Running now/ })).toBeChecked();
 	});
 
@@ -237,27 +244,26 @@ describe("the logs tab", () => {
 		const user = userEvent.setup();
 		renderTab("logs");
 
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 		await user.click(screen.getByRole("button", { name: "Clear this run’s logs" }));
 
-		expect(screen.queryByText("[READY] Logged in")).toBeNull();
+		expect(screen.queryByText("Logged in")).toBeNull();
 		expect(screen.getByRole("radio", { name: /Running now/ })).toBeInTheDocument();
 		expect(screen.getByText(/Deleted the logs of the run going now/)).toBeInTheDocument();
+		// Left waiting, the delete is sent as the page closes and lands in the next test.
+		await user.click(screen.getByRole("button", { name: "Undo" }));
 	});
 
 	/** A paused feed, or a past run, otherwise shows what it read until the tab is opened again. */
 	it("reads the logs again on demand and says that it has", async () => {
 		const user = userEvent.setup();
 		renderTab("logs");
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 
-		const latest = { at: "2026-08-01T12:01:00.000Z", level: "info", message: "[HEARTBEAT] Still here", context: {} };
-		server.use(
-			http.get("/api/analytics/logs", () => HttpResponse.json({ ...logFeed, lines: [latest, ...logFeed.lines] })),
-		);
+		server.use(http.get("/api/analytics/logs/groups", () => HttpResponse.json(groupsIn(withNewer("[X] Still here")))));
 		await user.click(screen.getByRole("button", { name: "Refresh" }));
 
-		expect(await screen.findByText("[HEARTBEAT] Still here")).toBeInTheDocument();
+		expect(await screen.findByText("Still here")).toBeInTheDocument();
 		expect((await screen.findByText(/^Refreshed at /)).closest("[role=status]")).toHaveClass("text-success");
 	});
 
@@ -265,10 +271,10 @@ describe("the logs tab", () => {
 	it("says why a refresh failed, and keeps the lines it had", async () => {
 		const user = userEvent.setup();
 		renderTab("logs");
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 
 		server.use(
-			http.get("/api/analytics/logs", () =>
+			http.get("/api/analytics/logs/groups", () =>
 				HttpResponse.json({ error: { code: "internal", message: "The log store is busy." } }, { status: 500 }),
 			),
 		);
@@ -278,8 +284,100 @@ describe("the logs tab", () => {
 			/^Couldn’t refresh the logs\. The log store is busy\. The lines shown were read at /,
 		);
 		expect(note.closest("[role=status]")).toHaveClass("text-destructive-text");
-		expect(screen.getByText("[READY] Logged in")).toBeInTheDocument();
+		expect(screen.getByText("Logged in")).toBeInTheDocument();
 		expect(screen.queryByText(/^Refreshed at /)).toBeNull();
+	});
+
+	const refused = async () =>
+		(await screen.findByText(/Requests the website refused/)).closest("details") as HTMLElement;
+
+	/** The same hourly line said for days is one thing to read, and its own figures wait until it is opened. */
+	it("shows a repeated line once with its count, and each time it was logged when opened", async () => {
+		const user = userEvent.setup();
+		const { container } = renderTab("logs");
+		const group = await refused();
+
+		expect(group).toHaveTextContent(/3 lines.*First seen .*, last seen /);
+		expect(screen.getByText(/5 of 5 different lines from 68 matching/)).toBeInTheDocument();
+		expect(screen.queryByRole("list", { name: "Each time it was logged" })).toBeNull();
+
+		await user.click(within(group).getByText(/Requests the website refused/));
+		const times = await within(group).findByRole("list", { name: "Each time it was logged" });
+
+		expect(within(times).getAllByRole("listitem")).toHaveLength(3);
+		expect(times).toHaveTextContent('{"scanner":180}');
+		expect(times).not.toHaveTextContent("Requests the website refused");
+		await expectNoViolations(container);
+	});
+
+	it("lists the newest fifty of a group, and all of them when asked", async () => {
+		const user = userEvent.setup();
+		renderTab("logs");
+		await user.click(await screen.findByText("/leaderboard took 3.0s to answer."));
+		const times = await screen.findByRole("list", { name: "Each time it was logged" });
+
+		expect(within(times).getAllByRole("listitem")).toHaveLength(50);
+		expect(screen.getByText("Showing the newest 50 of 60.")).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Show all 60" }));
+
+		expect(await screen.findByText("Showing all 60.")).toBeInTheDocument();
+		expect(within(times).getAllByRole("listitem")).toHaveLength(60);
+		expect(screen.getByRole("button", { name: "Show only the newest 50" })).toHaveFocus();
+	});
+
+	/** Ids and line numbers start again with each run, so a restart or a pause could show another moment's lines. */
+	it("opens a group on the run and the moment its row was read from", async () => {
+		const user = userEvent.setup();
+		const asked: string[] = [];
+		server.use(
+			http.get("/api/analytics/logs", ({ request }) => {
+				asked.push(new URL(request.url).search);
+				return HttpResponse.json({ ...logFeed, lines: [], matched: 0 });
+			}),
+		);
+		renderTab("logs");
+		await user.click(await screen.findByText("/leaderboard took 3.0s to answer."));
+
+		const times = await screen.findByRole("list", { name: "Each time it was logged" });
+		expect(within(times).getAllByRole("listitem")).toHaveLength(1);
+		const newest = groupsIn(logFeed).groups.find(({ count }) => count === 60)?.newest;
+		expect(asked.at(-1)).toContain(`until=${String(newest?.seq)}`);
+		expect(asked.at(-1)).toContain(`run=${logFeed.run}`);
+	});
+
+	/** Read every five seconds, so a line that moved down or gained a twin must not close what somebody is reading. */
+	it.each(["", "&lines=all"])("keeps an open line open when a newer one arrives (%s)", async (shown) => {
+		const user = userEvent.setup();
+		renderWithProviders(<OwnerPage />, { path: "/owner", route: `/owner?tab=logs${shown}` });
+		const sentence = (await screen.findAllByText(/^\/ban failed/))[0]!;
+		const line = sentence.closest("details")!;
+		await user.click(sentence);
+
+		const newer = withNewer("[X] Still here");
+		server.use(
+			http.get("/api/analytics/logs", () => HttpResponse.json(newer)),
+			http.get("/api/analytics/logs/groups", () => HttpResponse.json(groupsIn(newer))),
+		);
+		await user.click(screen.getByRole("button", { name: "Refresh" }));
+
+		expect(await screen.findByText("Still here")).toBeInTheDocument();
+		expect(line).toBeInTheDocument();
+		expect(line.open).toBe(true);
+	});
+
+	it("shows every line when asked, and keeps the choice in the address", async () => {
+		const user = userEvent.setup();
+		const { search } = renderTab("logs");
+		await refused();
+
+		await user.click(screen.getByRole("button", { name: "Every line" }));
+
+		expect(await screen.findAllByText(/Requests the website refused/)).toHaveLength(3);
+		expect(search()).toContain("lines=all");
+		expect(screen.getByText(/68 of 68 matching lines/)).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Group repeats" }));
+		await refused();
+		expect(search()).not.toContain("lines=");
 	});
 });
 

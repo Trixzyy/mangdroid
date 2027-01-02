@@ -20,7 +20,7 @@ function clientWith(env: Record<string, string>, reachable = true) {
 								isSendable: () => true,
 								send: jest.fn((payload: { embeds: { data: { description?: string } }[] }) => {
 									posted.push({ channelId, title: payload.embeds[0]!.data.description!.split("\n")[0]! });
-									return Promise.resolve();
+									return Promise.resolve({});
 								}),
 							}
 						: null,

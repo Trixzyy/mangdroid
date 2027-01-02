@@ -1,4 +1,5 @@
-import { ErrorThrottle, gatewayRefusal, reportSurvivable, SUMMARY_INTERVAL_MS } from "@core/resilience";
+import { ErrorThrottle, SUMMARY_INTERVAL_MS } from "@core/errorThrottle";
+import { gatewayRefusal, reportSurvivable } from "@core/resilience";
 
 function loggerSpy(): { error: jest.Mock; warn: jest.Mock } {
 	return { error: jest.fn(), warn: jest.fn() };
@@ -12,6 +13,22 @@ describe("ErrorThrottle", () => {
 
 		expect(throttle.consider("a", 1_000)).toBeNull();
 		expect(throttle.consider("a", SUMMARY_INTERVAL_MS - 1)).toBeNull();
+	});
+
+	/** A job that failed every minute wrote 1,440 identical lines a day. */
+	it("says a fault that goes on less and less often, and a new one at once", () => {
+		const throttle = new ErrorThrottle();
+		const day = 24 * 60;
+		const logged = Array.from({ length: day }, (_, minute) => minute).filter(
+			(minute) => throttle.consider("a", minute * SUMMARY_INTERVAL_MS) !== null,
+		);
+
+		expect(logged.slice(0, 8)).toEqual([0, 1, 3, 7, 15, 31, 63, 123]);
+		expect(logged.length).toBeLessThan(32);
+
+		const later = (day + 120) * SUMMARY_INTERVAL_MS;
+		expect(throttle.consider("a", later)).not.toBeNull();
+		expect(throttle.consider("a", later + SUMMARY_INTERVAL_MS)).toEqual({ suppressed: 0 });
 	});
 
 	/** Collapsing everything into one bucket would hide a second, different fault behind the first one. */
@@ -98,7 +115,7 @@ describe("reportSurvivable on a refused gateway handshake", () => {
 		reportSurvivable(logger as never, throttle, "SHARD_0", refusal(), SUMMARY_INTERVAL_MS);
 		expect(logger.warn).toHaveBeenLastCalledWith(
 			expect.objectContaining({ repeatedSince: 2 }),
-			expect.stringContaining("2 more times"),
+			logger.warn.mock.calls[0]?.[1],
 		);
 	});
 

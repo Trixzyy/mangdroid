@@ -1,9 +1,16 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { getAuditIgnored, getAuditLogConfig, setAuditIgnored } from "@database/repositories/auditLogRepository";
+import { getAuditIgnored, setAuditIgnored } from "@database/repositories/auditLogRepository";
 import { redrawPanel, stillThere } from "@lib/discord";
-import { AUDIT_IGNORE_PANEL_ID, auditHomePanel, auditIgnorePanel, ignoringSummary } from "@lib/moderation";
+import {
+	AUDIT_IGNORE_PANEL_ID,
+	auditIgnorePanel,
+	auditPanel,
+	auditViewFor,
+	ignoringSummary,
+	readAuditLogOverview,
+} from "@lib/moderation";
 import { recordStaffChange } from "@lib/settings";
 
 export default defineButton({
@@ -11,16 +18,17 @@ export default defineButton({
 	ownerOnly: true,
 
 	async run(interaction, context) {
-		if (interaction.guild === null || !interaction.isMessageComponent()) return;
+		if (!interaction.inCachedGuild() || !interaction.isMessageComponent()) return;
 		const guild = interaction.guild;
 		const userId = interaction.user.id;
 		// Asked on every press: a channel left out of the log is what a demoted moderator would want.
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
+		if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
 			throw new UserFacingError("You need the Manage Server permission to choose what audit logging ignores.");
 		}
 
 		if (context.action === "back") {
-			await redrawPanel(interaction, auditHomePanel(await getAuditLogConfig(guild.id), userId));
+			const view = await auditViewFor(context.client, interaction);
+			await redrawPanel(interaction, auditPanel(await readAuditLogOverview(guild), view));
 			return;
 		}
 

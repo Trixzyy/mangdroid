@@ -9,7 +9,7 @@ import { type BotLanguage } from "@config/languages";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { forgetVerified, getVerifyConfig } from "@database/repositories/verificationRepository";
+import { forgetVerified, getVerifyConfig, isVerified } from "@database/repositories/verificationRepository";
 import { requirePostable } from "@lib/discord/channels.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -96,7 +96,7 @@ export function memberHoldsRole(member: GuildMember | APIInteractionGuildMember 
 /** Gives a returning member the verified role back, when the server chose that and they verified before. */
 export async function regrantOnJoin(client: TestifyClient, member: GuildMember): Promise<void> {
 	const config = await getVerifyConfig(member.guild.id);
-	if (config?.rejoin !== "regrant" || !config.verifiedIds.includes(member.id)) return;
+	if (config?.rejoin !== "regrant" || !(await isVerified(member.guild.id, member.id))) return;
 
 	const problem = pickProblem(member.guild.roles.cache.get(config.roleId), member.guild);
 	if (problem !== null) {

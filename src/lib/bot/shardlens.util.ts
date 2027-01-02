@@ -8,7 +8,7 @@ import { type Env } from "@config/env";
 import { type LensTarget, type TestifyClient } from "@core/client";
 import { type Command, type GivenOption, subcommandsOf } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
-import { ErrorThrottle } from "@core/resilience";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { readOptOuts } from "@database/repositories/analyticsOptOutRepository";
 import { startInBotCollector } from "@lib/bot/mongoCollector.util";
 import { botVersion } from "@lib/bot/runtime.util";
@@ -178,21 +178,14 @@ export function shardlensConfigured(env: Env): boolean {
 /** The SDK already warns when the collector cannot be reached, so these say nothing new while it is away. */
 const SAID_BY_THE_SDK = new Set(["network", "config"]);
 
-/** What the SDK caught and carried on from, which it only counts; a failure that repeats is one line, then a summary. */
+/** What the SDK caught and carried on from, which it only counts; a failure that repeats is written less and less often. */
 function reportSdkFailure(client: TestifyClient, throttle: ErrorThrottle, name: string, error: unknown): void {
 	const err = error === undefined ? undefined : toError(error);
-	const verdict = throttle.consider(`${name}:${err?.name ?? ""}:${err?.message ?? ""}`);
-	if (verdict === null) return;
+	const repeats = throttle.repeats(`${name}:${err?.name ?? ""}:${err?.message ?? ""}`);
+	if (repeats === null) return;
 
-	const context = {
-		...(err === undefined ? {} : { err }),
-		where: name,
-		...(verdict.suppressed > 0 ? { repeatedSince: verdict.suppressed } : {}),
-	};
-	const message =
-		verdict.suppressed > 0
-			? `[SHARDLENS] The SDK is still catching failures in ${name}, ${String(verdict.suppressed)} more since the last line, and carrying on.`
-			: `[SHARDLENS] The SDK caught a failure in ${name} and carried on.`;
+	const context = { ...(err === undefined ? {} : { err }), where: name, ...repeats };
+	const message = `[SHARDLENS] The SDK caught a failure in ${name} and carried on.`;
 	if (SAID_BY_THE_SDK.has(name)) client.logger.debug(context, message);
 	else client.logger.warn(context, message);
 }
@@ -284,7 +277,7 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 		spool: { dir: spoolFor(client, target) },
 		release: botVersion(),
 		environment: env.NODE_ENV,
-		// One server every two seconds, so member counts stay current rather than being read only at start-up.
+		// Once an hour, so member counts stay current rather than being read only at start-up.
 		refreshGuildCounts: true,
 		// Who ran each command is sent only once the collector is in audit mode too; until then it is hashed.
 		mode: "audit",
@@ -293,7 +286,11 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 		logger: {
 			debug: (message) => client.logger.debug(said(message, target.inBot !== null)),
 			info: (message) => client.logger.info(said(message, target.inBot !== null)),
-			warn: (message) => client.logger.warn(said(message, target.inBot !== null)),
+			// The bot always offers the audit fields, so a collector left in privacy mode, the default, is no problem to report.
+			warn: (message) =>
+				client.logger[message.includes("the collector is in privacy mode") ? "debug" : "warn"](
+					said(message, target.inBot !== null),
+				),
 		},
 	});
 

@@ -1,5 +1,6 @@
 import { SnowflakeUtil, type User } from "discord.js";
-import { discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import { scrubSecrets } from "@core/logRing";
+import { discordTime, escapeMarkdown, oneLine, profileLink, truncate } from "@lib/format/format.util";
 
 /** Who and where, written the same way in every log channel post. */
 
@@ -28,7 +29,7 @@ export function loggedUser(user: User): LoggedUser {
 		username: user.username,
 		displayName: user.globalName ?? user.username,
 		avatarUrl: user.displayAvatarURL(),
-		createdAt: Number(SnowflakeUtil.timestampFrom(user.id)),
+		createdAt: SnowflakeUtil.timestampFrom(user.id),
 		bot: user.bot,
 	};
 }
@@ -43,12 +44,8 @@ export function logAuthor(user: LoggedUser): { name: string; iconURL: string } {
 	return { name: `${name}${user.bot ? " · bot" : ""}`, iconURL: user.avatarUrl };
 }
 
-// A mention renders as a name only where the reader's client knows the user, so the name is written out too.
 export function loggedUserText(user: LoggedUser): string {
-	return (
-		`<@${user.id}>\n**@${escapeMarkdown(user.username)}**\n\`${user.id}\`\n` +
-		`-# Account made ${discordTime(user.createdAt, "R")}`
-	);
+	return `${profileLink(user.id, user.username)}\n\`${user.id}\`\n-# Account made ${discordTime(user.createdAt, "R")}`;
 }
 
 export function loggedGuildText(guild: LoggedPlace | null): string {
@@ -63,11 +60,13 @@ export function loggedChannelText(channel: LoggedPlace | null): string {
 /** One `name value` line per option, in the order the command declares them. */
 export function loggedOptionsText(options: readonly { name: string; value: string | null }[]): string {
 	return options
-		.map(
-			({ name, value }) =>
-				`\`${name}\` ${value === null ? "*not logged*" : escapeMarkdown(truncate(value.replace(/\s+/g, " "), 200))}`,
-		)
+		.map(({ name, value }) => `\`${name}\` ${value === null ? "*not logged*" : oneLine(scrubSecrets(value), 200)}`)
 		.join("\n");
+}
+
+/** Code or a stack without the secrets in it; a backtick run inside would close the block early. */
+export function codeBlock(code: string, max: number): string {
+	return `\`\`\`js\n${truncate(scrubSecrets(code).replaceAll("```", "`\u200b``"), max)}\n\`\`\``;
 }
 
 /** A place a channel may be of any kind, and some kinds have no name. */
@@ -77,6 +76,30 @@ export function loggedChannel(channel: { id: string } | null, fallbackId: string
 		return { id: channel.id, name };
 	}
 	return fallbackId === null ? null : { id: fallbackId, name: null };
+}
+
+export function whoAndWhere(input: {
+	user: User;
+	guild: Parameters<typeof loggedGuild>[0];
+	channel: { id: string } | null;
+}): { name: string; value: string; inline: boolean }[] {
+	return personFields(
+		loggedUser(input.user),
+		loggedGuild(input.guild),
+		input.guild === null ? null : loggedChannel(input.channel, null),
+	);
+}
+
+export function personFields(
+	user: LoggedUser,
+	guild: LoggedPlace | null,
+	channel: LoggedPlace | null,
+): { name: string; value: string; inline: boolean }[] {
+	return [
+		{ name: "User", value: loggedUserText(user), inline: true },
+		{ name: "Server", value: loggedGuildText(guild), inline: true },
+		{ name: "Channel", value: loggedChannelText(channel), inline: true },
+	];
 }
 
 /** The server and channel something happened in, as two inline fields. */

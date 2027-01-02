@@ -198,6 +198,18 @@ beside them to put it in, so it gets there one of two ways:
 
 Without either, the bot runs with the built-in settings, exactly as a copy with no file does.
 
+### MongoDB on Railway
+
+Left alone, MongoDB keeps up to half the host's memory as cache, far more than the bot needs, and logs every connection.
+In the MongoDB service's **Settings → Deploy → Custom Start Command**, this keeps the cache to a quarter of a gigabyte
+(0.5 or 1 suits a bot in thousands of servers) and leaves those lines out:
+
+```bash
+docker-entrypoint.sh mongod --ipv6 --bind_ip ::,0.0.0.0 --setParameter diagnosticDataCollectionEnabled=false --wiredTigerCacheSizeGB 0.25 --quiet
+```
+
+It changes nothing stored. `docker-compose.yml` already starts its own MongoDB this way.
+
 ### Analytics on Railway
 
 `SHARDLENS_MONGODB=true` runs the Shardlens collector inside the bot service and keeps everything in the bot's own
@@ -281,11 +293,9 @@ Discord. Separately, in a Linux sandbox:
   `build:dashboard`, and `verify:bundle` reports one copy of React inside the image.
 - **The stack starts under compose.** The bot waits for MongoDB's health check, connects to it at `mongo:27017`,
   and loads every command, button and event from the runtime install.
-
 - **The health check runs in the image.** Docker reads it from the image, runs it as the `node` user, reports
   `healthy` against a listener that answers like a ready bot, and fails it with nothing listening; with the website
   and the dashboard both off it passes.
-
 - **The release workflow passes `actionlint`**, and the architecture switch picks `yt-dlp_linux` for `amd64` and
   `yt-dlp_linux_aarch64` for `arm64`, both of which yt-dlp publishes.
 

@@ -1,10 +1,16 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
-import { embed, groupsOf, iconFact, linesOf, reply } from "@lib/discord";
-import { escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
+import { getInviteSettings, latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
+import { embed, groupsOf, iconFact, linesOf, peopleById, reply } from "@lib/discord";
+import { escapeMarkdown, formatNumber } from "@lib/format";
 import { INVITE_COMMAND, inviteSettingsPanel, readInviteSettings, standingLines } from "@lib/invites";
 import { INVITE_LIMITS } from "@testify/shared";
+
+/** Nothing counted and nobody counting look the same without this. */
+async function offNote(guildId: string): Promise<string> {
+	if ((await getInviteSettings(guildId))?.enabled === true) return "";
+	return "-# Invite tracking is off here. Somebody with Manage Server can turn it on with `/invites settings`.";
+}
 
 export default defineCommand({
 	name: INVITE_COMMAND,
@@ -19,14 +25,17 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				const target = interaction.options.getUser("user") ?? interaction.user;
-				const [standing, joined] = await Promise.all([
+				const [standing, joined, note] = await Promise.all([
 					standingOf(guild.id, target.id),
 					latestJoinOf(guild.id, target.id),
+					offNote(guild.id),
 				]);
 
 				const inviterId = joined?.inviterId ?? null;
 				const joinedWith =
-					joined?.vanity === true ? "the server's own link" : inviterId !== null && `${mentionOf(inviterId)}'s invite`;
+					joined?.vanity === true
+						? "the server's own link"
+						: inviterId !== null && `${(await peopleById(interaction.client, [inviterId]))(inviterId)}'s invite`;
 
 				await reply(interaction, {
 					embeds: [
@@ -41,6 +50,7 @@ export default defineCommand({
 									iconFact("reply", "Left since", formatNumber(standing.left)),
 									iconFact("mail", "They joined with", joinedWith || "Not known"),
 								),
+								note,
 							),
 						}),
 					],
@@ -53,7 +63,12 @@ export default defineCommand({
 			description: "Shows the members whose invites brought in the most people who stayed.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const top = await topInviters(guild.id, INVITE_LIMITS.top);
+				const [top, note] = await Promise.all([topInviters(guild.id, INVITE_LIMITS.top), offNote(guild.id)]);
+				const nameOf = await peopleById(
+					interaction.client,
+					top.map((standing) => standing.inviterId),
+				);
+				const description = groupsOf(standingLines(top, nameOf), note);
 
 				await reply(interaction, {
 					embeds: [
@@ -61,7 +76,7 @@ export default defineCommand({
 							category: "community",
 							icon: "mail",
 							title: "Top inviters",
-							description: standingLines(top),
+							description,
 						}),
 					],
 					allowedMentions: { parse: [] },

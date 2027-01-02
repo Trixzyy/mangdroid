@@ -1,6 +1,6 @@
 import { Collection, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
+import { answerLikeTheApp, unknownMember } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { requireGuild, requireOwner } from "@api/middleware/session";
 import { type Env } from "@config/env";
@@ -31,7 +31,7 @@ function clientFor(fake: Fake): TestifyClient {
 		members: {
 			fetch: (userId: string) => {
 				fake.fetched.push(userId);
-				if (!fake.membersInGuild.has(userId)) return Promise.reject(new Error("Unknown Member"));
+				if (!fake.membersInGuild.has(userId)) return Promise.reject(unknownMember());
 
 				return Promise.resolve({
 					id: userId,

@@ -30,7 +30,7 @@ once at start-up), because a Windows or macOS disk answered `/assets/ownerpage-�
 the owner's file under a name no check recognised. Two things keep it one chunk: nothing outside `features/owner` may import from it
 except `routes.tsx`'s lazy import (`ownerChunk.test.ts` — shared pieces live in `components/primitives`, `lib/` and
 `app/useOwnerAccess.ts`), and `verifyBundle` fails the build if the chunk is missing or anything imports it
-statically. A `manualChunks` rule for it is the wrong tool: Rollup pulls a manual chunk's dependencies into it, which
+statically. A chunk group of its own is the wrong tool: Rolldown pulls a group's dependencies into it, which
 put the shared primitives inside and made every page need the file. `tests/api/ownerPentest.test.ts` attacks all of this
 through the real app — forged and injected cookies, a former owner's session, spoofed headers, query and body fields,
 every other spelling and method, CSRF from a planted cookie — and each defence was removed in turn to watch it fail.
@@ -214,9 +214,10 @@ stopped bot has nothing left to serve a start button. What exists instead:
 - **Shut down** really ends the process, behind a typed confirmation, and says on screen that only the host can
   start it again.
 
-**The bot's picture is global; only its nickname is per-server.** Discord has no per-guild avatar for bots, so
-`PATCH /api/control/identity` is owner-only and application-wide, while `PATCH /guilds/:id/settings/nickname`
-is what a manager gets. Do not add a per-guild avatar control — it cannot work.
+**The bot's username is global; only its nickname is per-server.** `PATCH /api/control/identity` is owner-only and
+application-wide, while `PATCH /guilds/:id/settings/nickname` is what a manager gets. Its picture is changed in the
+Discord developer portal: a request may be at most 128 KB, which most pictures pass, and Discord has no per-guild
+avatar for bots, so do not add a control for one — it cannot work.
 
 **The logs are kept per run, six runs at a time, and redacted on the way in.** `src/core/logRing.ts` holds this
 run's lines at **every** level, fed by a pino `logMethod` hook rather than a second transport — pino never calls the
@@ -228,9 +229,9 @@ a secret is usually inside an error's text rather than under a telling key: `scr
 secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything shaped like a Discord token, a
 `/webhooks/<id>/<token>` path, an `Authorization` value, a login inside a URL or an API key. An error keeps its name,
 message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
-can be words somebody wrote. The same redacted context is what pino prints, so the terminal and a host's log
+can be words somebody wrote. The same redacted context is what the terminal and pino print, so the terminal and a host's log
 collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
-interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
+interaction's token in it, and its `requestBody`. Six things about the history are load-bearing:
 
 - **Each start is a run, named by a UUID the ring makes.** `LogArchive` in `src/lib/bot/logArchive.util.ts` records
   the run with `beginLogRun`, which deletes every run past `LOG_LIMITS.runsKept` (6) with its lines, so a seventh
@@ -250,8 +251,20 @@ interaction's token in it, and its `requestBody`. Five things about the history 
   them exactly when they are wanted.
 - **Search is literal and spans every run.** The ring and `readLogLines` both match the message and the stringified
   context, so a guild id or an error reference finds every line about it, and a search is escaped before it becomes
-  a pattern, so `(` or `.*` finds those characters. The runs list counts what the search finds in each run at the
+  a pattern, so `(` or `.*` finds those characters. The list shows a field as its name and its value, so
+  `logFieldPattern` in `shared/src/logs.ts` lets `guildId=9…` find the `"guildId":"9…"` it is kept as. The runs list counts what the search finds in each run at the
   level chosen (`matched`), which is how an old failure's reference is found without opening six runs.
+- **Lines that say the same thing are shown once, with a count, until Every line is chosen** (`?lines=all`). The same is
+  one rule, `logGroupId` in `src/lib/bot/logGroups.util.ts`, for lines in memory and stored ones: the level, the tag and
+  sentence, and the first error's name, code, status and message and those of its `cause`, once ids, references, dates,
+  numbers and durations are taken out. Fields never split a group, or each `[API_REFUSED]` line would be a group of its
+  own; the exceptions are in `ABOUT`: the part of the bot a line is about (`command`, `event`, `handler`, `step`,
+  `where`) and why it was written (`code`, `status`, `reason`), since a sentence often says to read that field. A number
+  that names a failure stays: an HTTP status, an error's code, a port. The count is of lines, so a throttled failure
+  happened more often than it says (`repeatedSince`). `/analytics/logs/groups` groups every matching line of the run,
+  never the page shown, and `/analytics/logs?group=&until=` reads one group's lines up to the one its row shows, which
+  the tab asks for, naming the run, when it is opened and again when it has a newer one. The id is a hash, so an open group survives the refresh. It is worked out once a line: 2,000 lines
+  take about 15 ms the first time and under 1 ms after.
 - **Deleting goes through `UndoProvider`, and Delete my data reaches every run.** `DELETE /control/logs/:runId`
   deletes a past run whole and empties the run going now, and is audit-logged as `logs.delete`. `eraseAccount` drops
   every line that mentions the person's id from the ring, from what it has not sent, and from every stored run

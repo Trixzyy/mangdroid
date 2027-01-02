@@ -37,7 +37,7 @@ A good order, from [the setup checklist](https://bot.mangospaws.com/docs/guides/
 5. **Give members a way to reach staff** with tickets or mod mail.
 6. **Tell your members** about `/help` and `/ask`.
 
-Every feature can be set up in Discord or on the [dashboard](The-dashboard), and both change the same settings. On
+Nearly every feature can be set up in Discord or on the [dashboard](The-dashboard), and both change the same settings. On
 the dashboard, the server overview's setup checklist turns on levelling, a welcome message and an audit log in one
 press each, and says first exactly where each will post.
 

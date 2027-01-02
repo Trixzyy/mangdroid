@@ -1,6 +1,6 @@
 import { type Guild, type GuildMember } from "discord.js";
 import { type Context } from "hono";
-import { notInGuild } from "@api/errors";
+import { notInGuild, unauthorised } from "@api/errors";
 import { type OauthConfig } from "@api/oauth";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
@@ -11,7 +11,7 @@ export interface ApiBindings {
 	Variables: {
 		client: TestifyClient;
 		env: Env;
-		/** Null while the install is unfinished, which is a setup screen rather than an error. */
+		/** Null while the dashboard is off, when no route that needs it is mounted. */
 		oauth: OauthConfig | null;
 		/** Set by the session middleware once one is proven. Absent means the caller is not signed in. */
 		session?: DashboardSession;
@@ -53,6 +53,14 @@ export function opensArea(context: Context<ApiBindings>, area: AccessArea): bool
 }
 
 export function actorOf(context: Context<ApiBindings>): { id: string; name: string } {
+	const { userId, username } = sessionOf(context);
+	return { id: userId, name: username };
+}
+
+/** The signed-in session, for a route behind `requireAuth`; a 401 is the only answer without one. */
+export function sessionOf(context: Context<ApiBindings>): DashboardSession {
 	const session = context.get("session");
-	return { id: session?.userId ?? "", name: session?.username ?? "a server manager" };
+	if (session === undefined) throw unauthorised();
+
+	return session;
 }

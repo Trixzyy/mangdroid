@@ -1,8 +1,6 @@
 import { type Paint, painter, stepLine, type StepState } from "@core/terminal";
 import { databaseAddress } from "@database/connection";
 
-/** What a person watching the terminal sees while the bot starts: one line per step, as each finishes. */
-
 interface BootFacts {
 	name: string;
 	version: string;
@@ -65,7 +63,7 @@ export class BootReport {
 		} catch (error) {
 			// A step that failed because shutting down closed what it was using is not a failure worth reporting.
 			if (this.#stopped()) throw new StartupStopped();
-			this.note("failed", label, this.#paint.red("could not finish"), performance.now() - started);
+			this.note("failed", label, "could not finish", performance.now() - started);
 			throw error;
 		}
 

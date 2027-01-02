@@ -1,11 +1,11 @@
 import { type ChannelSummary, type CountingPatch, type CountingSetting } from "@testify/shared";
-import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
 	ChannelPicker,
 	Field,
 	FIELD,
 	FieldGroup,
+	fieldProblem,
 	savesOnLeave,
 	savingStateOf,
 	Toggle,
@@ -15,6 +15,8 @@ import { Button } from "@/components/primitives";
 import { Section } from "@/features/settings/components/Section";
 import { countCapProblem, countProgress } from "@/features/settings/settings.utils";
 import { useSaveSection } from "@/features/settings/useSettings";
+import { useDraft } from "@/hooks/useDraft";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
 
@@ -29,14 +31,11 @@ export function CountingSection({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const save = useSaveSection<CountingPatch>(guildId, "counting");
-	const [cap, setCap] = useState(String(value.maxCount));
-
-	useEffect(() => {
-		setCap(String(value.maxCount));
-	}, [value.maxCount]);
+	const [cap, setCap] = useDraft(String(value.maxCount));
 
 	const problem = countCapProblem(cap, t);
 	const dirty = cap !== String(value.maxCount);
+	const box = useFocusAcross(dirty, { quietly: true });
 
 	function commit(): void {
 		if (!dirty || problem !== null) return;
@@ -70,16 +69,17 @@ export function CountingSection({
 			/>
 
 			<Field label={t("settings.countingUpTo")} htmlFor="counting-cap">
-				<div className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
+				<div ref={box} className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
 					<input
 						id="counting-cap"
+						{...fieldProblem("counting-cap", dirty && problem !== null)}
 						inputMode="numeric"
 						value={cap}
 						disabled={!value.enabled}
 						onChange={(event) => {
 							setCap(event.target.value);
 						}}
-						className={cn(FIELD, "max-w-40 tabular-nums", problem !== null && dirty && "border-destructive")}
+						className={cn(FIELD, "max-w-40 tabular-nums")}
 					/>
 					{dirty && problem === null && <Button onClick={commit}>{t("settings.countingSave")}</Button>}
 				</div>
@@ -113,7 +113,7 @@ export function CountingSection({
 				</FieldGroup>
 			)}
 
-			{dirty && problem !== null && <Warning>{problem}</Warning>}
+			{dirty && problem !== null && <Warning id="counting-cap-problem">{problem}</Warning>}
 		</Section>
 	);
 }

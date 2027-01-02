@@ -5,6 +5,7 @@ import { type TestifyClient } from "@core/client";
 import { groupsOf, iconFact, linesOf } from "@lib/discord/card.util";
 import { embed } from "@lib/discord/embeds.util";
 import { formatBytes, formatNumber, formatUptime } from "@lib/format/format.util";
+import { isListed } from "@lib/info/helpPages.util";
 
 /** How big the bot is, as `/bot info` and the statistics message both show it. */
 export function reachLines(client: TestifyClient): string {
@@ -12,7 +13,7 @@ export function reachLines(client: TestifyClient): string {
 	return linesOf(
 		iconFact("globe", "Servers", formatNumber(client.guilds.cache.size)),
 		iconFact("community", "Members", formatNumber(members)),
-		iconFact("clipboard", "Commands", formatNumber(client.commands.size)),
+		iconFact("clipboard", "Commands", formatNumber(client.commands.filter(isListed).size)),
 	);
 }
 

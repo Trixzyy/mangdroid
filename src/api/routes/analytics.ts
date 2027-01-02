@@ -7,7 +7,7 @@ import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { logRing } from "@core/logRing";
-import { findLogRun, listLogRuns, readLogLines } from "@database/repositories/logRepository";
+import { listLogRuns } from "@database/repositories/logRepository";
 import {
 	backupStatus,
 	AnalyticsUnavailable,
@@ -21,6 +21,8 @@ import {
 	guildUsageReport,
 	liveFeedFor,
 	panelsReport,
+	readLogFeed,
+	readLogGroups,
 	readRuns,
 	readTopRunners,
 	reliabilityReport,
@@ -35,9 +37,9 @@ import {
 	commandParam,
 	funnelQuery,
 	guildIdParam,
-	type LogFeed,
 	LOG_LEVEL_RANK,
 	LOG_LIMITS,
+	logGroupsQuery,
 	logQuery,
 	logRunsQuery,
 	type LogRun,
@@ -56,8 +58,9 @@ analytics.use("*", requireOwner);
 
 const UNAVAILABLE: Record<AnalyticsProblem, string> = {
 	off: "Analytics are read from Shardlens, which the bot cannot reach: the collector inside the bot did not start (the log says why), or a collector run elsewhere needs its address and a read key.",
-	refused: "Shardlens refused the key.",
-	unreachable: "Shardlens did not answer.",
+	refused:
+		"Shardlens refused the bot's read key. Make a new read key on the collector and put it in SHARDLENS_READ_KEY.",
+	unreachable: "Shardlens is not answering, so usage cannot be shown right now.",
 	audit_off: "The collector is not in audit mode, so it keeps no record of who ran what.",
 };
 
@@ -158,54 +161,17 @@ analytics.get("/guilds/:guildId", async (context) => {
 	return context.json(await fromShardlens(() => guildUsageReport(client, guild, days)));
 });
 
-/** This run is read from memory, so the screen still works while the database is the thing that is wrong. */
 analytics.get("/logs", async (context) => {
-	const { limit, level, q, run } = parseQuery(context, logQuery);
-	const loggerLevel = context.get("env").LOG_LEVEL;
-	const capacity = LOG_LIMITS.linesPerRun;
+	const feed = await readLogFeed(parseQuery(context, logQuery), context.get("env").LOG_LEVEL);
+	if (feed === null) throw runNotFound();
+	return context.json(feed);
+});
 
-	if (run === undefined || run === logRing.run.id) {
-		const { lines, matched } = logRing.recent({ limit, minLevel: level, ...(q === undefined ? {} : { search: q }) });
-		const body: LogFeed = {
-			run: logRing.run.id,
-			current: true,
-			lines: lines.map((record) => ({
-				at: new Date(record.at).toISOString(),
-				level: record.level,
-				message: record.message,
-				context: record.context,
-			})),
-			buffered: logRing.size,
-			capacity,
-			// Nothing below this is ever written, so an empty list at `trace` means the bot is quiet rather than broken.
-			loggerLevel,
-			matched,
-		};
-		return context.json(body);
-	}
-
-	if ((await findLogRun(run)) === null) throw notFound("log_run_not_found", "There are no logs for that run.");
-
-	const stored = await readLogLines(run, {
-		limit,
-		minRank: LOG_LEVEL_RANK[level],
-		...(q === undefined ? {} : { search: q }),
-	});
-	const body: LogFeed = {
-		run,
-		current: false,
-		lines: stored.lines.map((line) => ({
-			at: line.at.toISOString(),
-			level: line.level,
-			message: line.message,
-			context: storedContext(line.context),
-		})),
-		buffered: stored.held,
-		capacity,
-		loggerLevel,
-		matched: stored.matched,
-	};
-	return context.json(body);
+/** The same lines with the repeats counted, which the Logs tab shows until it is asked for every line. */
+analytics.get("/logs/groups", async (context) => {
+	const groups = await readLogGroups(parseQuery(context, logGroupsQuery), context.get("env").LOG_LEVEL);
+	if (groups === null) throw runNotFound();
+	return context.json(groups);
 });
 
 /** The runs kept, newest first; this one is always listed, whatever the database says. */
@@ -256,18 +222,6 @@ analytics.get("/logs/runs", async (context) => {
 	return context.json(body);
 });
 
-/** What was stored as JSON comes back as the object it was; anything else reads as an empty context. */
-function storedContext(text: string): Record<string, unknown> {
-	try {
-		const parsed: unknown = JSON.parse(text);
-		return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-			? (parsed as Record<string, unknown>)
-			: {};
-	} catch {
-		return {};
-	}
-}
-
 analytics.get("/runtime", async (context) => {
 	const client = context.get("client");
 	const runtime: RuntimeInfo = { ...runtimeInfo(client), backups: await backupStatus(client) };
@@ -279,3 +233,5 @@ function botGuild(client: TestifyClient, guildId: string): Guild {
 	if (guild === undefined) throw notInGuild();
 	return guild;
 }
+
+const runNotFound = (): ApiProblem => notFound("log_run_not_found", "There are no logs for that run.");

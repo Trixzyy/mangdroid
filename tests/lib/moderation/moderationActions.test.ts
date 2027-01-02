@@ -1,7 +1,7 @@
 import { DiscordAPIError, type GuildMember, RESTJSONErrorCodes } from "discord.js";
 import { type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { actionEmbed, assertModeratable, dmEmbed, sendNotice } from "@lib/moderation/moderationActions.util";
+import { actionEmbed, assertModeratable, dmEmbed, memberIn, sendNotice } from "@lib/moderation/moderationActions.util";
 import {
 	BOT_ID,
 	createMockGuild,
@@ -91,6 +91,21 @@ describe("assertModeratable", () => {
 	});
 });
 
+describe("memberIn", () => {
+	/** A failed lookup read as "they have left", so a moderator could ban somebody above them while Discord was slow. */
+	it("says somebody is not here only when Discord does, or when no ID is that large", async () => {
+		const guild = { members: { fetch: jest.fn() } };
+		const { UnknownMember, InvalidFormBodyOrContentType } = RESTJSONErrorCodes;
+		for (const code of [UnknownMember, InvalidFormBodyOrContentType]) {
+			guild.members.fetch.mockRejectedValueOnce(new DiscordAPIError({ code, message: "" }, code, 400, "GET", "", {}));
+			await expect(memberIn(guild as never, USER_ID)).resolves.toBeNull();
+		}
+
+		guild.members.fetch.mockRejectedValueOnce(new Error("Service Unavailable"));
+		await expect(memberIn(guild as never, USER_ID)).rejects.toThrow("Service Unavailable");
+	});
+});
+
 describe("sendNotice", () => {
 	/** Closed DMs are normal, not an error the command should fail on, and the case says which it was. */
 	it("says why a message did not arrive rather than throwing", async () => {
@@ -118,7 +133,7 @@ describe("dmEmbed", () => {
 		action: "banned from Test Server",
 		icon: "shield" as const,
 		guild: createMockGuild(),
-		moderator: createMockUser({ username: "mod" }),
+		moderator: { username: "mod" },
 		reason: "spamming",
 	};
 
@@ -142,7 +157,6 @@ describe("actionEmbed", () => {
 			actionEmbed({
 				action: "Member kicked",
 				icon: "shield",
-				guild: createMockGuild(),
 				target: createMockUser({ id: "300000000000000003", username: "bob" }),
 				moderator: createMockUser({ username: "mod" }),
 				reason: "raiding",

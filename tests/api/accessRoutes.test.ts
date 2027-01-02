@@ -1,6 +1,6 @@
 import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
+import { answerLikeTheApp, unknownMember, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { access } from "@api/routes/access";
 import { type TestifyClient } from "@core/client";
@@ -79,7 +79,7 @@ function app(as = ADMIN) {
 			fetch: jest.fn((query: string | { user: string[] }) => {
 				if (typeof query === "string") {
 					const found = MEMBERS.get(query);
-					return found === undefined ? Promise.reject(new Error("Unknown Member")) : Promise.resolve(found);
+					return found === undefined ? Promise.reject(unknownMember()) : Promise.resolve(found);
 				}
 				return Promise.resolve(
 					new Collection(query.user.flatMap((id) => [MEMBERS.get(id)].flatMap((m) => (m ? [[id, m] as const] : [])))),
